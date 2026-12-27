@@ -24,7 +24,7 @@ mindmap
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · undo – 撤销提示条 · osd · dictation – 聆听提示条 · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       couch – 沙发模式：手柄用全屏菜单 · gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
-      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，通过 scripts/edit-io.sh 读写
+      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
@@ -126,7 +126,7 @@ flowchart TD
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
-    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js"] -->|"open、save、stamp；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
+    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir；进度、重名询问"| FM
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     APPF -->|"共享（lib/fileshare.js）：scripts/localsend.py、scripts/bt-sendfile.sh、xdg-email"| SHARE["附近的设备、蓝牙、电子邮件"]

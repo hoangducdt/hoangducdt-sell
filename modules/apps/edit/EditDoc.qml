@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../../../lib/textbuf.js" as T
 import "../../../lib/editor.js" as E
+import "../../../lib/editlang.js" as L
 import "../../../lib/proc.js" as Proc
 
 Scope {
@@ -19,6 +20,11 @@ Scope {
     property int rev: 0
     readonly property var live: rev >= 0 ? { buf: doc.buf } : null
     property bool changed: false
+    property bool hex: false
+    property bool binary: false
+    property string lang: "text"
+    property string chosenLang: ""
+    property var states: L.States("text")
     property bool ready: false
     property bool kept: false
     property bool outside: false
@@ -34,15 +40,29 @@ Scope {
     signal kepting()
 
     function touched(): void {
+        L.forget(states, buf.low);
+        buf.low = Infinity;
         rev++;
         changed = T.dirty(buf);
         keepTimer.restart();
     }
+    function flip(): void { hex = !hex; }
+    function fresh(): void { rev++; kepting(); }
+    function named(): void {
+        const id = chosenLang || L.byName(file, buf.lines[0]);
+        if (id !== lang || !states) lang = id;
+        states = L.States(lang);
+    }
+    function setLang(id: string): void { chosenLang = id; named(); fresh(); }
+    function setCode(e: string, b: bool): void { enc = e; bom = b; T.markLost(buf); touched(); }
+    function setEol(e: string): void { T.setEol(buf, e); named(); touched(); }
+    function readAs(e: string): void { outside = false; reader.command = [io, "open", file, e]; reader.running = true; }
     function blank(): void { ready = true; rev++; }
     function open(): void { reader.command = [io, "open", file]; reader.running = true; }
     function restore(tab: var, draft: bool): void {
         doc.key = tab.id;
         for (const k of ["file", "number", "enc", "bom", "stamp", "views"]) doc[k] = tab[k];
+        chosenLang = L.LANGS[tab.lang] ? tab.lang : "";
         reader.marks = tab.marks;
         kept = draft;
         if (!draft) { open(); return; }
@@ -52,7 +72,7 @@ Scope {
     function reload(): void { outside = false; open(); }
     function keepMine(): void { outside = false; stamp = "any"; T.markLost(buf); touched(); }
     function save(path: string, force: bool): bool {
-        if (saving || !ready) return false;
+        if (saving || !ready || hex) return false;
         saving = true;
         writer.target = path || file;
         writer.mark = T.state(buf);
@@ -63,7 +83,7 @@ Scope {
         return true;
     }
     function look(): void {
-        if (!file || !ready || saving || outside || stamp === "any") return;
+        if (!file || !ready || hex || saving || outside || stamp === "any") return;
         stamper.command = Proc.run([io, "stamp", file]);
         stamper.running = true;
     }
@@ -91,12 +111,14 @@ Scope {
         onExited: code => {
             const g = got;
             got = null;
+            if (code === 4 && !doc.ready) { doc.hex = true; doc.binary = true; doc.writable = false; doc.ready = true; doc.rev++; return; }
             if (code !== 0 || !g) { doc.trouble = E.trouble(code || 1); doc.refused(doc.trouble); return; }
             const old = doc.ready ? doc.buf.marks : marks;
             doc.buf = T.create(g.text);
             doc.buf.marks = old.filter(m => m < doc.buf.lines.length);
             doc.enc = g.enc; doc.bom = g.bom; doc.stamp = g.stamp; doc.writable = g.writable;
             doc.trouble = "";
+            doc.named();
             doc.ready = true;
             doc.touched();
         }
@@ -108,6 +130,7 @@ Scope {
                 doc.buf = T.create(text);
                 doc.buf.marks = reader.marks.filter(m => m < doc.buf.lines.length);
                 T.markLost(doc.buf);
+                doc.named();
                 doc.ready = true;
                 doc.changed = true;
                 doc.rev++;
@@ -130,7 +153,9 @@ Scope {
                 doc.refused(E.trouble(code));
                 return;
             }
+            const other = doc.file !== target;
             doc.file = target;
+            if (other) doc.named();
             doc.stamp = fresh;
             doc.writable = true;
             doc.outside = false;

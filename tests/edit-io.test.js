@@ -102,3 +102,22 @@ test("copies not saved yet: only for their owner, no path as a name", t => {
     assert.equal(s.io(["start"]).stdout.toString(), "t2 \n{}");
     for (const bad of ["../x", "", "a/b", ".x"]) assert.equal(s.io(["keep", bad], "x").status, 2, bad);
 });
+
+test("reading again in a chosen encoding; one that does not fit is refused; every encoding offered works", t => {
+    const s = box(t), f = s.at("f");
+    fs.writeFileSync(f, Buffer.from([0xe9, 0x0a]));
+    assert.equal(s.io(["open", f, "WINDOWS-1251"]).stdout.toString().split("\n")[1], "й");
+    assert.equal(s.io(["open", f, "UTF-8"]).status, 8);
+    for (const enc of require("../lib/editor.js").ENCODINGS) {
+        assert.equal(s.io(["save", f, enc, "0", "any"], "abc\n").status, 0, enc);
+        assert.equal(s.io(["open", f, enc]).stdout.toString().split("\n")[1], "abc", enc);
+    }
+});
+
+test("hex rows and sums", t => {
+    const s = box(t), f = s.at("f");
+    fs.writeFileSync(f, Buffer.concat([Buffer.alloc(16), Buffer.from("A>B")]));
+    const h = require("../lib/editor.js").hexRows(s.io(["hex", f, "1", "5"]).stdout.toString(), 1);
+    assert.deepEqual([h.size, h.rows], [19, [{ at: "00000010", hex: "41 3e 42", text: "A>B" }]]);
+    assert.match(s.io(["sums"], "abc").stdout.toString(), /^md5 900150983cd24fb0d6963f7d28e17f72\nsha1 a9993e/);
+});

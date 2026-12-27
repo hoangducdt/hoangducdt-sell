@@ -10,6 +10,6 @@ Exec=@APP@ edit %F
 Icon=accessories-text-editor
 Terminal=false
 Categories=Utility;TextEditor;
-MimeType=text/plain;text/markdown;application/x-shellscript;application/json;application/xml;text/x-log;text/csv;application/toml;application/yaml;
+MimeType=text/plain;text/markdown;application/x-shellscript;application/json;application/xml;text/x-log;text/csv;application/toml;application/yaml;text/css;text/javascript;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-csharp;text/x-python;text/rust;text/x-go;text/x-qml;text/x-java;text/x-kotlin;text/x-lua;text/x-cmake;text/x-makefile;text/x-patch;text/x-tex;application/sql;application/x-php;application/x-ruby;application/x-perl;application/x-subrip;
 StartupNotify=true
 X-Sell-App=true

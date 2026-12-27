@@ -6,13 +6,13 @@ const at = (l, c) => T.caret(l, c);
 const sel = (l1, c1, l2, c2) => ({ a: { l: l1, c: c1 }, h: { l: l2, c: c2 }, x: -1 });
 const heads = ks => ks.map(k => [k.h.l, k.h.c]);
 
-test("line ends: the first one decides, every line survives", () => {
+test("line ends: one kind is recognised, every line survives", () => {
     for (const [s, eol] of [["a\r\nb\r\n", "\r\n"], ["a\nb", "\n"], ["a\rb", "\r"], ["", "\n"]]) {
         const b = T.create(s);
         assert.equal(b.eol, eol);
         assert.equal(T.text(b), s);
     }
-    assert.deepEqual(T.create("a\r\nb\nc").lines, ["a", "b", "c"]);
+    assert.deepEqual(T.create("a\r\nb\r\nc").lines, ["a", "b", "c"]);
 });
 
 test("typing is undone as one step, a pause starts another; saving keeps count", () => {
@@ -187,4 +187,85 @@ test("what an input method sees and changes: near text, letters rewritten, every
     assert.equal(T.near(T.create("x".repeat(100)), [T.caret(0, 100)]).length, 48);
     const smile = T.create("😀".repeat(30) + "a");
     assert.ok(!/^[\udc00-\udfff]/.test(T.near(smile, [T.caret(0, 61)])));
+});
+
+test("mixed line ends come back byte for byte, and the caret never stands after a lone CR", () => {
+    const t = "a\r\nb\nc\r\n";
+    const b = T.create(t);
+    assert.deepEqual([b.mixed, T.text(b)], [true, t]);
+    assert.deepEqual(T.move(b, [T.caret(0, 0)], "end")[0].h, { l: 0, c: 1 });
+    assert.deepEqual(T.move(b, [T.caret(0, 1)], "right")[0].h, { l: 1, c: 0 });
+    T.insert(b, [T.caret(0, 1)], "x");
+    assert.equal(T.text(b), "ax\r\nb\nc\r\n");
+    T.setEol(b, "\r\n");
+    assert.deepEqual([T.text(b), b.mixed, T.dirty(b)], ["ax\r\nb\r\nc\r\n", false, true]);
+    assert.equal(T.create("a\rb\r").eol, "\r");
+});
+
+test("wrapped rows: breaks at spaces, carets go up and down by row, layout and walk agree", () => {
+    const b = T.create("một hai ba bốn năm\nngắn\n" + "x".repeat(25));
+    assert.deepEqual(T.breaks(b.lines[0], 8).map(r => r.c), [0, 8, 15]);
+    assert.deepEqual(T.breaks(b.lines[2], 10).map(r => r.c), [0, 10, 20]);
+    const rows = T.layout(b, { l: 0, n: 1 }, 5, 8);
+    assert.deepEqual(rows.map(r => [r.l, r.n]), [[0, 1], [0, 2], [1, 0], [2, 0], [2, 1]]);
+    assert.deepEqual(T.walk(b, { l: 0, n: 1 }, 3, 8), { l: 2, n: 0, left: 0 });
+    assert.deepEqual(T.walk(b, { l: 2, n: 0 }, -3, 8), { l: 0, n: 1, left: 0 });
+    let k = T.move(b, [T.caret(0, 1)], "down", false, 0, 8);
+    assert.deepEqual(k[0].h, { l: 0, c: 9 });
+    k = T.move(b, T.move(b, k, "down", false, 0, 8), "down", false, 0, 8);
+    assert.deepEqual(k[0].h, { l: 1, c: 1 });
+    assert.deepEqual(T.move(b, [T.caret(0, 9)], "home", false, 0, 8)[0].h, { l: 0, c: 8 });
+});
+
+test("folds: by indentation, skipped by rows, follow edits above, open when edited inside", () => {
+    const b = T.create("top\nif x {\n  a\n\n  b\n}\nend");
+    assert.deepEqual([T.canFold(b, 0), T.canFold(b, 1), T.foldEnd(b, 1)], [false, true, 5]);
+    T.toggleFold(b, 1);
+    assert.deepEqual(T.layout(b, { l: 0, n: 0 }, 9).map(r => r.l), [0, 1, 6]);
+    assert.deepEqual(T.walk(b, { l: 6, n: 0 }, -1), { l: 1, n: 0, left: 0 });
+    assert.deepEqual(T.move(b, [T.caret(1, 0)], "down")[0].h, { l: 6, c: 0 });
+    T.insert(b, [T.caret(0, 0)], "new\n");
+    assert.deepEqual(b.folds, [{ a: 2, b: 6 }]);
+    T.insert(b, [T.caret(2, 0)], "w");
+    assert.equal(b.folds.length, 1);
+    T.insert(b, [T.caret(3, 0)], "w");
+    assert.equal(b.folds.length, 0);
+    T.foldAll(b);
+    assert.ok(T.unfoldAt(b, 4) && !T.unfoldAt(b, 4));
+});
+
+test("rewriting rows keeps the last empty line and does nothing when nothing changes", () => {
+    const b = T.create("b\na\n");
+    assert.equal(T.rewrite(b, [T.caret(0, 0)], l => l.slice()), null);
+    T.rewrite(b, [T.caret(0, 0)], l => l.slice().sort());
+    assert.equal(T.text(b), "a\nb\n");
+    T.undo(b);
+    assert.equal(T.text(b), "b\na\n");
+    T.replaceEach(b, [T.caret(0, 0), T.caret(1, 0)], (t, i) => t.toUpperCase() + i, true);
+    assert.equal(T.text(b), "B0\nA1\n");
+    T.dropRows(b, [T.caret(0, 1)]);
+    assert.equal(T.text(b), "A1\n");
+});
+
+test("brackets find their partner; hidden characters are drawn apart from the text", () => {
+    const b = T.create("f(a[1],\n (b))");
+    assert.deepEqual(T.bracket(b, { l: 0, c: 1 }), [{ l: 0, c: 1 }, { l: 1, c: 4 }]);
+    assert.deepEqual(T.bracket(b, { l: 1, c: 5 }), [{ l: 1, c: 4 }, { l: 0, c: 1 }]);
+    assert.deepEqual(T.bracket(T.create("a"), { l: 0, c: 0 }), []);
+    const r = T.runs("a b\tc", 0, 99, null, true);
+    assert.deepEqual(r.map(x => [x.x, x.t, !!x.faint]), [[0, "a b", false], [4, "c", false], [1, "·", true], [3, "→", true]]);
+});
+
+test("a drawn stretch never starts with a space: styled text would drop it", () => {
+    assert.deepEqual(T.runs("  a \u2014 b", 0, 99).map(r => [r.x, r.c, r.t]), [[2, 2, "a "], [4, 4, "\u2014"], [6, 6, "b"]]);
+});
+
+test("folding everything matches folding each block by hand, and finding a fold does not walk the list", () => {
+    const text = "a {\n    b\n\n    c {\n        d\n    }\n}\n\nplain\nplain\ne {\n    f\n}\n    g\n        h\ni";
+    const b = T.create(text), slow = [];
+    for (let l = 0; l < b.lines.length; l++) { if (!T.canFold(b, l)) continue; const to = T.foldEnd(b, l); slow.push({ a: l, b: to }); l = to; }
+    T.foldAll(b);
+    assert.ok(slow.length >= 2);
+    assert.deepEqual(b.folds, slow);
+    for (let l = 0; l < b.lines.length; l++) assert.deepEqual(T.foldOver(b, l), slow.find(f => l > f.a && l <= f.b) || null);
 });

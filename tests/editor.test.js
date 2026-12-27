@@ -10,7 +10,7 @@ test("the first line of edit-io.sh open is read, the text after it is left as it
 
 test("a session comes back whole; damage loses only what is damaged", () => {
     const k = { h: { l: 2, c: 1 }, a: { l: 2, c: 0 }, x: 5 };
-    const doc = { id: "t1", file: "/a/b.txt", number: 0, enc: "WINDOWS-1258", bom: false, stamp: "1:2:3", marks: [1], views: [{ carets: [k, k], top: 1.5 }, { carets: [], top: 0 }] };
+    const doc = { id: "t1", file: "/a/b.txt", number: 0, enc: "WINDOWS-1258", bom: false, stamp: "1:2:3", lang: "js", marks: [1], views: [{ carets: [k, k], top: 1.5 }, { carets: [], top: 0 }] };
     const draft = { ...doc, id: "t2", file: "", number: 3 };
     const s = E.readSession(E.writeSession([doc, draft], 1, true));
     assert.deepEqual([s.current, s.split, s.tabs.length], [1, true, 2]);
@@ -38,4 +38,17 @@ test("at the start a kept copy always gets a tab, whatever the session says", ()
     assert.deepEqual([s.current, s.drafts], [1, ["t3", "t9"]]);
     assert.deepEqual(E.readStart("t5 \n{broken").tabs.map(t => t.id), ["t5"]);
     assert.deepEqual(E.readStart("").tabs, []);
+});
+
+test("options and a macro are kept; wrong ones fall back", () => {
+    const s = E.readSession(E.writeSession([], 0, false, { options: { wrap: true, zoom: 99, junk: 1 }, macro: [["move:left"], 5] }));
+    assert.deepEqual(s.options, { ...E.OPTIONS, wrap: true, zoom: 24 });
+    assert.deepEqual(s.macro, [["move:left"]]);
+    assert.deepEqual(E.readSession("").options, E.OPTIONS);
+});
+
+test("rows of a hex view", () => {
+    const h = E.hexRows("18\n 41 42 0a 00                                      >AB..<\n", 1);
+    assert.deepEqual(h, { size: 18, rows: [{ at: "00000010", hex: "41 42 0a 00", text: "AB.." }] });
+    assert.equal(E.hexRows("", 0), null);
 });

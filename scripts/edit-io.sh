@@ -3,7 +3,9 @@ set -euo pipefail
 usage() {
     cat <<'EOF'
 Files of Sell's text editor (app-edit.qml, docs/6.174-text-editor.md).
-  edit-io.sh open <file>                         first line "encoding TAB bom TAB stamp TAB writable", then the text as UTF-8
+  edit-io.sh open <file> [encoding]              first line "encoding TAB bom TAB stamp TAB writable", then the text as UTF-8
+  edit-io.sh hex <file> <row> <rows>             that many rows of 16 bytes, after a line with the size
+  edit-io.sh sums                                MD5 and SHA sums of stdin
   edit-io.sh stamp <file>                        the stamp alone ("none" when the file is gone)
   edit-io.sh save <file> <encoding> <0|1> <stamp|any>   text on stdin; prints the new stamp
   edit-io.sh keep <name> | drop <name>           a copy that is not saved yet, or session.json, in the state folder
@@ -17,11 +19,13 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/edit"
 stamp() { if [ -e "$1" ]; then stat -L -c '%i:%s:%.9Y' -- "$1"; else echo none; fi; }
 fail() { echo "edit-io: $2" >&2; exit "$1"; }
 kept_file() { [[ "$1" =~ ^[a-z0-9]{1,32}(\.json)?$ ]] || fail 2 "bad name"; printf '%s/%s' "$state" "$1"; }
-known() { case "$1" in UTF-8 | UTF-16LE | UTF-16BE | WINDOWS-1258 | WINDOWS-1252 | ISO-8859-1) ;; *) fail 2 "unknown encoding: $1" ;; esac; }
+ENCODINGS=" UTF-8 UTF-16LE UTF-16BE WINDOWS-1258 TCVN VISCII WINDOWS-1250 WINDOWS-1251 WINDOWS-1252 WINDOWS-1254 ISO-8859-1 KOI8-R MACINTOSH GB18030 BIG5 SHIFT_JIS EUC-JP EUC-KR "
+known() { [[ "$1" =~ ^[A-Z0-9_-]+$ && "$ENCODINGS" == *" $1 "* ]] || fail 2 "unknown encoding: $1"; }
 
 case "${1:-}" in
 open)
-    file=$2
+    file=$2 as=${3:-}
+    [ -z "$as" ] || known "$as"
     [ -e "$file" ] || { printf 'UTF-8\t0\tnone\t1\n'; exit 0; }
     [ -f "$file" ] || fail 7 "not a file: $file"
     [ -r "$file" ] || fail 6 "may not read: $file"
@@ -29,10 +33,13 @@ open)
     at=$(stamp "$file")
     head=$(head -c 3 -- "$file" | od -An -tx1 | tr -d ' \n')
     enc=UTF-8 bom=0
-    case "$head" in
-    efbbbf) bom=3 ;;
-    fffe*) enc=UTF-16LE bom=2 ;;
-    feff*) enc=UTF-16BE bom=2 ;;
+    case "$as:$head" in
+    :efbbbf | UTF-8:efbbbf) bom=3 ;;
+    :fffe* | UTF-16LE:fffe*) enc=UTF-16LE bom=2 ;;
+    :feff* | UTF-16BE:feff*) enc=UTF-16BE bom=2 ;;
+    [A-Z]*:*)
+        enc=$as
+        iconv -f "$enc" -t UTF-8 < "$file" > /dev/null 2>&1 || fail 8 "not $enc" ;;
     *)
         if LC_ALL=C grep -qaP '\x00' < "$file"; then fail 4 "not text"; fi
         if ! iconv -f UTF-8 -t UTF-8 < "$file" > /dev/null 2>&1; then
@@ -42,6 +49,19 @@ open)
     may=1; [ -w "$file" ] || may=0
     printf '%s\t%s\t%s\t%s\n' "$enc" "$((bom > 0))" "$at" "$may"
     tail -c "+$((bom + 1))" -- "$file" | iconv -f "$enc" -t UTF-8
+    ;;
+hex)
+    [ -f "$2" ] || fail 7 "not a file: $2"
+    [ -r "$2" ] || fail 6 "may not read: $2"
+    [[ "$3$4" =~ ^[0-9]+$ ]] || fail 2 "bad row"
+    stat -L -c %s -- "$2"
+    od -A n -v -w16 -t x1z -j "$(($3 * 16))" -N "$(($4 * 16))" -- "$2"
+    ;;
+sums)
+    tmp=$(mktemp)
+    trap 'rm -f -- "$tmp"' EXIT
+    cat > "$tmp"
+    for s in md5 sha1 sha256 sha512; do printf '%s ' "$s"; "${s}sum" < "$tmp" | cut -d' ' -f1; done
     ;;
 stamp) stamp "$2" ;;
 save)
