@@ -52,7 +52,9 @@ def versions():
                          {"id": "1.0", "at": "2026-12-17T02:00:00Z", "size": 1536, "by": "Example User"}]}
 
 
-ANSWERS = {"versions": versions, "pin": lambda: None if REFUSE_PIN else {}, "undelete": lambda: {"restored": os.path.join(MOUNT, "Documents", "plan.md")}, "status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted}
+ANSWERS = {"versions": versions, "pin": lambda: None if REFUSE_PIN else {}, "undelete": lambda: {"restored": os.path.join(MOUNT, "Documents", "plan.md")}, "status": status, "backup": backup, "activity": lambda: {"items": []}, "deleted": deleted,
+           "share": lambda: {"url": "https://example.org/share/view"}, "shareEdit": lambda: {"url": "https://example.org/share/edit"},
+           "web": lambda: {"url": "https://example.org/web"}}
 
 
 def serve(conn):

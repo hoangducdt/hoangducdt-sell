@@ -13,11 +13,11 @@ FocusScope {
     property var items: []
     property var callback: null
     property int at: 0
-    readonly property var shown: open && !free ? C.search(items, field.text) : []
+    readonly property var shown: open && !free ? C.search(items, entry.text) : []
 
     function pick(name: string, list: var, cb: var): void { title = name; items = list; free = false; callback = cb; begin(""); }
     function ask(name: string, text: string, cb: var): void { title = name; items = []; free = true; callback = cb; begin(text); }
-    function begin(text: string): void { field.text = text; at = Math.max(0, items.findIndex(i => i.check)); open = true; field.field.forceActiveFocus(); field.field.selectAll(); Qt.callLater(() => list.positionViewAtIndex(root.at, ListView.Center)); }
+    function begin(text: string): void { entry.text = text; at = Math.max(0, items.findIndex(i => i.check)); open = true; entry.field.forceActiveFocus(); entry.field.selectAll(); Qt.callLater(() => list.positionViewAtIndex(root.at, ListView.Center)); }
     function finish(value: var): void { const cb = callback; open = false; callback = null; if (cb) cb(value); }
 
     visible: open
@@ -38,7 +38,7 @@ FocusScope {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
             spacing: Theme.spacing.small
             EditField {
-                id: field
+                id: entry
                 width: parent.width
                 placeholder: root.title
                 icon: root.free ? "edit" : "search"
@@ -47,7 +47,7 @@ FocusScope {
                 field.Keys.onPressed: e => {
                     e.accepted = true;
                     if (e.key === Qt.Key_Escape) root.finish(null);
-                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.finish(root.free ? field.text : root.shown[root.at] ?? null);
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.finish(root.free ? entry.text : root.shown[root.at] ?? null);
                     else if (e.key === Qt.Key_Down) root.at = Math.min(root.shown.length - 1, root.at + 1);
                     else if (e.key === Qt.Key_Up) root.at = Math.max(0, root.at - 1);
                     else e.accepted = false;

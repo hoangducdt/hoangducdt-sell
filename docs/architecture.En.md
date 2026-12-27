@@ -77,7 +77,7 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     files/
-      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links
     clip/
       sell-clip – clipboard store: one file per entry, AES-256-GCM as it is written · vault: the store · keyring: the key in the keyring · the shell calls it through lib/clipstore.js when clipboard.sellStore is on, cliphist otherwise
     login/
@@ -127,10 +127,12 @@ flowchart TD
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]
-    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
+    APPF -->|"eject from the sidebar: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab with user)"| DRV["USB and network drives"]
     FM["files/ sell-files: Go helper"] -->|"freedesktop thumbnails, makers run inside bwrap"| TH["~/.cache/thumbnails/"]
+    FM -->|"per-item state: xattrs user.sell.state / pinned (only on FUSE); keep, free up; links over onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer (SELL_FPS=1)"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: which panel is open, which tab"]

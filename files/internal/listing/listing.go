@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"sell-files/internal/cloud"
 	"sell-files/internal/ops"
 	"sell-files/internal/paths"
 
@@ -26,11 +27,17 @@ type Entry struct {
 	Time   int64  `json:"t"`
 	Mime   string `json:"m"`
 	Order  int    `json:"o"`
+	Cloud  string `json:"c,omitempty"`
+	Kept   bool   `json:"k,omitempty"`
 }
 
 const statters = 16
 
 func Read(dir string, types *Types) ([]Entry, error) {
+	return ReadWith(dir, types, cloud.OnFuse(dir))
+}
+
+func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
 	f, err := os.Open(dir)
 	if err != nil {
 		return nil, err
@@ -49,6 +56,9 @@ func Read(dir string, types *Types) ([]Entry, error) {
 		wg.Go(func() {
 			for i := range next {
 				all[i], keep[i] = one(dir, names[i], types, hidden)
+				if keep[i] && withCloud {
+					all[i].Cloud, all[i].Kept = cloud.Read(filepath.Join(dir, names[i].Name()))
+				}
 			}
 		})
 	}

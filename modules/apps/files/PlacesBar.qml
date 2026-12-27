@@ -46,6 +46,15 @@ Item {
     signal going(string path, bool newTab)
     signal unpinning(string path)
     signal dropped(var urls, string dir)
+    signal ejected(string path, string name)
+    signal said(string text)
+    function eject(place: var): void {
+        const a = FB.ejectArgv(place);
+        if (!a || ejector.running) return;
+        ejector.place = place;
+        ejector.command = a;
+        ejector.running = true;
+    }
 
     readonly property var names: ({ DESKTOP: I18n.tr("Màn hình nền"), DOCUMENTS: I18n.tr("Tài liệu"), DOWNLOAD: I18n.tr("Tải về"), PICTURES: I18n.tr("Ảnh"), MUSIC: I18n.tr("Nhạc"), VIDEOS: I18n.tr("Video") })
     readonly property var icons: ({ DESKTOP: "desktop_windows", DOCUMENTS: "description", DOWNLOAD: "download", PICTURES: "image", MUSIC: "music_note", VIDEOS: "movie" })
@@ -55,7 +64,7 @@ Item {
         const dir = (path, name, fallback, extra) => Object.assign({ path, name, fallback, names: FB.iconNames({ d: true, p: path }, special) }, extra || {});
         const kind = d => {
             const k = d.kind === "drive" && d.path.indexOf("/run/media/") === 0 ? "removable" : d.kind;
-            return { path: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1], disk: true };
+            return { path: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1], disk: true, eject: d.eject };
         };
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
@@ -76,6 +85,15 @@ Item {
         id: mounts
         command: FB.mountsArgv()
         stdout: StdioCollector { onStreamFinished: { const next = FB.drives(text); if (JSON.stringify(next) !== JSON.stringify(root.drives)) root.drives = next; } }
+    }
+    Process {
+        id: ejector
+        property var place: null
+        onExited: code => {
+            const p = ejector.place;
+            if (code === 0) { root.ejected(p.path, p.name); if (!mounts.running) mounts.running = true; }
+            else root.said(I18n.tr("Chưa tháo được %1: còn ứng dụng đang dùng hoặc cần quyền quản trị").arg(p.name));
+        }
     }
     Process {
         id: lister
@@ -174,6 +192,13 @@ Item {
                                 }
                             }
                             EntryDrop { enabled: row.place.path.charAt(0) === "/"; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
+                            IconButton {
+                                anchors { right: parent.right; rightMargin: 2; top: parent.top; topMargin: row.share ? 4 : (row.height - height) / 2 }
+                                visible: !!row.place.eject
+                                icon: ejector.running && ejector.place && ejector.place.path === row.place.path ? "progress_activity" : "eject"
+                                tooltip: I18n.tr("Tháo ổ")
+                                onClicked: root.eject(row.place)
+                            }
                         }
                     }
                 }

@@ -539,9 +539,9 @@ test("drives: devices under /mnt, /media and /run/media, Sell's cloud drives and
         "//nas/share /mnt/nas cifs rw 0 0", "host:/srv /media/nfs nfs4 rw 0 0", "u@h:/ /home/u/remote fuse.sshfs rw 0 0",
         "tmpfs /tmp tmpfs rw 0 0", "gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw 0 0", "/dev/sda1 /mnt/data btrfs rw 0 0", "broken"].join("\n");
     assert.deepEqual(B.drives(text), [
-        { kind: "drive", name: "data", path: "/mnt/data" }, { kind: "drive", name: "games", path: "/mnt/games" }, { kind: "drive", name: "My Disk", path: "/run/media/u/My Disk" },
-        { kind: "cloud", name: "Google Drive", path: "/mnt/data/GoogleDrive" }, { kind: "cloud", name: "OneDrive", path: "/mnt/data/OneDrive" },
-        { kind: "network", name: "nas", path: "/mnt/nas" }, { kind: "network", name: "nfs", path: "/media/nfs" }, { kind: "network", name: "remote", path: "/home/u/remote" }]);
+        { kind: "drive", name: "data", path: "/mnt/data", eject: "" }, { kind: "drive", name: "games", path: "/mnt/games", eject: "" }, { kind: "drive", name: "My Disk", path: "/run/media/u/My Disk", eject: "eject" },
+        { kind: "cloud", name: "Google Drive", path: "/mnt/data/GoogleDrive", eject: "", account: "gdrive" }, { kind: "cloud", name: "OneDrive", path: "/mnt/data/OneDrive", eject: "", account: "onedrive" },
+        { kind: "network", name: "nas", path: "/mnt/nas", eject: "umount" }, { kind: "network", name: "nfs", path: "/media/nfs", eject: "umount" }, { kind: "network", name: "remote", path: "/home/u/remote", eject: "fuse" }]);
     assert.deepEqual(B.drives(""), []);
     assert.equal(B.mountsArgv()[0], "sh");
 });
@@ -661,4 +661,19 @@ test("pinName: a pinned folder shows its real name, not the encoded path", () =>
     assert.equal(B.pinName("/h/th%C6%B0%20m%E1%BB%A5c"), "thư mục");
     assert.equal(B.pinName("/h/a%25b"), "a%b");
     assert.equal(B.pinName("/"), "/");
+});
+
+test("ejectArgv: a USB drive is ejected (powered off), a FUSE share unmounted by the user, a kernel share tried with umount; nothing for the rest", () => {
+    assert.deepEqual(B.ejectArgv({ path: "/run/media/u/My Disk", eject: "eject" }), ["timeout", "60", "gio", "mount", "-e", "/run/media/u/My Disk"]);
+    assert.deepEqual(B.ejectArgv({ path: "/home/u/remote", eject: "fuse" }), ["timeout", "60", "fusermount3", "-u", "/home/u/remote"]);
+    assert.deepEqual(B.ejectArgv({ path: "/mnt/nas", eject: "umount" }), ["timeout", "60", "umount", "/mnt/nas"]);
+    assert.equal(B.ejectArgv({ path: "/mnt/data", eject: "" }), null);
+    assert.equal(B.ejectArgv({ path: "rel", eject: "eject" }), null);
+    assert.equal(B.ejectArgv(null), null);
+});
+
+test("inside: a folder is inside a drive when it is the drive or under it", () => {
+    assert.equal(B.inside("/run/media/u/D/x", "/run/media/u/D"), true);
+    assert.equal(B.inside("/run/media/u/D", "/run/media/u/D"), true);
+    assert.equal(B.inside("/run/media/u/D2", "/run/media/u/D"), false);
 });

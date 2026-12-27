@@ -64,7 +64,8 @@ Item {
     function thumbOf(e: var): string { const f = thumbs[e.p]; return f ? FB.uri(f) : ""; }
     function focusView(): void { (grid ? gridView : listView).forceActiveFocus(); }
     function tipText(e: var): string {
-        return FB.tipRows(e, kinds).map(r => I18n.tr(r[0]) + ": " + (r[2] === "date" ? dateOf(r[1]) : r[2] === "size" ? LS.sizeText(r[1]) : r[2] === "word" ? I18n.tr(r[1]) : r[1])).join("\n");
+        const b = O.cloudBadge(e);
+        return FB.tipRows(e, kinds).map(r => I18n.tr(r[0]) + ": " + (r[2] === "date" ? dateOf(r[1]) : r[2] === "size" ? LS.sizeText(r[1]) : r[2] === "word" ? I18n.tr(r[1]) : r[1])).concat(b ? [I18n.tr("Trạng thái") + ": " + I18n.tr(b.label)] : []).join("\n");
     }
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
 
@@ -130,6 +131,7 @@ Item {
                         asynchronous: true
                         cache: false
                     }
+                    CloudBadge { anchors { right: parent.right; bottom: parent.bottom } entry: cell.modelData; size: root.cfg.icon >= 64 ? 18 : 14 }
                     MaterialIcon { anchors { left: parent.left; bottom: parent.bottom } icon: "shortcut"; font.pixelSize: 18; color: Theme.colors.m3onSurface; visible: !!cell.modelData.l && thumb.status !== Image.Ready }
                 }
                 StyledText {
@@ -273,7 +275,13 @@ Item {
             Row {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
-                SysIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; names: FB.iconNames(line.modelData, root.special); fallback: FB.icon(line.modelData) }
+                SysIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 20
+                    names: FB.iconNames(line.modelData, root.special)
+                    fallback: FB.icon(line.modelData)
+                    CloudBadge { anchors { right: parent.right; bottom: parent.bottom; margins: -3 } entry: line.modelData; size: 12 }
+                }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[0] - Theme.spacing.normal; text: FB.displayName(line.modelData, root.ext); elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[1] - Theme.spacing.normal; text: root.dateOf(line.modelData.t); elide: Text.ElideRight; color: Theme.colors.m3onSurfaceVariant; marquee: false }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[2] - Theme.spacing.normal; text: line.modelData.d ? I18n.tr("Thư mục") : root.kinds[line.modelData.m] || line.modelData.m || ""; elide: Text.ElideRight; color: Theme.colors.m3onSurfaceVariant; marquee: false }

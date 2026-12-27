@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/localsend.js" as LS
+import "../../../lib/fileops.js" as O
 
 Item {
     id: root
@@ -106,7 +107,8 @@ Item {
                     [I18n.tr("Ngày sửa"), root.dateOf(root.entry.t)],
                     [I18n.tr("Vị trí"), FB.shown(FB.parent(root.entry.p) || "/")]
                 ].concat(root.meta.w > 0 ? [[I18n.tr("Kích thước ảnh"), root.meta.w + " × " + root.meta.h]] : [])
-                 .concat(root.meta.taken > 0 ? [[I18n.tr("Ngày chụp"), root.dateOf(root.meta.taken)]] : []).reduce((a, r) => a.concat(r), []) : []
+                 .concat(root.meta.taken > 0 ? [[I18n.tr("Ngày chụp"), root.dateOf(root.meta.taken)]] : [])
+                 .concat(O.cloudBadge(root.entry) ? [[I18n.tr("Trạng thái"), I18n.tr(O.cloudBadge(root.entry).label)]] : []).reduce((a, r) => a.concat(r), []) : []
                 StyledText {
                     required property string modelData
                     required property int index

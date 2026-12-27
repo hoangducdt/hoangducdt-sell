@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
+	"sell-files/internal/cloud"
 )
 
 func TestReadSortsNaturallyAndMarksOddOnes(t *testing.T) {
@@ -84,5 +87,24 @@ func TestZeroSortsBeforeOtherNumbersFollowedByText(t *testing.T) {
 	}
 	if s := strings.Join(got, "|"); s != "a|A0|a0b|a01|a1b|a2|b7|b07|b007|tệp 0.txt|tệp 2.txt|tệp 10.txt|x0y|x5y" {
 		t.Error(s)
+	}
+}
+
+func TestCloudStateOnlyWhenAsked(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "a.txt")
+	_ = os.WriteFile(f, []byte("x"), 0o600)
+	_ = os.WriteFile(filepath.Join(d, "b.txt"), []byte("x"), 0o600)
+	if err := unix.Setxattr(f, cloud.State, []byte("pinned"), 0); err != nil {
+		t.Skip("no user xattrs here: ", err)
+	}
+	_ = unix.Setxattr(f, cloud.Pinned, []byte("1"), 0)
+	plain, _ := ReadWith(d, LoadTypes(nil), false)
+	if plain[0].Cloud != "" || plain[0].Kept {
+		t.Fatal("xattrs read off a cloud drive", plain[0])
+	}
+	list, _ := ReadWith(d, LoadTypes(nil), true)
+	if list[0].Cloud != "pinned" || !list[0].Kept || list[1].Cloud != "" {
+		t.Fatal(list)
 	}
 }

@@ -274,3 +274,50 @@ test("dragPaths: the dragged item with the rest of the selection when it is pick
     assert.deepEqual(O.dragPaths("/h/c", ["/h/a", "/h/b"]), ["/h/c"]);
     assert.equal(O.uriListText(O.dragPaths("/h/a%20b", [])), "file:///h/a%20b\r\n");
 });
+
+test("cloudLine / linkLine: keep, stop keeping, free up for many; a link for one", () => {
+    assert.deepEqual(JSON.parse(O.cloudLine(4, "keep", ["/o/a", "/o/b"])), { id: 4, op: "cloud", do: "pin", src: ["/o/a", "/o/b"] });
+    assert.deepEqual(JSON.parse(O.cloudLine(4, "unkeep", ["/o/a"])), { id: 4, op: "cloud", do: "unpin", src: ["/o/a"] });
+    assert.deepEqual(JSON.parse(O.cloudLine(4, "free", ["/o/a"])), { id: 4, op: "cloud", do: "free", src: ["/o/a"] });
+    assert.equal(O.cloudLine(4, "keep", []), "");
+    assert.equal(O.cloudLine(4, "nuke", ["/o/a"]), "");
+    assert.deepEqual(JSON.parse(O.linkLine(5, "linkEdit", "/o/a")), { id: 5, op: "cloud", do: "shareEdit", path: "/o/a" });
+    assert.deepEqual(JSON.parse(O.linkLine(5, "linkView", "/o/a")), { id: 5, op: "cloud", do: "share", path: "/o/a" });
+    assert.deepEqual(JSON.parse(O.linkLine(5, "web", "/o/a")), { id: 5, op: "cloud", do: "web", path: "/o/a" });
+    assert.equal(O.linkLine(5, "free", "/o/a"), "");
+});
+
+test("cloudBadge: a small mark per sync state, nothing off the cloud drive", () => {
+    assert.deepEqual(O.cloudBadge({ c: "online" }), { icon: "cloud", label: "Chỉ trên mạng", tone: "plain", fill: 0 });
+    assert.deepEqual(O.cloudBadge({ c: "partial" }), { icon: "cloud", label: "Chỉ trên mạng", tone: "plain", fill: 0 });
+    assert.deepEqual(O.cloudBadge({ c: "available" }), { icon: "check_circle", label: "Có sẵn trên máy", tone: "good", fill: 0 });
+    assert.deepEqual(O.cloudBadge({ c: "pinned", k: true }), { icon: "check_circle", label: "Luôn giữ trên máy", tone: "good", fill: 1 });
+    assert.deepEqual(O.cloudBadge({ c: "dirty" }), { icon: "sync", label: "Đang đồng bộ", tone: "plain", fill: 0 });
+    assert.deepEqual(O.cloudBadge({ c: "local" }), { icon: "sync", label: "Đang đồng bộ", tone: "plain", fill: 0 });
+    assert.deepEqual(O.cloudBadge({ c: "conflict" }), { icon: "error", label: "Xung đột", tone: "bad", fill: 1 });
+    assert.equal(O.cloudBadge({}), null);
+    assert.equal(O.cloudBadge(null), null);
+});
+
+test("cloudItems: keep or stop keeping, free up when there is something here, links for one item already uploaded", () => {
+    assert.deepEqual(O.cloudItems([{ c: "online" }]), ["keep", "linkView", "linkEdit", "web"]);
+    assert.deepEqual(O.cloudItems([{ c: "available" }]), ["keep", "free", "linkView", "linkEdit", "web"]);
+    assert.deepEqual(O.cloudItems([{ c: "pinned", k: true }, { c: "pinned", k: true, d: true }]), ["unkeep", "free"]);
+    assert.deepEqual(O.cloudItems([{ c: "pinned", k: true }, { c: "online" }]), ["keep", "free"]);
+    assert.deepEqual(O.cloudItems([{ c: "online", d: true }]), ["keep", "free", "linkView", "linkEdit", "web"]);
+    assert.deepEqual(O.cloudItems([{ c: "local" }]), ["keep", "free"]);
+    assert.deepEqual(O.cloudItems([{ c: "online" }, {}]), []);
+    assert.deepEqual(O.cloudItems([]), []);
+});
+
+test("errorKey: cloud drive codes have their own words", () => {
+    assert.equal(O.errorKey("unsent"), "Có tệp sửa ở đây chưa tải lên nên chưa giải phóng được");
+    assert.equal(O.errorKey("kept"), "Đã giữ bản cũ");
+    assert.equal(O.errorKey("notcloud"), "Mục này không nằm trên ổ đám mây");
+    assert.equal(O.errorKey("nolink"), "Chưa lấy được liên kết, thử lại sau");
+});
+
+test("statusLine: ask the cloud drive that holds this folder how syncing goes", () => {
+    assert.deepEqual(JSON.parse(O.statusLine(9, "/o/a")), { id: 9, op: "cloud", do: "status", path: "/o/a" });
+    assert.equal(O.statusLine(9, "rel"), "");
+});
