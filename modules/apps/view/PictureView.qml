@@ -11,6 +11,7 @@ Item {
     property real dpr: 1
     property int turnBy: 0
     property bool fitted: true
+    property bool awake: true
     property var pos: ({ scale: 1, x: 0, y: 0 })
     readonly property Item picture: loader.item
     readonly property int status: picture?.status ?? Image.Null
@@ -70,6 +71,7 @@ Item {
         id: moving
         AnimatedImage {
             source: V.uriOf(root.file)
+            playing: root.awake
             asynchronous: true
             autoTransform: true
             cache: false

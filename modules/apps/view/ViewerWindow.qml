@@ -144,6 +144,7 @@ FloatingWindow {
             anchors.fill: parent
             file: win.file
             dpr: win.devicePixelRatio
+            awake: win.visible
             onStepped: d => win.go(d)
             onToggled: win.fullscreen = !win.fullscreen
         }
