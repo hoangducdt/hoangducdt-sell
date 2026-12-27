@@ -56,6 +56,10 @@ Item {
         _start(op, O.copyLine(backend.nextId++, op, use.paths, dir), { undo: true });
         board = use === board ? O.afterPaste(board) : O.clip("", []);
     }
+    function drop(plan: var, dir: string): void {
+        if (plan.src.length) _start(plan.op, O.copyLine(backend.nextId++, plan.op, plan.src, dir), { undo: true });
+        else if (plan.foreign) said(I18n.tr("Chỉ thả được tệp, thư mục trên máy này"));
+    }
     function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
     function touch(dir: string, name: string): void {
         const real = FB.realPath(dir);

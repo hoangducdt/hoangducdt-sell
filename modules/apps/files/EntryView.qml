@@ -4,6 +4,7 @@ import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/localsend.js" as LS
+import "../../../lib/fileops.js" as O
 
 Item {
     id: root
@@ -37,6 +38,9 @@ Item {
     signal cleared
     property var boxBase: FB.NO_PICK
     property bool clicking: false
+    property bool covered: false
+    signal dragging(var paths)
+    signal dropped(var urls, string dir)
     function clicked(i: int, m: var): void {
         const ctrl = m.modifiers & Qt.ControlModifier, shift = m.modifiers & Qt.ShiftModifier;
         clicking = true;
@@ -64,6 +68,10 @@ Item {
     }
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
 
+    EntryDrop {
+        radius: Theme.rounding.normal
+        onTook: urls => root.dropped(urls, "")
+    }
     GridView {
         id: gridView
         visible: root.grid
@@ -148,12 +156,20 @@ Item {
                     color: on ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
                     MouseArea { id: checkArea; anchors { fill: parent; margins: -3 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.picking(cell.index, "toggle"); gridView.forceActiveFocus(); } }
                 }
-                Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse; text: root.tipText(cell.modelData) }
+                Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse && !root.covered; text: root.tipText(cell.modelData) }
                 StateLayer {
                     id: cellLayer
+                    Drag.dragType: Drag.Automatic
+                    Drag.supportedActions: Qt.CopyAction
+                    Drag.mimeData: ({ "text/uri-list": O.uriListText(O.dragPaths(cell.modelData.p, root.pickState.sel)) })
+                    Drag.active: cellDrag.active
+                    Drag.onDragStarted: root.dragging(O.dragPaths(cell.modelData.p, root.pickState.sel))
+                    Drag.onDragFinished: root.dragging([])
+                    DragHandler { id: cellDrag; target: null }
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
+                EntryDrop { enabled: !!cell.modelData.d; dir: cell.modelData.p; onTook: (urls, dir) => root.dropped(urls, dir) }
             }
         }
     }
@@ -267,9 +283,17 @@ Item {
                 anchors.fill: undefined
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: Math.min(parent.width, Theme.padding.normal + 20 + Theme.spacing.normal + root.cols.reduce((a, b) => a + b, 0))
+                Drag.dragType: Drag.Automatic
+                Drag.supportedActions: Qt.CopyAction
+                Drag.mimeData: ({ "text/uri-list": O.uriListText(O.dragPaths(line.modelData.p, root.pickState.sel)) })
+                Drag.active: lineDrag.active
+                Drag.onDragStarted: root.dragging(O.dragPaths(line.modelData.p, root.pickState.sel))
+                Drag.onDragFinished: root.dragging([])
+                DragHandler { id: lineDrag; target: null }
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }
+            EntryDrop { enabled: !!line.modelData.d; dir: line.modelData.p; onTook: (urls, dir) => root.dropped(urls, dir) }
         }
     }
 

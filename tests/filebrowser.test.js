@@ -649,10 +649,16 @@ test("loadState: several folders given (a file manager gets %F) open one tab eac
     assert.deepEqual(B.loadState("", "/h", ["rel", "/ok"]).tabSet.tabs.map(t => t.hist), [["/ok"]]);
 });
 
-test("writeItems: cut, copy, rename for anything; trash only with a path gio can take (not for a name that is not UTF-8)", () => {
-    assert.deepEqual(B.writeItems({ p: "/h/a.txt" }), ["cut", "copyItem", "rename", "trash"]);
+test("writeItems: cut, copy, rename for anything; trash only with a path gio can take (not for a name that is not UTF-8); share for a real file", () => {
+    assert.deepEqual(B.writeItems({ p: "/h/a.txt" }), ["cut", "copyItem", "rename", "share", "trash"]);
     assert.deepEqual(B.writeItems({ p: "/h/d", d: true }), ["cut", "copyItem", "rename", "trash"]);
     assert.deepEqual(B.writeItems({ p: "/h/gone", b: true, l: true }), ["cut", "copyItem", "rename", "trash"]);
     assert.deepEqual(B.writeItems({ p: "/h/a%FF.txt" }), ["cut", "copyItem", "rename"]);
     assert.deepEqual(B.writeItems(null), []);
+});
+
+test("pinName: a pinned folder shows its real name, not the encoded path", () => {
+    assert.equal(B.pinName("/h/th%C6%B0%20m%E1%BB%A5c"), "thư mục");
+    assert.equal(B.pinName("/h/a%25b"), "a%b");
+    assert.equal(B.pinName("/"), "/");
 });

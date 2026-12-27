@@ -9,6 +9,7 @@ import "../../../lib/wallpaper.js" as W
 import "../../../lib/fuzzy.js" as Fz
 import "../../../lib/viewer.js" as V
 import "../../../lib/localsend.js" as LS
+import "../../../lib/fileshare.js" as S
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
 import "../../../lib/fileops.js" as O
@@ -55,6 +56,7 @@ FloatingWindow {
     function say(text: string): void { note = text; noteTimer.restart(); }
     readonly property bool narrow: width < 960
     property int thumbRound: 0
+    property var dragged: []
     property string renaming: ""
     property string naming: ""
     property var templates: []
@@ -76,6 +78,12 @@ FloatingWindow {
         const n = FB.shown(e.n);
         nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames, !e.d);
     }
+    function dropIn(urls: var, dir: string): void { fileJobs.drop(O.dropPlan(urls, dir, dragged.length > 0), dir); }
+    function share(list: var): void {
+        const files = S.sendable(shown.filter(x => list.indexOf(x.p) >= 0));
+        if (files.length) shareDialog.open(files);
+        else say(I18n.tr("Chọn tệp để chia sẻ (thư mục chưa gửi được)"));
+    }
     function write(key: string, e: var): void {
         const list = targets(e);
         if (key === "paste") fileJobs.paste(here);
@@ -85,6 +93,7 @@ FloatingWindow {
         else if (key === "cut") fileJobs.cut(list);
         else if (key === "copyItem") fileJobs.copy(list);
         else if (key === "trash") fileJobs.trash(list, true);
+        else if (key === "share") share(list);
         else if (key === "rename") renameOne(e || shown.find(x => x.p === list[0]));
         else if (key === "rotateLeft" || key === "rotateRight") fileJobs.rotate(shown.filter(x => list.indexOf(x.p) >= 0 && O.rotatable(x)).map(x => x.p), key === "rotateLeft" ? "left" : "right", true);
     }
@@ -314,7 +323,7 @@ FloatingWindow {
                 ToolMenuButton { id: newButton; icon: "add_circle"; text: win.narrow ? "" : I18n.tr("Mới"); onClicked: win.newMenu() }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
                 Repeater {
-                    model: [["cut", "content_cut", I18n.tr("Cắt (Ctrl+X)"), true], ["copyItem", "file_copy", I18n.tr("Chép (Ctrl+C)"), true], ["paste", "content_paste", I18n.tr("Dán (Ctrl+V)"), false], ["rename", "drive_file_rename_outline", I18n.tr("Đổi tên (F2)"), true], ["trash", "delete", I18n.tr("Xoá (Delete)"), true]]
+                    model: [["cut", "content_cut", I18n.tr("Cắt (Ctrl+X)"), true], ["copyItem", "file_copy", I18n.tr("Chép (Ctrl+C)"), true], ["paste", "content_paste", I18n.tr("Dán (Ctrl+V)"), false], ["rename", "drive_file_rename_outline", I18n.tr("Đổi tên (F2)"), true], ["share", "share", I18n.tr("Chia sẻ"), true], ["trash", "delete", I18n.tr("Xoá (Delete)"), true]]
                     IconButton {
                         required property var modelData
                         anchors.verticalCenter: parent.verticalCenter
@@ -401,6 +410,7 @@ FloatingWindow {
                     hidden: win.hidden
                     onGoing: (path, newTab) => win.go(path, newTab)
                     onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
+                    onDropped: (urls, dir) => win.dropIn(urls, dir)
                 }
                 Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
                 Rectangle { visible: win.preview; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
@@ -419,6 +429,9 @@ FloatingWindow {
                     entries: win.shown
                     grouped: win.grouping
                     thumbs: win.thumbs
+                    onDragging: paths => win.dragged = paths
+                    onDropped: (urls, dir) => win.dropIn(urls, dir || win.here)
+                    covered: entryMenu.visible || dropDown.visible || shareDialog.visible
                     mode: win.viewMode
                     ext: win.ext
                     compact: win.compact
@@ -474,6 +487,11 @@ FloatingWindow {
     NameDialog {
         id: nameDialog
         onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
+        onClosed: view.focusView()
+    }
+    ShareDialog {
+        id: shareDialog
+        onSaid: text => win.say(text)
         onClosed: view.focusView()
     }
     ClashDialog {
