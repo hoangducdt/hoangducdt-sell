@@ -23,6 +23,7 @@ FloatingWindow {
     property var thumbs: ({})
     property bool hidden: false
     property bool grid: true
+    property bool preview: false
     property var sort: ({ key: "name", desc: false })
     readonly property var shown: FB.visible(entries, nav.query, hidden, Fz.fold, sort)
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
@@ -45,7 +46,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function save(): void { store.setText(FB.saveState(tabSet, { grid, hidden, sort })); }
+    function save(): void { store.setText(FB.saveState(tabSet, { grid, hidden, preview, sort })); }
     function openTab(path: string): void { set(FB.openTab(tabSet, path)); }
     function go(path: string, newTab: bool): void { newTab ? openTab(path) : set(FB.go(tabSet, path)); }
     function step(how: string): void {
@@ -62,6 +63,7 @@ FloatingWindow {
         tabSet = st.tabSet;
         grid = st.grid;
         hidden = st.hidden;
+        preview = st.preview;
         sort = st.sort;
         restored = true;
         load();
@@ -69,6 +71,7 @@ FloatingWindow {
     onTabSetChanged: if (restored) saving.restart()
     onGridChanged: if (restored) saving.restart()
     onHiddenChanged: if (restored) saving.restart()
+    onPreviewChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
 
     Timer {
@@ -124,6 +127,7 @@ FloatingWindow {
             else if (ctrl && k === Qt.Key_L || alt && k === Qt.Key_D) nav.editAddress();
             else if (ctrl && k === Qt.Key_F || k === Qt.Key_F3) nav.findHere();
             else if (ctrl && k === Qt.Key_H) win.hidden = !win.hidden;
+            else if (alt && k === Qt.Key_P) win.preview = !win.preview;
             else if (ctrl && k === Qt.Key_1) win.grid = true;
             else if (ctrl && k === Qt.Key_2) win.grid = false;
             else if (ctrl && k >= Qt.Key_1 && k <= Qt.Key_8) win.set(FB.activate(win.tabSet, k - Qt.Key_1));
@@ -164,6 +168,7 @@ FloatingWindow {
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "grid_view"; tooltip: I18n.tr("Dạng lưới"); toggled: win.grid; onClicked: win.grid = true }
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "view_list"; tooltip: I18n.tr("Dạng danh sách"); toggled: !win.grid; onClicked: win.grid = false }
                 IconButton { anchors.verticalCenter: parent.verticalCenter; icon: win.hidden ? "visibility" : "visibility_off"; tooltip: I18n.tr("Hiện tệp ẩn"); toggled: win.hidden; onClicked: win.hidden = !win.hidden }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "vertical_split"; tooltip: I18n.tr("Khung xem trước"); toggled: win.preview; onClicked: win.preview = !win.preview }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
                 Repeater {
                     model: [{ key: "name", text: I18n.tr("Tên") }, { key: "date", text: I18n.tr("Ngày sửa") }, { key: "size", text: I18n.tr("Kích thước") }, { key: "type", text: I18n.tr("Loại") }]
@@ -199,9 +204,18 @@ FloatingWindow {
                     onGoing: (path, newTab) => win.go(path, newTab)
                 }
                 Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
+                Rectangle { visible: win.preview; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
+                PreviewPane {
+                    id: previewPane
+                    visible: win.preview
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    width: Math.min(360, parent.width * 0.32)
+                    entry: win.preview ? view.currentEntry : null
+                    special: places.special
+                }
                 EntryView {
                     id: view
-                    anchors { left: places.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1 }
+                    anchors { left: places.right; right: win.preview ? previewPane.left : parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1; rightMargin: win.preview ? 1 : 0 }
                     entries: win.shown
                     thumbs: win.thumbs
                     grid: win.grid

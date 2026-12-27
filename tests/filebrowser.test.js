@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, hidden: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -262,4 +262,34 @@ test("jump: Home, End, Page Up and Page Down move the selection and stay inside 
     assert.equal(B.jump(3, 0, "end", 10), -1);
     assert.equal(B.jump(3, 100, "pagedown", 0), 4);
     assert.equal(B.jump(3, 100, "other", 10), 3);
+});
+
+test("previewKind: images by type, text by type or a few known text types, nothing for folders, broken links or odd names", () => {
+    assert.equal(B.previewKind({ p: "/a.png", m: "image/png" }), "image");
+    assert.equal(B.previewKind({ p: "/a.svg", m: "image/svg+xml" }), "image");
+    assert.equal(B.previewKind({ p: "/a.md", m: "text/markdown" }), "text");
+    assert.equal(B.previewKind({ p: "/a.json", m: "application/json" }), "text");
+    assert.equal(B.previewKind({ p: "/a.sh", m: "application/x-shellscript" }), "text");
+    assert.equal(B.previewKind({ p: "/a.pdf", m: "application/pdf" }), "none");
+    assert.equal(B.previewKind({ d: true, p: "/d" }), "none");
+    assert.equal(B.previewKind({ p: "/gone", m: "text/plain", b: true }), "none");
+    assert.equal(B.previewKind({ p: "/a%FF.txt", m: "text/plain" }), "none");
+    assert.equal(B.previewKind(null), "none");
+});
+
+test("headArgv / previewText: the first PREVIEW_BYTES through sh; binary looks empty, control characters go, a cut UTF-8 tail is dropped", () => {
+    const a = B.headArgv("/h/a b.txt");
+    assert.equal(a[0], "sh");
+    assert.equal(a[a.length - 1], "/h/a b.txt");
+    assert.ok(a.join(" ").includes(String(B.PREVIEW_BYTES)));
+    assert.equal(B.previewText("dòng 1\r\ndòng 2\tx\u001b[31m"), "dòng 1\ndòng 2\tx[31m");
+    assert.equal(B.previewText("abc\u0000def"), null);
+    assert.equal(B.previewText("abc\uFFFD"), "abc");
+    assert.equal(B.previewText(""), "");
+});
+
+test("saveState / loadState keep the preview pane on or off, off when never saved", () => {
+    const text = B.saveState(B.tabs("/a"), { grid: true, hidden: false, preview: true, sort: { key: "name", desc: false } });
+    assert.equal(B.loadState(text, "/h", "").preview, true);
+    assert.equal(B.loadState("", "/h", "").preview, false);
 });

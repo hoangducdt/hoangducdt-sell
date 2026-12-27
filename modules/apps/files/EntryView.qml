@@ -15,6 +15,7 @@ Item {
     property var sort: ({ key: "name", desc: false })
     signal sorting(string key)
     property alias currentIndex: gridView.currentIndex
+    readonly property var currentEntry: currentIndex >= 0 && currentIndex < entries.length ? entries[currentIndex] : null
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
     signal menu(var entry, point at)
