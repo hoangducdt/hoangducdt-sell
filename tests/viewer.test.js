@@ -99,7 +99,7 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
         }
         fs.writeFileSync(path.join(path.dirname(f), "other.desktop"), "X-Sell-App=true\n");
         assert.equal(run("--remove").status, 0);
-        assert.ok(!fs.existsSync(f) && fs.existsSync(path.join(path.dirname(f), "other.desktop")));
+        assert.deepEqual(fs.readdirSync(path.dirname(f)).filter(x => x.endsWith(".desktop")), ["other.desktop"]);
         fs.writeFileSync(f, "mine\n");
         run(); run("--remove");
         assert.equal(fs.readFileSync(f, "utf8"), "mine\n");
