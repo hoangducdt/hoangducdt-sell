@@ -273,6 +273,7 @@ FloatingWindow {
                     here: win.here
                     home: win.home
                     pins: win.pins
+                    hidden: win.hidden
                     onGoing: (path, newTab) => win.go(path, newTab)
                     onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
                 }

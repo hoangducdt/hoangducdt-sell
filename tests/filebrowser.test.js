@@ -567,3 +567,38 @@ test("spaceShare: used share for the bar, warn when nearly full", () => {
     assert.deepEqual(B.spaceShare({ size: 1000, used: 900, avail: 50 }), { used: 0.95, warn: true }, "reserved blocks count as used, as the free space is what matters");
     assert.equal(B.spaceShare(null), null);
 });
+
+test("subdirsArgv / parseSubdirs: the folders right inside, links to folders too, natural order, hidden ones only when asked", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os"), path = require("node:path"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fb-sub "));
+    try {
+        for (const n of ["b10", "b9", ".hid", "a b"]) fs.mkdirSync(path.join(d, n));
+        fs.writeFileSync(path.join(d, "file.txt"), "");
+        fs.symlinkSync(path.join(d, "b9"), path.join(d, "link"));
+        const a = B.subdirsArgv(d);
+        assert.equal(a[0], "sh");
+        const out = execFileSync(a[0], a.slice(1), { encoding: "utf8" });
+        assert.deepEqual(B.parseSubdirs(out, d, false).map(e => e.name), ["a b", "b9", "b10", "link"]);
+        assert.deepEqual(B.parseSubdirs(out, d, true).map(e => e.name), [".hid", "a b", "b9", "b10", "link"]);
+        assert.equal(B.parseSubdirs(out, d, false)[0].path, d + "/a b");
+        assert.deepEqual(B.parseSubdirs(out, "/", false).map(e => e.path)[0], "/a b");
+        const gone = B.subdirsArgv(path.join(d, "nope"));
+        assert.equal(execFileSync(gone[0], gone.slice(1), { encoding: "utf8" }), "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("parseSubdirs drops names that are not valid text and stops at MAX_SUBDIRS", () => {
+    assert.deepEqual(B.parseSubdirs("ok\u0000bad\ufffd\u0000", "/x", false).map(e => e.name), ["ok"]);
+    const many = Array.from({ length: B.MAX_SUBDIRS + 7 }, (_, i) => "d" + i).join("\u0000");
+    assert.equal(B.parseSubdirs(many, "/x", false).length, B.MAX_SUBDIRS);
+});
+
+test("treeRows: opened folders show their children right below, one level deeper, the deeper ones too", () => {
+    const top = [{ path: "/h", name: "h" }, { head: "Máy tính" }, { path: "/", name: "Hệ thống" }];
+    const kids = { "/h": [{ path: "/h/a", name: "a" }, { path: "/h/b", name: "b" }], "/h/a": [{ path: "/h/a/x", name: "x" }], "/": [] };
+    const rows = B.treeRows(top, { "/h": true, "/h/a": true, "/": true }, kids);
+    assert.deepEqual(rows.map(r => (r.head || r.path) + ":" + (r.depth || 0) + (r.open ? "+" : "")), ["/h:0+", "/h/a:1+", "/h/a/x:2", "/h/b:1", "Máy tính:0", "/:0+"]);
+    assert.deepEqual(B.treeRows(top, {}, kids).map(r => r.head || r.path), ["/h", "Máy tính", "/"]);
+    assert.equal(B.treeRows(top, { "/h": true }, {})[0].loading, true, "opened but not read yet");
+});

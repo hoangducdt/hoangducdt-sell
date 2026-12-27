@@ -15,6 +15,26 @@ Item {
     property var pins: []
     property var drives: []
     property var space: ({})
+    property bool hidden: false
+    property var open: ({})
+    property var kids: ({})
+    property var pending: []
+    readonly property var shownRows: FB.treeRows(rows, open, kids)
+    function toggle(path: string): void {
+        const next = Object.assign({}, open);
+        if (next[path]) delete next[path];
+        else { next[path] = true; if (!kids[path]) want(path); }
+        open = next;
+    }
+    function want(path: string): void { if (pending.indexOf(path) < 0) pending = pending.concat([path]); pump(); }
+    function pump(): void {
+        if (lister.running || !pending.length) return;
+        lister.base = pending[0];
+        pending = pending.slice(1);
+        lister.command = FB.subdirsArgv(lister.base);
+        lister.running = true;
+    }
+    onHiddenChanged: { kids = {}; for (const p in open) want(p); }
     readonly property var spacePaths: ["/"].concat(drives.map(d => d.path))
     function measure(): void { if (!spaceProc.running) { spaceProc.command = FB.spaceArgv(spacePaths); spaceProc.running = true; } }
     onSpacePathsChanged: measure()
@@ -44,12 +64,22 @@ Item {
         return out;
     }
 
-    implicitWidth: 200
+    implicitWidth: 220
 
     Process {
         id: mounts
         command: FB.mountsArgv()
         stdout: StdioCollector { onStreamFinished: { const next = FB.drives(text); if (JSON.stringify(next) !== JSON.stringify(root.drives)) root.drives = next; } }
+    }
+    Process {
+        id: lister
+        property string base: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.kids = Object.assign({}, root.kids, { [lister.base]: FB.parseSubdirs(text, lister.base, root.hidden).map(k => Object.assign(k, { names: FB.iconNames({ d: true, p: k.path }, root.special), fallback: "folder" })) });
+                Qt.callLater(root.pump);
+            }
+        }
     }
     Process {
         id: spaceProc
@@ -79,7 +109,7 @@ Item {
             width: parent.width
             spacing: 2
             Repeater {
-                model: root.rows
+                model: root.shownRows
                 delegate: Loader {
                     id: slot
                     required property var modelData
@@ -104,7 +134,19 @@ Item {
                             height: share ? 52 : 34
                             radius: Theme.rounding.small
                             color: on ? Theme.colors.m3secondaryContainer : "transparent"
-                            SysIcon { id: glyph; x: Theme.padding.normal; y: row.share ? 8 : (row.height - height) / 2; size: 20; names: row.place.names; fallback: row.place.fallback; tint: row.on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant }
+                            readonly property real indent: (place.depth || 0) * 14
+                            MaterialIcon {
+                                id: chevron
+                                x: 2 + row.indent
+                                y: row.share ? 10 : (row.height - height) / 2
+                                icon: row.place.loading ? "progress_activity" : row.place.open ? "expand_more" : "chevron_right"
+                                font.pixelSize: 16
+                                color: Theme.colors.m3onSurfaceVariant
+                                opacity: chevronArea.containsMouse || row.place.open ? 1 : 0.55
+                                z: 2
+                                MouseArea { id: chevronArea; anchors { fill: parent; margins: -4 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggle(row.place.path) }
+                            }
+                            SysIcon { id: glyph; x: chevron.x + 18; y: row.share ? 8 : (row.height - height) / 2; size: 20; names: row.place.names; fallback: row.place.fallback; tint: row.on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurfaceVariant }
                             StyledText { id: label; anchors { left: glyph.right; leftMargin: Theme.spacing.normal; right: parent.right; rightMargin: 24 } y: row.share ? 8 : (row.height - height) / 2; text: row.place.name; elide: Text.ElideRight; marquee: false; color: row.ink }
                             Rectangle {
                                 id: track

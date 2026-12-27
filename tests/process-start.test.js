@@ -12,7 +12,7 @@ const Q = require("./lib/qmlblocks.js");
 const blocks = src => Q.blocks(src, "Process|RerunProcess|QueuedProcess");
 const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
 const VIEWER_CMDS = ["infoArgv"];
-const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv"];
+const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv", "subdirsArgv"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
                         "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\()");
 
