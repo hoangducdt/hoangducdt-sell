@@ -301,6 +301,8 @@ FloatingWindow {
                     kinds: win.kinds
                     onResized: next => win.cols = next
                     onPicking: (i, how) => win.pickState = FB.pick(win.pickState, win.shown, i, how)
+                    onBoxed: (indices, add, base) => win.pickState = FB.boxPick(base, win.shown, indices, add)
+                    onCleared: win.pickState = FB.pickNone()
                 }
                 Column {
                     anchors.centerIn: view
