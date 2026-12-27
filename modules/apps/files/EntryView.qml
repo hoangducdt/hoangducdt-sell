@@ -37,6 +37,7 @@ Item {
     signal cleared
     property var boxBase: FB.NO_PICK
     property bool clicking: false
+    property bool covered: false
     function clicked(i: int, m: var): void {
         const ctrl = m.modifiers & Qt.ControlModifier, shift = m.modifiers & Qt.ShiftModifier;
         clicking = true;
@@ -148,7 +149,7 @@ Item {
                     color: on ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
                     MouseArea { id: checkArea; anchors { fill: parent; margins: -3 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.picking(cell.index, "toggle"); gridView.forceActiveFocus(); } }
                 }
-                Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse; text: root.tipText(cell.modelData) }
+                Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse && !root.covered; text: root.tipText(cell.modelData) }
                 StateLayer {
                     id: cellLayer
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
