@@ -1,0 +1,70 @@
+package listing
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestReadSortsNaturallyAndMarksOddOnes(t *testing.T) {
+	d := t.TempDir()
+	for _, n := range []string{"tệp 10.PNG", "tệp 2.png", "Đá.txt", "đá 2.txt", "e.txt", ".an", "giau", "x.c", "x.C"} {
+		_ = os.WriteFile(filepath.Join(d, n), []byte("abc"), 0o600)
+	}
+	_ = os.WriteFile(filepath.Join(d, ".hidden"), []byte("giau\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(d, ".sell-part-0123456789abcdef"), nil, 0o600)
+	_ = os.Mkdir(filepath.Join(d, "real"), 0o700)
+	_ = os.Symlink("real", filepath.Join(d, "to"))
+	_ = os.Symlink("none", filepath.Join(d, "dead"))
+	mime := filepath.Join(d, "share")
+	_ = os.MkdirAll(filepath.Join(mime, "mime"), 0o700)
+	_ = os.WriteFile(filepath.Join(mime, "mime", "globs2"), []byte("#c\n50:image/png:*.png\n50:text/plain:*.txt\n10:x/low:*.txt\n50:text/x-c:*.c:cs\n"), 0o600)
+	list, err := Read(d, LoadTypes([]string{mime}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]Entry{}
+	var names []string
+	for _, e := range list {
+		by[e.Name] = e
+		if strings.HasSuffix(strings.ToLower(e.Name), ".png") || strings.HasSuffix(e.Name, ".txt") {
+			names = append(names, e.Name)
+		}
+	}
+	if got := strings.Join(names, "|"); got != "Đá.txt|đá 2.txt|e.txt|tệp 2.png|tệp 10.PNG" && got != "đá 2.txt|Đá.txt|e.txt|tệp 2.png|tệp 10.PNG" {
+		t.Error(got)
+	}
+	if e := by["to"]; !e.Dir || !e.Link || e.Broken || e.Mime != "inode/directory" {
+		t.Errorf("%+v", e)
+	}
+	if e := by["dead"]; !e.Link || !e.Broken || e.Dir {
+		t.Errorf("%+v", e)
+	}
+	if !by["giau"].Hidden || !by[".an"].Hidden || by["e.txt"].Hidden {
+		t.Error("hidden")
+	}
+	if by["tệp 10.PNG"].Mime != "image/png" || by["e.txt"].Mime != "text/plain" || by["e.txt"].Size != 3 {
+		t.Errorf("%+v", by["e.txt"])
+	}
+	if _, ok := by[".sell-part-0123456789abcdef"]; ok {
+		t.Error("a half file is listed")
+	}
+}
+
+func TestReadTenThousand(t *testing.T) {
+	d := t.TempDir()
+	for i := range 10000 {
+		if err := os.WriteFile(filepath.Join(d, fmt.Sprintf("tệp %d.txt", i)), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Now()
+	list, err := Read(d, LoadTypes(nil))
+	if err != nil || len(list) != 10000 || list[9999].Name != "tệp 9999.txt" {
+		t.Fatal(len(list), err)
+	}
+	t.Log(time.Since(at))
+}

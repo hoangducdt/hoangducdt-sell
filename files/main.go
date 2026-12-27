@@ -1,0 +1,296 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"sell-files/internal/listing"
+	"sell-files/internal/ops"
+	"sell-files/internal/paths"
+	"sell-files/internal/thumbs"
+	"sell-files/internal/watch"
+)
+
+type request struct {
+	ID    int      `json:"id"`
+	Op    string   `json:"op"`
+	Dir   string   `json:"dir"`
+	Dirs  []string `json:"dirs"`
+	Src   []string `json:"src"`
+	Mimes []string `json:"mimes"`
+	Path  string   `json:"path"`
+	Name  string   `json:"name"`
+	Do    string   `json:"do"`
+	All   bool     `json:"all"`
+}
+
+type reply map[string]any
+
+type job struct {
+	cancel context.CancelFunc
+	answer chan ops.Choice
+}
+
+type server struct {
+	out   *json.Encoder
+	outMu sync.Mutex
+
+	types  func() *listing.Types
+	thumbs func() *thumbs.Maker
+	watch  *watch.Watcher
+
+	mu   sync.Mutex
+	jobs map[int]*job
+	work sync.WaitGroup
+}
+
+func (s *server) send(r reply) {
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
+	_ = s.out.Encode(r)
+}
+
+func dataDirs() []string {
+	home := os.Getenv("XDG_DATA_HOME")
+	if !filepath.IsAbs(home) {
+		home = filepath.Join(os.Getenv("HOME"), ".local/share")
+	}
+	list := os.Getenv("XDG_DATA_DIRS")
+	if list == "" {
+		list = "/usr/local/share:/usr/share"
+	}
+	out := []string{home}
+	for d := range strings.SplitSeq(list, ":") {
+		if filepath.IsAbs(d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func newServer(w io.Writer) *server {
+	s := &server{out: json.NewEncoder(w), jobs: map[int]*job{}}
+	s.out.SetEscapeHTML(false)
+	s.types = sync.OnceValue(func() *listing.Types { return listing.LoadTypes(dataDirs()) })
+	s.thumbs = sync.OnceValue(func() *thumbs.Maker {
+		cache := os.Getenv("XDG_CACHE_HOME")
+		if !filepath.IsAbs(cache) {
+			cache = filepath.Join(os.Getenv("HOME"), ".cache")
+		}
+		return thumbs.New(cache, dataDirs(), func(p, file string) {
+			r := reply{"ev": "thumb", "path": paths.Encode(p)}
+			if file != "" {
+				r["file"] = paths.Encode(file)
+			}
+			s.send(r)
+		})
+	})
+	s.watch, _ = watch.New(func(dir string) { s.send(reply{"ev": "changed", "dir": paths.Encode(dir)}) })
+	return s
+}
+
+func decodeAll(list []string) ([]string, error) {
+	out := make([]string, len(list))
+	for i, p := range list {
+		var err error
+		if out[i], err = paths.Decode(p); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func (s *server) handle(r request) {
+	bad := func(code string) { s.send(reply{"ev": "error", "id": r.ID, "op": r.Op, "code": code}) }
+	dirs, e1 := decodeAll(r.Dirs)
+	src, e2 := decodeAll(r.Src)
+	var dir, path string
+	var e3, e4 error
+	if r.Dir != "" {
+		dir, e3 = paths.Decode(r.Dir)
+	}
+	if r.Path != "" {
+		path, e4 = paths.Decode(r.Path)
+	}
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil {
+		bad("name")
+		return
+	}
+	switch r.Op {
+	case "list":
+		if dir == "" {
+			bad("name")
+			return
+		}
+		go func() {
+			list, err := listing.Read(dir, s.types())
+			if err != nil {
+				bad(ops.Code(err))
+				return
+			}
+			s.send(reply{"ev": "list", "id": r.ID, "dir": paths.Encode(dir), "entries": list})
+		}()
+	case "watch":
+		if s.watch != nil {
+			s.watch.Set(dirs)
+		}
+	case "thumbs":
+		items := make([]thumbs.Item, 0, len(src))
+		for i, p := range src {
+			if i < len(r.Mimes) {
+				items = append(items, thumbs.Item{Path: p, Mime: r.Mimes[i]})
+			}
+		}
+		go func() { s.thumbs().Want(items) }()
+	case "rename", "mkdir":
+		if r.Op == "rename" && path == "" || r.Op == "mkdir" && dir == "" {
+			bad("name")
+			return
+		}
+		go func() {
+			var to string
+			var err error
+			if r.Op == "rename" {
+				to, err = ops.Rename(path, r.Name)
+			} else {
+				to, err = ops.Mkdir(dir, r.Name)
+			}
+			if err != nil {
+				bad(ops.Code(err))
+				return
+			}
+			s.send(reply{"ev": "done", "id": r.ID, "op": r.Op, "made": []reply{{"from": r.Path, "to": paths.Encode(to)}}})
+		}()
+	case "copy", "move":
+		if dir == "" || len(src) == 0 {
+			bad("name")
+			return
+		}
+		s.start(r, src, dir, bad)
+	case "answer", "cancel":
+		s.mu.Lock()
+		j := s.jobs[r.ID]
+		s.mu.Unlock()
+		if j == nil {
+			return
+		}
+		if r.Op == "cancel" {
+			j.cancel()
+			return
+		}
+		select {
+		case j.answer <- ops.Choice{Do: r.Do, All: r.All}:
+		default:
+		}
+	default:
+		bad("op")
+	}
+}
+
+func (s *server) start(r request, src []string, dir string, bad func(string)) {
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
+	s.mu.Lock()
+	if s.jobs[r.ID] != nil {
+		s.mu.Unlock()
+		cancel()
+		bad("id")
+		return
+	}
+	s.jobs[r.ID] = j
+	s.mu.Unlock()
+	s.work.Go(func() {
+		defer cancel()
+		var last time.Time
+		run := &ops.Job{
+			Ask: func(ctx context.Context, c ops.Clash) ops.Choice {
+				select {
+				case <-j.answer:
+				default:
+				}
+				s.send(reply{"ev": "clash", "id": r.ID, "from": paths.Encode(c.From), "to": paths.Encode(c.To),
+					"name": paths.Shown(filepath.Base(c.To)), "folder": c.Dir, "replace": c.CanReplace})
+				select {
+				case a := <-j.answer:
+					return a
+				case <-ctx.Done():
+					return ops.Choice{Do: ops.Stop}
+				}
+			},
+			Report: func(p ops.Progress) {
+				if time.Since(last) < 100*time.Millisecond {
+					return
+				}
+				last = time.Now()
+				s.send(reply{"ev": "progress", "id": r.ID, "bytes": p.Bytes, "allBytes": p.AllBytes,
+					"files": p.Files, "allFiles": p.AllFiles, "name": paths.Shown(p.Name)})
+			},
+		}
+		do := run.Copy
+		if r.Op == "move" {
+			do = run.Move
+		}
+		res := do(ctx, src, dir)
+		s.mu.Lock()
+		delete(s.jobs, r.ID)
+		s.mu.Unlock()
+		made, failed := []reply{}, []reply{}
+		for _, m := range res.Made {
+			made = append(made, reply{"from": paths.Encode(m.From), "to": paths.Encode(m.To)})
+		}
+		for _, f := range res.Failed {
+			failed = append(failed, reply{"path": paths.Encode(f.Path), "name": paths.Shown(filepath.Base(f.Path)), "code": f.Code})
+		}
+		s.send(reply{"ev": "done", "id": r.ID, "op": r.Op, "made": made, "failed": failed, "skipped": res.Skipped, "cancelled": res.Cancelled})
+	})
+}
+
+func (s *server) stop() {
+	s.mu.Lock()
+	for _, j := range s.jobs {
+		j.cancel()
+	}
+	s.mu.Unlock()
+	s.work.Wait()
+}
+
+func (s *server) serve(in io.Reader) {
+	r := bufio.NewReaderSize(in, 64<<10)
+	for {
+		line, err := r.ReadBytes('\n')
+		if len(line) > 1 {
+			var q request
+			if json.Unmarshal(line, &q) == nil {
+				s.handle(q)
+			} else {
+				s.send(reply{"ev": "error", "code": "json"})
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func main() {
+	s := newServer(os.Stdout)
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	signal.Ignore(syscall.SIGPIPE)
+	go func() {
+		<-sig
+		s.stop()
+		os.Exit(0)
+	}()
+	s.serve(os.Stdin)
+	s.stop()
+}

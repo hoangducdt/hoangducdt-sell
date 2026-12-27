@@ -1,0 +1,502 @@
+package ops
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+func put(t *testing.T, p, body string) string {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func body(t *testing.T, p string) string {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func gone(t *testing.T, p string) {
+	t.Helper()
+	if _, err := os.Lstat(p); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("%s is still there (%v)", p, err)
+	}
+}
+
+func noParts(t *testing.T, dir string) {
+	t.Helper()
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, _ error) error {
+		if IsPart(d.Name()) {
+			t.Errorf("left behind: %s", p)
+		}
+		return nil
+	})
+}
+
+func two(t *testing.T) (string, string) {
+	d := t.TempDir()
+	a, b := filepath.Join(d, "a"), filepath.Join(d, "b")
+	for _, x := range []string{a, b} {
+		if err := os.Mkdir(x, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return a, b
+}
+
+func picks(c Choice, seen *int) func(context.Context, Clash) Choice {
+	return func(context.Context, Clash) Choice { *seen++; return c }
+}
+
+func across() *Job {
+	return &Job{crossed: func(from, to string) error {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: unix.EXDEV}
+	}}
+}
+
+func TestCopyKeepsContentNameModeTimeAttrsAndLinks(t *testing.T) {
+	a, b := two(t)
+	odd := "x\n%\xff é.txt"
+	f := put(t, filepath.Join(a, "d", odd), "hello")
+	old := time.Unix(1_000_000_000, 123_456_000)
+	_ = unix.Setxattr(f, "user.note", []byte("n"), 0)
+	if err := errors.Join(os.Chmod(f, 0o4750), os.Symlink("nowhere", filepath.Join(a, "d", "l")),
+		os.Mkdir(filepath.Join(a, "d", "ro"), 0o755), os.Chtimes(f, old, old)); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(a, "d", "ro", "in"), "1")
+	_ = os.Chmod(filepath.Join(a, "d", "ro"), 0o555)
+	_ = os.Chtimes(filepath.Join(a, "d"), old, old)
+	r := (&Job{}).Copy(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if len(r.Failed) > 0 || len(r.Made) != 1 || r.Made[0].To != filepath.Join(b, "d") {
+		t.Fatalf("%+v", r)
+	}
+	g := filepath.Join(b, "d", odd)
+	fi, err := os.Stat(g)
+	if err != nil || body(t, g) != "hello" || fi.Mode() != 0o750 || !fi.ModTime().Equal(old) {
+		t.Fatalf("%v %v", fi, err)
+	}
+	if l, _ := os.Readlink(filepath.Join(b, "d", "l")); l != "nowhere" {
+		t.Fatalf("link: %q", l)
+	}
+	if fi, _ := os.Stat(filepath.Join(b, "d", "ro")); fi.Mode().Perm() != 0o555 {
+		t.Fatalf("folder mode: %v", fi.Mode())
+	}
+	if fi, _ := os.Stat(filepath.Join(b, "d")); !fi.ModTime().Equal(old) {
+		t.Fatalf("folder time: %v", fi.ModTime())
+	}
+	buf := make([]byte, 8)
+	if n, err := unix.Getxattr(f, "user.note", buf); err == nil {
+		if m, err := unix.Getxattr(g, "user.note", buf); err != nil || m != n {
+			t.Fatalf("attribute lost: %v", err)
+		}
+	}
+	noParts(t, b)
+	for _, d := range []string{a, b} {
+		_ = os.Chmod(filepath.Join(d, "d", "ro"), 0o755)
+	}
+}
+
+func TestSparseFileStaysSparse(t *testing.T) {
+	a, b := two(t)
+	p := put(t, filepath.Join(a, "s"), "head")
+	f, _ := os.OpenFile(p, os.O_WRONLY, 0)
+	_, _ = f.WriteAt([]byte("tail"), 64<<20)
+	_ = f.Truncate(128 << 20)
+	f.Close()
+	var j Job
+	if r := j.Copy(t.Context(), []string{p}, b); len(r.Failed) > 0 {
+		t.Fatal(r)
+	}
+	fi, _ := os.Stat(filepath.Join(b, "s"))
+	if fi.Size() != 128<<20 || fi.Sys().(*syscall.Stat_t).Blocks*512 > 32<<20 {
+		t.Fatalf("size %d, blocks %d", fi.Size(), fi.Sys().(*syscall.Stat_t).Blocks)
+	}
+	x, y := body(t, p), body(t, filepath.Join(b, "s"))
+	if x != y {
+		t.Fatal("content differs")
+	}
+}
+
+func TestSlowPathCopiesTheSameBytes(t *testing.T) {
+	a, b := two(t)
+	want := bytes.Repeat([]byte("0123456789abcdef"), 200_000)
+	p := put(t, filepath.Join(a, "f"), string(want))
+	in, _ := os.Open(p)
+	defer in.Close()
+	out, _ := os.OpenFile(filepath.Join(b, "f"), os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
+	out.Close()
+	out, _ = os.OpenFile(filepath.Join(b, "f"), os.O_RDWR, 0o600)
+	defer out.Close()
+	var n int64
+	if short, err := segment(t.Context(), out, in, 0, int64(len(want))+99, func(d int64) { n += d }); err != nil || short != int64(len(want)) {
+		t.Fatal(short, err)
+	}
+	if n != int64(len(want)) || body(t, out.Name()) != string(want) {
+		t.Fatal("differs")
+	}
+}
+
+func TestClashNeverOverwritesWithoutAnAnswer(t *testing.T) {
+	for _, move := range []bool{false, true} {
+		a, b := two(t)
+		s, d := put(t, filepath.Join(a, "f.tar.gz"), "new"), put(t, filepath.Join(b, "f.tar.gz"), "old")
+		run := func(j *Job) Result {
+			if move {
+				return j.Move(t.Context(), []string{s}, b)
+			}
+			return j.Copy(t.Context(), []string{s}, b)
+		}
+		if r := run(&Job{}); r.Skipped != 1 || len(r.Made) != 0 || body(t, d) != "old" || body(t, s) != "new" {
+			t.Fatalf("%+v", r)
+		}
+		n := 0
+		if r := run(&Job{Ask: picks(Choice{Do: Stop}, &n)}); !r.Cancelled || body(t, d) != "old" || body(t, s) != "new" {
+			t.Fatalf("%+v", r)
+		}
+		if r := run(&Job{Ask: picks(Choice{Do: Both}, &n)}); len(r.Made) != 1 || body(t, d) != "old" || body(t, filepath.Join(b, "f (2).tar.gz")) != "new" {
+			t.Fatalf("%+v", r)
+		}
+		put(t, s, "newer")
+		if r := run(&Job{Ask: picks(Choice{Do: Replace}, &n)}); len(r.Failed) > 0 || body(t, d) != "newer" {
+			t.Fatalf("%+v", r)
+		}
+		noParts(t, b)
+	}
+}
+
+func TestAnswerForAllIsAskedOnce(t *testing.T) {
+	a, b := two(t)
+	var src []string
+	for _, n := range []string{"1", "2", "3"} {
+		src = append(src, put(t, filepath.Join(a, n), "new"))
+		put(t, filepath.Join(b, n), "old")
+	}
+	n := 0
+	(&Job{Ask: picks(Choice{Do: Replace, All: true}, &n)}).Copy(t.Context(), src, b)
+	if n != 1 || body(t, filepath.Join(b, "3")) != "new" {
+		t.Fatal(n)
+	}
+}
+
+func TestAFolderNeverReplacesAFileNorTheOtherWay(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "x", "in"), "1")
+	put(t, filepath.Join(b, "x"), "file")
+	put(t, filepath.Join(a, "y"), "file")
+	put(t, filepath.Join(b, "y", "in"), "1")
+	n := 0
+	j := &Job{Ask: func(_ context.Context, c Clash) Choice {
+		n++
+		if c.CanReplace || c.Dir {
+			t.Errorf("%+v", c)
+		}
+		return Choice{Do: Replace, All: true}
+	}}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "x"), filepath.Join(a, "y")}, b)
+	if n != 2 || len(r.Failed) != 2 || r.Failed[0].Code != "type" || body(t, filepath.Join(b, "x")) != "file" || body(t, filepath.Join(b, "y", "in")) != "1" {
+		t.Fatalf("%d %+v", n, r)
+	}
+}
+
+func TestFoldersMerge(t *testing.T) {
+	for _, mode := range []string{"copy", "move", "across"} {
+		a, b := two(t)
+		put(t, filepath.Join(a, "d", "same"), "new")
+		put(t, filepath.Join(a, "d", "sub", "only"), "1")
+		put(t, filepath.Join(b, "d", "same"), "old")
+		put(t, filepath.Join(b, "d", "keep"), "k")
+		j := &Job{}
+		if mode == "across" {
+			j = across()
+		}
+		j.Ask = func(_ context.Context, c Clash) Choice {
+			if c.Dir {
+				return Choice{Do: Replace}
+			}
+			return Choice{Do: Skip}
+		}
+		do := j.Move
+		if mode == "copy" {
+			do = j.Copy
+		}
+		r := do(t.Context(), []string{filepath.Join(a, "d")}, b)
+		if len(r.Failed) > 0 || r.Skipped != 1 || body(t, filepath.Join(b, "d", "same")) != "old" || body(t, filepath.Join(b, "d", "keep")) != "k" || body(t, filepath.Join(b, "d", "sub", "only")) != "1" {
+			t.Fatalf("%s %+v", mode, r)
+		}
+		if body(t, filepath.Join(a, "d", "same")) != "new" {
+			t.Fatal("a skipped file must stay")
+		}
+		if mode != "copy" {
+			gone(t, filepath.Join(a, "d", "sub"))
+		}
+	}
+}
+
+func TestCopyInTheSameFolderMakesASecondOneAndMoveDoesNothing(t *testing.T) {
+	a, _ := two(t)
+	f := put(t, filepath.Join(a, "f.txt"), "1")
+	alias := filepath.Join(filepath.Dir(a), "alias")
+	_ = os.Symlink(a, alias)
+	if r := (&Job{}).Copy(t.Context(), []string{f}, alias); len(r.Made) != 1 || body(t, filepath.Join(a, "f (2).txt")) != "1" {
+		t.Fatalf("%+v", r)
+	}
+	if r := (&Job{Ask: picks(Choice{Do: Replace}, new(int))}).Move(t.Context(), []string{f}, alias); len(r.Failed) > 0 || body(t, f) != "1" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestAFolderDoesNotGoIntoItself(t *testing.T) {
+	a, b := two(t)
+	in := filepath.Join(a, "d", "deep")
+	put(t, filepath.Join(in, "f"), "1")
+	_ = os.Symlink(in, filepath.Join(b, "way"))
+	for _, dst := range []string{in, filepath.Join(a, "d"), filepath.Join(b, "way")} {
+		for _, r := range []Result{(&Job{}).Copy(t.Context(), []string{filepath.Join(a, "d")}, dst), across().Move(t.Context(), []string{filepath.Join(a, "d")}, dst)} {
+			if len(r.Failed) != 1 || r.Failed[0].Code != "inside" {
+				t.Fatalf("%s: %+v", dst, r)
+			}
+		}
+	}
+}
+
+func TestTheSameFileUnderTwoNamesIsLeftAlone(t *testing.T) {
+	a, b := two(t)
+	f := put(t, filepath.Join(a, "f"), "1")
+	if err := os.Link(f, filepath.Join(b, "f")); err != nil {
+		t.Skip(err)
+	}
+	r := (&Job{Ask: picks(Choice{Do: Replace}, new(int))}).Move(t.Context(), []string{f}, b)
+	if len(r.Failed) != 1 || r.Failed[0].Code != "same" || body(t, f) != "1" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMoveAcrossDisksDeletesOnlyAfterEverythingIsThere(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "s", "2"), "two")
+	_ = os.Symlink("1", filepath.Join(a, "d", "l"))
+	r := across().Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if len(r.Failed) > 0 || len(r.Made) != 1 || body(t, filepath.Join(b, "d", "s", "2")) != "two" || body(t, filepath.Join(b, "d", "l")) != "one" {
+		t.Fatalf("%+v", r)
+	}
+	gone(t, filepath.Join(a, "d"))
+
+	put(t, filepath.Join(a, "e", "1"), "one")
+	if err := unix.Mkfifo(filepath.Join(a, "e", "2"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r = across().Move(t.Context(), []string{filepath.Join(a, "e")}, b)
+	if len(r.Failed) != 2 || r.Failed[0].Code != "special" || r.Failed[1].Code != "kept" || body(t, filepath.Join(a, "e", "1")) != "one" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMoveAcrossDisksKeepsAFileThatChangedMeanwhile(t *testing.T) {
+	a, b := two(t)
+	f := put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "2"), "two")
+	j := across()
+	j.Report = func(p Progress) {
+		if p.Name == "2" {
+			_ = os.WriteFile(f, []byte("one, longer"), 0o644)
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if len(r.Failed) != 1 || r.Failed[0].Code != "kept" || body(t, f) != "one, longer" {
+		t.Fatalf("%+v", r)
+	}
+	put(t, f, "one")
+	j = across()
+	j.Report = func(p Progress) {
+		if p.Bytes > 0 && p.Files == 0 {
+			_ = os.WriteFile(f, []byte("one, longer"), 0o644)
+		}
+	}
+	r = j.Move(t.Context(), []string{f}, b)
+	if len(r.Failed) != 1 || r.Failed[0].Code != "changed" || body(t, f) != "one, longer" {
+		t.Fatalf("%+v", r)
+	}
+	gone(t, filepath.Join(b, "1"))
+}
+
+func TestCancelLeavesTheSourceAndNoHalfFile(t *testing.T) {
+	for _, move := range []bool{false, true} {
+		a, b := two(t)
+		put(t, filepath.Join(a, "d", "1"), strings.Repeat("x", 10<<20))
+		put(t, filepath.Join(a, "d", "2"), "two")
+		ctx, cancel := context.WithCancel(t.Context())
+		j := across()
+		j.Report = func(p Progress) {
+			if p.Bytes > 0 {
+				cancel()
+			}
+		}
+		do := j.Copy
+		if move {
+			do = j.Move
+		}
+		r := do(ctx, []string{filepath.Join(a, "d")}, b)
+		if !r.Cancelled || len(r.Failed) > 0 || len(body(t, filepath.Join(a, "d", "1"))) != 10<<20 || body(t, filepath.Join(a, "d", "2")) != "two" {
+			t.Fatalf("%+v", r)
+		}
+		gone(t, filepath.Join(b, "d", "1"))
+		noParts(t, b)
+	}
+}
+
+func TestSpecialFilesAreNotReadFrom(t *testing.T) {
+	a, b := two(t)
+	p := filepath.Join(a, "pipe")
+	if err := unix.Mkfifo(p, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := (&Job{}).Copy(t.Context(), []string{p}, b); len(r.Failed) != 1 || r.Failed[0].Code != "special" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestReplaceByALinkReplacesTheLinkNotWhatItPointsTo(t *testing.T) {
+	a, b := two(t)
+	keep := put(t, filepath.Join(a, "keep"), "keep")
+	s := put(t, filepath.Join(a, "f"), "new")
+	_ = os.Symlink(keep, filepath.Join(b, "f"))
+	(&Job{Ask: picks(Choice{Do: Replace}, new(int))}).Copy(t.Context(), []string{s}, b)
+	if body(t, keep) != "keep" || body(t, filepath.Join(b, "f")) != "new" {
+		t.Fatal("wrote through the link")
+	}
+}
+
+func TestRenameAndMkdir(t *testing.T) {
+	a, _ := two(t)
+	f := put(t, filepath.Join(a, "f"), "1")
+	put(t, filepath.Join(a, "g"), "2")
+	for _, n := range []string{"", ".", "..", "x/y", "x\x00", strings.Repeat("n", 256)} {
+		if _, err := Rename(f, n); Code(err) != "name" {
+			t.Errorf("%q: %v", n, err)
+		}
+	}
+	if _, err := Rename(f, "g"); Code(err) != "exists" || body(t, filepath.Join(a, "g")) != "2" {
+		t.Fatal(err)
+	}
+	if p, err := Rename(f, "F"); err != nil || body(t, p) != "1" {
+		t.Fatal(err)
+	}
+	if _, err := Mkdir(a, "g"); Code(err) != "exists" {
+		t.Fatal(err)
+	}
+}
+
+func child(t *testing.T, name string, wrap []string, env ...string) (*exec.Cmd, error) {
+	t.Helper()
+	argv := append(wrap, os.Args[0], "-test.run=^"+name+"$", "-test.v")
+	c := exec.Command(argv[0], argv[1:]...)
+	c.Env = append(os.Environ(), env...)
+	var out bytes.Buffer
+	c.Stdout, c.Stderr = &out, &out
+	err := c.Run()
+	t.Log(out.String())
+	return c, err
+}
+
+func TestKilledChild(t *testing.T) {
+	src, dst := os.Getenv("KILL_SRC"), os.Getenv("KILL_DST")
+	if src == "" {
+		t.Skip("run by TestKilledWhileMoving")
+	}
+	j := across()
+	j.Report = func(p Progress) {
+		if p.Bytes > 0 {
+			_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
+			select {}
+		}
+	}
+	j.Move(t.Context(), []string{src}, dst)
+}
+
+func TestKilledWhileMoving(t *testing.T) {
+	a, b := two(t)
+	f := put(t, filepath.Join(a, "f"), "whole")
+	c, err := child(t, "TestKilledChild", nil, "KILL_SRC="+f, "KILL_DST="+b)
+	if err == nil || c.ProcessState.Sys().(syscall.WaitStatus).Signal() != syscall.SIGKILL {
+		t.Fatal(err)
+	}
+	if body(t, f) != "whole" {
+		t.Fatal("source lost")
+	}
+	gone(t, filepath.Join(b, "f"))
+	(&Job{}).Copy(t.Context(), []string{f}, b)
+	if body(t, filepath.Join(b, "f")) != "whole" {
+		t.Fatal("second try")
+	}
+	noParts(t, b)
+}
+
+func TestSweepKeepsAPartInUseAndOtherFiles(t *testing.T) {
+	_, b := two(t)
+	f, err := newPart(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	put(t, filepath.Join(b, partPrefix+"mine"), "1")
+	stale := put(t, filepath.Join(b, partPrefix+"0123456789abcdef"), "1")
+	sweep(b)
+	gone(t, stale)
+	body(t, f.Name())
+	body(t, filepath.Join(b, partPrefix+"mine"))
+}
+
+func TestFullDiskChild(t *testing.T) {
+	src, dst := os.Getenv("FULL_SRC"), os.Getenv("FULL_DST")
+	if src == "" {
+		t.Skip("run by TestFullDisk")
+	}
+	if err := unix.Mount("tmpfs", dst, "tmpfs", 0, "size=1m"); err != nil {
+		t.Skip("no private mount here: ", err)
+	}
+	r := (&Job{}).Move(t.Context(), []string{src}, dst)
+	if len(r.Failed) != 1 || r.Failed[0].Code != "space" || r.Cancelled {
+		t.Fatalf("%+v", r)
+	}
+	if len(body(t, filepath.Join(src, "1"))) != 100<<10 || len(body(t, filepath.Join(src, "2"))) != 4<<20 || body(t, filepath.Join(src, "3")) != "3" {
+		t.Fatal("source touched")
+	}
+	gone(t, filepath.Join(dst, "d", "2"))
+	noParts(t, dst)
+	t.Log("full disk seen")
+}
+
+func TestFullDisk(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), strings.Repeat("1", 100<<10))
+	put(t, filepath.Join(a, "d", "2"), strings.Repeat("2", 4<<20))
+	put(t, filepath.Join(a, "d", "3"), "3")
+	if exec.Command("unshare", "-rm", "true").Run() != nil {
+		t.Skip("no user namespace")
+	}
+	if _, err := child(t, "TestFullDiskChild", []string{"unshare", "-rm"}, "FULL_SRC="+filepath.Join(a, "d"), "FULL_DST="+b); err != nil {
+		t.Fatal(err)
+	}
+}
