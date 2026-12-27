@@ -24,6 +24,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · dictation – the listening pill · osk – on-screen keyboard · tray · outside – click another monitor → close
       couch – couch mode: full-screen menu for the gamepad · gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
+      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
@@ -61,6 +62,7 @@ mindmap
       gamehud – FPS, AVG, 1 % / 0.1 % low as MangoHud, game chosen by the focused window
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
+      app – opens one of Sell's apps · desktop-entries – the apps' application entries
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone · mouse-dpi – reads a Razer mouse's DPI level
       onedrive-build – build sell-onedrive, install the Nautilus menu and two user services: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth

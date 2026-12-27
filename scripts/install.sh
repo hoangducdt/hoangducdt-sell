@@ -92,6 +92,7 @@ if [ "$MODE" = uninstall ]; then
     fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
+    run bash "$repo/scripts/desktop-entries.sh" --remove || true
     for f in "$cfg/niri/config.kdl" "$cfg/niri"/cfg/*.kdl; do
         [ -f "$f" ] || continue
         drop="$(LC_ALL=C awk -f "$repo/scripts/niri-nodes.awk" -- "$f" | awk -F'\t' '$1 == "include" && $4 ~ /(^|\/)sell-[a-z]*\.kdl$/ { print $2 }' | tr '\n' ' ')"

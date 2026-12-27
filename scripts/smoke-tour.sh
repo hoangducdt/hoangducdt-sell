@@ -77,6 +77,11 @@ if [ "${1:-}" = --inside ]; then
             done
         done
         for l in en zh vi; do step "language $l"; [ "$(ipc config set appearance.language "\"$l\"")" = ok ] || fail "language $l"; settle; done
+        step "app: pictures"
+        "$repo/scripts/app.sh" view "$repo/site/icon.svg" "$repo/assets/logos/niri.svg" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.view"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.view"'* ]] || fail "app pictures: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "lock preview"; ipc lock preview >/dev/null; settle; settle; ipc lock preview >/dev/null
         step lock; ipc lock lock >/dev/null; settle; settle
         step end

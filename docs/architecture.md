@@ -24,6 +24,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · undo – thanh Hoàn tác · osd · dictation – viên báo đang nghe · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       couch – chế độ sofa: menu toàn màn hình cho tay cầm · gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
+      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
@@ -61,6 +62,7 @@ mindmap
       gamehud – FPS, AVG, 1 % / 0.1 % low như MangoHud, chọn game theo cửa sổ focus
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – hàm chung script người dùng
+      app – mở một app của Sell · desktop-entries – mục ứng dụng của các app
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
       ai-* · voice · sddm · plymouth

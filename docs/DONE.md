@@ -321,6 +321,7 @@
 - [x] `6.160.7` Dữ liệu của ổ đám mây nằm trên ổ đĩa đã chọn, tự chuyển khi đổi ổ (2026-12-21) → `docs/6.160.7-contents-on-the-chosen-disk.md`
 - [x] `6.167` Cài đặt còn thiếu, đợt 3: thời lượng màn nhắc nghỉ, màn hình dùng đầu tiên, thanh báo tab, MAC ngẫu nhiên và Wi-Fi ẩn, điều kiện khớp của luật cửa sổ (2026-12-22; mã + test + niri không màn hình; Wi-Fi thật và hai màn thật chưa kiểm chứng) → `docs/6.167-settings-gaps-3.md`
 - [x] `6.168` Nút đổi tốc độ rê (DPI) của chuột Razer: OSD hiện mức đang dùng, phần thử chuột có thêm nút này (2026-12-22) → `docs/6.168-mouse-dpi-button.md`
+- [x] `6.170` Trình xem ảnh của Sell và khung app chạy ở tiến trình riêng (2026-12-27; mã + test + niri lồng) → `docs/6.170-image-viewer.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release

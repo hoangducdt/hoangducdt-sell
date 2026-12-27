@@ -9,7 +9,7 @@ function qmlFiles(dir) {
         d.isDirectory() ? qmlFiles(path.join(dir, d.name)) : d.name.endsWith(".qml") ? [path.join(dir, d.name)] : []);
 }
 
-const BUILTIN = new Set(["visible", "enabled", "checked", "focus", "expanded", "open", "running"]);
+const BUILTIN = new Set(["visible", "enabled", "checked", "focus", "expanded", "open", "running", "fullscreen"]);
 
 test("a property toggled with `x.p = !x.p` is declared as a property in the same file", () => {
     const missing = [];

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Pictures (Sell)
+Name[vi]=Trình xem ảnh (Sell)
+Name[zh_CN]=图片查看器 (Sell)
+Comment=View pictures
+Comment[vi]=Xem ảnh
+Comment[zh_CN]=查看图片
+Exec=@APP@ view %F
+Icon=image-viewer
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=image/png;image/jpeg;image/webp;image/avif;image/gif;image/svg+xml;image/bmp;image/tiff;image/x-icon;image/vnd.microsoft.icon;image/jxl;image/heif;
+StartupNotify=true
+X-Sell-App=true

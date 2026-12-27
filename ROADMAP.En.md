@@ -37,7 +37,6 @@
 - [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (runs for real beside OneDrive; the Google app ships with it; left: token check from 2026-12-28; audit F and the reruns by reviewers 1 and 3 are complete, 77 / 77 findings fixed, 0 CRITICAL / HIGH open, the `gdrive` group listed in the installer: [`6.160.8`](docs/6.160.8-gdrive-audit.En.md)) → `docs/6.160-google-drive.En.md`
 - [ ] `6.169` `MEDIUM` Managing Docker in Sell: data folder, containers / images / volumes / networks, compose stacks, automation (code + tests done, checks on a real computer left) → `docs/6.169-docker-manager.En.md`
 - [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
-- [ ] `6.170` `MEDIUM` Sell's image viewer, the first app with its own window (also settles the frame the later apps share) → `docs/6.170-image-viewer.En.md`
 - [ ] `6.171` `MEDIUM` Sell's file manager: browsing, cloud drives, file chooser, archives (after `6.170`) → `docs/6.171-file-manager.En.md`
 - [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 - [ ] `6.172` `LOW` A login screen on Quickshell + greetd sharing the lock screen's code; SDDM stays the default and the fallback → `docs/6.172-greeter.En.md`
