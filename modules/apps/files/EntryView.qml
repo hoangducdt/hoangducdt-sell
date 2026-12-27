@@ -10,7 +10,13 @@ Item {
 
     property var entries: []
     property var thumbs: ({})
-    property bool grid: true
+    property string mode: "large"
+    property bool ext: true
+    property bool compact: false
+    readonly property var cfg: FB.VIEWS[mode] || FB.VIEWS.large
+    readonly property bool grid: cfg.grid
+    readonly property bool wide: !!cfg.wide
+    readonly property int rowH: compact ? 26 : 32
     property var special: ({})
     property var sort: ({ key: "name", desc: false })
     signal sorting(string key)
@@ -38,8 +44,9 @@ Item {
         visible: root.grid
         anchors { fill: parent; margins: Theme.spacing.small }
         model: root.entries
-        cellWidth: 112
-        cellHeight: 128
+        cellWidth: root.wide ? 280 : root.cfg.cell
+        cellHeight: root.wide ? root.rowH : root.cfg.icon + 64
+        flow: root.wide ? GridView.FlowTopToBottom : GridView.FlowLeftToRight
         clip: true
         focus: root.grid
         keyNavigationEnabled: true
@@ -47,7 +54,7 @@ Item {
         cacheBuffer: 400
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => root.jumpKey(gridView, e, Math.floor(height / cellHeight) * Math.max(1, Math.floor(width / cellWidth)))
+        Keys.onPressed: e => root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth)))
         delegate: Item {
             id: cell
             required property var modelData
@@ -60,12 +67,13 @@ Item {
                 color: cell.index === gridView.currentIndex ? Theme.colors.m3secondaryContainer : "transparent"
                 Item {
                     id: pic
-                    anchors { top: parent.top; topMargin: Theme.spacing.small; horizontalCenter: parent.horizontalCenter }
-                    width: 72; height: 72
+                    x: root.wide ? 6 : (parent.width - width) / 2
+                    y: root.wide ? (parent.height - height) / 2 : Theme.spacing.small
+                    width: root.cfg.icon + 8; height: root.cfg.icon + 8
                     SysIcon {
                         anchors.centerIn: parent
                         visible: thumb.status !== Image.Ready
-                        size: 64
+                        size: root.cfg.icon
                         names: FB.iconNames(cell.modelData, root.special)
                         fallback: FB.icon(cell.modelData)
                     }
@@ -73,7 +81,7 @@ Item {
                         id: thumb
                         anchors.fill: parent
                         source: root.thumbOf(cell.modelData)
-                        sourceSize: Qt.size(144, 144)
+                        sourceSize: Qt.size(pic.width * 2, pic.height * 2)
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         cache: false
@@ -81,11 +89,13 @@ Item {
                     MaterialIcon { anchors { left: parent.left; bottom: parent.bottom } icon: "shortcut"; font.pixelSize: 18; color: Theme.colors.m3onSurface; visible: !!cell.modelData.l && thumb.status !== Image.Ready }
                 }
                 StyledText {
-                    anchors { top: pic.bottom; topMargin: Theme.spacing.small; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
-                    text: cell.modelData.n
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    x: root.wide ? pic.x + pic.width + 6 : 4
+                    y: root.wide ? (parent.height - height) / 2 : pic.y + pic.height + Theme.spacing.small
+                    width: root.wide ? parent.width - x - 4 : parent.width - 8
+                    text: FB.displayName(cell.modelData, root.ext)
+                    horizontalAlignment: root.wide ? Text.AlignLeft : Text.AlignHCenter
+                    wrapMode: root.wide ? Text.NoWrap : Text.Wrap
+                    maximumLineCount: root.wide ? 1 : 2
                     elide: Text.ElideRight
                     marquee: false
                     size: "small"
@@ -112,7 +122,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / 32))
+        Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH))
         header: Row {
             height: 32
             spacing: Theme.spacing.normal
@@ -139,14 +149,14 @@ Item {
             required property var modelData
             required property int index
             width: listView.width
-            height: 32
+            height: root.rowH
             radius: Theme.rounding.small
             color: index === listView.currentIndex ? Theme.colors.m3secondaryContainer : "transparent"
             Row {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
                 SysIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; names: FB.iconNames(line.modelData, root.special); fallback: FB.icon(line.modelData) }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; width: listView.width * 0.5; text: line.modelData.n; elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: listView.width * 0.5; text: FB.displayName(line.modelData, root.ext); elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 150; text: root.dateOf(line.modelData.t); color: Theme.colors.m3onSurfaceVariant; marquee: false }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }

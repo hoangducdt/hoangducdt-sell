@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -292,4 +292,59 @@ test("saveState / loadState keep the preview pane on or off, off when never save
     const text = B.saveState(B.tabs("/a"), { grid: true, hidden: false, preview: true, sort: { key: "name", desc: false } });
     assert.equal(B.loadState(text, "/h", "").preview, true);
     assert.equal(B.loadState("", "/h", "").preview, false);
+});
+
+test("VIEWS: every icon size is a grid with a bigger cell than the next; list and details are rows", () => {
+    const icons = ["xl", "large", "medium", "small"];
+    for (let i = 0; i < icons.length; i++) {
+        assert.equal(B.VIEWS[icons[i]].grid, true, icons[i]);
+        if (i) assert.ok(B.VIEWS[icons[i]].cell < B.VIEWS[icons[i - 1]].cell, icons[i]);
+    }
+    assert.equal(B.VIEWS.details.grid, false);
+    assert.equal(B.VIEWS.list.grid, true);
+    assert.ok(B.VIEWS.list.wide);
+});
+
+test("displayName: the extension is hidden only for files when asked, never for folders or dot files", () => {
+    assert.equal(B.displayName({ n: "a.tar.gz" }, true), "a.tar.gz");
+    assert.equal(B.displayName({ n: "a.tar.gz" }, false), "a.tar");
+    assert.equal(B.displayName({ n: "ghi chú.md" }, false), "ghi chú");
+    assert.equal(B.displayName({ n: ".bashrc" }, false), ".bashrc");
+    assert.equal(B.displayName({ n: "v1.2", d: true }, false), "v1.2");
+    assert.equal(B.displayName({ n: "README" }, false), "README");
+});
+
+test("loadState: the view, extensions and compact rows survive; an old file with grid true / false maps to large / details", () => {
+    const text = B.saveState(B.tabs("/a"), { view: "small", ext: false, compact: true, grid: true, hidden: false, preview: false, sort: { key: "name", desc: false } });
+    const back = B.loadState(text, "/h", "");
+    assert.deepEqual([back.view, back.ext, back.compact], ["small", false, true]);
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"grid":false}', "/h", "").view, "details");
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"grid":true}', "/h", "").view, "large");
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"view":"evil"}', "/h", "").view, "large");
+    assert.deepEqual([B.loadState("", "/h", "").ext, B.loadState("", "/h", "").compact], [true, false]);
+});
+
+test("sortMenu: the columns as radios, then ascending / descending, the current ones checked", () => {
+    const m = B.sortMenu({ key: "size", desc: true });
+    assert.deepEqual(m.filter(i => i.key).map(i => i.key), ["sort:name", "sort:date", "sort:type", "sort:size", "dir:asc", "dir:desc"]);
+    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["sort:size", "dir:desc"]);
+    assert.ok(m.every(i => i.sep || i.radio));
+});
+
+test("viewMenu: the view modes as radios, then the panes and the shown things as check boxes", () => {
+    const m = B.viewMenu({ view: "details", preview: true, ext: false, hidden: true, compact: false });
+    assert.deepEqual(m.filter(i => i.radio).map(i => i.key), ["view:xl", "view:large", "view:medium", "view:small", "view:list", "view:details"]);
+    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["view:details", "toggle:preview", "toggle:hidden"]);
+    assert.deepEqual(m.filter(i => i.key && !i.radio).map(i => i.key), ["toggle:preview", "toggle:compact", "toggle:ext", "toggle:hidden"]);
+});
+
+test("applyMenu: a picked key changes the matching setting and nothing else", () => {
+    const st = { view: "large", preview: false, ext: true, hidden: false, compact: false, sort: { key: "name", desc: false } };
+    assert.deepEqual(B.applyMenu(st, "view:small").view, "small");
+    assert.deepEqual(B.applyMenu(st, "toggle:ext").ext, false);
+    assert.deepEqual(B.applyMenu(st, "sort:date").sort, { key: "date", desc: false });
+    assert.deepEqual(B.applyMenu(B.applyMenu(st, "sort:size"), "dir:desc").sort, { key: "size", desc: true });
+    assert.deepEqual(B.applyMenu(st, "view:evil"), st);
+    assert.deepEqual(B.applyMenu(st, "toggle:sort"), st);
+    assert.equal(st.view, "large");
 });
