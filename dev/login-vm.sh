@@ -6,6 +6,7 @@ A throwaway Arch VM for the login manager (6.172.3). No root on the host: Docker
 runs as you. The VM has no network. Users: an / mk-an, binh / mk-binh; root on the serial console.
   login-vm.sh build           the image and the base disk (again after dev/login-vm/Dockerfile changes)
   login-vm.sh start [args]    boots a fresh copy of the base disk; args are added to the kernel command line
+  login-vm.sh reboot          restarts the VM with the same disk and waits for it
   login-vm.sh sh <command>    runs a command as root in the VM, prints its output, exits with its code
   login-vm.sh put <src> <dst> copies a file or folder into the VM
   login-vm.sh key <keys…>     presses keys (QEMU names: a, ret, ctrl-alt-f2 …)
@@ -55,6 +56,6 @@ stop)
     rm -f "$D/pid"
     ;;
 wipe) "$0" stop; rm -rf -- "${D:?}"; docker image rm -f "$IMG" >/dev/null 2>&1 || true ;;
-sh|put|key|type|shot) ctl "$@" ;;
+reboot|sh|put|key|type|shot) ctl "$@" ;;
 *) usage; exit 2 ;;
 esac

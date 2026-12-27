@@ -552,3 +552,4 @@
 - [x] `6.172.2` Design for Sell's login manager (2026-12-28, two independent reviews) → `docs/6.172.2-login-design.En.md`
 - [x] `6.172.3` Rootless test VM + prototype covering PAM, polkit, two niri sessions and the rescue screen (2026-12-28, tested in the VM) → `docs/6.172.3-login-prototype.En.md`
 - [x] `6.172.4` The PAM part of the login manager: the root C process, PAM files, units, polkit rules (2026-12-28; tests + 27 cases in the VM) → `docs/6.172.4-login-pam.En.md`
+- [x] `6.172.5` Login manager service with D-Bus, user switching, failure tracking and automatic login at boot (2026-12-28, tests and 33 VM cases) → `docs/6.172.5-login-service.En.md`

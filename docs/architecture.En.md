@@ -81,7 +81,7 @@ mindmap
     clip/
       sell-clip – clipboard store: one file per entry, AES-256-GCM as it is written · vault: the store · keyring: the key in the keyring · the shell calls it through lib/clipstore.js when clipboard.sellStore is on, cliphist otherwise
     login/
-      Sell's login manager, not installed on machines yet – pam: the root C process that asks PAM and opens sessions · system: units, PAM files, polkit rules · tried in a VM with dev/login-vm
+      Sell's login manager, not installed on machines yet – pam: the root C process that asks PAM and opens sessions · cmd/sell-login: unprivileged Go service, D-Bus org.freedesktop.DisplayManager · internal: bus – custom D-Bus implementation, desk – state machine, people – users and sessions · system: units, PAM files, polkit rules · tried in a VM with dev/login-vm
     onedrive/
       OneDrive Go daemon – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive sign-in trial, read-only · remote: the Drive interface every provider shares · graph: OneDrive – HTTP retries, 429, implements remote.Drive · gdrive: Google Drive – duplicate names, link pages, newer versions never overwritten · auth: device code, token 0600; Google through the browser, token in the keyring · quickxor · backup: move Desktop, Documents and Pictures into OneDrive · graphtest, gdrivetest: fake servers for tests
       store: SQLite source of truth, persistent inodes · delta: /delta sync preserves local changes

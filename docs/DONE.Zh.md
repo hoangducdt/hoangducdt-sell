@@ -552,3 +552,4 @@
 - [x] `6.172.2` Sell 登录管理器设计（2026-12-28，两次独立审阅）→ `docs/6.172.2-login-design.Zh.md`
 - [x] `6.172.3` 无需 root 的测试虚拟机 + PAM、polkit、两个 niri 会话和救援界面原型（2026-12-28，已在虚拟机中实测）→ `docs/6.172.3-login-prototype.Zh.md`
 - [x] `6.172.4` 登录管理器的 PAM 部分：root C 进程、PAM 文件、unit、polkit 规则（2026-12-28；测试 + 虚拟机 27 种情形） → `docs/6.172.4-login-pam.Zh.md`
+- [x] `6.172.5` 登录管理器服务，支持 D-Bus、用户切换、故障计数和启动时自动登录（2026-12-28，测试及虚拟机中的 33 个用例均通过） → `docs/6.172.5-login-service.Zh.md`

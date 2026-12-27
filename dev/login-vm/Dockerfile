@@ -7,6 +7,6 @@ RUN printf '/dev/vda / ext4 rw,relatime 0 1\n' > /etc/fstab \
  && echo KEYMAP=us > /etc/vconsole.conf \
  && passwd -d root \
  && for u in an binh; do useradd -m -s /bin/bash "$u"; echo "$u:mk-$u" | chpasswd; done \
- && printf '[Service]\nType=idle\nExecStart=/bin/sh -c "echo sell-vm-ready; exec bash --norc --noprofile"\nEnvironment=HOME=/root PS1=\nStandardInput=tty\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\nRestart=always\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/sell-shell.service \
+ && printf '[Service]\nType=idle\nExecStart=/bin/sh -c "echo sell-vm-ready; exec bash --norc --noprofile"\nEnvironment=HOME=/root PS1=\nStandardInput=tty\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\nRestart=always\nTimeoutStopSec=1\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/sell-shell.service \
  && systemctl enable sell-shell.service \
- && systemctl set-default multi-user.target && systemctl mask systemd-firstboot.service systemd-homed.service console-getty.service serial-getty@ttyS0.service
+ && systemctl set-default multi-user.target && systemctl mask systemd-firstboot.service systemd-homed.service console-getty.service serial-getty@ttyS0.service mkinitcpio-generate-shutdown-ramfs.service

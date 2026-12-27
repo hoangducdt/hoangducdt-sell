@@ -227,9 +227,12 @@ static int take_vt(int *number) {
     return fd;
 }
 
+enum { ANYONE = 0 };
+
 static int seat_session(uid_t uid, char *id, size_t size, unsigned *vt) {
     char **list = NULL;
-    int n = sd_uid_get_sessions(uid, 0, &list), found = 0;
+    unsigned wanted = *vt;
+    int n = uid == ANYONE ? sd_get_sessions(&list) : sd_uid_get_sessions(uid, 0, &list), found = 0;
     for (int i = 0; i < n; i++) {
         char *seat = NULL, *class = NULL, *state = NULL, *type = NULL;
         unsigned number = 0;
@@ -237,7 +240,7 @@ static int seat_session(uid_t uid, char *id, size_t size, unsigned *vt) {
             && sd_session_get_class(list[i], &class) >= 0 && !strcmp(class, "user")
             && sd_session_get_type(list[i], &type) >= 0 && (!strcmp(type, "wayland") || !strcmp(type, "x11"))
             && sd_session_get_state(list[i], &state) >= 0 && strcmp(state, "closing")
-            && sd_session_get_vt(list[i], &number) >= 0 && number > 0 && good_name(list[i])
+            && sd_session_get_vt(list[i], &number) >= 0 && number > 0 && (!wanted || number == wanted) && good_name(list[i])
             && snprintf(id, size, "%s", list[i]) < (int)size) {
             *vt = number;
             found = 1;
@@ -385,6 +388,30 @@ static int sign_in(const char *service, const char *user, const char *session) {
     return child < 0;
 }
 
+static int remember_vt(void) {
+    struct vt_stat now = { 0 };
+    int console = open("/dev/tty0", O_RDWR | O_NOCTTY | O_CLOEXEC);
+    if (console < 0) return 0;
+    int ok = !ioctl(console, VT_GETSTATE, &now);
+    close(console);
+    if (!ok || now.v_active < FIRST_VT) return 0;
+    if (mkdir(STATE, 0700) && errno != EEXIST) return 0;
+    FILE *f = fopen(STATE "/previous-vt", "we");
+    if (!f) return 0;
+    fprintf(f, "VT=%d\n", now.v_active);
+    return !fclose(f);
+}
+
+static int go_back(void) {
+    char id[LINE], text[LINE];
+    unsigned vt = read_setting(STATE "/previous-vt", "VT", text) ? (unsigned)strtoul(text, NULL, 10) : 0;
+    int found = vt && seat_session(ANYONE, id, sizeof id, &vt);
+    if (!found) { vt = 0; found = seat_session(ANYONE, id, sizeof id, &vt); }
+    if (!found || !activate((int)vt, 0)) return finish(NULL, 0, "no session to go back to");
+    say("done", id);
+    return 0;
+}
+
 static int once(const char *path) {
     int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (fd >= 0) close(fd);
@@ -406,7 +433,9 @@ static int from_socket(void) {
     peer = fcntl(0, F_DUPFD_CLOEXEC, 3);
     if (peer < 0 || setsockopt(peer, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit)
         || setsockopt(peer, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit)) return 1;
-    if (!hear(user) || !hear(session)) return 0;
+    if (!hear(user)) return 0;
+    if (!strcmp(user, ":back")) return go_back();
+    if (!hear(session)) return 0;
     if (!good_name(user)) return finish(NULL, 0, "bad user name");
     return sign_in("sell-login", user, session);
 }
@@ -419,7 +448,7 @@ int main(int argc, char **argv) {
     if (argc == 1) return from_socket();
     if (argc != 2) return 64;
     if (!strcmp(argv[1], "boot")) return at_boot();
-    if (!strcmp(argv[1], "front")) return !activate(GREETER_VT, 1);
+    if (!strcmp(argv[1], "front")) { remember_vt(); return !activate(GREETER_VT, 1); }
     if (!strcmp(argv[1], "reset")) return !reset_greeter_vt();
     return 64;
 }

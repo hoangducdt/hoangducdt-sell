@@ -81,7 +81,7 @@ mindmap
     clip/
       sell-clip – kho clipboard: mỗi mục một tệp, mã hoá AES-256-GCM ngay khi ghi · vault: kho · keyring: khoá trong vòng khoá · shell gọi qua lib/clipstore.js khi bật clipboard.sellStore, không thì cliphist
     login/
-      trình đăng nhập của Sell, chưa cài lên máy – pam: tiến trình C có root hỏi PAM, mở phiên · system: unit, tệp PAM, luật polkit · thử trong máy ảo bằng dev/login-vm
+      trình đăng nhập của Sell, chưa cài lên máy – pam: tiến trình C có root hỏi PAM, mở phiên · cmd/sell-login: dịch vụ Go không có root, D-Bus org.freedesktop.DisplayManager · internal: bus – D-Bus tự viết, desk – máy trạng thái, people – người dùng và phiên · system: unit, tệp PAM, luật polkit · thử trong máy ảo bằng dev/login-vm
     onedrive/
       daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ

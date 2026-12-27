@@ -4,6 +4,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 gcc -std=gnu17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fPIE -pie -Wl,-z,relro,-z,now \
     "$here/pam/sell-login-pam.c" -o /tmp/sell-login-pam -lpam -lsystemd
 install -Dm755 /tmp/sell-login-pam /usr/lib/hoangducdt/login/sell-login-pam
+(cd "$here" && HOME=/root GOFLAGS=-mod=mod GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -o /usr/lib/hoangducdt/login/ ./cmd/...)
+install -Dm755 "$here/${GREETER:-stub-greeter.py}" /usr/lib/hoangducdt/login/sell-greeter
+[ -x /usr/lib/hoangducdt/login/sell-login-rescue ] || printf '#!/bin/sh\nexec sleep infinity\n' | install -Dm755 /dev/stdin /usr/lib/hoangducdt/login/sell-login-rescue
+install -Dm644 -t /etc/dbus-1/system.d "$here"/system/dbus/*
 install -Dm644 -t /etc/pam.d "$here"/system/pam.d/*
 install -Dm644 -t /etc/systemd/system "$here"/system/units/*
 install -Dm644 "$here/system/polkit/50-sell-login.rules" /etc/polkit-1/rules.d/50-sell-login.rules
@@ -39,4 +43,5 @@ P
 printf '[Desktop Entry]\nName=Idle\nExec=sleep 1000\n' > /usr/share/wayland-sessions/idle.desktop
 systemctl daemon-reload
 systemctl restart polkit
+systemctl reload dbus-broker 2>/dev/null || systemctl reload dbus
 systemctl start sell-login-pam.socket

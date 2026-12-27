@@ -49,13 +49,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [onedrive, files, clip]
+        module: [onedrive, files, clip, login]
     container:
       image: archlinux:latest
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs
+        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs dbus
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: gofmt
         working-directory: ${{ matrix.module }}

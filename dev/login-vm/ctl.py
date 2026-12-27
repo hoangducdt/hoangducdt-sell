@@ -88,6 +88,25 @@ if action == "wait":
     c = Serial()
     c.wake(90)
     c.run("systemctl is-system-running --wait >/dev/null; true", 90)
+elif action == "reboot":
+    boot = "cat /proc/sys/kernel/random/boot_id"
+    c = Serial()
+    before = c.run(boot)[0]
+    c.run("(sleep 1; systemctl reboot) >/dev/null 2>&1 &")
+    time.sleep(3)
+    for _ in range(30):
+        c = Serial()
+        try:
+            c.wake(20)
+            if c.run(boot, 5)[0] != before:
+                break
+        except SystemExit:
+            pass
+        c.s.close()
+        time.sleep(1)
+    else:
+        raise SystemExit("login-vm: the VM did not restart")
+    c.run("systemctl is-system-running --wait >/dev/null; true", 90)
 elif action == "sh":
     out, code = Serial().run(" ".join(args))
     print(out)
