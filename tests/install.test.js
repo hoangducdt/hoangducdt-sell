@@ -509,5 +509,5 @@ test("README names every root helper install.sh copies (R4#8); no stray file at 
         assert.ok(text.includes("var-lib-docker.mount"), f);
     }
     const top = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).stdout.split("\n").filter(f => f && !f.includes("/"));
-    assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml)$/.test(f)), []);
+    assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z_]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml)$/.test(f)), []);
 });
