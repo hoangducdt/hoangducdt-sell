@@ -84,6 +84,9 @@ func (t *Task) Extract(ctx context.Context, src, dir, password string) ops.Resul
 }
 
 func (t *Task) extract(ctx context.Context, src, dir, password string) error {
+	if !typeable(password) {
+		return ErrPassword
+	}
 	in, err := os.OpenFile(src, os.O_RDONLY|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return err

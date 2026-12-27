@@ -99,6 +99,8 @@ func (n *notes) verdict(failed bool) error {
 	return nil
 }
 
+func typeable(password string) bool { return !strings.ContainsAny(password, "\n\r\x00") }
+
 func secret(password string) io.Reader {
 	if password == "" {
 		return nil

@@ -23,16 +23,18 @@ import (
 )
 
 type request struct {
-	ID    int      `json:"id"`
-	Op    string   `json:"op"`
-	Dir   string   `json:"dir"`
-	Dirs  []string `json:"dirs"`
-	Src   []string `json:"src"`
-	Mimes []string `json:"mimes"`
-	Path  string   `json:"path"`
-	Name  string   `json:"name"`
-	Do    string   `json:"do"`
-	All   bool     `json:"all"`
+	ID     int      `json:"id"`
+	Op     string   `json:"op"`
+	Dir    string   `json:"dir"`
+	Dirs   []string `json:"dirs"`
+	Src    []string `json:"src"`
+	Mimes  []string `json:"mimes"`
+	Path   string   `json:"path"`
+	Name   string   `json:"name"`
+	Do     string   `json:"do"`
+	All    bool     `json:"all"`
+	Ext    string   `json:"ext"`
+	Secret string   `json:"secret"`
 }
 
 type reply map[string]any
@@ -41,6 +43,8 @@ type job struct {
 	cancel context.CancelFunc
 	answer chan ops.Choice
 }
+
+type work func(ctx context.Context, j *job, report func(ops.Progress)) ops.Result
 
 type server struct {
 	out   *json.Encoder
@@ -235,7 +239,17 @@ func (s *server) handle(r request) {
 			bad("name")
 			return
 		}
-		s.start(r, src, dir, bad)
+		s.start(r, transfer(s, r, src, dir), bad)
+	case "pack", "extract":
+		if dir == "" || len(src) == 0 {
+			bad("name")
+			return
+		}
+		if r.Op == "pack" {
+			s.start(r, pack(r, src, dir), bad)
+		} else {
+			s.start(r, unpack(r, src, dir), bad)
+		}
 	case "cloud":
 		s.cloud(r, src, path, bad)
 	case "answer", "cancel":
@@ -258,21 +272,8 @@ func (s *server) handle(r request) {
 	}
 }
 
-func (s *server) start(r request, src []string, dir string, bad func(string)) {
-	ctx, cancel := context.WithCancel(context.Background())
-	j := &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
-	s.mu.Lock()
-	if s.jobs[r.ID] != nil {
-		s.mu.Unlock()
-		cancel()
-		bad("id")
-		return
-	}
-	s.jobs[r.ID] = j
-	s.mu.Unlock()
-	s.work.Go(func() {
-		defer cancel()
-		var last time.Time
+func transfer(s *server, r request, src []string, dir string) work {
+	return func(ctx context.Context, j *job, report func(ops.Progress)) ops.Result {
 		run := &ops.Job{
 			Ask: func(ctx context.Context, c ops.Clash) ops.Choice {
 				select {
@@ -288,20 +289,38 @@ func (s *server) start(r request, src []string, dir string, bad func(string)) {
 					return ops.Choice{Do: ops.Stop}
 				}
 			},
-			Report: func(p ops.Progress) {
-				if time.Since(last) < 100*time.Millisecond {
-					return
-				}
-				last = time.Now()
-				s.send(reply{"ev": "progress", "id": r.ID, "bytes": p.Bytes, "allBytes": p.AllBytes,
-					"files": p.Files, "allFiles": p.AllFiles, "name": paths.Shown(p.Name)})
-			},
+			Report: report,
 		}
-		do := run.Copy
 		if r.Op == "move" {
-			do = run.Move
+			return run.Move(ctx, src, dir)
 		}
-		res := do(ctx, src, dir)
+		return run.Copy(ctx, src, dir)
+	}
+}
+
+func (s *server) start(r request, do work, bad func(string)) {
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
+	s.mu.Lock()
+	if s.jobs[r.ID] != nil {
+		s.mu.Unlock()
+		cancel()
+		bad("id")
+		return
+	}
+	s.jobs[r.ID] = j
+	s.mu.Unlock()
+	s.work.Go(func() {
+		defer cancel()
+		var last time.Time
+		res := do(ctx, j, func(p ops.Progress) {
+			if time.Since(last) < 100*time.Millisecond {
+				return
+			}
+			last = time.Now()
+			s.send(reply{"ev": "progress", "id": r.ID, "bytes": p.Bytes, "allBytes": p.AllBytes,
+				"files": p.Files, "allFiles": p.AllFiles, "name": paths.Shown(p.Name)})
+		})
 		s.mu.Lock()
 		delete(s.jobs, r.ID)
 		s.mu.Unlock()

@@ -48,6 +48,9 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	if !ok || password != "" && !kind.lock {
 		return ErrFormat
 	}
+	if !typeable(password) {
+		return ErrPassword
+	}
 	if !paths.ValidName(name + ext) {
 		return unix.EINVAL
 	}

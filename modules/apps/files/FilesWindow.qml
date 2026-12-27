@@ -15,6 +15,8 @@ import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
 import "../../../lib/fileops.js" as O
 import "../../../lib/filepick.js" as P
+import "../../../lib/filearchive.js" as A
+import "../../../lib/proc.js" as Proc
 
 FloatingWindow {
     id: win
@@ -61,7 +63,7 @@ FloatingWindow {
     property var pins: []
     property string note: ""
     readonly property var pickedOne: pickState.sel.length === 1 ? shown.find(e => e.p === pickState.sel[0]) || null : null
-    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind).concat(O.rotateCommands(pickedOne))
+    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind).concat(O.rotateCommands(pickedOne)).concat(pick ? [] : A.commands(pickState.sel.map(p => shown.find(e => e.p === p))))
     function say(text: string): void { note = text; noteTimer.restart(); }
     readonly property bool narrow: width < 960
     property int thumbRound: 0
@@ -93,6 +95,12 @@ FloatingWindow {
         if (files.length) shareDialog.open(files);
         else say(I18n.tr("Chọn tệp để chia sẻ (thư mục chưa gửi được)"));
     }
+    function extractTo(list: var): void {
+        if (dirPicker.running) return;
+        dirPicker.list = list;
+        dirPicker.command = Proc.run(A.pickArgv(Quickshell.shellDir, here, I18n.tr("Giải nén vào thư mục nào?"), I18n.tr("Giải nén")));
+        dirPicker.running = true;
+    }
     function write(key: string, e: var): void {
         const list = targets(e);
         if (key === "paste") fileJobs.paste(here);
@@ -105,6 +113,9 @@ FloatingWindow {
         else if (key === "share") share(list);
         else if (key === "keep" || key === "unkeep" || key === "free") fileJobs.cloud(key, list);
         else if (key === "linkView" || key === "linkEdit" || key === "web") fileJobs.link(key, list[0]);
+        else if (key === "extractHere") fileJobs.extract(list, here, "");
+        else if (key === "extractTo") extractTo(list);
+        else if (key === "pack") packDialog.pack(list);
         else if (key === "rename") renameOne(e || shown.find(x => x.p === list[0]));
         else if (key === "rotateLeft" || key === "rotateRight") fileJobs.rotate(shown.filter(x => list.indexOf(x.p) >= 0 && O.rotatable(x)).map(x => x.p), key === "rotateLeft" ? "left" : "right", true);
     }
@@ -220,6 +231,11 @@ FloatingWindow {
         id: configStore
         path: Paths.configFile
         printErrors: false
+    }
+    Process {
+        id: dirPicker
+        property var list: []
+        stdout: StdioCollector { onStreamFinished: { const to = A.pickedDir(text); if (to) fileJobs.extract(dirPicker.list, to, ""); } }
     }
     FileView {
         id: pickOut
@@ -484,7 +500,7 @@ FloatingWindow {
                     thumbs: win.thumbs
                     onDragging: paths => win.dragged = paths
                     onDropped: (urls, dir) => win.dropIn(urls, dir || win.here)
-                    covered: entryMenu.visible || dropDown.visible || shareDialog.visible
+                    covered: entryMenu.visible || dropDown.visible || shareDialog.visible || packDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
                     mode: win.viewMode
                     ext: win.ext
                     compact: win.compact
@@ -541,6 +557,22 @@ FloatingWindow {
         id: nameDialog
         onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
         onClosed: view.focusView()
+    }
+    PackDialog {
+        id: packDialog
+        property var list: []
+        function pack(paths: var): void {
+            list = paths;
+            const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: FB.shown(e.n), d: e.d }));
+            ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
+        }
+        onAccepted: (name, ext, secret) => fileJobs.pack(list, win.here, name, ext, secret)
+        onClosed: view.focusView()
+    }
+    SecretDialog {
+        locked: fileJobs.locked
+        onAnswered: secret => { fileJobs.unlock(secret); view.focusView(); }
+        onClosed: { fileJobs.unlock(""); view.focusView(); }
     }
     ShareDialog {
         id: shareDialog

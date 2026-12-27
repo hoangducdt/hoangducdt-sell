@@ -5,6 +5,7 @@ import qs.services
 import "../../../lib/fileops.js" as O
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/clipboard.js" as C
+import "../../../lib/filearchive.js" as A
 
 Item {
     id: root
@@ -15,6 +16,8 @@ Item {
     property var jobs: ({})
     property var progress: null
     property var clash: null
+    property var locks: []
+    readonly property var locked: locks.length ? locks[0] : null
     readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running
     readonly property bool canPaste: true
 
@@ -64,6 +67,14 @@ Item {
         else if (plan.foreign) said(I18n.tr("Chỉ thả được tệp, thư mục trên máy này"));
     }
     function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
+    function pack(paths: var, dir: string, name: string, ext: string, secret: string): void { _start("pack", A.packLine(backend.nextId++, paths, dir, name, ext, secret), { undo: true, select: true }); }
+    function extract(paths: var, dir: string, secret: string): void { _start("extract", A.extractLine(backend.nextId++, paths, dir, secret), { undo: true, select: true, dir, tried: secret !== "" }); }
+    function unlock(secret: string): void {
+        const l = locked;
+        if (!l) return;
+        locks = locks.slice(1);
+        if (secret !== "") extract([l.path], l.dir, secret);
+    }
     function touch(dir: string, name: string): void {
         const real = FB.realPath(dir);
         if (!real || toucher.running) return;
@@ -128,7 +139,9 @@ Item {
             const job = root._end(m.id);
             if (!job) return;
             if (job.undo) root._remember(O.undoFor(m));
-            const failed = m.failed || [];
+            const ask = A.wantSecret(m.failed);
+            if (job.op === "extract" && ask.locked.length) root.locks = root.locks.concat(ask.locked.map(l => Object.assign(l, { dir: job.dir, wrong: job.tried })));
+            const failed = job.op === "extract" ? ask.rest : m.failed || [];
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
