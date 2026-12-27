@@ -49,3 +49,71 @@ test("comments: a TODO, and the only thing inside an empty catch block, stay", (
 test("strip: whole lines go, code before and after a comment stays", () => {
     assert.equal(C.strip("a();\n\n// x\n\nb(); // y\nc(/* z */ 1);\n", "js"), "a();\n\nb();\nc(1);\n");
 });
+
+test("comments: the scan reaches every kind of file in the repo", () => {
+    const all = C.sources(root);
+    for (const [f, lang] of [["scripts/comments.js", "js"], ["scripts/install.sh", "sh"], [".github/workflows/ci.yml", "yml"], ["scripts/pad-read.py", "py"], ["shell.qml", "js"]]) {
+        assert.ok(all.includes(f), f);
+        assert.equal(C.langOf(f, ""), lang, f);
+    }
+    assert.equal(C.langOf(".githooks/pre-commit", "#!/bin/sh\n"), "sh");
+    assert.deepEqual(found("a { b: url(x); /* yes */ }\n", "css"), ["/* yes */"]);
+    assert.deepEqual(found('a = "# no" # yes\n', "toml"), ["# yes"]);
+    assert.deepEqual(found("cat <<-E\n\t# no\n\tE\n# yes\n", "sh"), ["# yes"]);
+    assert.deepEqual(found("<style>a { /* yes */ }</style><script>f(); // in\n</script><script type=\"application/json\">{\"a\": \"// no\"}</script>", "xml"), ["/* yes */", "// in"]);
+});
+
+test("comments: a shell file with CR, a BOM or an unusual space ends", () => {
+    for (const x of ["\r", "\u00a0", "\u3000", "\ufeff", "\u2003", "\v", "\f"])
+        assert.deepEqual(C.comments(`${x}echo a${x}\n# x\n`, "sh").length, 1, JSON.stringify(x));
+});
+
+test("comments: YAML block scalars and quoted text are data, a run: script is shell", () => {
+    assert.deepEqual(found("a: |\n  # no\n  b\n\n  # no\nc: 1 # yes\n", "yml"), ["# yes"]);
+    assert.deepEqual(found("- value: >-\n    # no\n  k: v # yes\n", "yml"), ["# yes"]);
+    assert.deepEqual(found("- |\n  # no\n- b # yes\n", "yml"), ["# yes"]);
+    assert.deepEqual(found("a: \"x\n  # no\n  y\" # yes\nb: 'it''s # no'\nc: don't # yes\nd: a 'b # yes\n", "yml"), ["# yes", "# yes", "# yes"]);
+    assert.deepEqual(found("  - run: |\n      cat > n.md <<EOF\n      ## no\n      EOF\n      # yes\n      f \"# no\"\n    env: x # end\n", "yml"), ["# yes", "# end"]);
+});
+
+test("comments: a fish string spans lines and escapes its quote", () => {
+    assert.deepEqual(found("set a 'it\\'s # no\n# no' # yes\necho a'b # no' \\' # yes\n", "fish"), ["# yes", "# yes"]);
+});
+
+test("strip: never breaks the code around a comment", () => {
+    const same = (src, lang) => assert.equal(C.strip(src, lang), src);
+    assert.equal(C.strip('class E(Exception):\n    """doc"""\n\n\nx = 1\n', "py"), "class E(Exception):\n    pass\n\n\nx = 1\n");
+    same('class E(Exception): """doc"""\n', "py");
+    assert.equal(C.strip('def f():\n    """doc"""\n    return 1\n', "py"), "def f():\n    return 1\n");
+    same("x = \\\n    'abc'\n", "py");
+    same("a = f'{d['#k']}' + f'{x:#>10}' + f'{{#' + f\"{y:'>5} #\"\n", "py");
+    same('if (x) /"/.test(y); f("s // t");\n', "js");
+    same("while (x) /[/*]'/.test(y);\nf();\n", "js");
+    same('if (a) { b(); }\n/"/.test(y); f("s // t");\n', "js");
+    assert.equal(C.strip("x = (a) / 2; // y\n", "js"), "x = (a) / 2;\n");
+    assert.equal(C.strip("function f() { return /*\n*/ x; }\n", "js"), "function f() { return\nx; }\n");
+    same(".a/**/.b { c: d }\n", "css");
+    assert.equal(C.strip(".a { b: c /* d */; }\n", "css"), ".a { b: c; }\n");
+    same('a = """x \\""" # no"""\n', "toml");
+    assert.equal(C.strip("foo \\\n  # c\nbar\n", "sh"), "foo \\\n\nbar\n");
+    assert.equal(C.strip("<p>a<!-- x -->b</p>\n", "xml"), "<p>ab</p>\n");
+});
+
+test("comments.js --fix leaves an untracked file alone unless it is named", () => {
+    const os = require("node:os"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "nc-"));
+    try {
+        fs.mkdirSync(path.join(d, "scripts"));
+        fs.copyFileSync(path.join(root, "scripts/comments.js"), path.join(d, "scripts/comments.js"));
+        fs.writeFileSync(path.join(d, "a.sh"), "# a\nx=1\n");
+        fs.writeFileSync(path.join(d, "mine.sh"), "# mine\nx=1\n");
+        const run = (cmd, ...a) => spawnSync(cmd, a, { cwd: d, encoding: "utf8" });
+        run("git", "init", "-q");
+        run("git", "add", "a.sh", "scripts");
+        assert.equal(run("node", "scripts/comments.js", "--fix").status, 0);
+        assert.equal(fs.readFileSync(path.join(d, "a.sh"), "utf8"), "x=1\n");
+        assert.equal(fs.readFileSync(path.join(d, "mine.sh"), "utf8"), "# mine\nx=1\n");
+        run("node", "scripts/comments.js", "--fix", "mine.sh");
+        assert.equal(fs.readFileSync(path.join(d, "mine.sh"), "utf8"), "x=1\n");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -338,7 +338,7 @@ function forbidden(cmd) {
     const ghApi = runs(segments(c)).filter(w => /(^|\/)gh$/.test(w[0] || "") && w[1] === "api");
     if (ghApi.some(w => w.some(a => /^(author|committer)[[.]/i.test(a))) || (ghApi.length && /"(author|committer)"\s*:/.test(bodyFiles(c))))
         return "Không tự đặt author / committer qua gh api: commit tạo trên GitHub phải đứng tên tài khoản đang đăng nhập.";
-    if (commit && /\s["']?--author[=\s]/.test(c)) return "Không tự đặt tác giả (--author): commit đứng tên danh tính git của người đang làm việc.";
+    if (gits.some(w => sub(w) === "commit" && w.slice(w.indexOf("commit") + 1).some(a => /^--au(t(h(or?)?)?)?(=|$)/.test(a)))) return "Không tự đặt tác giả (--author): commit đứng tên danh tính git của người đang làm việc.";
     if (/\bgit\b[^\n;&|]*\s-c\s+["']?user\.(name|email)/.test(c)) return "Không tự đặt danh tính bằng -c user.*: dùng git config user.name/user.email của máy.";
     if (/\bGIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)=/.test(c)) return "Không tự đặt danh tính bằng GIT_AUTHOR_*/GIT_COMMITTER_*.";
     if (commit || /\bgh\s+(pr|issue|release|api)\b/.test(c)) return badMessage(c + "\n" + newlines(c) + "\n" + bodyFiles(c));
@@ -453,6 +453,15 @@ function unpushed(cwd, refs) {
 }
 
 const HOOKS = ".githooks";
+function hasOurGuard(top) {
+    const fs = require("node:fs"), own = path.join(__dirname, "..");
+    try {
+        if (fs.realpathSync(top) === fs.realpathSync(own)) return true;
+        const names = fs.readdirSync(path.join(own, HOOKS)).sort();
+        return names.join() === fs.readdirSync(path.join(top, HOOKS)).sort().join()
+            && [...names.map(n => path.join(HOOKS, n)), "scripts/git-guard.js"].every(f => fs.readFileSync(path.join(top, f)).equals(fs.readFileSync(path.join(own, f))));
+    } catch (e) { return false; }
+}
 function ensureHooks(cwd) {
     const top = git(cwd, ["rev-parse", "--show-toplevel"]);
     if (!top) return "";
@@ -461,7 +470,7 @@ function ensureHooks(cwd) {
         return cur === HOOKS ? `[git-guard] Bản checkout này không có ${HOOKS}/ (commit cũ hay worktree?): core.hooksPath trỏ vào thư mục không tồn tại, hook kiểm tác giả không chạy. Checkout lại nhánh có ${HOOKS}/.` : "";
     if (cur === HOOKS) return "";
     if (cur) return `[git-guard] core.hooksPath của repo này là "${cur}", không phải ${HOOKS}: hook kiểm tác giả không chạy.`;
-    git(cwd, ["config", "core.hooksPath", HOOKS]);
+    if (hasOurGuard(top)) git(cwd, ["config", "core.hooksPath", HOOKS]);
     return "";
 }
 function signingCfg(cwd) {
@@ -488,6 +497,8 @@ function session(cwd) {
     }
     const warn = ensureHooks(cwd);
     if (warn) console.log(warn);
+    if (!warn && git(cwd, ["config", "core.hooksPath"]) === null && require("node:fs").existsSync(path.join(cwd, "scripts/git-guard.js")))
+        console.log("[git-guard] Hook của repo này khác bản đang chạy nên chưa được bật. Chạy bản của chính repo đó: node scripts/git-guard.js session");
     const sign = ensureNoCloudSign(cwd);
     if (sign) console.log(sign);
     const id = identity(cwd);
@@ -561,7 +572,8 @@ function judgeLog(cwd, range, allow, allowEmail, then, mine) {
         if (mine && !mine(f[4])) continue;
         if (cloud && signed(cwd, f[0])) return `Commit ${f[0].slice(0, 7)} mang chữ ký bằng khoá của Claude (máy đám mây). Tạo lại không ký: git commit --amend --no-edit --no-gpg-sign. ${then}`;
         const priv = !allowEmail && [f[2], f[4]].find(isPersonalEmail);
-        if (priv) return `Commit ${f[0].slice(0, 7)} mang email cá nhân "${priv}". ${EMAIL_HOW} ${then}`;
+        const replay = priv && !isPersonalEmail(f[4]) ? " Nếu đang áp lại commit cũ và user.email đã đúng: cherry-pick với -n rồi commit lại." : "";
+        if (priv) return `Commit ${f[0].slice(0, 7)} mang email cá nhân "${priv}". ${EMAIL_HOW}${replay} ${then}`;
         const bad = badMessage(f[5]);
         if (bad) return `Commit ${f[0].slice(0, 7)}: ${bad}`;
     }
