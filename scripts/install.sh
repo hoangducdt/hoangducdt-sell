@@ -86,12 +86,17 @@ strip_lines() {
 
 odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
 fbuild="${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}"
+fportal="${SELL_FILE_PORTAL:-$repo/scripts/file-portal.sh}"
 cbuild="${SELL_CLIP_BUILD:-$repo/scripts/clip-build.sh}"
 
 if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
         run bash "$odbuild" --uninstall || true
+    fi
+    if [ "$(bash "$fportal" status 2>/dev/null)" = on ]; then
+        say "$(t "Trả hộp chọn tệp về của hệ thống")"
+        run bash "$fportal" off || true
     fi
     if [ "$(bash "$fbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ chương trình nền của trình quản lý tệp")"

@@ -24,6 +24,8 @@ FloatingWindow {
     readonly property string home: FB.encode(Paths.home) || "/"
     readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
     readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
+    readonly property bool pickFolders: pick !== null && (pick.directory || pick.mode === "saveFiles")
+    property bool freshDir: true
     property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
@@ -180,7 +182,7 @@ FloatingWindow {
         else if (pick) { pickState = { sel: [e.p], anchor: -1 }; Qt.callLater(pick.mode === "save" ? pickBar.focusName : pickBar.accept); }
         else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
     }
-    onHereChanged: { entries = []; pickState = FB.NO_PICK; }
+    onHereChanged: { entries = []; pickState = FB.NO_PICK; freshDir = true; }
     Component.onCompleted: {
         const st = FB.loadState(store.text(), home, given);
         tabSet = pick ? FB.tabs(pick.folder || given[0] || home) : st.tabSet;
@@ -263,6 +265,8 @@ FloatingWindow {
                 const i = list.findIndex(x => x.p === win.wantPick);
                 if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
             }
+            if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
+            win.freshDir = false;
             helper.thumbs(list);
         }
         onFailed: (id, code) => { if (id === win.waiting) win.problem = code; }

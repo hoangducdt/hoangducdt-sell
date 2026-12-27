@@ -203,3 +203,12 @@ func TestCloudStatusOfTheDriveBeingViewed(t *testing.T) {
 		t.Fatal("a drive that is not running must come back without a status", m)
 	}
 }
+
+func TestPortalNeedsTheChooserScript(t *testing.T) {
+	if code := portalMain([]string{}, io.Discard); code != 2 {
+		t.Fatal(code)
+	}
+	if code := portalMain([]string{"--app", "relative/app.sh"}, io.Discard); code != 2 {
+		t.Fatal("the chooser script must be an absolute path", code)
+	}
+}

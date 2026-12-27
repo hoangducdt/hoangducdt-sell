@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
@@ -61,6 +62,34 @@ ColumnLayout {
     DefaultAppRow {
         icon: "folder_open"; apps: page.apps; cat: M.kind("files").cat; mimes: M.kind("files").mimes
         title: I18n.tr("Quản lý tệp")
+    }
+    SettingRow {
+        id: chooserRow
+        readonly property var reasons: ({
+            userconf: I18n.tr("Bạn đang có cấu hình portal riêng (xdg-desktop-portal/*portals.conf) — Sell không ghi đè"),
+            etcconf: I18n.tr("Hệ thống có cấu hình portal trong /etc/xdg-desktop-portal — Sell không ghi đè"),
+            nobinary: I18n.tr("Chưa dựng tiến trình nền của app Tệp (scripts/files-build.sh)"),
+            noportal: I18n.tr("Chưa cài xdg-desktop-portal"),
+            nodesktop: I18n.tr("Không rõ tên phiên (XDG_CURRENT_DESKTOP)"),
+            path: I18n.tr("Đường dẫn có ký tự lạ, không ghi được vào tệp dịch vụ")
+        })
+        property string state: ""
+        function run(verb: string): void { portalProc.command = [Quickshell.shellDir + "/scripts/file-portal.sh", verb]; portalProc.running = true; }
+        icon: "file_open"; title: I18n.tr("Hộp chọn tệp")
+        description: state.indexOf("blocked:") === 0 ? (reasons[state.slice(8)] || state)
+            : I18n.tr("Hộp Mở / Lưu mà app GTK, Qt, Electron, Flatpak dùng qua portal · Đổi sẽ khởi động lại dịch vụ portal (đang chia sẻ màn hình thì bị ngắt)")
+        Component.onCompleted: run("status")
+        Process {
+            id: portalProc
+            stdout: StdioCollector { onStreamFinished: chooserRow.state = text.trim() }
+        }
+        Segmented {
+            enabled: !portalProc.running && chooserRow.state !== "" && (chooserRow.state === "on" || chooserRow.state === "off")
+            opacity: enabled ? 1 : 0.5
+            options: [{ value: "off", label: I18n.tr("Hệ thống") }, { value: "on", label: "Sell" }]
+            value: chooserRow.state === "on" ? "on" : "off"
+            onPicked: v => { if (v !== value) chooserRow.run(v); }
+        }
     }
     DefaultAppRow {
         icon: "mail"; apps: page.apps; cat: M.kind("mail").cat; mimes: M.kind("mail").mimes
