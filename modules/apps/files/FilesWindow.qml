@@ -16,8 +16,8 @@ FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
-    readonly property string given: FB.encode(V.args(k => Quickshell.env(k))[0] ?? "")
-    property var tabSet: FB.tabs(given || home)
+    readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
+    property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
     property var entries: []

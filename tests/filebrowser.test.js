@@ -636,3 +636,15 @@ test("tipRows: type, date modified, size for a file, each with how to show it; a
     assert.deepEqual(B.tipRows({ p: "/h/b", b: true, t: 0 }, kinds), [["Loại", "Liên kết hỏng", "word"]]);
     assert.deepEqual(B.tipRows(null, kinds), []);
 });
+
+test("loadState: several folders given (a file manager gets %F) open one tab each, the first current, at most MAX_TABS", () => {
+    const back = B.loadState(JSON.stringify({ v: 1, tabs: ["/saved"], view: "details" }), "/h", ["/a", "/b"]);
+    assert.deepEqual(back.tabSet.tabs.map(t => t.hist), [["/a"], ["/b"]]);
+    assert.equal(back.tabSet.current, 0);
+    assert.equal(back.tabSet.next, 3);
+    assert.equal(back.view, "details");
+    assert.deepEqual(B.loadState("", "/h", []).tabSet.tabs.map(t => t.hist), [["/h"]]);
+    assert.deepEqual(B.loadState("", "/h", ["/a"]).tabSet, B.loadState("", "/h", "/a").tabSet);
+    assert.equal(B.loadState("", "/h", Array.from({ length: 40 }, (_, i) => "/g" + i)).tabSet.tabs.length, B.MAX_TABS);
+    assert.deepEqual(B.loadState("", "/h", ["rel", "/ok"]).tabSet.tabs.map(t => t.hist), [["/ok"]]);
+});
