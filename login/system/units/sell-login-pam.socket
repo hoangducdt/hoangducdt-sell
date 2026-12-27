@@ -1,0 +1,12 @@
+[Unit]
+Description=Sell sign-in helper
+
+[Socket]
+ListenStream=/run/sell-login-pam.sock
+SocketUser=sell-greeter
+SocketMode=0600
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

@@ -551,3 +551,4 @@
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
 - [x] `6.172.2` Design for Sell's login manager (2026-12-28, two independent reviews) → `docs/6.172.2-login-design.En.md`
 - [x] `6.172.3` Rootless test VM + prototype covering PAM, polkit, two niri sessions and the rescue screen (2026-12-28, tested in the VM) → `docs/6.172.3-login-prototype.En.md`
+- [x] `6.172.4` The PAM part of the login manager: the root C process, PAM files, units, polkit rules (2026-12-28; tests + 27 cases in the VM) → `docs/6.172.4-login-pam.En.md`

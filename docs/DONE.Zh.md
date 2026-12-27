@@ -551,3 +551,4 @@
 - [x] `4.3.1` 第 5 轮审计（在 dot `4.15` + `4.21` + `4.20` 之后；包括社区这一批：dot `4.18`–`4.21`，shell `4.24`）（历史已重置，`v1.0.0`，2026-12-06）→ `docs/4.3.1-audit5-and-history-reset.md`
 - [x] `6.172.2` Sell 登录管理器设计（2026-12-28，两次独立审阅）→ `docs/6.172.2-login-design.Zh.md`
 - [x] `6.172.3` 无需 root 的测试虚拟机 + PAM、polkit、两个 niri 会话和救援界面原型（2026-12-28，已在虚拟机中实测）→ `docs/6.172.3-login-prototype.Zh.md`
+- [x] `6.172.4` 登录管理器的 PAM 部分：root C 进程、PAM 文件、unit、polkit 规则（2026-12-28；测试 + 虚拟机 27 种情形） → `docs/6.172.4-login-pam.Zh.md`

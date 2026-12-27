@@ -551,3 +551,4 @@
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
 - [x] `6.172.2` Bản thiết kế trình đăng nhập của Sell (2026-12-28; hai bản soát độc lập) → `docs/6.172.2-login-design.md`
 - [x] `6.172.3` Máy ảo thử không cần root + nguyên mẫu phần PAM, polkit, hai phiên niri, màn cứu hộ (2026-12-28; thử thật trong máy ảo) → `docs/6.172.3-login-prototype.md`
+- [x] `6.172.4` Phần PAM của trình đăng nhập: tiến trình C có root, tệp PAM, unit, luật polkit (2026-12-28; test + 27 ca trong máy ảo) → `docs/6.172.4-login-pam.md`
