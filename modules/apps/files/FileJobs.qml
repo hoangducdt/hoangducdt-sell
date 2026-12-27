@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.services
 import "../../../lib/fileops.js" as O
 import "../../../lib/filebrowser.js" as FB
+import "../../../lib/clipboard.js" as C
 
 Item {
     id: root
@@ -56,6 +57,8 @@ Item {
         _start(op, O.copyLine(backend.nextId++, op, use.paths, dir), { undo: true });
         board = use === board ? O.afterPaste(board) : O.clip("", []);
     }
+    function cloud(how: string, paths: var): void { _start("cloud", O.cloudLine(backend.nextId++, how, paths), { cloud: true }); }
+    function link(how: string, path: string): void { _start("link", O.linkLine(backend.nextId++, how, path), { link: how }); }
     function drop(plan: var, dir: string): void {
         if (plan.src.length) _start(plan.op, O.copyLine(backend.nextId++, plan.op, plan.src, dir), { undo: true });
         else if (plan.foreign) said(I18n.tr("Chỉ thả được tệp, thư mục trên máy này"));
@@ -112,6 +115,14 @@ Item {
         target: root.backend
         function onJobProgress(m: var): void { if (root.jobs[m.id]) root.progress = { id: m.id, share: O.progressShare(m), name: m.name || "" }; }
         function onJobClash(m: var): void { if (root.jobs[m.id]) root.clash = m; }
+        function onJobLink(m: var): void {
+            const job = root._end(m.id);
+            if (!job) return;
+            if (job.link === "web") { Qt.openUrlExternally(m.url); return; }
+            const c = C.copyTextCmd(m.url);
+            Quickshell.execDetached({ command: c.command, environment: c.environment });
+            root.said(job.link === "linkEdit" ? I18n.tr("Đã chép liên kết: ai có liên kết đều xem và sửa được") : I18n.tr("Đã chép liên kết: ai có liên kết đều xem được"));
+        }
         function onFailed(id: int, code: string): void { if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
         function onJobDone(m: var): void {
             const job = root._end(m.id);
@@ -121,6 +132,7 @@ Item {
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
+            if (job.cloud) root.touched();
         }
     }
     Process {

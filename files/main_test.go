@@ -4,12 +4,15 @@ import (
 	"bufio"
 	"encoding/json"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
+	"golang.org/x/sys/unix"
+	"sell-files/internal/cloud"
 	"sell-files/internal/paths"
 )
 
@@ -123,5 +126,48 @@ func TestBadRequestsAnswerWithACode(t *testing.T) {
 		if m := <-r.out; m["ev"] != "error" || m["code"] == "" {
 			t.Errorf("%s: %v", q, m)
 		}
+	}
+}
+
+func TestCloudKeepFreeAndLink(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "a b.txt")
+	plain := filepath.Join(d, "plain.txt")
+	_ = os.WriteFile(f, []byte("x"), 0o600)
+	_ = os.WriteFile(plain, []byte("x"), 0o600)
+	if err := unix.Setxattr(f, cloud.State, []byte("available"), 0); err != nil {
+		t.Skip("no user xattrs here: ", err)
+	}
+	run := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", run)
+	_ = os.MkdirAll(filepath.Join(run, "hoangducdt"), 0o700)
+	l, err := net.Listen("unix", filepath.Join(run, "hoangducdt", "onedrive.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _ = bufio.NewReader(c).ReadBytes('\n')
+		_, _ = c.Write([]byte(`{"ok":true,"result":{"url":"https://example.org/v"}}` + "\n"))
+	}()
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 1, "op": "cloud", "do": "pin", "src": []string{paths.Encode(f), paths.Encode(plain)}})
+	e := r.until("done")
+	failed := e["failed"].([]any)
+	if e["op"] != "cloud" || e["do"] != "pin" || len(failed) != 1 || failed[0].(map[string]any)["code"] != "notcloud" {
+		t.Fatal(e)
+	}
+	if _, kept := cloud.Read(f); !kept {
+		t.Fatal("not kept")
+	}
+	r.ask(map[string]any{"id": 2, "op": "cloud", "do": "web", "path": paths.Encode(f)})
+	if m := r.until("link"); m["id"] != 2.0 || m["url"] != "https://example.org/v" || m["do"] != "web" {
+		t.Fatal(m)
 	}
 }

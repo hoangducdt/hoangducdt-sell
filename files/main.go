@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"os/signal"
@@ -13,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"sell-files/internal/cloud"
 	"sell-files/internal/listing"
 	"sell-files/internal/ops"
 	"sell-files/internal/paths"
@@ -109,6 +111,49 @@ func decodeAll(list []string) ([]string, error) {
 	return out, nil
 }
 
+func cloudCode(err error) string {
+	switch {
+	case errors.Is(err, cloud.ErrNotCloud):
+		return "notcloud"
+	case errors.Is(err, cloud.ErrKept):
+		return "unsent"
+	}
+	return ops.Code(err)
+}
+
+func (s *server) cloud(r request, src []string, path string, bad func(string)) {
+	if r.Do == "share" || r.Do == "shareEdit" || r.Do == "web" {
+		if path == "" {
+			bad("name")
+			return
+		}
+		go func() {
+			mounts, _ := os.ReadFile("/proc/self/mounts")
+			sock := cloud.SocketPath(os.Getenv("XDG_RUNTIME_DIR"), path, string(mounts))
+			url, err := cloud.Link(context.Background(), sock, r.Do, path)
+			if err != nil {
+				bad("nolink")
+				return
+			}
+			s.send(reply{"ev": "link", "id": r.ID, "do": r.Do, "url": url})
+		}()
+		return
+	}
+	if len(src) == 0 || (r.Do != "pin" && r.Do != "unpin" && r.Do != "free") {
+		bad("name")
+		return
+	}
+	go func() {
+		failed := []reply{}
+		for i, p := range src {
+			if err := cloud.Apply(p, r.Do); err != nil {
+				failed = append(failed, reply{"path": r.Src[i], "name": paths.Shown(filepath.Base(p)), "code": cloudCode(err)})
+			}
+		}
+		s.send(reply{"ev": "done", "id": r.ID, "op": "cloud", "do": r.Do, "made": []reply{}, "failed": failed, "skipped": 0, "cancelled": false})
+	}()
+}
+
 func (s *server) handle(r request) {
 	bad := func(code string) { s.send(reply{"ev": "error", "id": r.ID, "op": r.Op, "code": code}) }
 	dirs, e1 := decodeAll(r.Dirs)
@@ -176,6 +221,8 @@ func (s *server) handle(r request) {
 			return
 		}
 		s.start(r, src, dir, bad)
+	case "cloud":
+		s.cloud(r, src, path, bad)
 	case "answer", "cancel":
 		s.mu.Lock()
 		j := s.jobs[r.ID]

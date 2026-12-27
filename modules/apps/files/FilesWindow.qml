@@ -94,6 +94,8 @@ FloatingWindow {
         else if (key === "copyItem") fileJobs.copy(list);
         else if (key === "trash") fileJobs.trash(list, true);
         else if (key === "share") share(list);
+        else if (key === "keep" || key === "unkeep" || key === "free") fileJobs.cloud(key, list);
+        else if (key === "linkView" || key === "linkEdit" || key === "web") fileJobs.link(key, list[0]);
         else if (key === "rename") renameOne(e || shown.find(x => x.p === list[0]));
         else if (key === "rotateLeft" || key === "rotateRight") fileJobs.rotate(shown.filter(x => list.indexOf(x.p) >= 0 && O.rotatable(x)).map(x => x.p), key === "rotateLeft" ? "left" : "right", true);
     }
@@ -439,7 +441,7 @@ FloatingWindow {
                     sort: win.sort
                     onSorting: key => win.sortBy(key)
                     onOpened: (e, newTab) => win.opened(e, newTab)
-                    onMenu: (e, p) => entryMenu.show(e, p)
+                    onMenu: (e, p) => { const list = win.targets(e); entryMenu.group = win.shown.filter(x => list.indexOf(x.p) >= 0); entryMenu.show(e, p); }
                     pickState: win.pickState
                     cols: win.cols
                     kinds: win.kinds
