@@ -11,8 +11,9 @@ function sandbox(extra) {
     fs.writeFileSync(path.join(home, ".config/niri/config.kdl"), "// user config\n");
     for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
-    for (const [n, body] of Object.entries(extra || {})) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys") } });
+    const all = Object.assign({ "file-portal": '[ "$1" = status ] && echo off; exit 0' }, extra || {});
+    for (const [n, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys"), SELL_FILE_PORTAL: path.join(bin, "file-portal") } });
     return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
 
@@ -556,3 +557,16 @@ for (const tool of ["files", "clip"]) {
         }
     });
 }
+
+test("install.sh --uninstall: the Sell file chooser is handed back to the system first, only when it is on", () => {
+    const on = sandbox({ "file-portal": '[ "$1" = status ] && echo on; exit 0' });
+    try {
+        assert.equal(on.run("--uninstall").status, 0);
+        assert.match(on.calls(), /^file-portal off$/m);
+    } finally { fs.rmSync(on.d, { recursive: true, force: true }); }
+    const off = sandbox();
+    try {
+        assert.equal(off.run("--uninstall").status, 0);
+        assert.doesNotMatch(off.calls(), /^file-portal off$/m);
+    } finally { fs.rmSync(off.d, { recursive: true, force: true }); }
+});

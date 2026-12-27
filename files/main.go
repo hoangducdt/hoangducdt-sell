@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
+	"fmt"
 	"io"
 	"os"
 	"os/signal"
@@ -18,8 +20,11 @@ import (
 	"sell-files/internal/listing"
 	"sell-files/internal/ops"
 	"sell-files/internal/paths"
+	"sell-files/internal/portal"
 	"sell-files/internal/thumbs"
 	"sell-files/internal/watch"
+
+	"github.com/godbus/dbus/v5"
 )
 
 type request struct {
@@ -343,7 +348,40 @@ func (s *server) serve(in io.Reader) {
 	}
 }
 
+func portalMain(args []string, errs io.Writer) int {
+	fs := flag.NewFlagSet("portal", flag.ContinueOnError)
+	fs.SetOutput(errs)
+	app := fs.String("app", "", "absolute path of scripts/app.sh")
+	idle := fs.Duration("idle", 2*time.Minute, "leave after this long without a request")
+	if fs.Parse(args) != nil || !filepath.IsAbs(*app) {
+		fmt.Fprintln(errs, "usage: sell-files portal --app /abs/path/scripts/app.sh [--idle 2m]")
+		return 2
+	}
+	conn, err := dbus.ConnectSessionBus()
+	if err != nil {
+		fmt.Fprintln(errs, "sell-files portal:", err)
+		return 1
+	}
+	defer conn.Close()
+	svc, err := portal.Start(conn, portal.App{Script: *app}, portal.SystemBackends, *idle)
+	if err != nil {
+		fmt.Fprintln(errs, "sell-files portal:", err)
+		return 1
+	}
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	select {
+	case <-svc.Done():
+	case <-sig:
+		svc.Stop()
+	}
+	return 0
+}
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "portal" {
+		os.Exit(portalMain(os.Args[2:], os.Stderr))
+	}
 	s := newServer(os.Stdout)
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)

@@ -77,7 +77,7 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
-      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接
+      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框
     clip/
       sell-clip – 剪贴板存储：每个条目一个文件，写入时即用 AES-256-GCM 加密 · vault: 存储 · keyring: 密钥环中的密钥 · clipboard.sellStore 开启时外壳通过 lib/clipstore.js 调用，否则用 cliphist
     login/
@@ -130,6 +130,7 @@ flowchart TD
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     APPF -->|"共享（lib/fileshare.js）：scripts/localsend.py、scripts/bt-sendfile.sh、xdg-email"| SHARE["附近的设备、蓝牙、电子邮件"]
     APPF -->|"在侧栏弹出：gio mount -e（USB）、fusermount3 -u（sshfs、rclone）、umount（带 user 的 fstab）"| DRV["USB 盘、网络盘"]
+    XDP["xdg-desktop-portal（GTK、Qt、Electron、Flatpak 应用）"] -->|"通过 D-Bus 的 FileChooser：sell-files portal 以选择模式打开 app-files.qml（SELL_PICK）；开 / 关：scripts/file-portal.sh；失败时转交 gnome / gtk 后端"| APPF
     FM["files/ sell-files: Go 后台程序"] -->|"freedesktop 缩略图，生成器在 bwrap 中运行"| TH["~/.cache/thumbnails/"]
     FM -->|"每个项目的状态：xattr user.sell.state / pinned（仅在 FUSE 上）；保留、释放；通过 onedrive.sock / gdrive.sock 获取链接"| ODM
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM

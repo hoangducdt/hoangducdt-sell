@@ -77,7 +77,7 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     files/
-      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây
+      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser
     clip/
       sell-clip – kho clipboard: mỗi mục một tệp, mã hoá AES-256-GCM ngay khi ghi · vault: kho · keyring: khoá trong vòng khoá · shell gọi qua lib/clipstore.js khi bật clipboard.sellStore, không thì cliphist
     login/
@@ -130,6 +130,7 @@ flowchart TD
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]
     APPF -->|"Chia sẻ (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Thiết bị gần đây, Bluetooth, email"]
     APPF -->|"tháo ổ trên thanh bên: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab có user)"| DRV["Ổ USB, ổ mạng"]
+    XDP["xdg-desktop-portal (app GTK, Qt, Electron, Flatpak)"] -->|"FileChooser qua D-Bus: sell-files portal mở app-files.qml ở chế độ chọn (SELL_PICK); bật / tắt: scripts/file-portal.sh; lỗi thì chuyển sang backend gnome / gtk"| APPF
     FM["files/ sell-files: tiến trình nền Go"] -->|"ảnh thu nhỏ freedesktop, bộ tạo chạy trong bwrap"| TH["~/.cache/thumbnails/"]
     FM -->|"trạng thái từng mục: xattr user.sell.state / pinned (chỉ trên FUSE); giữ, giải phóng; liên kết qua onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
