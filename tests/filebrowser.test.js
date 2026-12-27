@@ -489,3 +489,21 @@ test("Sort menu offers Group by; applyMenu and the saved state keep a known grou
     assert.equal(B.loadState(B.saveState(B.tabs("/a"), Object.assign({ group: "size" }, base)), "/h", "").group, "size");
     assert.equal(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], group: "x" }), "/h", "").group, "none");
 });
+
+test("boxPick: the items under the box become the selection, with Ctrl they join the selection the drag started from", () => {
+    const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n }));
+    const base = { sel: ["/a"], anchor: 0 };
+    assert.deepEqual(B.boxPick(base, e, [3, 1, 2, 2, -1, 9], false), { sel: ["/b", "/c", "/d"], anchor: 1 });
+    assert.deepEqual(B.boxPick(base, e, [3], true), { sel: ["/a", "/d"], anchor: 3 });
+    assert.deepEqual(B.boxPick({ sel: ["/a", "/d"], anchor: 0 }, e, [3], true), { sel: ["/a"], anchor: 0 }, "Ctrl over a picked item unpicks it, as in Explorer");
+    assert.deepEqual(B.boxPick(base, e, [], false), { sel: [], anchor: -1 });
+});
+
+test("boxPoints: sample points every half cell across the box, edges included, in content coordinates", () => {
+    const pts = B.boxPoints({ x: 10, y: 20, w: 100, h: 30 }, 40, 32);
+    assert.deepEqual(pts[0], { x: 10, y: 20 });
+    assert.ok(pts.some(p => p.x === 110 && p.y === 50));
+    assert.ok(pts.every(p => p.x >= 10 && p.x <= 110 && p.y >= 20 && p.y <= 50));
+    assert.equal(B.boxPoints({ x: 0, y: 0, w: 0, h: 0 }, 40, 32).length, 1);
+    assert.ok(B.boxPoints({ x: 0, y: 0, w: 1e6, h: 1e6 }, 1, 1).length <= 4096, "bounded");
+});

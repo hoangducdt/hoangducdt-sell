@@ -33,6 +33,9 @@ Item {
     property var pickState: FB.NO_PICK
     readonly property var pickedSet: pickState.sel.reduce((o, p) => { o[p] = true; return o; }, {})
     signal picking(int index, string how)
+    signal boxed(var indices, bool add, var base)
+    signal cleared
+    property var boxBase: FB.NO_PICK
     property bool clicking: false
     function clicked(i: int, m: var): void {
         const ctrl = m.modifiers & Qt.ControlModifier, shift = m.modifiers & Qt.ShiftModifier;
@@ -73,6 +76,15 @@ Item {
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
         Keys.onPressed: e => root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth)))
+        BoxSelect {
+            id: gridBox
+            view: gridView
+            cellW: gridView.cellWidth
+            cellH: gridView.cellHeight
+            onStarted: root.boxBase = root.pickState
+            onBoxed: (indices, add) => root.boxed(indices, add, root.boxBase)
+            onCleared: root.cleared()
+        }
         delegate: Item {
             id: cell
             required property var modelData
@@ -143,6 +155,15 @@ Item {
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
         Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH))
+        BoxSelect {
+            id: listBox
+            view: listView
+            cellW: listView.width
+            cellH: root.rowH
+            onStarted: root.boxBase = root.pickState
+            onBoxed: (indices, add) => root.boxed(indices, add, root.boxBase)
+            onCleared: root.cleared()
+        }
         headerPositioning: ListView.OverlayHeader
         section.property: root.grouped ? "g" : ""
         section.criteria: ViewSection.FullString
@@ -226,9 +247,32 @@ Item {
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[3] - Theme.spacing.normal * 2; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
+                anchors.fill: undefined
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                width: Math.min(parent.width, Theme.padding.normal + 20 + Theme.spacing.normal + root.cols.reduce((a, b) => a + b, 0))
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }
+        }
+    }
+
+    Item {
+        id: boxLayer
+        readonly property BoxSelect box: root.grid ? gridBox : listBox
+        visible: box.boxing
+        x: box.view.x
+        y: box.view.y
+        width: box.view.width
+        height: box.view.height
+        clip: true
+        Rectangle {
+            x: boxLayer.box.box.x - boxLayer.box.view.contentX
+            y: boxLayer.box.box.y - boxLayer.box.view.contentY
+            width: boxLayer.box.box.width
+            height: boxLayer.box.box.height
+            color: Qt.alpha(Theme.colors.m3primary, 0.15)
+            border.width: 1
+            border.color: Theme.colors.m3primary
         }
     }
 }
