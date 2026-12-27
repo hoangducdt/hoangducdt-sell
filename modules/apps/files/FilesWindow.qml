@@ -82,13 +82,13 @@ FloatingWindow {
     }
     function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
     property string wantPick: ""
-    readonly property var takenNames: entries.map(e => FB.shown(e.n))
+    readonly property var takenNames: entries.map(e => e.n)
     function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
     function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
     function renameOne(e: var): void {
         if (!e) return;
         renaming = e.p;
-        const n = FB.shown(e.n);
+        const n = e.n;
         nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames, !e.d);
     }
     function dropIn(urls: var, dir: string): void { fileJobs.drop(O.dropPlan(urls, dir, dragged.length > 0), dir); }
@@ -569,7 +569,7 @@ FloatingWindow {
         function pack(paths: var): void {
             list = paths;
             dir = win.here;
-            const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: FB.shown(e.n), d: e.d }));
+            const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: e.n, d: e.d }));
             ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
         }
         onAccepted: (name, ext, secret) => fileJobs.pack(list, dir, name, ext, secret)

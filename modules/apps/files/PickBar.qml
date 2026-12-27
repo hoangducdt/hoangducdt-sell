@@ -41,7 +41,7 @@ Item {
     }
 
     onHereChanged: confirm = ""
-    onPickedChanged: if (saving && picked.length === 1 && !picked[0].d) nameInput.text = FB.shown(picked[0].n)
+    onPickedChanged: if (saving && picked.length === 1 && !picked[0].d) nameInput.text = picked[0].n
     Component.onCompleted: if (saving) { nameInput.text = pick.name; Qt.callLater(focusName); }
 
     implicitHeight: 52

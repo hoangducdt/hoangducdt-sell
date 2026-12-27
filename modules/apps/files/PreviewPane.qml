@@ -88,7 +88,7 @@ Item {
         }
         StyledText {
             width: parent.width
-            text: root.entry ? FB.shown(root.entry.n) : ""
+            text: root.entry ? root.entry.n : ""
             font.weight: Font.Medium
             wrapMode: Text.WrapAnywhere
             maximumLineCount: 3

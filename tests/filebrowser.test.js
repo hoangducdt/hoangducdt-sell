@@ -677,3 +677,13 @@ test("inside: a folder is inside a drive when it is the drive or under it", () =
     assert.equal(B.inside("/run/media/u/D", "/run/media/u/D"), true);
     assert.equal(B.inside("/run/media/u/D2", "/run/media/u/D"), false);
 });
+
+test("an entry's n is already the shown name: the Files app never decodes it again (%41 stays %41, not A)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const dir = path.join(__dirname, "../modules/apps/files");
+    const twice = fs.readdirSync(dir).filter(f => f.endsWith(".qml")).flatMap(f =>
+        fs.readFileSync(path.join(dir, f), "utf8").split("\n").map((l, i) => ({ f, i: i + 1, l }))
+            .filter(x => /FB\.shown\([^()]*\.n\)/.test(x.l)).map(x => `${x.f}:${x.i}`));
+    assert.deepEqual(twice, []);
+    assert.equal(B.shown("%2541 ph%E1%BA%A7n.txt"), "%41 phần.txt");
+});
