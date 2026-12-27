@@ -67,3 +67,9 @@ test("pickArgv: asks our own file app for a folder, hands back what it wrote and
     assert.deepEqual(fs.readdirSync(tmp), []);
     fs.rmSync(dir, { recursive: true });
 });
+
+test("undoFor: what packing or extracting made goes to the trash", () => {
+    const O = require("../lib/fileops.js");
+    for (const op of ["pack", "extract"]) assert.deepEqual(O.undoFor({ op, made: [{ from: "/a", to: "/b" }] }), { kind: "trash", paths: ["/b"] });
+    assert.equal(O.undoFor({ op: "extract", made: [] }), null);
+});
