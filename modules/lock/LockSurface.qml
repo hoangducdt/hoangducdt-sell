@@ -56,9 +56,15 @@ Item {
         }
         return Qt.rect(0, 0, 0, 0);
     }
-    readonly property string bgPath: LoginTheme.bgPath(opts.background, screenName)
+    property real coverBottom: 0
+    readonly property real rise: {
+        if (!(coverBottom > 0) || geomRev < 0) return 0;
+        const card = layout.widgets.find(w => w.type === "card"), r = card ? rectOf(card.id) : Qt.rect(0, 0, 0, 0);
+        return LK.riseOver(r.y, r.height, height - coverBottom);
+    }
+    readonly property string bgPath: ctl.basic === true ? "" : LoginTheme.bgPath(opts.background, screenName)
     readonly property string bgKind: W.kind(bgPath) ?? ""
-    readonly property string user: Quickshell.env("USER") ?? ""
+    readonly property string user: ctl.userName ?? Quickshell.env("USER") ?? ""
 
     focus: interactive
     Keys.onEscapePressed: if (root.preview) root.closePreview()
@@ -107,7 +113,7 @@ Item {
     readonly property real dpr: QsWindow.window?.screen?.devicePixelRatio ?? 1
     readonly property string videoPlay: LK.videoPlay({ kind: bgKind, shown: shown && visible, interactive, settingsOpen: ShellState.settingsOpen,
                                                        w: Math.round(width * dpr), h: Math.round(height * dpr) })
-    readonly property string videoUrl: videoPlay === "scaled" ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
+    readonly property string videoUrl: videoPlay === "scaled" && ctl.plainVideo === true ? W.fileUrl(bgPath) : videoPlay === "scaled" ? W.fileUrl(ScaledVideos.get(bgPath, Math.round(width * dpr), Math.round(height * dpr), screenName))
         : videoPlay === "clip" ? PreviewClips.get(bgPath) : ""
     Loader {
         anchors.fill: parent
@@ -148,7 +154,10 @@ Item {
     readonly property string idsKey: LL.idsKey(layout)
     Item {
         id: stage
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
+        y: -root.rise
+        Behavior on y { NumberAnimation { duration: Theme.duration("normal"); easing.type: Easing.OutCubic } }
         transformOrigin: Item.Center
     Repeater {
         id: widgetRep
@@ -218,7 +227,8 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width - 48
                 spacing: Theme.spacing.normal
-                Avatar { visible: parent.parent.o.avatar !== false; size: 84; Layout.alignment: Qt.AlignHCenter }
+                Loader { active: !!root.ctl.cardTop; visible: active; Layout.fillWidth: true; sourceComponent: root.ctl.cardTop ?? null }
+                Avatar { visible: parent.parent.o.avatar !== false; size: 84; file: root.ctl.avatarFile ?? ""; Layout.alignment: Qt.AlignHCenter }
                 StyledText { visible: parent.parent.o.name !== false; Layout.alignment: Qt.AlignHCenter; text: root.ctl.realName || root.user; font.pixelSize: 20; font.weight: Font.DemiBold }
                 StyledRect {
                     id: field
@@ -281,7 +291,7 @@ Item {
                         anchors.leftMargin: 20
                         anchors.rightMargin: 56
                         verticalAlignment: TextInput.AlignVCenter
-                        echoMode: TextInput.Password
+                        echoMode: root.ctl.promptHidden === false ? TextInput.Normal : TextInput.Password
                         passwordCharacter: "•"
                         color: Theme.colors.m3onSurface
                         font.family: Theme.fontFamily
@@ -290,14 +300,14 @@ Item {
                         enabled: root.interactive
                         Component.onCompleted: if (root.interactive) forceActiveFocus()
                         onAccepted: { root.ctl.submit(text); text = ""; }
-                        Keys.onEscapePressed: { if (root.preview) root.closePreview(); else text = ""; }
+                        Keys.onEscapePressed: { if (root.preview) root.closePreview(); else if (text) text = ""; else root.ctl.leave?.(); }
                         StyledText {
                             visible: !pw.text
                             anchors.verticalCenter: parent.verticalCenter
                             readonly property string want: ({ busy: I18n.tr("Đang kiểm tra…"),
                                                               wait: I18n.tr("Thử lại sau ") + root.ctl.waitLeft + " s",
                                                               error: I18n.tr("Sai mật khẩu — nhập lại"),
-                                                              caps: I18n.tr("Mật khẩu (Caps Lock đang bật)") })[field.look] ?? I18n.tr("Mật khẩu")
+                                                              caps: I18n.tr("Mật khẩu (Caps Lock đang bật)") })[root.ctl.prompt && field.look !== "busy" ? "" : field.look] ?? (root.ctl.prompt || I18n.tr("Mật khẩu"))
                             readonly property string kind: field.look === "focus" ? "idle" : field.look
                             text: want
                             color: field.look === "error" ? Theme.colors.m3error : field.look === "caps" ? Theme.colors.m3tertiary : Theme.colors.m3onSurfaceVariant
@@ -313,7 +323,7 @@ Item {
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         icon: root.ctl.busy ? "hourglass_top" : "arrow_forward"
-                        tooltip: I18n.tr("Mở khoá")
+                        tooltip: root.ctl.submitLabel ?? I18n.tr("Mở khoá")
                         type: "filled"
                         padding: 8
                         onClicked: { root.ctl.submit(pw.text); pw.text = ""; }
@@ -366,6 +376,7 @@ Item {
                         size: "small"
                     }
                 }
+                Loader { active: !!root.ctl.cardBottom; visible: active; Layout.fillWidth: true; sourceComponent: root.ctl.cardBottom ?? null }
             }
         }
     }
@@ -386,7 +397,7 @@ Item {
                         type: "tonal"
                         iconSize: Math.round((parent.parent.o.size ?? 44) * 0.45)
                         padding: Math.round((parent.parent.o.size ?? 44) * 0.27)
-                        onClicked: if (!root.preview) Session.run(parent.modelData.id)
+                        onClicked: if (!root.preview) { if (root.ctl.power) root.ctl.power(parent.modelData.id); else Session.run(parent.modelData.id); }
                     }
                     StyledText { visible: parent.parent.o.labels === true; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.label; color: Theme.colors.m3onSurface }
                 }

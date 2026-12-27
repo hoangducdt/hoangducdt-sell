@@ -13,6 +13,7 @@ runs as you. The VM has no network. Users: an / mk-an, binh / mk-binh; root on t
   login-vm.sh type <text>     types text
   login-vm.sh shot <png>      saves the screen
   login-vm.sh stop | wipe
+SELL_LOGIN_VM_FILES: a folder that start puts on a second disk, /dev/vdb (put is slow above 1 MB).
 SELL_LOGIN_VM: the folder for the disk and the sockets (default ~/.cache/hoangducdt-login-vm).
 EOF
 }
@@ -41,9 +42,15 @@ start)
     cp --reflink=auto --sparse=always "$D/base.img" "$D/disk.img"
     cp "$FWVARS" "$D/vars.fd"
     rm -f "$D"/*.sock
+    extra=()
+    if [ -n "${SELL_LOGIN_VM_FILES:-}" ]; then
+        rm -f "$D/files.img"; truncate -s 512M "$D/files.img"
+        mke2fs -q -F -t ext4 -d "$SELL_LOGIN_VM_FILES" "$D/files.img"
+        extra=(-drive file="$D/files.img",format=raw,if=virtio,cache=unsafe)
+    fi
     qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 3072 -nic none -display none -vga std \
         -drive if=pflash,format=raw,readonly=on,file="$FW" -drive if=pflash,format=raw,file="$D/vars.fd" \
-        -drive file="$D/disk.img",format=raw,if=virtio,cache=unsafe \
+        -drive file="$D/disk.img",format=raw,if=virtio,cache=unsafe "${extra[@]}" \
         -kernel "$D/kernel" -initrd "$D/initrd" -append "root=/dev/vda rw console=tty0 console=ttyS0 quiet loglevel=3 systemd.hostname=sell-vm $*" \
         -serial unix:"$D/serial.sock",server=on,wait=off -qmp unix:"$D/qmp.sock",server=on,wait=off \
         -pidfile "$D/pid" -daemonize

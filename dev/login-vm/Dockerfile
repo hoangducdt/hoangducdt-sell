@@ -1,5 +1,5 @@
 FROM archlinux:latest
-RUN pacman -Syu --noconfirm --needed linux mkinitcpio systemd dbus polkit pam sudo niri mesa foot ttf-dejavu quickshell qt6-wayland xkeyboard-config gnome-keyring gcc go python iproute2 && pacman -Scc --noconfirm
+RUN pacman -Syu --noconfirm --needed linux mkinitcpio systemd dbus polkit pam sudo niri mesa foot ttf-dejavu quickshell qt6-wayland qt6-5compat qt6-svg libnotify qt6-multimedia qt6-multimedia-ffmpeg inter-font ttf-material-symbols-variable jq grim xkeyboard-config gnome-keyring gcc go python iproute2 && pacman -Scc --noconfirm
 RUN sed -i 's/^MODULES=.*/MODULES=(virtio_pci virtio_blk ext4)/; s/^HOOKS=.*/HOOKS=(base udev modconf block filesystems)/' /etc/mkinitcpio.conf \
  && mkinitcpio -c /etc/mkinitcpio.conf -k "$(ls /usr/lib/modules | head -n1)" -S autodetect -g /boot/sell.img \
  && cp "/usr/lib/modules/$(ls /usr/lib/modules | head -n1)/vmlinuz" /boot/sell-kernel

@@ -39,6 +39,7 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1
 #endif
 #ifndef UNLOCK
 #define UNLOCK "/run/sell-login-unlock"
+#define SERVICE "/run/sell-login/greeter.sock"
 #endif
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
@@ -313,11 +314,53 @@ static void start_session(pam_handle_t *pam, const struct passwd *pw, const char
     _exit(127);
 }
 
+static int in_front(void) {
+    struct vt_stat now = { 0 };
+    int console = open("/dev/tty0", O_RDWR | O_NOCTTY | O_CLOEXEC);
+    if (console < 0) return 0;
+    int ok = !ioctl(console, VT_GETSTATE, &now);
+    close(console);
+    return ok ? now.v_active : 0;
+}
+
 static int finish(pam_handle_t *pam, int result, const char *why) {
     say("failed", why);
     if (why) fprintf(stderr, "sell-login-pam: %s\n", why);
     if (pam) pam_end(pam, result);
     return 1;
+}
+
+static int show_log(pam_handle_t *pam, const struct passwd *pw) {
+    int ends[2], status = 0, shown = 0;
+    char line[LINE];
+    if (pipe2(ends, O_CLOEXEC)) return finish(pam, PAM_SYSTEM_ERR, "could not read the log");
+    fflush(NULL);
+    pid_t child = fork();
+    if (child == 0) {
+        char *env[] = { "PATH=/usr/bin", "LANG=C.UTF-8", NULL };
+        dup2(ends[1], 1);
+        dup2(ends[1], 2);
+        close_range(3, ~0U, CLOSE_RANGE_CLOEXEC);
+        if (initgroups(pw->pw_name, pw->pw_gid) || setresgid(pw->pw_gid, pw->pw_gid, pw->pw_gid)
+            || setresuid(pw->pw_uid, pw->pw_uid, pw->pw_uid) || setuid(0) != -1) _exit(126);
+        execle("/usr/bin/journalctl", "journalctl", "-q", "-b", "--no-pager", "-o", "cat", "-n", "200", "-u", "sell-login.service",
+               "-u", "sell-greeter.service", "-u", "sell-login-rescue.service", "_COMM=niri", "+", "_COMM=qs", (char *)NULL, env);
+        _exit(127);
+    }
+    close(ends[1]);
+    FILE *in = fdopen(ends[0], "r");
+    while (child > 0 && in && fgets(line, sizeof line, in)) {
+        for (char *c = line; *c; c++) if ((unsigned char)*c < ' ' || *c == 127) *c = *c == '\n' ? 0 : ' ';
+        say("log", line);
+        shown++;
+    }
+    if (in) fclose(in);
+    else close(ends[0]);
+    while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
+    if (!shown) return finish(pam, PAM_PERM_DENIED, "this account cannot read the log");
+    pam_end(pam, PAM_SUCCESS);
+    say("done", "log");
+    return 0;
 }
 
 static int sign_in(const char *service, const char *user, const char *session) {
@@ -330,7 +373,8 @@ static int sign_in(const char *service, const char *user, const char *session) {
     static char fields[16384];
     unsigned old_vt = 0;
 
-    if (!find_session(session, &s)) return finish(NULL, 0, "this session is not installed");
+    int log = peer >= 0 && !strcmp(session, ":log");
+    if (!log && !find_session(session, &s)) return finish(NULL, 0, "this session is not installed");
     int r = pam_start(service, user, &conv, &pam);
     if (r != PAM_SUCCESS) return finish(NULL, r, "PAM did not start");
     r = pam_set_item(pam, PAM_TTY, "tty1");
@@ -343,6 +387,8 @@ static int sign_in(const char *service, const char *user, const char *session) {
         || getpwnam_r(who, &person, fields, sizeof fields, &pw) || !pw)
         return finish(pam, PAM_USER_UNKNOWN, "unknown user");
     if (pw->pw_uid < FIRST_PERSON || !real_shell(pw->pw_shell)) return finish(pam, PAM_PERM_DENIED, "this account cannot sign in here");
+
+    if (log) return show_log(pam, pw);
 
     if (seat_session(pw->pw_uid, id, sizeof id, &old_vt)) {
         if (peer < 0) return finish(pam, PAM_ABORT, "already signed in");
@@ -382,23 +428,21 @@ static int sign_in(const char *service, const char *user, const char *session) {
     int status = 0;
     while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
     if (status) fprintf(stderr, "sell-login-pam: the session ended with status %d\n", status);
+    int alone = in_front() == number && access(SERVICE, F_OK);
     pam_close_session(pam, 0);
     pam_setcred(pam, PAM_DELETE_CRED);
     pam_end(pam, PAM_SUCCESS);
+    if (alone) activate(GREETER_VT, 0);
     return child < 0;
 }
 
 static int remember_vt(void) {
-    struct vt_stat now = { 0 };
-    int console = open("/dev/tty0", O_RDWR | O_NOCTTY | O_CLOEXEC);
-    if (console < 0) return 0;
-    int ok = !ioctl(console, VT_GETSTATE, &now);
-    close(console);
-    if (!ok || now.v_active < FIRST_VT) return 0;
+    int vt = in_front();
+    if (vt < FIRST_VT) return 0;
     if (mkdir(STATE, 0700) && errno != EEXIST) return 0;
     FILE *f = fopen(STATE "/previous-vt", "we");
     if (!f) return 0;
-    fprintf(f, "VT=%d\n", now.v_active);
+    fprintf(f, "VT=%d\n", vt);
     return !fclose(f);
 }
 

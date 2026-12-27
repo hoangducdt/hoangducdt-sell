@@ -2,6 +2,7 @@
 Description=Sell sign-in helper
 
 [Socket]
+ExecStartPre=/usr/bin/install -d -m 755 /run/sell-login-unlock
 ListenStream=/run/sell-login-pam.sock
 SocketUser=sell-greeter
 SocketMode=0600

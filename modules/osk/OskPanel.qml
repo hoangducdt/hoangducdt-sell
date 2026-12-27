@@ -24,19 +24,21 @@ PanelWindow {
     readonly property real unit: Math.max(36, Math.min(64, (screen.width - 40) / 15.5))
     implicitHeight: card.implicitHeight
     exclusiveZone: implicitHeight
+    Binding { target: Osk; property: "panelHeight"; value: win.implicitHeight; when: win.visible }
+    Binding { target: Osk; property: "panelOutput"; value: win.screen?.name ?? ""; when: win.visible }
 
     StyledRect {
         id: card
         anchors.fill: parent
         implicitHeight: col.implicitHeight + Theme.padding.normal * 2
-        color: Theme.tint(Theme.colors.m3surfaceContainer)
+        color: Osk.sink ? Theme.colors.m3surfaceContainer : Theme.tint(Theme.colors.m3surfaceContainer)
         ColumnLayout {
             id: col
             anchors.centerIn: parent
             spacing: 6
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
-                visible: !Osk.available
+                visible: !Osk.available && !Osk.sink
                 text: I18n.tr("Cần cài wtype để gõ phím")
                 size: "small"
                 color: Theme.colors.m3error

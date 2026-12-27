@@ -45,7 +45,7 @@ class Serial:
                 pass
         raise SystemExit("login-vm: the VM did not come up; last output:\n" + self.buf[-2000:].decode(errors="replace"))
 
-    def run(self, command, timeout=120):
+    def run(self, command, timeout=600):
         tag = uuid.uuid4().hex
         self.s.sendall(b"stty -echo -onlcr cols 500 2>/dev/null; PS1=; bash --norc --noprofile 2>/dev/null <<'" + tag.encode() + b"'\n")
         lines = base64.encodebytes(f"exec 2>&1\nexport TERM=dumb SYSTEMD_COLORS=0 SYSTEMD_PAGER=\n{command}\n".encode()).decode().split()

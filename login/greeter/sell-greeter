@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -uo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+shell=${SELL_GREETER_SHELL:-$here/../greeter}
+look=${SELL_GREETER_LOOK:-/var/lib/sell-login-look}
+if [ "${1:-}" = --ui ]; then
+    qs -n -p "$shell/app-greeter.qml"
+    exec niri msg action quit --skip-confirmation
+fi
+umask 077
+cd "$HOME" || exit 1
+export XDG_CONFIG_HOME=$HOME/.config XDG_STATE_HOME=$HOME/.local/state XDG_CACHE_HOME=$HOME/.cache XDG_DATA_HOME=$HOME/.local/share
+SELL_LOGIN_MODE=$(cat "${SELL_LOGIN_RUN:-/run}/sell-login/mode" 2>/dev/null)
+export SELL_LOGIN_MODE
+config=$XDG_CONFIG_HOME/hoangducdt state=$XDG_STATE_HOME/hoangducdt
+rm -rf -- "$config" "$state"
+mkdir -p "$config" "$state" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
+if [ "$SELL_LOGIN_MODE" = basic ]; then
+    rm -rf -- "$XDG_CACHE_HOME"
+    mkdir -p "$XDG_CACHE_HOME"
+    export QT_QUICK_BACKEND=software QML_DISABLE_DISK_CACHE=1
+    cp -- "$look/basic.json" "$config/config.json" 2>/dev/null
+else
+    cp -- "$look/config.json" "$config/config.json" 2>/dev/null
+    cp -- "$look/colors.json" "$state/colors.json" 2>/dev/null
+fi
+[ -s "$config/config.json" ] || echo '{}' > "$config/config.json"
+cat "$shell/greeter.kdl" "$look/niri.kdl" > "$HOME/niri.kdl" 2>/dev/null
+niri validate -c "$HOME/niri.kdl" >/dev/null 2>&1 || cp -- "$shell/greeter.kdl" "$HOME/niri.kdl"
+exec niri -c "$HOME/niri.kdl" -- "$here/sell-greeter" --ui

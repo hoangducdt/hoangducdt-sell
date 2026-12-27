@@ -553,3 +553,4 @@
 - [x] `6.172.3` Máy ảo thử không cần root + nguyên mẫu phần PAM, polkit, hai phiên niri, màn cứu hộ (2026-12-28; thử thật trong máy ảo) → `docs/6.172.3-login-prototype.md`
 - [x] `6.172.4` Phần PAM của trình đăng nhập: tiến trình C có root, tệp PAM, unit, luật polkit (2026-12-28; test + 27 ca trong máy ảo) → `docs/6.172.4-login-pam.md`
 - [x] `6.172.5` Dịch vụ của trình đăng nhập: D-Bus, chuyển người dùng, đếm lỗi, tự đăng nhập lúc khởi động (2026-12-28; test + 33 ca trong máy ảo) → `docs/6.172.5-login-service.md`
+- [x] `6.172.6` Màn chào vẽ chung với màn khoá, bàn phím ảo, quay lại phiên, dấu mở khoá (2026-12-28; test + 11 ca trong máy ảo) → `docs/6.172.6-login-greeter.md`

@@ -5,7 +5,14 @@ gcc -std=gnu17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=3 -fstack-protector-s
     "$here/pam/sell-login-pam.c" -o /tmp/sell-login-pam -lpam -lsystemd
 install -Dm755 /tmp/sell-login-pam /usr/lib/hoangducdt/login/sell-login-pam
 (cd "$here" && HOME=/root GOFLAGS=-mod=mod GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -o /usr/lib/hoangducdt/login/ ./cmd/...)
-install -Dm755 "$here/${GREETER:-stub-greeter.py}" /usr/lib/hoangducdt/login/sell-greeter
+install -Dm755 "$here/${GREETER:-greeter/sell-greeter}" /usr/lib/hoangducdt/login/sell-greeter
+if [ -d "$here/shell" ]; then
+    rm -rf /usr/lib/hoangducdt/greeter
+    cp -r "$here/shell" /usr/lib/hoangducdt/greeter
+    install -Dm644 "$here/greeter/greeter.kdl" /usr/lib/hoangducdt/greeter/greeter.kdl
+    install -d /var/lib/sell-login-look
+    printf '{"sddm":{"buttons":{"keyboard":true}}}\n' > /var/lib/sell-login-look/config.json
+fi
 [ -x /usr/lib/hoangducdt/login/sell-login-rescue ] || printf '#!/bin/sh\nexec sleep infinity\n' | install -Dm755 /dev/stdin /usr/lib/hoangducdt/login/sell-login-rescue
 install -Dm644 -t /etc/dbus-1/system.d "$here"/system/dbus/*
 install -Dm644 -t /etc/pam.d "$here"/system/pam.d/*
@@ -40,6 +47,7 @@ cat > /etc/trial.kdl <<'P'
 hotkey-overlay { skip-at-startup; }
 layout { background-color "#1f4d3a"; }
 P
+[ -f /usr/lib/hoangducdt/greeter/shell.qml ] && echo 'spawn-at-startup "qs" "-n" "-p" "/usr/lib/hoangducdt/greeter/shell.qml"' >> /etc/trial.kdl
 printf '[Desktop Entry]\nName=Idle\nExec=sleep 1000\n' > /usr/share/wayland-sessions/idle.desktop
 systemctl daemon-reload
 systemctl restart polkit

@@ -33,3 +33,13 @@ test("press: a modifier toggles; any other key clears the one-shot modifiers (Ca
     assert.equal(st.caps, true);
     assert.equal(O.press(O.press(O.initial(), { mod: "shift" }), { mod: "shift" }).shift, false);
 });
+
+test("edit: the same keys as text for a field of the shell itself", () => {
+    const st = O.initial(), shift = Object.assign(O.initial(), { shift: true });
+    assert.deepEqual(O.edit({ c: "a" }, shift), { insert: "A", act: "" });
+    assert.deepEqual(O.edit({ c: " " }, st), { insert: " ", act: "" });
+    assert.deepEqual(O.edit({ k: "BackSpace" }, st), { insert: "", act: "erase" });
+    assert.deepEqual(O.edit({ k: "Return" }, st), { insert: "", act: "accept" });
+    assert.deepEqual(O.edit({ c: "a" }, Object.assign(O.initial(), { ctrl: true })), { insert: "", act: "" });
+    assert.deepEqual(O.edit({ mod: "shift" }, st), { insert: "", act: "" });
+});
