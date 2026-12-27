@@ -9,6 +9,7 @@ Item {
 
     required property var tabSet
     required property string home
+    property var special: ({})
     signal picked(int index)
     signal closing(int index)
     signal adding()
@@ -47,11 +48,12 @@ Item {
                 Row {
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.padding.normal; rightMargin: Theme.spacing.small }
                     spacing: Theme.spacing.small
-                    MaterialIcon {
+                    SysIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        icon: tab.info.kind === "home" ? "home" : tab.info.kind === "root" ? "computer" : "folder"
-                        color: tab.current ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
-                        font.pixelSize: 18
+                        size: 18
+                        names: FB.iconNames({ d: true, p: FB.here(root.tabSet, tab.index) }, root.special)
+                        fallback: tab.info.kind === "home" ? "home" : tab.info.kind === "root" ? "computer" : "folder"
+                        tint: tab.current ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter

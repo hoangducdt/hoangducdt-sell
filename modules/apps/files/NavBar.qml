@@ -58,11 +58,11 @@ Item {
                 id: crumbRow
                 height: crumbsBox.height
                 spacing: 2
-                MaterialIcon {
+                SysIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    icon: root.parts[0]?.kind === "home" ? "home" : "computer"
-                    font.pixelSize: 18
-                    color: Theme.colors.m3onSurfaceVariant
+                    size: 18
+                    names: root.parts[0]?.kind === "home" ? ["user-home", "folder"] : ["drive-harddisk", "computer"]
+                    fallback: root.parts[0]?.kind === "home" ? "home" : "computer"
                 }
                 Repeater {
                     model: root.parts

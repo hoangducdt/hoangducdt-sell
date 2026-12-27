@@ -11,6 +11,7 @@ Item {
     property var entries: []
     property var thumbs: ({})
     property bool grid: true
+    property var special: ({})
     property alias currentIndex: gridView.currentIndex
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
@@ -47,13 +48,12 @@ Item {
                     id: pic
                     anchors { top: parent.top; topMargin: Theme.spacing.small; horizontalCenter: parent.horizontalCenter }
                     width: 72; height: 72
-                    MaterialIcon {
+                    SysIcon {
                         anchors.centerIn: parent
                         visible: thumb.status !== Image.Ready
-                        icon: FB.icon(cell.modelData)
-                        font.pixelSize: 56
-                        fill: cell.modelData.d ? 1 : 0
-                        color: cell.modelData.d ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
+                        size: 64
+                        names: FB.iconNames(cell.modelData, root.special)
+                        fallback: FB.icon(cell.modelData)
                     }
                     Image {
                         id: thumb
@@ -64,7 +64,7 @@ Item {
                         asynchronous: true
                         cache: false
                     }
-                    MaterialIcon { visible: !!cell.modelData.l; anchors { left: parent.left; bottom: parent.bottom } icon: "shortcut"; font.pixelSize: 18; color: Theme.colors.m3onSurface }
+                    MaterialIcon { anchors { left: parent.left; bottom: parent.bottom } icon: "shortcut"; font.pixelSize: 18; color: Theme.colors.m3onSurface; visible: !!cell.modelData.l && thumb.status !== Image.Ready }
                 }
                 StyledText {
                     anchors { top: pic.bottom; topMargin: Theme.spacing.small; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
@@ -117,7 +117,7 @@ Item {
             Row {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
-                MaterialIcon { anchors.verticalCenter: parent.verticalCenter; width: 20; icon: FB.icon(line.modelData); font.pixelSize: 20; fill: line.modelData.d ? 1 : 0; color: line.modelData.d ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant }
+                SysIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; names: FB.iconNames(line.modelData, root.special); fallback: FB.icon(line.modelData) }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: listView.width * 0.5; text: line.modelData.n; elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 150; text: root.dateOf(line.modelData.t); color: Theme.colors.m3onSurfaceVariant; marquee: false }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }

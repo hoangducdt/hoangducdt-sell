@@ -109,6 +109,7 @@ FloatingWindow {
             home: win.home
             onPicked: i => win.set(FB.activate(win.tabSet, i))
             onClosing: i => win.set(FB.closeTab(win.tabSet, i))
+            special: places.special
             onAdding: win.openTab(win.home)
         }
 
@@ -161,6 +162,7 @@ FloatingWindow {
                     entries: win.shown
                     thumbs: win.thumbs
                     grid: win.grid
+                    special: places.special
                     onOpened: (e, newTab) => win.opened(e, newTab)
                 }
                 Column {

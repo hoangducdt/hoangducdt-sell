@@ -12,8 +12,9 @@ const Q = require("./lib/qmlblocks.js");
 const blocks = src => Q.blocks(src, "Process|RerunProcess|QueuedProcess");
 const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
 const VIEWER_CMDS = ["infoArgv"];
+const BROWSER_CMDS = ["placesArgv"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
-                        "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\()");
+                        "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\()");
 
 test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
     const S = require("../lib/onedrivesell.js");
@@ -23,6 +24,11 @@ test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
 test("lib/viewer.js: the commands taken as safe start with sh", () => {
     const V = require("../lib/viewer.js");
     for (const f of VIEWER_CMDS) assert.equal(V[f]("/x")[0], "sh", f);
+});
+
+test("lib/filebrowser.js: the commands taken as safe start with sh", () => {
+    const FB = require("../lib/filebrowser.js");
+    for (const f of BROWSER_CMDS) assert.equal(FB[f]()[0], "sh", f);
 });
 
 test("lib/proc.js run(): a missing program still ends, with 127 and closed streams", () => {

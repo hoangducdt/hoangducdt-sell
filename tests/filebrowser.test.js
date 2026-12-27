@@ -150,3 +150,23 @@ test("places: the user's folders that exist, in a fixed order, encoded; home and
     const got = B.places("PICTURES\t/home/u/Ảnh\nDESKTOP\t/home/u/Desktop\nMUSIC\t/home/u\nBOGUS\t/x\nVIDEOS\trelative\n", "/home/u");
     assert.deepEqual(got, [{ key: "DESKTOP", path: "/home/u/Desktop" }, { key: "PICTURES", path: "/home/u/%E1%BA%A2nh" }]);
 });
+
+test("iconNames: freedesktop names from the most exact to the generic one, as icon themes name them", () => {
+    const special = B.specials("/home/u", [{ key: "DOCUMENTS", path: "/home/u/Docs" }, { key: "DOWNLOAD", path: "/home/u/Down" }]);
+    assert.deepEqual(B.iconNames({ d: true, p: "/home/u/Docs" }, special), ["folder-documents", "folder"]);
+    assert.deepEqual(B.iconNames({ d: true, p: "/home/u" }, special), ["user-home", "folder"]);
+    assert.deepEqual(B.iconNames({ d: true, p: "/" }, special), ["drive-harddisk", "folder"]);
+    assert.deepEqual(B.iconNames({ d: true, p: "/x" }, special), ["folder"]);
+    assert.deepEqual(B.iconNames({ m: "image/png" }, special), ["image-png", "image-x-generic", "text-x-generic"]);
+    assert.deepEqual(B.iconNames({ m: "application/vnd.oasis.opendocument.text" }, special), ["application-vnd.oasis.opendocument.text", "x-office-document", "text-x-generic"]);
+    assert.deepEqual(B.iconNames({ m: "application/zip" }, special), ["application-zip", "package-x-generic", "text-x-generic"]);
+    assert.deepEqual(B.iconNames({ m: "application/x-executable" }, special), ["application-x-executable", "application-x-executable", "text-x-generic"]);
+    assert.deepEqual(B.iconNames({ m: "" }, special), ["text-x-generic"]);
+    assert.deepEqual(B.iconNames({ b: true, l: true, m: "" }, special), ["emblem-unreadable", "text-x-generic"]);
+});
+
+test("specials: home, the root and each user folder by its encoded path", () => {
+    assert.deepEqual(B.specials("/home/u", [{ key: "MUSIC", path: "/home/u/Nh%E1%BA%A1c" }, { key: "TEMPLATES", path: "/home/u/T" }]),
+        { "/home/u": "user-home", "/": "drive-harddisk", "/home/u/Nh%E1%BA%A1c": "folder-music", "/home/u/T": "folder-templates" });
+    assert.ok(B.SIDEBAR_KEYS.indexOf("TEMPLATES") < 0 && B.SIDEBAR_KEYS.indexOf("PUBLICSHARE") < 0);
+});
