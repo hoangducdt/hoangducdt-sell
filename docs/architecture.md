@@ -24,7 +24,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · undo – thanh Hoàn tác · osd · dictation – viên báo đang nghe · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       couch – chế độ sofa: menu toàn màn hình cho tay cầm · gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
-      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh · files – trình quản lý tệp: tab kiểu Windows 11, nói chuyện với sell-files
+      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh · files – trình quản lý tệp: tab kiểu Windows 11, nói chuyện với sell-files · edit – trình soạn thảo: chữ trong lib/textbuf.js, tự vẽ dòng đang hiện, mọi lệnh ở lib/editcmds.js, đọc / ghi qua scripts/edit-io.sh
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
@@ -126,6 +126,7 @@ flowchart TD
     OD -->|"queue: PUT, phiên tải lên, PATCH, DELETE; kiểm cTag trước khi ghi"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: tuỳ chọn"] --> OD
     SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
+    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir; tiến độ, hỏi khi trùng tên"| FM
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]
     APPF -->|"Chia sẻ (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Thiết bị gần đây, Bluetooth, email"]

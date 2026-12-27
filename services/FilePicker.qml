@@ -15,6 +15,7 @@ Singleton {
         const o = opts || {};
         const args = ["zenity", "--file-selection"];
         if (o.folder) args.push("--directory");
+        if (o.save) args.push("--save");
         if (o.title) args.push("--title=" + o.title);
         if (o.start) args.push("--filename=" + String(o.start).replace(/^~(?=\/|$)/, Quickshell.env("HOME")) + (o.folder ? "/" : ""));
         for (const f of o.filters || []) args.push("--file-filter=" + f);

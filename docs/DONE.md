@@ -556,3 +556,5 @@
 - [x] `6.172.6` Màn chào vẽ chung với màn khoá, bàn phím ảo, quay lại phiên, dấu mở khoá (2026-12-28; test + 11 ca trong máy ảo) → `docs/6.172.6-login-greeter.md`
 - [x] `6.172.7` Màn cứu hộ có giao diện, phiên an toàn, tự về bản trước, cài / bật / gỡ trong Cài đặt (2026-12-28; test + thử trong máy ảo) → `docs/6.172.7-login-rescue-install.md`
 - [x] `6.172.8` Rà bảo mật trình đăng nhập: 14 lỗi đã sửa, không có đường lên root hay vượt màn khoá (2026-12-28; bộ ca mới trong máy ảo, chưa thử máy thật) → `docs/6.172.8-login-audit.md`
+- [x] `6.174.2` Trình soạn thảo của Sell, phần cốt lõi: tab, chia đôi, nhiều con trỏ, tệp trên 100 MB, bản chưa lưu không mất (2026-12-28; test + niri lồng) → `docs/6.174.2-text-editor-core.md`
+- [x] `6.174` Trình soạn thảo của Sell đủ chức năng: 18 bảng mã, tìm / thay trong tệp và thư mục, sửa dòng / cột, tô màu, gập khối, macro, so sánh, hex (2026-12-28; test + niri lồng) → `docs/6.174-text-editor.md`, `docs/6.174.3-text-editor-tools.md`

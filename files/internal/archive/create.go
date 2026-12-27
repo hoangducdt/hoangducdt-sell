@@ -1,0 +1,277 @@
+package archive
+
+import (
+	"archive/tar"
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"golang.org/x/sys/unix"
+
+	"sell-files/internal/ops"
+	"sell-files/internal/paths"
+)
+
+type format struct {
+	argv []string
+	lock bool
+	room bool
+}
+
+var formats = map[string]format{
+	".zip":     {argv: []string{"--format", "zip"}, lock: true},
+	".7z":      {argv: []string{"--format", "7zip"}, room: true},
+	".tar.gz":  {argv: []string{"--format", "pax", "--gzip"}},
+	".tar.xz":  {argv: []string{"--format", "pax", "--xz", "--options", "xz:threads=0"}},
+	".tar.zst": {argv: []string{"--format", "pax", "--zstd", "--options", "zstd:threads=0"}},
+	".tar":     {argv: []string{"--format", "pax"}},
+}
+
+func (t *Task) Create(ctx context.Context, src []string, dir, name, ext, password string) ops.Result {
+	if t.Reserve == 0 {
+		t.Reserve = Reserve
+	}
+	if err := t.create(ctx, src, dir, name, ext, password); err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		t.fail(filepath.Join(dir, name+ext), err)
+	}
+	return t.res
+}
+
+func (t *Task) create(ctx context.Context, src []string, dir, name, ext, password string) error {
+	kind, ok := formats[ext]
+	if !ok || password != "" && !kind.lock {
+		return ErrFormat
+	}
+	if !paths.ValidName(name + ext) {
+		return unix.EINVAL
+	}
+	for _, s := range src {
+		t.measure(ctx, s)
+	}
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	argv := append([]string{"bsdtar", "-c", "-f", "/dev/fd/1"}, kind.argv...)
+	if password != "" {
+		argv = append(argv, "--options", "zip:encryption=aes256")
+	}
+	argv = append(argv, "@/dev/fd/3")
+	var binds []string
+	if kind.room {
+		room, err := ops.NewPartDir(dir)
+		if err != nil {
+			return err
+		}
+		defer room.Close()
+		defer os.RemoveAll(room.Name())
+		binds = []string{"--bind", room.Name(), "/tmp"}
+	}
+	c, err := boxed(run, binds, argv...)
+	if err != nil {
+		return err
+	}
+	part, err := ops.NewPart(dir)
+	if err != nil {
+		return err
+	}
+	defer part.Close()
+	placed := false
+	defer func() {
+		if !placed {
+			_ = os.Remove(part.Name())
+		}
+	}()
+	r, w, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	defer w.Close()
+	said := &notes{stop: stop, most: 1}
+	c.Stdin, c.Stdout, c.Stderr, c.ExtraFiles = secret(password), part, said, []*os.File{r}
+	err = c.Start()
+	r.Close()
+	if err != nil {
+		return ErrTool
+	}
+	packErr := t.pack(ctx, tar.NewWriter(w), src, dir)
+	w.Close()
+	if packErr != nil {
+		stop()
+	}
+	waitErr := c.Wait()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if waitErr != nil {
+		if err := said.verdict(true); err != ErrBroken {
+			return err
+		}
+	}
+	if packErr != nil {
+		return packErr
+	}
+	if waitErr != nil {
+		return errors.New("bsdtar failed")
+	}
+	if t.now.Files == 0 && len(t.res.Failed) > 0 {
+		return nil
+	}
+	if err := part.Chmod(0o666 &^ umask()); err != nil {
+		return err
+	}
+	if err := ops.Settle(part); err != nil {
+		return err
+	}
+	to, err := ops.Place(part.Name(), filepath.Join(dir, name+ext))
+	if err != nil {
+		return err
+	}
+	placed = true
+	t.res.Made = append(t.res.Made, ops.Pair{From: src[0], To: to})
+	return nil
+}
+
+func (t *Task) measure(ctx context.Context, p string) {
+	_ = filepath.WalkDir(p, func(_ string, d fs.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return filepath.SkipAll
+		}
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		t.now.AllFiles++
+		if fi, err := d.Info(); err == nil && fi.Mode().IsRegular() {
+			t.now.AllBytes += fi.Size()
+		}
+		return nil
+	})
+}
+
+func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, dir string) error {
+	unspent := int64(0)
+	for _, s := range src {
+		base := filepath.Dir(s)
+		err := filepath.WalkDir(s, func(p string, d fs.DirEntry, err error) error {
+			if e := ctx.Err(); e != nil {
+				return e
+			}
+			if err != nil {
+				t.fail(p, err)
+				return nil
+			}
+			if ops.IsPart(d.Name()) {
+				if d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			name, err := filepath.Rel(base, p)
+			if err != nil {
+				return err
+			}
+			err = t.add(ctx, w, p, name, d, func(n int64) error {
+				if unspent -= n; unspent > 0 {
+					return nil
+				}
+				unspent = 16 << 20
+				return space(dir, t.Reserve)
+			})
+			var bad *skipped
+			if as(err, &bad) {
+				t.fail(p, bad.error)
+				return nil
+			}
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return w.Close()
+}
+
+type skipped struct{ error }
+
+func as(err error, to **skipped) bool {
+	s, ok := err.(*skipped)
+	*to = s
+	return ok
+}
+
+func (t *Task) add(ctx context.Context, w *tar.Writer, p, name string, d fs.DirEntry, spend func(int64) error) error {
+	fi, err := d.Info()
+	if err != nil {
+		return &skipped{err}
+	}
+	h := &tar.Header{Name: name, Mode: int64(fi.Mode().Perm()), ModTime: fi.ModTime(), Format: tar.FormatPAX}
+	var in *os.File
+	switch {
+	case fi.IsDir():
+		h.Typeflag, h.Name = tar.TypeDir, name+"/"
+	case fi.Mode()&fs.ModeSymlink != 0:
+		h.Typeflag = tar.TypeSymlink
+		if h.Linkname, err = os.Readlink(p); err != nil {
+			return &skipped{err}
+		}
+	case fi.Mode().IsRegular():
+		if in, err = os.OpenFile(p, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0); err != nil {
+			return &skipped{err}
+		}
+		defer in.Close()
+		if fi, err = in.Stat(); err != nil || !fi.Mode().IsRegular() {
+			return &skipped{ops.ErrSpecial}
+		}
+		h.Typeflag, h.Size = tar.TypeReg, fi.Size()
+	default:
+		return &skipped{ops.ErrSpecial}
+	}
+	if err := w.WriteHeader(h); err != nil {
+		return err
+	}
+	if in != nil {
+		t.now.Name = filepath.Base(p)
+		if err := t.send(ctx, w, in, h.Size, spend); err != nil {
+			return err
+		}
+	}
+	if !fi.IsDir() {
+		t.now.Files++
+	}
+	t.report()
+	return nil
+}
+
+func (t *Task) send(ctx context.Context, w io.Writer, in *os.File, size int64, spend func(int64) error) error {
+	buf := make([]byte, 256<<10)
+	short := false
+	for size > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		n := int(min(int64(len(buf)), size))
+		if short {
+			clear(buf)
+		} else if got, err := io.ReadFull(in, buf[:n]); err != nil {
+			short = true
+			clear(buf[got:])
+		}
+		if err := spend(int64(n)); err != nil {
+			return err
+		}
+		if _, err := w.Write(buf[:n]); err != nil {
+			return err
+		}
+		size -= int64(n)
+		t.now.Bytes += int64(n)
+		t.report()
+	}
+	if short {
+		return &skipped{Error("changed")}
+	}
+	return nil
+}
