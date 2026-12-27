@@ -14,11 +14,12 @@ Item {
     property var jobs: ({})
     property var progress: null
     property var clash: null
-    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running
+    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running
     readonly property bool canPaste: true
 
     signal said(string text)
     signal made(string path)
+    signal touched()
 
     function _start(op: string, line: string, info: var): void {
         if (!line) return;
@@ -74,6 +75,15 @@ Item {
         trasher.command = O.trashArgv(real);
         trasher.running = true;
     }
+    function rotate(paths: var, how: string, keep: bool): void {
+        const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
+        if (!real.length || rotator.running) return;
+        rotator.paths = paths;
+        rotator.how = how;
+        rotator.keep = keep !== false;
+        rotator.command = O.rotateArgv(Quickshell.shellDir, how, real);
+        rotator.running = true;
+    }
     function answer(how: string, all: bool): void { if (clash) backend.send(O.answerLine(clash.id, how, all)); clash = null; }
     function cancel(): void { for (const id in jobs) backend.send(O.cancelLine(Number(id))); }
     function undo(): void {
@@ -81,6 +91,7 @@ Item {
         const step = undos[undos.length - 1];
         undos = undos.slice(0, -1);
         if (step.kind === "trash") trash(step.paths, false);
+        else if (step.kind === "rotate") rotate(step.paths, step.how, false);
         else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
         else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir), {});
         else if (step.kind === "restore" && !trasher.running) {
@@ -106,6 +117,18 @@ Item {
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
+        }
+    }
+    Process {
+        id: rotator
+        property var paths: []
+        property string how: ""
+        property bool keep: true
+        onExited: code => {
+            root.touched();
+            if (code !== 0 && code !== 3) { root.said(I18n.tr(O.errorKey("other"))); return; }
+            if (keep) root._remember({ kind: "rotate", how: O.opposite(how), paths: paths });
+            if (code === 3) root.said(I18n.tr("Có ảnh không xoay được mà giữ nguyên chất lượng nên đã để nguyên"));
         }
     }
     Process {

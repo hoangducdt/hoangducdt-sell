@@ -29,6 +29,9 @@ capitaine-cursors
 ## files | Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd
 plocate
 fd
+## photos | Trình quản lý tệp: ngày chụp ảnh và xoay ảnh JPEG không mất chất lượng (exiv2, jpegtran)
+exiv2
+libjpeg-turbo
 ## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
 fprintd
 python-gobject

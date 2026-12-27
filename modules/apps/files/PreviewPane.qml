@@ -71,7 +71,7 @@ Item {
                 id: picture
                 anchors.fill: parent
                 visible: root.kind === "image" && status === Image.Ready
-                source: root.kind === "image" ? FB.uri(root.entry.p) : ""
+                source: root.kind === "image" ? FB.uri(root.entry.p) + "#" + (root.entry.t || 0) : ""
                 sourceSize: Qt.size(width * 2, height * 2)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true

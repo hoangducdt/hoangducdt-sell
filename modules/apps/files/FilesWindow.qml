@@ -51,9 +51,10 @@ FloatingWindow {
     property var pins: []
     property string note: ""
     readonly property var pickedOne: pickState.sel.length === 1 ? shown.find(e => e.p === pickState.sel[0]) || null : null
-    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind)
+    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind).concat(O.rotateCommands(pickedOne))
     function say(text: string): void { note = text; noteTimer.restart(); }
     readonly property bool narrow: width < 960
+    property int thumbRound: 0
     property string renaming: ""
     property string naming: ""
     property var templates: []
@@ -85,6 +86,7 @@ FloatingWindow {
         else if (key === "copyItem") fileJobs.copy(list);
         else if (key === "trash") fileJobs.trash(list, true);
         else if (key === "rename") renameOne(e || shown.find(x => x.p === list[0]));
+        else if (key === "rotateLeft" || key === "rotateRight") fileJobs.rotate(shown.filter(x => list.indexOf(x.p) >= 0 && O.rotatable(x)).map(x => x.p), key === "rotateLeft" ? "left" : "right", true);
     }
     function command(key: string, e: var): void {
         if (key !== "wallpaper") { write(key, e); return; }
@@ -119,6 +121,7 @@ FloatingWindow {
     }
     function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
     function picked(key: string): void {
+        if (typeCmds.some(c => c.key === key)) { command(key, pickedOne); return; }
         if (key === "new:folder") { newFolder(); return; }
         if (key === "new:file") { newFile(); return; }
         if (key.indexOf("tpl:") === 0) { fileJobs.place([key.slice(4)], here); return; }
@@ -219,17 +222,19 @@ FloatingWindow {
         onThumbMade: (path, file) => {
             if (!file) return;
             const t = Object.assign({}, win.thumbs);
-            t[path] = file;
+            t[path] = file + "#" + (++win.thumbRound);
             win.thumbs = t;
         }
         onDirChanged: dir => { if (dir === win.here) refresh.restart(); }
     }
     Timer { id: refresh; interval: 300; onTriggered: win.load() }
+    Timer { id: rethumb; interval: 2500; onTriggered: win.load() }
     FileJobs {
         id: fileJobs
         backend: helper
         onSaid: text => win.say(text)
         onMade: path => { win.wantPick = path; refresh.restart(); }
+        onTouched: { refresh.restart(); rethumb.restart(); }
     }
     Process {
         id: tplReader
@@ -324,9 +329,9 @@ FloatingWindow {
                 ToolMenuButton { id: sortButton; icon: "swap_vert"; text: win.narrow ? "" : I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort, win.group), sortButton) }
                 ToolMenuButton { id: viewButton; icon: "view_list"; text: win.narrow ? "" : I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
-                ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu(FB.moreMenu(win.shown.length, win.pickState.sel.length), moreButton) }
+                ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu((win.narrow && win.typeCmds.length ? win.typeCmds.map(c => ({ key: c.key, label: c.label, check: -1 })).concat([{ sep: true }]) : []).concat(FB.moreMenu(win.shown.length, win.pickState.sel.length)), moreButton) }
                 Repeater {
-                    model: win.typeCmds
+                    model: win.narrow ? [] : win.typeCmds
                     ToolMenuButton {
                         required property var modelData
                         icon: modelData.icon
@@ -464,6 +469,7 @@ FloatingWindow {
         onOpened: (e, newTab) => win.opened(e, newTab)
         onPinning: path => win.pins = FB.togglePin(win.pins, path)
         onCommanding: (key, e) => win.command(key, e)
+        onClosed: view.focusView()
     }
     NameDialog {
         id: nameDialog
@@ -478,5 +484,6 @@ FloatingWindow {
         id: dropDown
         z: 10
         onPicked: key => win.picked(key)
+        onClosed: view.focusView()
     }
 }

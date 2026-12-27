@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/fileops.js");
+const spawnOk = c => require("node:child_process").spawnSync("sh", ["-c", "command -v " + c]).status === 0;
 
 test("request lines: copy / move with sources and target, rename, mkdir, answer, cancel", () => {
     assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/a/x", "/a/y"], "/b")), { id: 3, op: "copy", src: ["/a/x", "/a/y"], dir: "/b" });
@@ -198,4 +199,60 @@ test("newFileArgv: makes an empty file without ever writing over one that exists
 test("freshName puts the number before the extension of a file name", () => {
     assert.equal(O.freshName("Tài liệu mới.txt", ["Tài liệu mới.txt"]), "Tài liệu mới (2).txt");
     assert.equal(O.freshName(".bashrc", [".bashrc"]), ".bashrc (2)");
+});
+
+test("image-rotate.sh: PNG and JPEG turn without loss, an odd-sized JPEG by its EXIF orientation, other types are left untouched", { skip: spawnOk("magick") && spawnOk("jpegtran") && spawnOk("exiv2") ? false : "magick / jpegtran / exiv2 missing" }, () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), crypto = require("node:crypto");
+    const { spawnSync, execFileSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-rot "));
+    try {
+        const png = path.join(d, "ả nh.png"), jpg = path.join(d, "a.jpg"), odd = path.join(d, "odd.jpg"), webp = path.join(d, "w.webp");
+        execFileSync("magick", ["-size", "4x2", "gradient:red-blue", png]);
+        execFileSync("magick", ["-size", "32x16", "gradient:red-blue", jpg]);
+        execFileSync("magick", ["-size", "33x17", "gradient:red-blue", odd]);
+        execFileSync("magick", ["-size", "4x2", "xc:red", webp]);
+        fs.chmodSync(png, 0o640);
+        const size = f => execFileSync("magick", ["identify", "-format", "%wx%h", f], { encoding: "utf8" });
+        const hash = f => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+        const run = (how, files) => { const a = O.rotateArgv(path.join(__dirname, ".."), how, files); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }).status; };
+        assert.equal(run("right", [png, jpg]), 0);
+        assert.equal(size(png), "2x4");
+        assert.equal(size(jpg), "16x32");
+        assert.equal(fs.statSync(png).mode & 0o777, 0o640);
+        assert.equal(run("left", [png]), 0);
+        assert.equal(size(png), "4x2");
+        const orient = f => execFileSync("exiv2", ["-q", "-K", "Exif.Image.Orientation", "-Pv", f], { encoding: "utf8" }).trim();
+        const pixels = f => execFileSync("magick", [f, "-strip", "rgb:-"]).toString("base64");
+        const oddPixels = pixels(odd);
+        fs.utimesSync(odd, new Date(2020, 0, 1), new Date(2020, 0, 1));
+        assert.equal(run("right", [odd]), 0, "a JPEG that cannot turn cleanly turns by its EXIF orientation");
+        assert.ok(fs.statSync(odd).mtimeMs > new Date(2021, 0, 1).getTime(), "a changed file gets a new time, so thumbnails and sync see the change");
+        assert.equal(orient(odd), "6");
+        assert.equal(pixels(odd), oddPixels);
+        assert.equal(run("right", [odd]), 0);
+        assert.equal(orient(odd), "3");
+        assert.equal(run("left", [odd]), 0);
+        assert.equal(orient(odd), "6");
+        const keep = hash(webp);
+        assert.equal(run("right", [webp]), 3);
+        assert.equal(hash(webp), keep);
+        assert.deepEqual(fs.readdirSync(d).filter(n => n.startsWith(".")), []);
+        assert.notEqual(run("spin", [png]), 0);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("rotatable: JPEG, PNG, BMP, GIF, TIFF with a path the tools can take", () => {
+    assert.equal(O.rotatable({ p: "/a/x.jpg", m: "image/jpeg" }), true);
+    assert.equal(O.rotatable({ p: "/a/x.png", m: "image/png" }), true);
+    assert.equal(O.rotatable({ p: "/a/x.webp", m: "image/webp" }), false);
+    assert.equal(O.rotatable({ p: "/a/x%FF.png", m: "image/png" }), false);
+    assert.equal(O.rotatable({ p: "/a/d", d: true, m: "image/png" }), false);
+    assert.equal(O.rotatable(null), false);
+});
+
+test("rotateCommands: rotate left and right for a picture that can turn, nothing otherwise", () => {
+    assert.deepEqual(O.rotateCommands({ p: "/a/x.jpg", m: "image/jpeg" }).map(c => c.key), ["rotateLeft", "rotateRight"]);
+    assert.deepEqual(O.rotateCommands({ p: "/a/x.webp", m: "image/webp" }), []);
+    assert.equal(O.opposite("left"), "right");
+    assert.equal(O.opposite("right"), "left");
 });
