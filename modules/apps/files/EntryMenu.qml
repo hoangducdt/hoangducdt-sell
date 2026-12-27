@@ -1,0 +1,101 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.theme
+import qs.services
+import qs.components
+import "../view"
+import "../../../lib/filebrowser.js" as FB
+import "../../../lib/mimeapps.js" as M
+import "../../../lib/viewer.js" as V
+import "../../../lib/clipboard.js" as C
+
+Item {
+    id: root
+
+    property var entry: null
+    property point at: Qt.point(0, 0)
+    property bool choosing: false
+    property var handlers: []
+    readonly property var items: entry ? FB.menuItems(entry) : []
+    readonly property var labels: ({ open: I18n.tr("Mở"), tab: I18n.tr("Mở trong tab mới"), with: I18n.tr("Mở bằng ứng dụng khác"), copy: I18n.tr("Chép đường dẫn") })
+    readonly property var icons: ({ open: "open_in_new", tab: "tab", with: "apps", copy: "content_copy" })
+    signal opened(var entry, bool newTab)
+
+    function show(e: var, p: point): void {
+        entry = e;
+        at = p;
+        choosing = false;
+        handlers = [];
+        visible = true;
+        forceActiveFocus();
+    }
+    function hide(): void { visible = false; entry = null; }
+    function pick(key: string): void {
+        const e = entry;
+        if (key === "with") {
+            choosing = true;
+            finder.command = FB.handlersArgv(M.HANDLERS_SH, e.m);
+            finder.running = true;
+            return;
+        }
+        hide();
+        if (key === "open" || key === "tab") opened(e, key === "tab");
+        else if (key === "copy") {
+            const c = C.copyTextCmd(FB.realPath(e.p));
+            Quickshell.execDetached({ command: c.command, environment: c.environment });
+        }
+    }
+
+    visible: false
+    anchors.fill: parent
+    Keys.onEscapePressed: hide()
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.hide()
+    }
+    Process {
+        id: finder
+        stdout: StdioCollector { onStreamFinished: root.handlers = M.parseHandlers(text) }
+    }
+    StyledRect {
+        id: box
+        visible: !root.choosing
+        x: Math.min(root.at.x, root.width - width - Theme.spacing.small)
+        y: Math.min(root.at.y, root.height - height - Theme.spacing.small)
+        width: 240
+        height: col.implicitHeight + Theme.padding.small * 2
+        radius: Theme.rounding.normal
+        color: Theme.colors.m3surfaceContainerHigh
+        MouseArea { anchors.fill: parent }
+        ColumnLayout {
+            id: col
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.small }
+            spacing: 0
+            Repeater {
+                model: root.items
+                MenuRow {
+                    required property string modelData
+                    icon: root.icons[modelData]
+                    label: root.labels[modelData]
+                    onActivated: root.pick(modelData)
+                }
+            }
+        }
+    }
+    OpenWithList {
+        visible: root.choosing && !finder.running
+        x: Math.min(root.at.x, root.width - width - Theme.spacing.small)
+        y: Math.max(Theme.spacing.small, Math.min(root.at.y, root.height - height - Theme.spacing.small))
+        handlers: root.handlers
+        onPicked: id => {
+            const a = V.launchArgv(id, FB.realPath(root.entry.p));
+            root.hide();
+            if (a) Quickshell.execDetached(a);
+        }
+        MouseArea { anchors.fill: parent; z: -1 }
+    }
+}

@@ -209,6 +209,7 @@ FloatingWindow {
                     sort: win.sort
                     onSorting: key => win.sortBy(key)
                     onOpened: (e, newTab) => win.opened(e, newTab)
+                    onMenu: (e, p) => entryMenu.show(e, p)
                 }
                 Column {
                     anchors.centerIn: view
@@ -236,5 +237,10 @@ FloatingWindow {
                 }
             }
         }
+    }
+    EntryMenu {
+        id: entryMenu
+        z: 10
+        onOpened: (e, newTab) => win.opened(e, newTab)
     }
 }

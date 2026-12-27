@@ -225,3 +225,28 @@ test("loadState: nothing saved, broken or odd files fall back to home in a grid,
     assert.equal(many.tabSet.tabs.length, B.MAX_TABS);
     assert.equal(many.tabSet.current, 0);
 });
+
+test("realPath: the exact path for programs that take one; empty when the name is not UTF-8 (shown() would be lossy)", () => {
+    assert.equal(B.realPath("/h/T%E1%BB%87p%20a"), "/h/Tệp a");
+    assert.equal(B.realPath("/h/a%FFb"), "");
+    assert.equal(B.realPath(""), "");
+});
+
+test("menuItems: what the right-click menu offers for a folder, a file, a dangling link and a name that is not UTF-8", () => {
+    assert.deepEqual(B.menuItems({ d: true, p: "/h/a" }), ["open", "tab", "copy"]);
+    assert.deepEqual(B.menuItems({ p: "/h/a.txt", m: "text/plain" }), ["open", "with", "copy"]);
+    assert.deepEqual(B.menuItems({ p: "/h/a.bin", m: "" }), ["open", "copy"]);
+    assert.deepEqual(B.menuItems({ p: "/h/gone", b: true, l: true }), ["copy"]);
+    assert.deepEqual(B.menuItems({ p: "/h/a%FF.txt", m: "text/plain" }), ["open"]);
+    assert.deepEqual(B.menuItems({ d: true, p: "/h/a%FF" }), ["open", "tab"]);
+});
+
+test("handlersArgv: apps for the type and for text/plain when it is a text type, so a .md file gets the text editors", () => {
+    const { execFileSync } = require("node:child_process");
+    const fake = 'echo "$1.desktop"';
+    const run = m => execFileSync(B.handlersArgv(fake, m)[0], B.handlersArgv(fake, m).slice(1), { encoding: "utf8" }).trim().split("\n");
+    assert.deepEqual(run("text/markdown"), ["text/markdown.desktop", "text/plain.desktop"]);
+    assert.deepEqual(run("text/plain"), ["text/plain.desktop"]);
+    assert.deepEqual(run("image/png"), ["image/png.desktop"]);
+    assert.equal(B.handlersArgv(fake, "image/png")[0], "sh");
+});

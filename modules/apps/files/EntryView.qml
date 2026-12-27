@@ -17,6 +17,7 @@ Item {
     property alias currentIndex: gridView.currentIndex
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
+    signal menu(var entry, point at)
 
     function open(i: int, newTab: bool): void { if (i >= 0 && i < entries.length) opened(entries[i], newTab); }
     function thumbOf(e: var): string { const f = thumbs[e.p]; return f ? FB.uri(f) : ""; }
@@ -80,7 +81,7 @@ Item {
                     opacity: cell.modelData.h ? 0.6 : 1
                 }
                 StateLayer {
-                    onActivated: m => { gridView.currentIndex = cell.index; gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); }
+                    onActivated: m => { gridView.currentIndex = cell.index; gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
             }
@@ -138,7 +139,7 @@ Item {
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
-                onActivated: m => { listView.currentIndex = line.index; listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); }
+                onActivated: m => { listView.currentIndex = line.index; listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }
         }
