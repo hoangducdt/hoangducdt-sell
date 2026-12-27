@@ -1,0 +1,33 @@
+[Unit]
+Description=Sell rescue sign-in screen
+Conflicts=getty@tty1.service sell-greeter.service
+Requires=sell-login-pam.socket
+After=systemd-user-sessions.service systemd-logind.service getty@tty1.service sell-greeter.service sell-login-pam.socket plymouth-quit.service
+StartLimitIntervalSec=0
+
+[Service]
+User=sell-greeter
+PAMName=sell-login-greeter
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SEAT=seat0 XDG_VTNR=1 XDG_SESSION_TYPE=wayland HOME=/var/lib/sell-greeter
+ExecStartPre=+-/usr/lib/hoangducdt/login-ctl failed
+ExecStartPre=+/usr/lib/hoangducdt/login/sell-login-pam front-for-repair
+ExecStart=/usr/lib/hoangducdt/login/sell-login-rescue
+ExecStopPost=+-/usr/lib/hoangducdt/login/sell-login-pam reset
+StateDirectory=sell-greeter
+StateDirectoryMode=0750
+LimitCORE=0
+Restart=on-failure
+RestartSec=1
+RestartSteps=6
+RestartMaxDelaySec=30
+NoNewPrivileges=yes
+TimeoutStartSec=10
+TimeoutStopSec=5

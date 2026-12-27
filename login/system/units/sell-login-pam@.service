@@ -1,0 +1,15 @@
+[Unit]
+Description=Sell sign-in
+After=systemd-user-sessions.service systemd-logind.service
+CollectMode=inactive-or-failed
+RefuseManualStop=yes
+
+[Service]
+ExecStart=/usr/lib/hoangducdt/login/sell-login-pam
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+KillMode=process
+RuntimeDirectory=sell-login-pam
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes

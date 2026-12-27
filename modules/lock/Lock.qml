@@ -59,6 +59,19 @@ Scope {
     }
     Timer { id: leaveTimer; interval: Theme.duration("expressiveSlowEffects"); onTriggered: { root.reset(); ShellState.locked = false; } }
 
+    property real lockedUptime: 0
+    readonly property string markPath: LK.markPath(Quickshell.env("XDG_SESSION_ID"))
+    FileView { id: uptimeFile; path: "/proc/uptime"; blockAllReads: true; printErrors: false }
+    function uptime(): real { uptimeFile.reload(); return LK.uptime(uptimeFile.text()); }
+    FileView {
+        id: mark
+        path: root.markPath
+        printErrors: false
+        watchChanges: root.markPath !== ""
+        onFileChanged: reload()
+        onLoaded: if (ShellState.locked && LK.signedInAgain(text(), root.lockedUptime, root.uptime())) root.unlockNow()
+    }
+
     PamContext {
         id: pam
         config: "login"
@@ -212,7 +225,7 @@ Scope {
     property var sleepState: G.SLEEP0
     Connections {
         target: session
-        function onSecureChanged() { if (session.secure && root.sleepState.pending) secured.restart(); }
+        function onSecureChanged() { ShellState.lockSecure = session.secure; if (session.secure && root.sleepState.pending) secured.restart(); }
     }
     Timer { id: secured; interval: 250; onTriggered: root.sleepState = G.sleepStep(root.sleepState, "secured") }
     Timer { id: sleepFallback; interval: 2000; onTriggered: root.sleepState = G.sleepStep(root.sleepState, "timeout") }
@@ -242,7 +255,7 @@ Scope {
             persist.locked = ShellState.locked;
             root.graceUntil = ShellState.locked ? LK.graceUntil(ShellState.lockReason, Date.now(), root.graceSec) : 0;
             if (root.graceUntil > 0) root.now = Date.now();
-            if (ShellState.locked) { root.previewing = false; flag.setText("1"); if (root.fpOn) fpList.running = true; }
+            if (ShellState.locked) { root.lockedUptime = root.uptime(); root.previewing = false; flag.setText("1"); if (root.fpOn) fpList.running = true; }
             else { root.fpEvent("unlock"); Quickshell.execDetached(["rm", "-f", root.flagFile]); }
         }
     }

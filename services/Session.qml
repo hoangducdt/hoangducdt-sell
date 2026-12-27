@@ -47,12 +47,28 @@ Singleton {
     function lockThen(argv: var): void {
         pendingSwitch = argv;
         ShellState.lock();
-        switchLater.restart();
+        switchTries = 0;
+        switchGiveUp.restart();
+        trySwitch();
     }
-    Timer {
-        id: switchLater
-        interval: 800
-        onTriggered: { Quickshell.execDetached(root.pendingSwitch); root.pendingSwitch = []; }
+    property int switchTries: 0
+    function trySwitch(): void {
+        if (!pendingSwitch.length || !ShellState.lockSecure || switchProc.running) return;
+        switchProc.command = pendingSwitch;
+        switchProc.running = true;
+    }
+    Process {
+        id: switchProc
+        onExited: code => {
+            if (code === 0 || ++root.switchTries >= 10) root.pendingSwitch = [];
+            else switchAgain.restart();
+        }
+    }
+    Timer { id: switchAgain; interval: 200; onTriggered: root.trySwitch() }
+    Timer { id: switchGiveUp; interval: 5000; onTriggered: root.pendingSwitch = [] }
+    Connections {
+        target: ShellState
+        function onLockSecureChanged() { root.trySwitch(); }
     }
     Process {
         id: capsProc

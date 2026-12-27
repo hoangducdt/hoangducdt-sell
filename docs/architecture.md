@@ -38,7 +38,7 @@ mindmap
       GameHud – FPS từ Vulkan layer + phần cứng từ SysInfo · GameProfiles – hồ sơ theo game: HUD, tâm ngắm, RGB, chế độ chơi game · GameSessions – báo cáo phiên chơi + lịch sử · Games – thư viện game cho launcher "/game": Steam, Heroic, Lutris · Couch – chế độ sofa: menu toàn màn hình điều khiển bằng tay cầm · GitHub – chip PR: check + cảnh báo code scanning qua gh
       Ai · Voice – nói thành chữ · Dictation – đọc chính tả vào cửa sổ đang dùng, qua Voice + wtype · Lyrics · Calc · Dmenu – chọn một dòng từ stdin · Emoji · Clipboard · Snippets – đoạn văn mẫu, launcher & · ScriptSearch – nguồn tìm kiếm do script thêm · Printers – máy in CUPS, hàng đợi · FilePicker · Countdown · Stopwatch · Inhibitors – app chặn ngủ · Breaks – nhắc nghỉ · Alarms – báo thức · ScratchTerm – terminal thả xuống · Trash – thùng rác · KdeConnect – điện thoại · A11y – trợ năng nhanh · WinSession – lưu/mở lại cửa sổ · Software – phần mềm đã cài, nút Cài gói thiếu – InstallChip · PkgSearch – tìm & cài gói ở launcher + · DiskWarn – báo ổ gần đầy · DriveHealth – sức khoẻ ổ đĩa: SMART qua UDisks2 · Firmware – cập nhật firmware qua fwupd · Storage – dashboard Ổ đĩa: thư mục / tệp lớn, dọn dẹp · Journal – dashboard Nhật ký: journalctl theo mức / dịch vụ · MemPressure – báo bộ nhớ căng, PSI · Sticky – cửa sổ dính theo workspace · Notifs
       Wallpaper – quy tắc đổi hình: giờ, mặt trời, thời tiết, pin, màn · WallColors – màu, kích thước hình nền · Thumbs · ScaledVideos · PreviewClips – video nền · Widgets · Presets – xuất / nhập, hỏi trước lệnh lạ · ConfigBackup – sao lưu config.json theo phiên bản · Fingerprint – đăng ký / xoá vân tay · ThemeExport · BrowserColors – màu cho VS Code, Firefox/Zen · Templates – mẫu màu của bạn · SysLook · Icons – icon app theo bộ đang chọn · NightLight · AutoMode – tự đổi sáng/tối theo giờ / mặt trời
-      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – gửi tệp Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – sinh sell-*.kdl
+      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – gửi tệp Bluetooth, OBEX · Airplane · SysTime · BootSplash · LoginTheme · LoginManager – cài, bật, tắt trình đăng nhập của Sell · NiriConf – sinh sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline · KeyedListModel – danh sách giữ hàng theo khoá, thanh tiến độ không nháy
       DrawerWindow – khung cửa sổ drawer + hộp thoại
@@ -65,7 +65,7 @@ mindmap
       app – mở một app của Sell · desktop-entries – mục ứng dụng của các app
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-onedrive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
-      files-build – build sell-files · clip-build – build sell-clip · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung
+      files-build – build sell-files · clip-build – build sell-clip · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
@@ -80,6 +80,8 @@ mindmap
       sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây
     clip/
       sell-clip – kho clipboard: mỗi mục một tệp, mã hoá AES-256-GCM ngay khi ghi · vault: kho · keyring: khoá trong vòng khoá · shell gọi qua lib/clipstore.js khi bật clipboard.sellStore, không thì cliphist
+    login/
+      trình đăng nhập của Sell, chưa cài lên máy – pam: tiến trình C có root hỏi PAM, mở phiên · cmd/sell-login: dịch vụ Go không có root, D-Bus org.freedesktop.DisplayManager · internal: bus – D-Bus tự viết, desk – máy trạng thái, people – người dùng và phiên · greeter: script mở màn chào, cấu hình niri của nó · system: unit, tệp PAM, luật polkit · rescue, kms, face: màn cứu hộ tự vẽ thẳng lên màn hình · sessions: phiên an toàn · thử trong máy ảo bằng dev/login-vm
     onedrive/
       daemon Go OneDrive – cmd/sell-onedrive · cmd/gdrive-probe: thử đăng nhập Google Drive, chỉ đọc · remote: interface Drive chung cho mọi nhà cung cấp · graph: OneDrive – HTTP thử lại, 429, cài đặt remote.Drive · gdrive: Google Drive – tên trùng, trang liên kết, không ghi đè bản mới hơn · auth: device code, token 0600; Google qua trình duyệt, token trong vòng khoá · quickxor · backup: chuyển Màn hình nền, Tài liệu, Ảnh vào OneDrive · graphtest, gdrivetest: máy chủ giả cho test
       store: SQLite nguồn sự thật, inode bền · delta: đồng bộ /delta, giữ thay đổi cục bộ

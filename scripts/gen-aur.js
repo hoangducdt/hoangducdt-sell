@@ -11,7 +11,9 @@ for (const l of fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8"
     const g = /^## [^|]*\|\s*(.*)$/.exec(l);
     if (g) { desc = g[1].trim(); continue; }
     const p = l.replace(/#.*/, "").trim().split(/\s+/)[0];
-    if (p && !req.includes(p)) opt.push([p, desc]);
+    const known = opt.find(([q]) => q === p);
+    if (known) known[1] += "; " + desc;
+    else if (p && !req.includes(p)) opt.push([p, desc]);
 }
 const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
 const NAME = "hoangducdt-sell-git", URL = "https://github.com/hoangducdt/hoangducdt-sell";

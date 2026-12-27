@@ -58,6 +58,7 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
     "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "scripts/docker-dir.sh:$SYSROOT/usr/lib/hoangducdt/docker-dir:755"
+    "scripts/login-ctl.sh:$SYSROOT/usr/lib/hoangducdt/login-ctl:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 
@@ -134,6 +135,12 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
+    if [ -d "$sys/usr/lib/hoangducdt/login" ] && [ -x "$sys/usr/lib/hoangducdt/login-ctl" ]; then
+        if [ "$(basename -- "$(readlink "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)" 2>/dev/null)" = sell-login.service ] || ! run sudo "$sys/usr/lib/hoangducdt/login-ctl" remove; then
+            loginctl_left=1
+            echo "$(t "Trình đăng nhập của shell vẫn còn. Gỡ nó: chạy %1, khởi động lại máy, rồi chạy %2" "sudo /usr/lib/hoangducdt/login-ctl off" "sudo /usr/lib/hoangducdt/login-ctl remove")" >&2
+        fi
+    fi
     left=()
     for h in autologin:etc/sddm.conf.d/zz-hoangducdt-autologin.conf lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
         nm-dns:etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf lan-name:etc/systemd/network/10-lan.link; do
@@ -147,6 +154,7 @@ if [ "$MODE" = uninstall ]; then
         fi
     fi
     helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/docker-dir" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    [ -n "${loginctl_left:-}" ] || helpers+=("$sys/usr/lib/hoangducdt/login-ctl")
     if [ -e "$LEDRULE" ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
         run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
@@ -188,7 +196,7 @@ helpers_stale() {
 LED_DO=0
 if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
-if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+if [[ " ${chosen[*]} " == *" login "* || " ${chosen[*]} " == *" loginmanager "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 OD_DO=0 OD_ON=()
 for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi

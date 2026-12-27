@@ -549,3 +549,10 @@
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- [x] `6.172.2` Design for Sell's login manager (2026-12-28, two independent reviews) → `docs/6.172.2-login-design.En.md`
+- [x] `6.172.3` Rootless test VM + prototype covering PAM, polkit, two niri sessions and the rescue screen (2026-12-28, tested in the VM) → `docs/6.172.3-login-prototype.En.md`
+- [x] `6.172.4` The PAM part of the login manager: the root C process, PAM files, units, polkit rules (2026-12-28; tests + 27 cases in the VM) → `docs/6.172.4-login-pam.En.md`
+- [x] `6.172.5` Login manager service with D-Bus, user switching, failure tracking and automatic login at boot (2026-12-28, tests and 33 VM cases) → `docs/6.172.5-login-service.En.md`
+- [x] `6.172.6` Sign-in screen sharing its drawing with the lock screen, on-screen keyboard, back to the session, unlock mark (2026-12-28; tests + 11 cases in the VM) → `docs/6.172.6-login-greeter.En.md`
+- [x] `6.172.7` Graphical rescue screen, safe session, automatic return to the previous version, install / turn on / remove from Settings (2026-12-28; tests + trials in the VM) → `docs/6.172.7-login-rescue-install.En.md`
+- [x] `6.172.8` Security review of the login manager: 14 findings fixed, no way to root or past the lock screen (2026-12-28; new set of cases in the VM, not tried on a real computer) → `docs/6.172.8-login-audit.En.md`

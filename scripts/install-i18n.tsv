@@ -68,3 +68,4 @@ Cảnh báo: chưa build lại được trình quản lý tệp — %1	Warning: 
 Gỡ kho clipboard (giữ lịch sử)	Removing the clipboard store (the history stays)	移除剪贴板存储（保留历史记录）
 Kho clipboard: build lại	Clipboard store: rebuilding	剪贴板存储：重新构建
 Cảnh báo: chưa build lại được kho clipboard — %1	Warning: could not rebuild the clipboard store — %1	警告：未能重新构建剪贴板存储 — %1
+Trình đăng nhập của shell vẫn còn. Gỡ nó: chạy %1, khởi động lại máy, rồi chạy %2	The shell's login manager is still here. To remove it: run %1, restart the computer, then run %2	Shell 的登录管理器仍然存在。卸载方法：运行 %1，重启电脑，然后运行 %2
