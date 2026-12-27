@@ -556,3 +556,4 @@
 - [x] `6.172.6` Sign-in screen sharing its drawing with the lock screen, on-screen keyboard, back to the session, unlock mark (2026-12-28; tests + 11 cases in the VM) → `docs/6.172.6-login-greeter.En.md`
 - [x] `6.172.7` Graphical rescue screen, safe session, automatic return to the previous version, install / turn on / remove from Settings (2026-12-28; tests + trials in the VM) → `docs/6.172.7-login-rescue-install.En.md`
 - [x] `6.172.8` Security review of the login manager: 14 findings fixed, no way to root or past the lock screen (2026-12-28; new set of cases in the VM, not tried on a real computer) → `docs/6.172.8-login-audit.En.md`
+- [x] `6.174.2` Sell's text editor, the core: tabs, split view, several carets, files over 100 MB, unsaved text not lost (2026-12-28; tests + nested niri) → `docs/6.174.2-text-editor-core.En.md`

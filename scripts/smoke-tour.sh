@@ -87,6 +87,11 @@ if [ "${1:-}" = --inside ]; then
         for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.files"'* ]] && break; sleep 0.25; done
         [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.files"'* ]] || fail "app files: no window"
         settle; kill "$app" 2>/dev/null; settle
+        step "app: text editor"
+        "$repo/scripts/app.sh" edit "$repo/README.md" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.edit"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.edit"'* ]] || fail "app text editor: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "lock preview"; ipc lock preview >/dev/null; settle; settle; ipc lock preview >/dev/null
         step lock; ipc lock lock >/dev/null; settle; settle
         step end

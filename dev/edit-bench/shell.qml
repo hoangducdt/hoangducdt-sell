@@ -16,6 +16,7 @@ FloatingWindow {
     property int frames: 0
     property real worst: 0
     property real last: 0
+    property bool scrolling: false
     property int rows: 0
     property int before: 0
 
@@ -94,13 +95,14 @@ FloatingWindow {
             if (win.box) win.out.typed = edit.length - win.before;
             win.out.keyMs = (Date.now() - at) / 20;
             win.last = Date.now();
-            scroll.start();
+            win.scrolling = true;
         }
     }
     Timer {
         id: scroll
         interval: 1
         repeat: true
+        running: win.scrolling
         onTriggered: {
             const now = Date.now();
             if (win.frames) win.worst = Math.max(win.worst, now - win.last);

@@ -1,0 +1,41 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const E = require("../lib/editor.js");
+
+test("the first line of edit-io.sh open is read, the text after it is left as it is", () => {
+    assert.deepEqual(E.parseOpen("UTF-8\t1\t12:3:4.5\t0\na\tb\n\n"), { enc: "UTF-8", bom: true, stamp: "12:3:4.5", writable: false, text: "a\tb\n\n" });
+    for (const bad of ["", "x", "UTF-8\t1\n", "EBCDIC\t0\tx\t1\n"]) assert.equal(E.parseOpen(bad), null);
+    assert.deepEqual([0, 3, 8, 1].map(E.trouble), ["", "changed", "letters", "failed"]);
+});
+
+test("a session comes back whole; damage loses only what is damaged", () => {
+    const k = { h: { l: 2, c: 1 }, a: { l: 2, c: 0 }, x: 5 };
+    const doc = { id: "t1", file: "/a/b.txt", number: 0, enc: "WINDOWS-1258", bom: false, stamp: "1:2:3", marks: [1], views: [{ carets: [k, k], top: 1.5 }, { carets: [], top: 0 }] };
+    const draft = { ...doc, id: "t2", file: "", number: 3 };
+    const s = E.readSession(E.writeSession([doc, draft], 1, true));
+    assert.deepEqual([s.current, s.split, s.tabs.length], [1, true, 2]);
+    assert.deepEqual(s.tabs[0], { ...doc, views: [{ carets: [{ ...k, x: -1 }], top: 1.5 }, { carets: [], top: 0 }] });
+    for (const bad of ["", "{", "[]", '{"version":9,"tabs":[]}']) assert.deepEqual(E.readSession(bad).tabs, []);
+    const some = E.readSession(JSON.stringify({ version: 1, current: 9, tabs: [null, { id: "../x" }, { id: "t1", views: 3, marks: "x" }, { id: "t1" }, 7] }));
+    assert.deepEqual([some.tabs.map(t => t.id), some.current], [["t1"], 0]);
+    assert.equal(some.tabs[0].views.length, 2);
+});
+
+test("tabs: which one is shown after closing and moving, names that are free", () => {
+    assert.deepEqual([E.afterClose(2, 0, 3), E.afterClose(2, 2, 3), E.afterClose(0, 0, 1), E.afterClose(0, 2, 3)], [1, 1, 0, 0]);
+    assert.deepEqual(E.moved(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
+    assert.deepEqual([E.movedCurrent(0, 0, 2), E.movedCurrent(1, 0, 2), E.movedCurrent(1, 2, 0), E.movedCurrent(2, 0, 1)], [2, 0, 2, 2]);
+    assert.equal(E.freshId(["t1", "t2"], 1), "t3");
+    assert.equal(E.freshNumber([1, 3]), 2);
+    assert.deepEqual([E.encName("UTF-8", true), E.eolName("\r\n"), E.sizeName(1500), E.dirOf("/a"), E.nameOf("/x/y z")], ["UTF-8 BOM", "CRLF", "1.5 kB", "/", "y z"]);
+});
+
+test("at the start a kept copy always gets a tab, whatever the session says", () => {
+    const tab = (id, file, number) => ({ id, file, number, enc: "UTF-8", bom: false, stamp: "none", marks: [], views: [] });
+    const session = E.writeSession([tab("t1", "/a", 0), tab("t2", "", 1), tab("t3", "", 2)], 2, false);
+    const s = E.readStart("t9 t3 junk/ \n" + session);
+    assert.deepEqual(s.tabs.map(t => [t.id, t.file, t.number]), [["t1", "/a", 0], ["t3", "", 2], ["t9", "", 1]]);
+    assert.deepEqual([s.current, s.drafts], [1, ["t3", "t9"]]);
+    assert.deepEqual(E.readStart("t5 \n{broken").tabs.map(t => t.id), ["t5"]);
+    assert.deepEqual(E.readStart("").tabs, []);
+});

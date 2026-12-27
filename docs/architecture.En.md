@@ -24,7 +24,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · dictation – the listening pill · osk – on-screen keyboard · tray · outside – click another monitor → close
       couch – couch mode: full-screen menu for the gamepad · gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
-      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files
+      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files · edit – text editor: text in lib/textbuf.js, draws the visible lines, reads / writes through scripts/edit-io.sh
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
@@ -126,6 +126,7 @@ flowchart TD
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
+    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js"] -->|"open, save, stamp; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir; progress, name clash questions"| FM
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
