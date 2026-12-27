@@ -19,6 +19,15 @@ Item {
     signal opened(var entry, bool newTab)
     signal menu(var entry, point at)
 
+    readonly property var jumpKeys: ({ [Qt.Key_Home]: "home", [Qt.Key_End]: "end", [Qt.Key_PageUp]: "pageup", [Qt.Key_PageDown]: "pagedown" })
+    function jumpKey(view: var, e: var, page: int): void {
+        const how = jumpKeys[e.key];
+        if (!how || e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) return;
+        e.accepted = true;
+        view.currentIndex = FB.jump(view.currentIndex, view.count, how, page);
+        view.positionViewAtIndex(view.currentIndex, GridView.Contain);
+    }
+
     function open(i: int, newTab: bool): void { if (i >= 0 && i < entries.length) opened(entries[i], newTab); }
     function thumbOf(e: var): string { const f = thumbs[e.p]; return f ? FB.uri(f) : ""; }
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
@@ -37,6 +46,7 @@ Item {
         cacheBuffer: 400
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
+        Keys.onPressed: e => root.jumpKey(gridView, e, Math.floor(height / cellHeight) * Math.max(1, Math.floor(width / cellWidth)))
         delegate: Item {
             id: cell
             required property var modelData
@@ -101,6 +111,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
+        Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / 32))
         header: Row {
             height: 32
             spacing: Theme.spacing.normal

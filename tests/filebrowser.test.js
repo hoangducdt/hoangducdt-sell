@@ -250,3 +250,16 @@ test("handlersArgv: apps for the type and for text/plain when it is a text type,
     assert.deepEqual(run("image/png"), ["image/png.desktop"]);
     assert.equal(B.handlersArgv(fake, "image/png")[0], "sh");
 });
+
+test("jump: Home, End, Page Up and Page Down move the selection and stay inside the list", () => {
+    assert.equal(B.jump(5, 100, "home", 10), 0);
+    assert.equal(B.jump(5, 100, "end", 10), 99);
+    assert.equal(B.jump(5, 100, "pagedown", 10), 15);
+    assert.equal(B.jump(95, 100, "pagedown", 10), 99);
+    assert.equal(B.jump(5, 100, "pageup", 10), 0);
+    assert.equal(B.jump(50, 100, "pageup", 10), 40);
+    assert.equal(B.jump(-1, 100, "pagedown", 10), 9);
+    assert.equal(B.jump(3, 0, "end", 10), -1);
+    assert.equal(B.jump(3, 100, "pagedown", 0), 4);
+    assert.equal(B.jump(3, 100, "other", 10), 3);
+});
