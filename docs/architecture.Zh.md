@@ -129,6 +129,7 @@ flowchart TD
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir；进度、重名询问"| FM
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     APPF -->|"共享（lib/fileshare.js）：scripts/localsend.py、scripts/bt-sendfile.sh、xdg-email"| SHARE["附近的设备、蓝牙、电子邮件"]
+    APPF -->|"在侧栏弹出：gio mount -e（USB）、fusermount3 -u（sshfs、rclone）、umount（带 user 的 fstab）"| DRV["USB 盘、网络盘"]
     FM["files/ sell-files: Go 后台程序"] -->|"freedesktop 缩略图，生成器在 bwrap 中运行"| TH["~/.cache/thumbnails/"]
     FM -->|"每个项目的状态：xattr user.sell.state / pinned（仅在 FUSE 上）；保留、释放；通过 onedrive.sock / gdrive.sock 获取链接"| ODM
     NAU["Nautilus: integrations/nautilus/sell_onedrive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM

@@ -171,3 +171,35 @@ func TestCloudKeepFreeAndLink(t *testing.T) {
 		t.Fatal(m)
 	}
 }
+
+func TestCloudStatusOfTheDriveBeingViewed(t *testing.T) {
+	run := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", run)
+	_ = os.MkdirAll(filepath.Join(run, "hoangducdt"), 0o700)
+	l, err := net.Listen("unix", filepath.Join(run, "hoangducdt", "onedrive.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _ = bufio.NewReader(c).ReadBytes('\n')
+		_, _ = c.Write([]byte(`{"ok":true,"result":{"state":"paused"}}` + "\n"))
+	}()
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 7, "op": "cloud", "do": "status", "path": paths.Encode(t.TempDir())})
+	m := r.until("cloudstate")
+	if m["id"] != 7.0 || m["status"].(map[string]any)["state"] != "paused" {
+		t.Fatal(m)
+	}
+	_ = l.Close()
+	r.ask(map[string]any{"id": 8, "op": "cloud", "do": "status", "path": paths.Encode(t.TempDir())})
+	if m := r.until("cloudstate"); m["id"] != 8.0 || m["status"] != nil {
+		t.Fatal("a drive that is not running must come back without a status", m)
+	}
+}

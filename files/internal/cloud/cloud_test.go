@@ -163,3 +163,18 @@ func TestSocketPathFollowsTheAccount(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+
+func TestStatusPassesTheDaemonAnswerOn(t *testing.T) {
+	sock, got := serve(t, `{"ok":true,"result":{"state":"ok","queue":{"upload":2}}}`)
+	raw, err := Status(t.Context(), sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s map[string]any
+	if json.Unmarshal(raw, &s) != nil || s["state"] != "ok" {
+		t.Fatal(string(raw))
+	}
+	if r := <-got; r["cmd"] != "status" {
+		t.Fatal(r)
+	}
+}

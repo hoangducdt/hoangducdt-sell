@@ -19,6 +19,7 @@ Item {
     signal jobProgress(var m)
     signal jobClash(var m)
     signal jobLink(var m)
+    signal cloudState(var m)
 
     property var queue: []
     function send(line: string): void {
@@ -41,6 +42,7 @@ Item {
         else if (m.ev === "progress") jobProgress(m);
         else if (m.ev === "clash") jobClash(m);
         else if (m.ev === "link") jobLink(m);
+        else if (m.ev === "cloudstate") cloudState(m);
     }
 
     Process {

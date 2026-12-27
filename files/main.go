@@ -122,6 +122,21 @@ func cloudCode(err error) string {
 }
 
 func (s *server) cloud(r request, src []string, path string, bad func(string)) {
+	if r.Do == "status" {
+		if path == "" {
+			bad("name")
+			return
+		}
+		go func() {
+			mounts, _ := os.ReadFile("/proc/self/mounts")
+			raw, err := cloud.Status(context.Background(), cloud.SocketPath(os.Getenv("XDG_RUNTIME_DIR"), path, string(mounts)))
+			if err != nil || !json.Valid(raw) {
+				raw = json.RawMessage("null")
+			}
+			s.send(reply{"ev": "cloudstate", "id": r.ID, "status": raw})
+		}()
+		return
+	}
 	if r.Do == "share" || r.Do == "shareEdit" || r.Do == "web" {
 		if path == "" {
 			bad("name")

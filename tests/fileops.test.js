@@ -316,3 +316,8 @@ test("errorKey: cloud drive codes have their own words", () => {
     assert.equal(O.errorKey("notcloud"), "Mục này không nằm trên ổ đám mây");
     assert.equal(O.errorKey("nolink"), "Chưa lấy được liên kết, thử lại sau");
 });
+
+test("statusLine: ask the cloud drive that holds this folder how syncing goes", () => {
+    assert.deepEqual(JSON.parse(O.statusLine(9, "/o/a")), { id: 9, op: "cloud", do: "status", path: "/o/a" });
+    assert.equal(O.statusLine(9, "rel"), "");
+});

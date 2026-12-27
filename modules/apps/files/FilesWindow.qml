@@ -10,6 +10,7 @@ import "../../../lib/fuzzy.js" as Fz
 import "../../../lib/viewer.js" as V
 import "../../../lib/localsend.js" as LS
 import "../../../lib/fileshare.js" as S
+import "../../../lib/onedrivesell.js" as ODS
 import "../../../lib/launcher.js" as L
 import "../../../lib/clipboard.js" as C
 import "../../../lib/fileops.js" as O
@@ -45,6 +46,12 @@ FloatingWindow {
     property var pickState: FB.NO_PICK
     readonly property var userConfig: { try { return JSON.parse(configStore.text()); } catch (e) { return {}; } }
     readonly property var status: FB.statusLine(shown, pickState)
+    readonly property var cloudDrive: places.drives.find(d => d.kind === "cloud" && FB.inside(FB.realPath(here), d.path)) || null
+    property var cloudSync: null
+    onCloudDriveChanged: { cloudSync = null; if (cloudDrive) askCloud(); }
+    function askCloud(): void { if (cloudDrive) helper.send(O.statusLine(helper.nextId++, FB.encode(cloudDrive.path))); }
+    function cloudText(text: string): string { return I18n.tr(ODS.brand(text, cloudDrive ? cloudDrive.account : "onedrive")); }
+    Timer { interval: 5000; repeat: true; running: win.cloudDrive !== null && win.visible; onTriggered: win.askCloud() }
     readonly property var viewKeys: [Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_Exclam, Qt.Key_At, Qt.Key_NumberSign, Qt.Key_Dollar, Qt.Key_Percent, Qt.Key_AsciiCircum]
     property bool preview: false
     property var sort: ({ key: "name", desc: false })
@@ -219,6 +226,7 @@ FloatingWindow {
 
     FilesHelper {
         id: helper
+        onCloudState: m => { if (win.cloudDrive) win.cloudSync = ODS.tray(ODS.fromStatus(m.status || {}), win.cloudDrive.account); }
         onListed: (id, dir, list) => {
             if (id !== win.waiting) return;
             win.entries = list;
@@ -393,6 +401,21 @@ FloatingWindow {
                         Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
                     }
                     IconButton { visible: fileJobs.busy; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
+                    Row {
+                        visible: win.cloudSync !== null && !fileJobs.busy
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; icon: win.cloudSync ? win.cloudSync.icon : ""; font.pixelSize: 16; color: win.cloudSync && win.cloudSync.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 260)
+                            text: win.cloudSync ? win.cloudText(win.cloudSync.label) + (win.cloudSync.text ? " · " + win.cloudSync.text : "") : ""
+                            size: "small"
+                            elide: Text.ElideRight
+                            marquee: false
+                            color: win.cloudSync && win.cloudSync.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
+                        }
+                    }
                     IconButton { icon: "view_list"; iconSize: 16; tooltip: I18n.tr("Chi tiết"); toggled: win.viewMode === "details"; onClicked: win.viewMode = "details" }
                     IconButton { icon: "grid_view"; iconSize: 16; tooltip: I18n.tr("Biểu tượng lớn"); toggled: win.viewMode === "large"; onClicked: win.viewMode = "large" }
                 }
@@ -413,6 +436,8 @@ FloatingWindow {
                     onGoing: (path, newTab) => win.go(path, newTab)
                     onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
                     onDropped: (urls, dir) => win.dropIn(urls, dir)
+                    onSaid: text => win.say(text)
+                    onEjected: (path, name) => { if (FB.inside(FB.realPath(win.here), path)) win.go(win.home, false); win.say(I18n.tr("Đã tháo %1, có thể rút ra").arg(name)); }
                 }
                 Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
                 Rectangle { visible: win.preview; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }

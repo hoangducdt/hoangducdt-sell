@@ -98,43 +98,59 @@ func SocketPath(runtime, path, mounts string) string {
 	return filepath.Join(runtime, "hoangducdt", Account(path, mounts)+".sock")
 }
 
-func Link(ctx context.Context, sock, cmd, path string) (string, error) {
-	if !links[cmd] {
-		return "", fmt.Errorf("cloud: %q gives no link", cmd)
-	}
+func ask(ctx context.Context, sock string, req map[string]string) (json.RawMessage, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	c, err := (&net.Dialer{}).DialContext(ctx, "unix", sock)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer c.Close()
 	if d, ok := ctx.Deadline(); ok {
 		_ = c.SetDeadline(d)
 	}
-	req, _ := json.Marshal(map[string]string{"cmd": cmd, "path": path})
-	if _, err := c.Write(append(req, '\n')); err != nil {
-		return "", err
+	line, _ := json.Marshal(req)
+	if _, err := c.Write(append(line, '\n')); err != nil {
+		return nil, err
 	}
-	line, err := bufio.NewReader(c).ReadBytes('\n')
+	answer, err := bufio.NewReader(c).ReadBytes('\n')
+	if err != nil {
+		return nil, err
+	}
+	var r struct {
+		OK     bool            `json:"ok"`
+		Error  string          `json:"error"`
+		Result json.RawMessage `json:"result"`
+	}
+	if err := json.Unmarshal(answer, &r); err != nil {
+		return nil, err
+	}
+	if !r.OK {
+		return nil, errors.New(r.Error)
+	}
+	return r.Result, nil
+}
+
+func Status(ctx context.Context, sock string) (json.RawMessage, error) {
+	return ask(ctx, sock, map[string]string{"cmd": "status"})
+}
+
+func Link(ctx context.Context, sock, cmd, path string) (string, error) {
+	if !links[cmd] {
+		return "", fmt.Errorf("cloud: %q gives no link", cmd)
+	}
+	raw, err := ask(ctx, sock, map[string]string{"cmd": cmd, "path": path})
 	if err != nil {
 		return "", err
 	}
 	var r struct {
-		OK     bool   `json:"ok"`
-		Error  string `json:"error"`
-		Result struct {
-			URL string `json:"url"`
-		} `json:"result"`
+		URL string `json:"url"`
 	}
-	if err := json.Unmarshal(line, &r); err != nil {
+	if err := json.Unmarshal(raw, &r); err != nil {
 		return "", err
 	}
-	if !r.OK {
-		return "", errors.New(r.Error)
-	}
-	if !strings.HasPrefix(r.Result.URL, "https://") {
+	if !strings.HasPrefix(r.URL, "https://") {
 		return "", errors.New("cloud: no https link")
 	}
-	return r.Result.URL, nil
+	return r.URL, nil
 }
