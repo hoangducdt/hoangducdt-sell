@@ -1,0 +1,266 @@
+const test = require("node:test"), assert = require("node:assert/strict");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), http = require("node:http");
+const { spawnSync, spawn } = require("node:child_process");
+const R = require("../scripts/agent-room/room.js"), { Waker, CLI, prompt, blockedUntil, SKIP } = require("../scripts/agent-room/agents.js");
+const { createServer, key } = require("../scripts/agent-room/server.js"), { quotaOf, usageCache } = require("../scripts/agent-room/stats.js"), { create } = require("../scripts/agent-room/agent-room.js");
+
+const TOOL = path.join(__dirname, "..", "scripts", "agent-room", "agent-room.js");
+const root = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "agent-room-")); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+function room(t, parties = "codex,agy,lam:external") {
+    const base = root(t), topic = path.join(base, "topic.md");
+    fs.writeFileSync(topic, "# Phòng thử\n");
+    return { base, dir: create(base, "thu", { topic, parties, cwd: base }) };
+}
+const until = async (what, check) => { for (let i = 0; i < 400; i++) { const v = check(); if (v) return v; await new Promise(ok => setTimeout(ok, 25)); } assert.fail(`không thấy: ${what}`); };
+
+test("tin đánh số tăng dần, nhiều tiến trình đăng cùng lúc không trùng số", async t => {
+    const { base, dir } = room(t);
+    const jobs = Array.from({ length: 12 }, () => new Promise(ok => { const p = spawn(process.execPath, [TOOL, "say", "thu", "lam", "--root", base], { stdio: ["pipe", "ignore", "ignore"] }); p.on("close", ok); p.stdin.end("chào"); }));
+    assert.deepEqual(new Set(await Promise.all(jobs)), new Set([0]));
+    assert.deepEqual(R.messages(dir).map(m => m.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+});
+
+test("chỉ việc cần quyết, lời nhắc tên và lời người dùng mới đánh thức một bên", () => {
+    const names = ["codex", "agy", "agy-2"], say = (who, body) => ({ who, body });
+    const woken = m => names.filter(w => R.wakes(m, w, names));
+    assert.deepEqual(woken(say("codex", "Đã đọc, đồng ý.")), []);
+    assert.deepEqual(woken(say("codex", "**ĐANG CHỜ QUYẾT.** Chọn cách nào?")), ["agy", "agy-2"]);
+    assert.deepEqual(woken(say("codex", "Trả lời mục ĐANG CHỜ QUYẾT ở tin 3")), []);
+    assert.deepEqual(woken(say("codex", "@agy-2 xem giúp")), ["agy-2"]);
+    assert.deepEqual(woken(say("codex", "lệnh `@agy` và\n> @agy đã nói\n```\n@agy\n```")), []);
+    assert.deepEqual(woken(say(R.USER, "Tiến độ sao rồi?")), names);
+    assert.deepEqual(woken(say(R.USER, "@codex xem lại")), ["codex"]);
+});
+
+test("việc chờ quyết còn mở tới khi mọi bên khác người đăng đều đã đáp", () => {
+    const names = ["codex", "agy", "lam"], m = (n, who, body = "ý kiến") => ({ n, who, body });
+    const list = [m(1, "lam", "**ĐANG CHỜ QUYẾT.** A"), m(2, "codex")];
+    assert.deepEqual(R.openItems(list, names), [{ n: 1, who: "lam", waiting: ["agy"] }]);
+    assert.deepEqual(R.openItems([...list, m(3, "agy")], names), []);
+});
+
+const FAKE = {
+    codex: `if(a.includes("--help"))return;out({type:"thread.started",thread_id:"s-codex"});out({type:"item.started",item:{command:"rg x"}});out({type:"item.completed",item:{type:"agent_message",text}});out({type:"turn.completed"})`,
+    agy: `out({event:"init",conversation_id:"s-agy"});out({event:"result",result:{conversation_id:"s-agy",status:"SUCCESS",response:text}})`,
+    claude: `out({type:"system",session_id:"s-claude"});out({type:"result",subtype:"success",result:text,session_id:"s-claude"})`,
+};
+function fakes(base, dir, reply) {
+    const cfg = R.config(dir), log = path.join(base, "goi.log");
+    for (const [who, p] of Object.entries(cfg.parties)) {
+        if (p.kind === "external") continue;
+        p.command = path.join(base, `gia-${who}`);
+        fs.writeFileSync(p.command, `#!${process.execPath}\nconst fs=require("fs"),a=process.argv.slice(2),out=o=>console.log(JSON.stringify(o)),input=fs.readFileSync(0,"utf8");fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({who:${JSON.stringify(who)},a,input})+"\\n");const text=${JSON.stringify(reply[who] ?? "Đồng ý.")};(()=>{${FAKE[p.kind]}})();`, { mode: 0o755 });
+    }
+    return { cfg, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map(l => JSON.parse(l)) : [] };
+}
+function waker(t, dir, cfg, options) { const w = new Waker(dir, cfg, () => {}, { quota: () => 0, settleMs: 1, ...options }); t.after(() => w.close()); return w; }
+
+test("đánh thức cả ba CLI, đăng nguyên văn câu trả lời, lượt sau nối đúng phiên cũ", async t => {
+    const { base, dir } = room(t, "codex,agy,claude,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "**ĐỒNG Ý** `a:1`" });
+    const w = waker(t, dir, cfg);
+    R.post(dir, "lam", "**ĐANG CHỜ QUYẾT.** Chọn A?");
+    w.check();
+    await until("ba câu trả lời", () => R.messages(dir).length === 4);
+    assert.equal(R.messages(dir).find(m => m.who === "codex").body, "**ĐỒNG Ý** `a:1`\n");
+    await until("mọi bên rảnh", () => w.own.every(x => w.status[x].state === "idle"));
+    R.post(dir, "lam", "@codex @agy @claude xem lại");
+    w.check();
+    await until("lượt hai", () => calls().length === 6);
+    for (const c of calls().slice(0, 3)) assert.ok(!c.a.some(x => x.startsWith("s-")), `${c.who} mở phiên mới`);
+    for (const c of calls().slice(3)) {
+        assert.ok(c.a.includes(`s-${c.who}`), `${c.who} nối phiên`);
+        assert.ok(!(c.input + c.a.join(" ")).includes("một bên độc lập"), "không gửi lại đề");
+    }
+    await until("lượt hai xong", () => R.messages(dir).length === 8);
+});
+
+test("trả lời không có mục chờ thì không đăng, và không bị gọi lại vì cùng một tin", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: SKIP + "." });
+    const w = waker(t, dir, cfg);
+    R.post(dir, "lam", "@codex báo cho biết");
+    w.check();
+    await until("đã xem", () => w.state.codex.seen === 1);
+    w.check();
+    await new Promise(ok => setTimeout(ok, 200));
+    assert.equal(calls().length, 1);
+    assert.equal(R.messages(dir).length, 1);
+});
+
+test("hai bên gọi nhau vòng vòng bị chặn ở số lượt mỗi giờ", async t => {
+    const { base, dir } = room(t, "codex,agy"), { cfg, calls } = fakes(base, dir, { codex: "@agy xem", agy: "@codex xem" });
+    cfg.maxTurnsPerHour = 2;
+    const w = waker(t, dir, cfg), timer = setInterval(() => w.check(), 20);
+    t.after(() => clearInterval(timer));
+    R.post(dir, R.USER, "@codex bắt đầu");
+    await until("cả hai bị chặn", () => w.own.some(x => w.status[x].state === "limit"));
+    await new Promise(ok => setTimeout(ok, 300));
+    assert.ok(calls().length <= 4, `${calls().length} lượt`);
+});
+
+test("hết hạn mức thì không gọi; lỗi thì giữ tin để thử lại; mất phiên thì mở phiên mới", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, {});
+    R.post(dir, "lam", "@codex xem");
+    const full = waker(t, dir, cfg, { quota: () => 1 });
+    full.check();
+    await until("tạm dừng", () => full.status.codex.state === "limit");
+    assert.equal(calls().length, 0);
+    const good = cfg.parties.codex.command;
+    cfg.parties.codex.command = path.join(base, "hong");
+    fs.writeFileSync(cfg.parties.codex.command, `#!${process.execPath}\nconsole.error("Error: session s-cu not found");process.exit(1)`, { mode: 0o755 });
+    const w = waker(t, dir, cfg, { retryMs: 400 });
+    w.state.codex.session = "s-cu";
+    w.check();
+    await until("báo lỗi", () => w.status.codex.state === "error");
+    assert.equal(w.state.codex.session, "");
+    assert.equal(w.state.codex.seen, 0);
+    cfg.parties.codex.command = good;
+    await until("tự thử lại", () => R.messages(dir).length === 2);
+});
+
+test("hạn mức agy xét đúng nhóm model đang dùng", () => {
+    const usage = { blocked: [{ kind: "5h", group: "Gemini Models", resetsAt: 900 }, { kind: "week", group: "Gemini Models", resetsAt: 5000 }] };
+    assert.equal(blockedUntil(usage, { kind: "agy" }), 5000);
+    assert.equal(blockedUntil(usage, { kind: "agy", model: "claude-sonnet-5-5-low" }), 0);
+    assert.equal(blockedUntil({ blocked: [{ kind: "5h", group: "", resetsAt: 0 }] }, { kind: "codex" }), 1);
+    assert.equal(blockedUntil(null, { kind: "codex" }), 0);
+});
+
+test("mặc định mọi bên chỉ đọc; đề có tên bên và đường dẫn tin", t => {
+    const { dir } = room(t);
+    const p = { kind: "x", effort: "medium" }, args = k => CLI[k].args(p, "", "đề", dir, dir)[0].join(" ");
+    assert.match(args("codex"), /sandbox_mode=read-only/);
+    assert.match(args("agy"), /--mode plan/);
+    assert.match(args("claude"), /--permission-mode plan/);
+    const text = prompt(dir, "codex", true, [{ file: "01-lam.md" }], [], ["codex", "moi-vao"]);
+    assert.match(text, /Các bên đang có trong phòng: codex, moi-vao\./);
+    assert.match(text, /Bạn là \*\*codex\*\*/);
+    assert.ok(text.includes(path.join(dir, "y-kien", "01-lam.md")) && !text.includes("{{"));
+});
+
+function request(port, method, url, { data, headers = {} } = {}) {
+    return new Promise((ok, fail) => {
+        const q = http.request({ port, method, path: url, headers: { Host: `localhost:${port}`, Origin: `http://localhost:${port}`, "Content-Type": "application/json", ...headers } }, res => {
+            let text = ""; res.setEncoding("utf8").on("data", d => { text += d; }).on("end", () => ok({ code: res.statusCode, headers: res.headers, text }));
+        });
+        q.on("error", fail); q.end(data && JSON.stringify(data));
+    });
+}
+async function start(t, options) { const app = createServer({ wake: false, ...options }); await new Promise(ok => app.server.listen(0, "127.0.0.1", ok)); t.after(() => app.close()); return app.server.address().port; }
+
+test("tin đăng bằng lệnh hiện ở trang đang mở mà không tải lại", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base });
+    let seen = "";
+    const q = http.get({ port, path: "/api/room/thu/events", headers: { Host: `localhost:${port}` } }, r => r.setEncoding("utf8").on("data", d => { seen += d; }));
+    q.on("error", () => {}); t.after(() => q.destroy());
+    await until("trạng thái đầu", () => seen.includes("event: init"));
+    assert.match(JSON.parse(/event: init\ndata: (.*)/.exec(seen)[1]).topic, /^# /);
+    const at = Date.now();
+    R.post(dir, "lam", "**ĐANG CHỜ QUYẾT.** tin nóng");
+    await until("tin mới", () => seen.includes("event: message") && seen.includes("event: pending"));
+    assert.ok(Date.now() - at < 1000, `${Date.now() - at} ms`);
+    assert.equal((await request(port, "POST", "/api/room/thu", { data: { text: "@codex chào" } })).code, 200);
+    assert.equal(R.messages(dir).at(-1).who, R.USER);
+});
+
+test("thống kê nêu từng bên đang làm gì, số lượt, tin gần nhất và hạn mức đúng nhóm model", async t => {
+    const { base, dir } = room(t), file = path.join(dir, "phong.json"), cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    cfg.parties.lam.tool = "claude"; fs.writeFileSync(file, JSON.stringify(cfg));
+    const asked = [], win = (kind, group, used) => ({ kind, group, used, resetsAt: Date.now() + 9e5 });
+    const readUsage = async kind => { asked.push(kind); return kind === "codex" ? null : { known: true, windows: [win("week", "Gemini Models", 81.6), win("5h", "Gemini Models", 40), ...(kind === "agy" ? [win("5h", "Claude and GPT models", 3)] : [])] }; };
+    const port = await start(t, { root: base, readUsage }), get = async () => JSON.parse((await request(port, "GET", "/api/room/thu/stats")).text);
+    R.post(dir, "codex", "Đồng ý.");
+    assert.equal(spawnSync(process.execPath, [TOOL, "doing", "thu", "lam", "chạy phép đo", "--root", base]).status, 0);
+    assert.equal(spawnSync(process.execPath, [TOOL, "doing", "thu", "codex", "x", "--root", base]).status, 1);
+    const [codex, agy, lam] = (await get()).parties;
+    assert.deepEqual([codex.state, codex.count, codex.last.n, codex.turns, codex.maxTurns, codex.quota], ["idle", 1, 1, 0, 6, []]);
+    assert.deepEqual(agy.quota.map(q => [q.kind, q.used]), [["5h", 40], ["week", 82]]);
+    assert.deepEqual([lam.state, lam.text, lam.quota.length], ["working", "chạy phép đo", 2]);
+    spawnSync(process.execPath, [TOOL, "doing", "thu", "lam", "--root", base]);
+    assert.equal((await get()).parties[2].state, "external");
+    assert.deepEqual(asked.sort(), ["agy", "claude", "codex"]);
+});
+
+test("hạn mức được đọc lại ngay khi qua giờ đặt lại", async () => {
+    let reads = 0;
+    const usage = usageCache(async () => ({ known: true, windows: [{ kind: "5h", group: "", used: ++reads, resetsAt: Date.now() + 40 }] }));
+    await usage("codex"); await usage("codex");
+    assert.equal(reads, 1);
+    await new Promise(ok => setTimeout(ok, 60));
+    assert.equal(quotaOf(await usage("codex"), { kind: "codex" })[0].used, 2);
+});
+
+test("đổi tên phòng, đổi các bên, mở phòng mới lúc máy chủ đang chạy đều được theo kịp", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base, wake: true, pollMs: 40, waker: { quota: () => Date.now() + 9e5, settleMs: 1 }, readUsage: async () => null });
+    const get = async id => JSON.parse((await request(port, "GET", `/api/room/${id}/stats`)).text).parties, file = path.join(dir, "phong.json"), cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    let seen = "";
+    const q = http.get({ port, path: "/api/room/thu/events", headers: { Host: `localhost:${port}` } }, r => r.setEncoding("utf8").on("data", d => { seen += d; }));
+    q.on("error", () => {}); t.after(() => q.destroy());
+    await until("trạng thái đầu", () => seen.includes("event: init"));
+    fs.writeFileSync(file, "{ đang gõ dở");
+    await new Promise(ok => setTimeout(ok, 120));
+    assert.deepEqual((await get("thu")).map(p => p.who), ["codex", "agy", "lam"]);
+    delete cfg.parties.agy; cfg.title = "Việc khác"; cfg.parties["claude-2"] = { kind: "claude" };
+    fs.writeFileSync(file, JSON.stringify(cfg));
+    await until("trang được báo", () => seen.includes("event: room"));
+    assert.deepEqual((await get("thu")).map(p => p.who), ["codex", "lam", "claude-2"]);
+    R.post(dir, "lam", "@claude-2 xem giúp");
+    let state; for (let i = 0; i < 100 && state !== "limit"; i++) { await new Promise(ok => setTimeout(ok, 25)); state = (await get("thu"))[2].state; }
+    assert.equal(state, "limit");
+    const moi = create(base, "phong-hai", { topic: path.join(base, "topic.md"), parties: "claude,an:external", cwd: base });
+    R.post(moi, "an", "@claude chào");
+    await until("phòng mới tự gọi các bên", () => fs.existsSync(path.join(moi, "phien")));
+    assert.deepEqual((await get("phong-hai")).map(p => p.who), ["claude", "an"]);
+});
+
+test("từ chối tên miền lạ, trang khác gửi tới, đường dẫn thoát khỏi thư mục phòng", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base }), post = headers => request(port, "POST", "/api/room/thu", { data: { text: "x" }, headers });
+    assert.equal((await request(port, "GET", "/api/rooms", { headers: { Host: "evil.example" } })).code, 403);
+    assert.equal((await post({ Origin: "http://evil.example" })).code, 403);
+    assert.equal((await post({ "Content-Type": "text/plain" })).code, 403);
+    assert.equal((await request(port, "GET", "/api/room/..%2F..%2Fetc/events")).code, 404);
+    assert.equal(R.messages(dir).length, 0);
+});
+
+test("mã vào phòng tạo một lần rồi giữ nguyên, chỉ chủ máy đọc được", t => {
+    const { base } = room(t), first = key(base);
+    assert.match(first, /^[\w-]{24}$/);
+    assert.equal(key(base), first);
+    assert.equal(fs.statSync(path.join(base, ".ma-vao-phong")).mode & 0o777, 0o600);
+});
+
+test("đoạn nghe được chép vào phòng và phát lại được; tên lạ, liên kết, loại tệp khác bị từ chối", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base }), wav = path.join(base, "a b.wav"), box = path.join(dir, "am-thanh");
+    fs.writeFileSync(wav, "RIFF-goc");
+    const say = (...a) => spawnSync(process.execPath, [TOOL, "say", "thu", "lam", ...a, "--root", base], { encoding: "utf8", input: "Nghe thử câu 6\n" });
+    assert.equal(say("--listen", `Bản gốc=${wav}`, "--listen", `Bản mới=${wav}`).status, 0);
+    const files = [...R.messages(dir)[0].body.matchAll(/^!\[(.+)\]\(am-thanh\/(.+)\)$/gm)];
+    assert.deepEqual(files.map(f => f.slice(1)), [["Bản gốc", "15e824b42147315f.wav"], ["Bản mới", "15e824b42147315f.wav"]]);
+    const get = name => request(port, "GET", `/api/room/thu/audio/${encodeURIComponent(name)}`), heard = await get("15e824b42147315f.wav");
+    assert.deepEqual([heard.code, heard.headers["content-type"], heard.text], [200, "audio/wav", "RIFF-goc"]);
+    fs.symlinkSync(wav, path.join(box, "lien-ket.wav")); fs.writeFileSync(path.join(box, "x.html"), "x");
+    for (const bad of ["../phong.json", "../../a b.wav", "lien-ket.wav", "x.html", "khong-co.wav"]) assert.equal((await get(bad)).code, 404, bad);
+    assert.equal(say("--listen", `Ghi chú=${path.join(base, "topic.md")}`).status, 1);
+    assert.equal(R.messages(dir).length, 1);
+});
+
+test("mở ra ngoài máy thì phải có mã vào phòng; thử sai nhiều lần bị chặn", async t => {
+    const { base } = room(t), token = "ma-thu-cua-test", port = await start(t, { root: base, token }), login = code => request(port, "POST", "/api/login", { data: { code } });
+    assert.equal((await request(port, "GET", "/api/rooms")).code, 401);
+    const ok = await login(token), cookie = ok.headers["set-cookie"][0];
+    assert.match(cookie, /HttpOnly; SameSite=Strict/);
+    assert.equal((await request(port, "GET", "/api/rooms", { headers: { Cookie: cookie.split(";")[0] } })).text, '["thu"]');
+    for (let i = 0; i < 10; i++) assert.equal((await login("sai")).code, 401);
+    assert.equal((await login(token)).code, 429);
+});
+
+test("lệnh: wait in tin cần bên đó, status nêu còn chờ ai, sai tên thì báo", t => {
+    const { base, dir } = room(t), run = (...a) => spawnSync(process.execPath, [TOOL, ...a, "--root", base], { encoding: "utf8", input: "x" });
+    assert.equal(run("wait", "thu", "lam", "--timeout", "0").status, 3);
+    R.post(dir, "codex", "**ĐANG CHỜ QUYẾT.** B?");
+    const r = run("wait", "thu", "lam");
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /== 01-codex\.md/);
+    assert.match(run("status", "thu").stdout, /tin 1 \(codex\) còn chờ: agy, lam/);
+    assert.equal(run("say", "thu", R.USER).status, 1);
+    assert.equal(run("say", "../x", "lam").status, 1);
+});
