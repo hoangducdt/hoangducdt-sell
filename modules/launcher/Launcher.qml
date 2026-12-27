@@ -468,10 +468,14 @@ DrawerWindow {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài lịch sử clipboard"), subtitle: I18n.tr("Enter: cài cliphist (có thể hỏi mật khẩu)"), icon: "content_paste_off", run: () => win.installNeeded(["cliphist"]) }];
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
+            if (ClipCrypt.on && !ClipCrypt.ready && !ClipCrypt.locked)
+                return paused.concat([{ title: I18n.tr("Đang mở lịch sử đã mã hoá…"), icon: "lock_clock", keep: true, run: () => {} }]);
+            if (ClipCrypt.locked)
+                return paused.concat([{ title: I18n.tr("Lịch sử clipboard đang khoá, chưa ghi mục mới"), subtitle: I18n.tr(ClipCrypt.error) + " · " + I18n.tr("Enter để mở khoá"), icon: "lock", keep: true, run: () => ClipCrypt.unlock() }]);
             const tq = Tg.query(term), tagged = t => Tg.matches(t, tq.tags), withTags = (s, t) => t.length ? s + "  · " + Tg.format(t) : s;
             const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p.text))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
                 title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p.text)),
-                icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
+                icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyPin(p) }));
             return paused.concat(pinned).concat(Fz.rank(tq.text, Clipboard.entries.filter(e => tagged(Clipboard.entryTags(e))), e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, icon: "content_paste",
@@ -550,13 +554,13 @@ DrawerWindow {
             const c = win.selRow?.clip;
             if (!c || c.isImage || decoder.running) return;
             decoder.line = c.line;
+            decoder.command = Proc.run(Clipboard.readCmd(c, 20000));
             decoder.running = true;
         }
     }
     Process {
         id: decoder
         property string line: ""
-        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", Cb.idOnly(line)]
         stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
     }
     property var editRow: null

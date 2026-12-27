@@ -1,0 +1,165 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const S = require("../lib/clipstore.js");
+const CI = require("../lib/clipimg.js");
+
+const FAKE = `#!/bin/sh
+d=$(dirname "$0")
+printf '%s|' "$@" >> "$d/log"; echo >> "$d/log"
+case $1 in
+get) [ "$2" = --to ] && { echo full > "$3"; exit 0; }; echo "body of $2" ;;
+replace|forget) cat >> "$d/in" ;;
+thumb) echo small > "$5" ;;
+esac
+[ -e "$d/fail-$1" ] && exit "$(cat "$d/fail-$1")"
+exit 0
+`;
+function rig() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clipstore-"));
+    const put = (n, s) => fs.writeFileSync(path.join(d, n), s, { mode: 0o755 });
+    put("sell-clip", FAKE);
+    put("wl-copy", '#!/bin/sh\n[ "$1" = --sensitive ] && exit 1\ncat > "$(dirname "$0")/copied"\n');
+    const run = (argv, extra) => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", input: "", env: { PATH: d + ":/usr/bin:/bin", HOME: d, ...extra } });
+    const read = n => { try { return fs.readFileSync(path.join(d, n), "utf8"); } catch { return ""; } };
+    return { d, put, run, read, bin: path.join(d, "sell-clip"), log: () => read("log"), done: () => fs.rmSync(d, { recursive: true, force: true }) };
+}
+
+test("parseList: pins with their text apart, newest pin first; pictures described; junk skipped", () => {
+    const r = S.parseList([
+        { id: "9", mime: "text/plain", preview: "a b", size: 3 },
+        { id: "8", mime: "image/png", w: 3840, h: 2160, size: 12600000, tags: ["shot"] },
+        { id: "7", mime: "text/plain", preview: "p1", pinned: 5, text: "p1\nfull", tags: ["x"] },
+        { id: "6", mime: "text/plain", preview: "p2", pinned: 9, text: "p2" },
+        { id: "5", mime: "application/octet-stream", size: 12 },
+        { id: "4; rm", preview: "no" }, { damaged: 2 }
+    ].map(x => JSON.stringify(x)).concat(["{", ""]).join("\n"));
+    assert.deepEqual(r.entries.map(e => [e.id, e.preview, e.isImage, e.tags]), [["9", "a b", false, []], ["8", "png 3840×2160 · 12.6 MB", true, ["shot"]], ["5", "octet-stream · 12 B", false, []]]);
+    assert.equal(r.entries[0].line, "9\t");
+    assert.deepEqual(r.pins, [{ id: "6", text: "p2", at: 9, tags: [] }, { id: "7", text: "p1\nfull", at: 5, tags: ["x"] }]);
+    assert.equal(r.damaged, 2);
+    assert.equal(CI.ext(r.entries[1].preview), "png");
+    assert.equal(CI.ext(S.describe({ mime: "image/jpeg", size: 1 })), "jpg");
+});
+
+test("the watcher hands sell-clip the skip file and the limit; the store itself drops secrets (clip/main_test.go)", () => {
+    assert.deepEqual(S.watchCmd("/b/sell-clip", "image", "/run/skip", 100), ["wl-paste", "--type", "image", "--watch", "/b/sell-clip", "store", "--skip-if", "/run/skip", "--max-items", "100"]);
+    assert.deepEqual(S.watchCmd("/b/sell-clip", "text", "", 0).slice(5), ["store", "--skip-if", ""]);
+    assert.equal(S.binary("/home/u"), "/home/u/.local/bin/sell-clip");
+    assert.equal(S.binary("/home/u", "/x"), "/x/sell-clip");
+});
+
+test("copy, read, thumbnail and open go through the store", () => {
+    const s = rig();
+    try {
+        s.run(S.copyCmd(s.bin, "12"));
+        assert.equal(s.read("copied"), "body of 12\n");
+        assert.equal(s.run(S.readCmd(s.bin, "12", 4)).stdout, "body");
+        const to = path.join(s.d, "t.img");
+        s.run(S.thumbCmd(s.bin, "3", to)); s.run(S.thumbCmd(s.bin, "3", to));
+        assert.equal(s.log().split("\n").filter(l => l.startsWith("thumb")).length, 1, "made once");
+        const out = path.join(s.d, "edit.png");
+        assert.equal(s.run(S.openCmd(s.bin, "3", out, ["cat", out])).stdout, "full\n");
+        assert.deepEqual(S.openCmd(s.bin, "3", out, []), []);
+    } finally { s.done(); }
+});
+
+test("texts and secrets travel in the environment and stdin, never in arguments", () => {
+    const s = rig();
+    try {
+        const e = S.replaceCmd(s.bin, "5", "new $(x) text"), c = S.copySecretCmd(s.bin, "123456");
+        assert.ok(!e.command.join(" ").includes("new $(x)") && !c.command.join(" ").includes("123456"));
+        assert.equal(s.run(e.command, e.environment).status, 0);
+        assert.equal(s.read("in"), "new $(x) text");
+        assert.equal(s.run(c.command, c.environment).status, 0);
+        assert.equal(s.read("copied"), "123456");
+        assert.equal(s.read("in"), "new $(x) text123456", "an old wl-copy: the secret is taken out of the history");
+    } finally { s.done(); }
+});
+
+test("keepCmd: restores the newest entry after an app closes, never after a secret", () => {
+    const s = rig();
+    try {
+        const cmd = S.keepCmd(s.bin, path.join(s.d, "mark"), path.join(s.d, "skip")).slice(2);
+        const run = st => s.run(cmd, { CLIPBOARD_STATE: st });
+        run("nil"); assert.equal(s.read("copied"), "");
+        run("data"); run("sensitive"); run("nil"); assert.equal(s.read("copied"), "");
+        run("data"); run("nil"); assert.equal(s.read("copied"), "body of newest\n");
+    } finally { s.done(); }
+});
+
+test("wipe and clear-at-login take the picture folders too; a failed clear keeps them and the flag unset", () => {
+    const s = rig();
+    try {
+        const pics = path.join(s.d, "pics"), flag = path.join(s.d, "run", "started");
+        const fill = () => { fs.mkdirSync(pics, { recursive: true }); };
+        fill(); s.put("fail-clear", "2");
+        assert.equal(s.run(S.wipeCmd(s.bin, [pics])).status, 2);
+        assert.equal(s.run(S.startCmd(s.bin, flag, [pics])).status, 2);
+        assert.ok(fs.existsSync(pics) && !fs.existsSync(flag));
+        fs.rmSync(path.join(s.d, "fail-clear"));
+        assert.equal(s.run(S.startCmd(s.bin, flag, [pics])).status, 0);
+        assert.ok(!fs.existsSync(pics) && fs.existsSync(flag));
+        const n = s.log().length;
+        s.run(S.startCmd(s.bin, flag, [pics]));
+        assert.equal(s.log().length, n, "once per login");
+    } finally { s.done(); }
+});
+
+test("encrypting removes the plain pictures only once the store is sealed", () => {
+    const s = rig();
+    try {
+        const pics = path.join(s.d, "pics"); fs.mkdirSync(pics);
+        s.put("fail-seal", "2");
+        assert.equal(s.run(S.cryptCmd(s.bin, "enable", pics)).status, 2);
+        assert.ok(fs.existsSync(pics));
+        fs.rmSync(path.join(s.d, "fail-seal"));
+        assert.equal(s.run(S.cryptCmd(s.bin, "load", pics)).status, 0);
+        assert.ok(!fs.existsSync(pics));
+        s.run(S.cryptCmd(s.bin, "retry", pics));
+        assert.equal(s.log(), "seal|\nseal|\nseal|--no-ask|\n", "trying again on its own never opens the password question");
+        assert.deepEqual(S.cryptCmd("b", "disable"), ["b", "unseal"]);
+        assert.deepEqual(S.cryptCmd("b", "discard"), ["b", "reset"]);
+    } finally { s.done(); }
+});
+
+test("switching: build, seal when encryption is on, then import; each failure stops with its own reason", () => {
+    const s = rig();
+    try {
+        s.put("build", "#!/bin/sh\necho building\n[ -e \"$(dirname \"$0\")/nogo\" ] && { echo missing go; exit 4; }\nexit 0\n");
+        const go = sealed => s.run(S.switchCmd(s.bin, path.join(s.d, "build"), sealed, "/p", "/t"));
+        s.put("cliphist", "#!/bin/sh\n");
+        assert.equal(go(true).status, 0);
+        assert.equal(s.log(), "seal|\nimport-cliphist|--pins|/p|--tags|/t|\n");
+        s.put("log", ""); s.put("fail-seal", "2");
+        assert.equal(go(true).status, 2);
+        assert.doesNotMatch(s.log(), /import/, "nothing goes into a store that could not be sealed");
+        assert.equal(go(false).status, 0);
+        s.put("nogo", "");
+        const r = go(false);
+        assert.equal(r.status, S.NEED_GO);
+        assert.equal(r.stdout, "missing go\n");
+        for (const c of [1, 2, 4, 7, 20, 21]) assert.ok(S.errorOf(c));
+        assert.equal(S.errorOf(0), "");
+        assert.equal(S.count('{"count":12}\n'), 12);
+        assert.equal(S.count("x"), 0);
+    } finally { s.done(); }
+});
+
+test("the old history: found, and dropped with its pins, tags, encrypted copy and undo files — the rest of the folder stays", () => {
+    const s = rig();
+    try {
+        const p = n => path.join(s.d, n), w = n => { fs.mkdirSync(path.dirname(p(n)), { recursive: true }); fs.writeFileSync(p(n), "x"); };
+        const o = { cacheDir: p("cache/cliphist"), runDir: p("run/ch"), file: p("st/clipboard.gpg"), pins: p("st/clip-pins.json"), tags: p("st/clip-tags.json"), undo: p("st/undo") };
+        s.put("secret-tool", '#!/bin/sh\necho "$@" > "$(dirname "$0")/ring"\n');
+        assert.notEqual(s.run(S.oldCmd(false, o)).status, 0);
+        for (const n of ["cache/cliphist/db", "cache/cliphist/mine", "st/clipboard.gpg", "st/clip-pins.json", "st/clip-tags.json", "st/undo/clip-1", "st/undo/note", "st/clip/1.clip"]) w(n);
+        assert.equal(s.run(S.oldCmd(false, o)).status, 0);
+        assert.equal(s.run(S.oldCmd(true, o)).status, 0);
+        assert.notEqual(s.run(S.oldCmd(false, o)).status, 0);
+        for (const n of ["cache/cliphist/mine", "st/undo/note", "st/clip/1.clip"]) assert.ok(fs.existsSync(p(n)), n);
+        assert.ok(!fs.existsSync(p("st/undo/clip-1")));
+        assert.match(s.read("ring"), /kind clipboard-key$/m);
+    } finally { s.done(); }
+});

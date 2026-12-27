@@ -160,6 +160,10 @@ func TestKeyringTrouble(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(d, "asked")); err == nil {
 		t.Fatal("storing while locked opens the unlock question")
 	}
+	fails(t, exitLocked, "", "seal", "--no-ask")
+	if _, err := os.Stat(filepath.Join(d, "asked")); err == nil {
+		t.Fatal("--no-ask asks")
+	}
 	fails(t, exitLocked, "", "unlock")
 	if _, err := os.Stat(filepath.Join(d, "asked")); err != nil {
 		t.Fatal("unlock does not ask")
@@ -231,5 +235,19 @@ func TestImportCliphistKeepsOrderPinsAndTags(t *testing.T) {
 func TestTagKeyMatchesTheShell(t *testing.T) {
 	if k := tagKey("xin chào"); k != "98662641" {
 		t.Fatal(k)
+	}
+}
+
+func TestListGivesTheTextOfPins(t *testing.T) {
+	rig(t)
+	a := strings.TrimSpace(call(t, "dòng  một\nhai", "store"))
+	call(t, "other", "store")
+	call(t, "", "pin", a)
+	l := strings.Split(call(t, "", "list", "--pin-text", "9"), "\n")
+	if strings.Contains(l[0], `"text"`) || !strings.Contains(l[1], `"text":"dòng  một"`) {
+		t.Fatal(l)
+	}
+	if strings.Contains(call(t, "", "list"), `"text":`) {
+		t.Fatal("the text given unasked")
 	}
 }

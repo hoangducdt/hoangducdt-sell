@@ -89,7 +89,7 @@ Window {
 test("clipboard: deleting or wiping saves the encrypted copy again once the list is changed (S1#16)", () => {
     const q = read("services/Clipboard.qml");
     for (const fn of ["remove", "wipe"]) assert.match(q.slice(q.indexOf(`function ${fn}(`)), /^[^}]*?\{[\s\S]*?\bclean\(\["sh", "-c"/, fn);
-    assert.match(q, /id: cleaner\s+onExited: \{ if \(root\.cleaning\.length\) Qt\.callLater\(root\.cleanNext\); else ClipCrypt\.save\(\); \}/);
+    assert.match(q, /id: cleaner\s+onExited: \{ if \(root\.cleaning\.length\) Qt\.callLater\(root\.cleanNext\); else \{ ClipCrypt\.save\(\); /);
 });
 
 test("clipboard: no text of an entry is in a command's arguments (S2#7)", () => {

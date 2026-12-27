@@ -29,7 +29,7 @@ var ErrDamaged = errors.New("the entry is damaged")
 
 type Meta struct {
 	Size    int64    `json:"size"`
-	Hash    string   `json:"hash"`
+	Hash    string   `json:"hash,omitempty"`
 	At      int64    `json:"at"`
 	Mime    string   `json:"mime"`
 	Width   int      `json:"w,omitempty"`
