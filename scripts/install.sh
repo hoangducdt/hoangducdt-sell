@@ -85,6 +85,7 @@ strip_lines() {
 
 odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
 fbuild="${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}"
+cbuild="${SELL_CLIP_BUILD:-$repo/scripts/clip-build.sh}"
 
 if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
@@ -94,6 +95,10 @@ if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$fbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ chương trình nền của trình quản lý tệp")"
         run bash "$fbuild" --uninstall || true
+    fi
+    if [ "$(bash "$cbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ kho clipboard (giữ lịch sử)")"
+        run bash "$cbuild" --uninstall || true
     fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
@@ -190,6 +195,8 @@ if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" -
 [ "$OD_DO" = 1 ] && total=$((total + 1))
 FILES_DO=0
 if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$fbuild" --check 2>/dev/null)" = stale ]; then FILES_DO=1; total=$((total + 1)); fi
+CLIP_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$cbuild" --check 2>/dev/null)" = stale ]; then CLIP_DO=1; total=$((total + 1)); fi
 
 MISSING=()
 install_pkgs() {
@@ -299,6 +306,14 @@ if [ "$FILES_DO" = 1 ]; then
     if [ "$DRY" = 1 ]; then run bash "$fbuild"
     elif ! out="$(bash "$fbuild" </dev/null 2>&1)"; then
         echo "$(t "Cảnh báo: chưa build lại được trình quản lý tệp — %1" "${out##*$'\n'}")" >&2
+    fi
+fi
+
+if [ "$CLIP_DO" = 1 ]; then
+    progress "$(t "Kho clipboard: build lại")"
+    if [ "$DRY" = 1 ]; then run bash "$cbuild"
+    elif ! out="$(bash "$cbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được kho clipboard — %1" "${out##*$'\n'}")" >&2
     fi
 fi
 
