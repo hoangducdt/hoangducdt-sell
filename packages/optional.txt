@@ -36,6 +36,9 @@ fd
 ## photos | Trình quản lý tệp: ngày chụp ảnh và xoay ảnh JPEG không mất chất lượng (exiv2, jpegtran)
 exiv2
 libjpeg-turbo
+## archives | Trình quản lý tệp: nén, giải nén trong hộp cát (bubblewrap), mở 7z / rar có mật khẩu (7zip)
+bubblewrap
+7zip
 ## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
 fprintd
 python-gobject

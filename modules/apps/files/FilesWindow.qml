@@ -561,18 +561,20 @@ FloatingWindow {
     PackDialog {
         id: packDialog
         property var list: []
+        property string dir: ""
         function pack(paths: var): void {
             list = paths;
+            dir = win.here;
             const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: FB.shown(e.n), d: e.d }));
             ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
         }
-        onAccepted: (name, ext, secret) => fileJobs.pack(list, win.here, name, ext, secret)
+        onAccepted: (name, ext, secret) => fileJobs.pack(list, dir, name, ext, secret)
         onClosed: view.focusView()
     }
     SecretDialog {
         locked: fileJobs.locked
-        onAnswered: secret => { fileJobs.unlock(secret); view.focusView(); }
-        onClosed: { fileJobs.unlock(""); view.focusView(); }
+        onAnswered: secret => { fileJobs.unlock(secret); if (!fileJobs.locked) view.focusView(); }
+        onClosed: { fileJobs.unlock(""); if (!fileJobs.locked) view.focusView(); }
     }
     ShareDialog {
         id: shareDialog

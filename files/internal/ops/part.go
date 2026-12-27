@@ -75,6 +75,11 @@ func renameNew(from, to string) error {
 		return nil
 	}
 	if err == unix.EINVAL || err == unix.ENOSYS || err == unix.EOPNOTSUPP {
+		if e := os.Link(from, to); e == nil {
+			return os.Remove(from)
+		} else if errors.Is(e, os.ErrExist) {
+			return e
+		}
 		if _, e := os.Lstat(to); e == nil {
 			return &os.LinkError{Op: "rename", Old: from, New: to, Err: unix.EEXIST}
 		} else if !errors.Is(e, os.ErrNotExist) {

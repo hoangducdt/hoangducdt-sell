@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 
@@ -65,6 +66,7 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	}
 	argv = append(argv, "@/dev/fd/3")
 	var binds []string
+	var held []*os.File
 	if kind.room {
 		room, err := ops.NewPartDir(dir)
 		if err != nil {
@@ -72,7 +74,7 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 		}
 		defer room.Close()
 		defer os.RemoveAll(room.Name())
-		binds = []string{"--bind", room.Name(), "/tmp"}
+		binds, held = []string{"--bind-fd", "4", "/tmp"}, append(held, room)
 	}
 	c, err := boxed(run, binds, argv...)
 	if err != nil {
@@ -95,13 +97,13 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	}
 	defer w.Close()
 	said := &notes{stop: stop, most: 1}
-	c.Stdin, c.Stdout, c.Stderr, c.ExtraFiles = secret(password), part, said, []*os.File{r}
+	c.Stdin, c.Stdout, c.Stderr, c.ExtraFiles = secret(password), part, said, append([]*os.File{r}, held...)
 	err = c.Start()
 	r.Close()
 	if err != nil {
 		return ErrTool
 	}
-	packErr := t.pack(ctx, tar.NewWriter(w), src, dir)
+	packErr := t.pack(ctx, tar.NewWriter(w), src, part)
 	w.Close()
 	if packErr != nil {
 		stop()
@@ -130,6 +132,9 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	if err := ops.Settle(part); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	to, err := ops.Place(part.Name(), filepath.Join(dir, name+ext))
 	if err != nil {
 		return err
@@ -155,10 +160,12 @@ func (t *Task) measure(ctx context.Context, p string) {
 	})
 }
 
-func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, dir string) error {
+func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, part *os.File) error {
 	unspent := int64(0)
+	used := map[string]bool{}
 	for _, s := range src {
-		base := filepath.Dir(s)
+		top := fresh(used, filepath.Base(s))
+		open, done := opener(s)
 		err := filepath.WalkDir(s, func(p string, d fs.DirEntry, err error) error {
 			if e := ctx.Err(); e != nil {
 				return e
@@ -173,16 +180,16 @@ func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, dir string
 				}
 				return nil
 			}
-			name, err := filepath.Rel(base, p)
+			rel, err := filepath.Rel(s, p)
 			if err != nil {
 				return err
 			}
-			err = t.add(ctx, w, p, name, d, func(n int64) error {
+			err = t.add(ctx, w, p, filepath.Join(top, rel), d, func() (*os.File, error) { return open(rel) }, func(n int64) error {
 				if unspent -= n; unspent > 0 {
 					return nil
 				}
 				unspent = 16 << 20
-				return space(dir, t.Reserve)
+				return space(part, t.Reserve)
 			})
 			var bad *skipped
 			if as(err, &bad) {
@@ -191,11 +198,32 @@ func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, dir string
 			}
 			return err
 		})
+		done()
 		if err != nil {
 			return err
 		}
 	}
 	return w.Close()
+}
+
+func fresh(used map[string]bool, name string) string {
+	stem, ext := paths.SplitExt(name)
+	for i := 2; used[name]; i++ {
+		name = stem + " (" + strconv.Itoa(i) + ")" + ext
+	}
+	used[name] = true
+	return name
+}
+
+const reading = os.O_RDONLY | unix.O_NOFOLLOW | unix.O_NONBLOCK
+
+func opener(src string) (func(string) (*os.File, error), func()) {
+	if fi, err := os.Lstat(src); err == nil && fi.IsDir() {
+		if root, err := os.OpenRoot(src); err == nil {
+			return func(rel string) (*os.File, error) { return root.OpenFile(rel, reading, 0) }, func() { _ = root.Close() }
+		}
+	}
+	return func(string) (*os.File, error) { return os.OpenFile(src, reading, 0) }, func() {}
 }
 
 type skipped struct{ error }
@@ -206,7 +234,7 @@ func as(err error, to **skipped) bool {
 	return ok
 }
 
-func (t *Task) add(ctx context.Context, w *tar.Writer, p, name string, d fs.DirEntry, spend func(int64) error) error {
+func (t *Task) add(ctx context.Context, w *tar.Writer, p, name string, d fs.DirEntry, open func() (*os.File, error), spend func(int64) error) error {
 	fi, err := d.Info()
 	if err != nil {
 		return &skipped{err}
@@ -222,7 +250,7 @@ func (t *Task) add(ctx context.Context, w *tar.Writer, p, name string, d fs.DirE
 			return &skipped{err}
 		}
 	case fi.Mode().IsRegular():
-		if in, err = os.OpenFile(p, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0); err != nil {
+		if in, err = open(); err != nil {
 			return &skipped{err}
 		}
 		defer in.Close()
@@ -260,6 +288,9 @@ func (t *Task) send(ctx context.Context, w io.Writer, in *os.File, size int64, s
 		if short {
 			clear(buf)
 		} else if got, err := io.ReadFull(in, buf[:n]); err != nil {
+			if err != io.EOF && err != io.ErrUnexpectedEOF {
+				return err
+			}
 			short = true
 			clear(buf[got:])
 		}

@@ -126,6 +126,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `look` | GTK / cursor themes shared with the shell |
 | `files` | file search in the launcher `@`: plocate (an index, fast; after installing run `sudo updatedb` and enable `plocate-updatedb.timer`) or fd |
 | `photos` | file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran) |
+| `archives` | file manager: create and extract archives in a sandbox (bubblewrap), open locked 7z / rar (7zip) |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
