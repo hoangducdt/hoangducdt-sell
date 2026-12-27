@@ -96,3 +96,16 @@ func TestAnAnswerFromPAMClearsFailures(t *testing.T) {
 		t.Fatal(d.Fails)
 	}
 }
+
+func TestRetryFromRescue(t *testing.T) {
+	d := New()
+	d.Need()
+	same(t, "not in rescue", d.Retry())
+	for range rescueAfter {
+		d.Broken("x")
+	}
+	same(t, "retry", d.Retry(), StopRescue, StartGreeter, WaitForDrawing)
+	if d.Mode() != Full || d.Phase != Starting || d.Reason != "" {
+		t.Fatal(d.Mode(), d.Phase, d.Reason)
+	}
+}

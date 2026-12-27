@@ -46,7 +46,7 @@ start)
     if [ -n "${SELL_LOGIN_VM_FILES:-}" ]; then
         rm -f "$D/files.img"; truncate -s 512M "$D/files.img"
         mke2fs -q -F -t ext4 -d "$SELL_LOGIN_VM_FILES" "$D/files.img"
-        extra=(-drive file="$D/files.img",format=raw,if=virtio,cache=unsafe)
+        extra=(-drive "file=$D/files.img,format=raw,if=virtio,cache=unsafe")
     fi
     qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 3072 -nic none -display none -vga std \
         -drive if=pflash,format=raw,readonly=on,file="$FW" -drive if=pflash,format=raw,file="$D/vars.fd" \

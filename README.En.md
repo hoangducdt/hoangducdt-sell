@@ -107,7 +107,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Step | What it does |
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
-| System helpers | only with the `login` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid), `drives` (data drives mounted at start) and `docker-dir` (Docker's data folder) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| System helpers | only with the `login` or `loginmanager` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid), `drives` (data drives mounted at start), `docker-dir` (Docker's data folder) and `login-ctl` (installs Sell's login manager, turns it on and off) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
 | Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
 | Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
@@ -120,6 +120,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
+| `loginmanager` | Sell's own login manager (experimental, built on the computer: go, gcc, jq) |
 | `voice` | speech to text: the AI tab and dictation into apps (whisper.cpp running locally, wtype to type) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
 | `look` | GTK / cursor themes shared with the shell |

@@ -554,3 +554,4 @@
 - [x] `6.172.4` Phần PAM của trình đăng nhập: tiến trình C có root, tệp PAM, unit, luật polkit (2026-12-28; test + 27 ca trong máy ảo) → `docs/6.172.4-login-pam.md`
 - [x] `6.172.5` Dịch vụ của trình đăng nhập: D-Bus, chuyển người dùng, đếm lỗi, tự đăng nhập lúc khởi động (2026-12-28; test + 33 ca trong máy ảo) → `docs/6.172.5-login-service.md`
 - [x] `6.172.6` Màn chào vẽ chung với màn khoá, bàn phím ảo, quay lại phiên, dấu mở khoá (2026-12-28; test + 11 ca trong máy ảo) → `docs/6.172.6-login-greeter.md`
+- [x] `6.172.7` Màn cứu hộ có giao diện, phiên an toàn, tự về bản trước, cài / bật / gỡ trong Cài đặt (2026-12-28; test + thử trong máy ảo) → `docs/6.172.7-login-rescue-install.md`

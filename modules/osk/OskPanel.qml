@@ -25,7 +25,7 @@ PanelWindow {
     implicitHeight: card.implicitHeight
     exclusiveZone: implicitHeight
     Binding { target: Osk; property: "panelHeight"; value: win.implicitHeight; when: win.visible }
-    Binding { target: Osk; property: "panelOutput"; value: win.screen?.name ?? ""; when: win.visible }
+    Binding { target: Osk; property: "panelOutput"; value: win.screen ? win.screen.name : ""; when: win.visible }
 
     StyledRect {
         id: card

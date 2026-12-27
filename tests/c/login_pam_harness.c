@@ -30,6 +30,9 @@ int main(int argc, char **argv) {
         printf("%d%d\n", first, once(argv[2]));
     } else if (!strcmp(argv[1], "stamp")) {
         printf("%d%d\n", stamp(argv[2], argv[3]), stamp(argv[2], argv[3]));
+    } else if (!strcmp(argv[1], "plain")) {
+        plain(argv[2]);
+        printf("%s|\n", argv[2]);
     } else if (!strcmp(argv[1], "talk")) {
         peer = 0;
         int r = ask(PAM_PROMPT_ECHO_OFF, "Password:\nfailed fake");

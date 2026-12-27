@@ -38,7 +38,7 @@ mindmap
       GameHud – 来自 Vulkan layer 的 FPS + 来自 SysInfo 的硬件数据 · GameProfiles – 按游戏配置：HUD、准星、RGB、游戏模式 · GameSessions – 游戏会话报告 + 历史 · Games – 启动器 "/game" 的游戏库：Steam、Heroic、Lutris · Couch – 沙发模式：用手柄操作的全屏菜单 · GitHub – PR 芯片：通过 gh 获取检查 + code scanning 警报
       Ai · Voice – 语音转文字 · Dictation – 听写到当前窗口，通过 Voice + wtype · Lyrics · Calc · Dmenu – 从管道列表中选择 · Emoji · Clipboard · Snippets – 文本片段，启动器 & · ScriptSearch – 脚本添加的搜索来源 · Printers – CUPS 打印机、队列 · FilePicker · Countdown · Stopwatch · Inhibitors – 阻止睡眠的应用 · Breaks – 休息提醒 · Alarms – 闹钟 · ScratchTerm – 下拉终端 · Trash – 回收站 · KdeConnect – 手机 · A11y – 快速无障碍 · WinSession – 保存/恢复窗口 · Software – 已安装软件，缺少软件包时的“安装”按钮 – InstallChip · PkgSearch – 查找并安装软件包，启动器 + · DiskWarn – 磁盘空间不足提醒 · DriveHealth – 硬盘健康：通过 UDisks2 读取 SMART · Firmware – 通过 fwupd 更新固件 · Storage – 仪表盘磁盘：大文件夹 / 文件、清理 · Journal – 仪表盘日志：按级别 / 服务查看 journalctl · MemPressure – 内存压力，PSI · Sticky – 跨工作区窗口 · Notifs
       Wallpaper – 规则：时间、太阳、天气、电池、屏幕 · WallColors – 壁纸颜色、尺寸 · Thumbs · ScaledVideos · PreviewClips – 视频壁纸 · Widgets · Presets – 导出 / 导入，遇到不熟悉的命令先询问 · ConfigBackup – config.json 版本备份 · Fingerprint – 录入 / 删除指纹 · ThemeExport · BrowserColors – VS Code、Firefox/Zen 配色 · Templates – 你的配色模板 · SysLook · Icons – 按当前图标集显示应用图标 · NightLight · AutoMode – 按时间 / 日出日落自动切换亮暗
-      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – 蓝牙发送文件 OBEX · Airplane · SysTime · BootSplash · LoginTheme · NiriConf – 生成 sell-*.kdl
+      Idle · Session · Screenshot · Polkit · BtAgent · BtSend – 蓝牙发送文件 OBEX · Airplane · SysTime · BootSplash · LoginTheme · LoginManager – 安装、启用和停用 Sell 的登录管理器 · NiriConf – 生成 sell-*.kdl
     components/
       Styled* · Chip · IconButton · MenuRow · InputPill · SkewClip · Sparkline · KeyedListModel – 按键保留列表行，避免进度条闪烁
       DrawerWindow – 抽屉 + 对话框窗口框架
@@ -65,7 +65,7 @@ mindmap
       app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
-      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用
+      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用 · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
@@ -81,7 +81,7 @@ mindmap
     clip/
       sell-clip – 剪贴板存储：每个条目一个文件，写入时即用 AES-256-GCM 加密 · vault: 存储 · keyring: 密钥环中的密钥 · clipboard.sellStore 开启时外壳通过 lib/clipstore.js 调用，否则用 cliphist
     login/
-      Sell 的登录管理器，尚未安装到机器 – pam：询问 PAM 并打开会话的 root C 进程 · cmd/sell-login：无 root 权限的 Go 服务，D-Bus org.freedesktop.DisplayManager · internal：bus – 自行实现的 D-Bus，desk – 状态机，people – 用户和会话 · greeter：欢迎程序的启动脚本和 niri 配置 · system：unit、PAM 文件、polkit 规则 · 用 dev/login-vm 在虚拟机中试验
+      Sell 的登录管理器，尚未安装到机器 – pam：询问 PAM 并打开会话的 root C 进程 · cmd/sell-login：无 root 权限的 Go 服务，D-Bus org.freedesktop.DisplayManager · internal：bus – 自行实现的 D-Bus，desk – 状态机，people – 用户和会话 · greeter：欢迎程序的启动脚本和 niri 配置 · system：unit、PAM 文件、polkit 规则 · rescue, kms, face：直接在显示器上绘制救援界面 · sessions：安全会话 · 用 dev/login-vm 在虚拟机中试验
     onedrive/
       OneDrive Go 守护进程 – cmd/sell-onedrive · cmd/gdrive-probe: Google Drive 登录测试，只读 · remote: 所有提供商共用的 Drive 接口 · graph: OneDrive – HTTP 重试、429、实现 remote.Drive · gdrive: Google Drive – 重名、链接页、不覆盖较新版本 · auth: device code、token 0600；Google 通过浏览器，token 在密钥环中 · quickxor · backup: 将桌面、文档、图片移入 OneDrive · graphtest, gdrivetest: 用于测试的模拟服务器
       store: SQLite 事实来源、持久 inode · delta: /delta 同步、保留本地更改

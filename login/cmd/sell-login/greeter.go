@@ -123,6 +123,8 @@ func (s *server) serve(g *greeter) {
 			s.act(func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
 		case "answered":
 			s.act(func(d *desk.Desk) []desk.Action { d.Answered(); return nil })
+		case "retry":
+			s.act((*desk.Desk).Retry)
 		case "chosen":
 			s.mu.Lock()
 			g.user, g.chosen = m.User, m.Session

@@ -30,7 +30,7 @@ func TestUsers(t *testing.T) {
 		"defs":     "UID_MIN 500\nUID_MAX 60000\n",
 		"icons/an": "x",
 	})
-	f := Files{Passwd: d + "/passwd", Shells: d + "/shells", LoginDefs: d + "/defs", Icons: d + "/icons"}
+	f := Files{Passwd: d + "/passwd", Shells: d + "/shells", LoginDefs: d + "/defs", Icons: []string{d + "/none", d + "/icons"}}
 	want := []User{{Name: "an", Full: "an", UID: 1000, Icon: d + "/icons/an"}, {Name: "binh", Full: "Bình", UID: 1001}}
 	if got := f.Users(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("%+v", got)

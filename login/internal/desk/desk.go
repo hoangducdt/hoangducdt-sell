@@ -140,6 +140,14 @@ func (d *Desk) Broken(why string) []Action {
 	return append([]Action{StopGreeter}, d.start()...)
 }
 
+func (d *Desk) Retry() []Action {
+	if d.Phase != Rescue {
+		return nil
+	}
+	d.Fails, d.Reason = 0, ""
+	return append([]Action{StopRescue}, d.start()...)
+}
+
 func (d *Desk) TimedOut(wait int) []Action {
 	if wait != d.Wait {
 		return nil

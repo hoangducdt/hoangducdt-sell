@@ -13,7 +13,7 @@ check "the greeter comes up at boot" "$(until_is 'is sell-greeter' active)" acti
 check "on VT 1" "$(until_is vt tty1)" tty1
 sleep 1
 check "users" "$(field '[u["name"] for u in s["users"]]')" "['an', 'binh']"
-check "sessions" "$(field 'sorted(x["id"] for x in s["sessions"])')" "['idle', 'niri', 'trial']"
+check "sessions" "$(field 'sorted(x["id"] for x in s["sessions"])')" "['idle', 'niri', 'sell-safe', 'trial']"
 check "nobody else may talk to the service" "$(runuser -u an -- python3 -I -c 'import socket; s=socket.socket(socket.AF_UNIX); s.connect("/run/sell-login/greeter.sock"); s.settimeout(5); print(s.recv(10))' 2>&1 | tail -n1)" "b''"
 check "nobody else may take the name" "$(runuser -u an -- busctl --system call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus RequestName su org.freedesktop.DisplayManager 0 2>&1 | grep -ci 'denied\|not allowed')" 1
 

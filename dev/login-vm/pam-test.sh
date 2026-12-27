@@ -40,6 +40,12 @@ check "stamp owner and mode" "$(stat -c '%U %a' "$f")" "root 644"
 check "stamp is fresh" "$(awk -v a="$(cat "$f")" '{print ($1-a >= 0 && $1-a < 5)}' /proc/uptime)" 1
 check "nobody else can stamp" "$(runuser -u an -- sh -c "echo 9 > $f" 2>/dev/null; echo $?)" 1
 
+check "the log is not for everyone" "$(login an :log new-Pass-39 | tail -n1)" "failed this account cannot read the log"
+install /usr/bin/bash /opt/qs; systemd-run -q --wait /opt/qs -c 'echo trial line; sleep 1; true'; usermod -aG systemd-journal binh
+has "the log for one who may read it" "$(login binh :log mk-binh)" "log trial line"
+check "the log needs the password" "$(login binh :log falsch | grep -c '^log')" 0
+check "reading the log opens no session" "$(session_of binh)" ""
+
 has "second user" "$(login binh idle mk-binh)" "done "
 sleep 1; check "VT 8" "$(vt)" tty8
 pkill -u binh -x sleep; sleep 1; check "the session closes" "$(session_of binh)" ""

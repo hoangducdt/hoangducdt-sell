@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+PATH=/usr/bin
+usage() {
+    cat <<'EOF'
+Sell's login manager on this computer (login/, docs/6.172-greeter.md).
+  login-ctl.sh install <stage>        (root, via pkexec) a version built by scripts/login-build.sh; the one that
+      signed somebody in before stays as the previous version. Turns nothing on.
+  login-ctl.sh look <stage>           (root) colours, layout and background of the sign-in screen
+  login-ctl.sh on | off               (root) from the next start of the computer; off gives back the one used before
+  login-ctl.sh autologin <session>    (root) the person who asked (PKEXEC_UID) is signed in at start; "" turns it off
+  login-ctl.sh previous               (root) back to the previous version
+  login-ctl.sh failed                 (root, from sell-login-rescue.service) counts; two in a row bring the previous version back
+  login-ctl.sh remove                 (root) everything, once it is off and not running
+  login-ctl.sh status                 what is installed, as key=value
+SELL_LOGIN_ROOT: tests only (pkexec and systemd drop it).
+EOF
+}
+
+R=${SELL_LOGIN_ROOT:-}
+LIB=$R/usr/lib/hoangducdt
+LOOK=$R/var/lib/sell-login-look
+KEEP=$R/var/lib/sell-login-ctl
+CONF=$R/etc/sell-login.conf
+UNITS=(sell-login.service sell-login-pam.socket sell-login-autologin.service)
+FILES=(sell-login sell-login-pam sell-login-rescue sell-greeter sell-safe safe.kdl greeter/app-greeter.qml greeter/greeter.kdl sessions/sell-safe.desktop
+    VERSION OLDEST system/sysusers.conf system/polkit/50-sell-login.rules system/pam.d/sell-login system/units/sell-login.service)
+MAX_KIB=524288
+die() { echo "login-ctl: $*" >&2; exit 1; }
+sys() { if [ -n "$R" ]; then echo "$*" >> "$R/calls"; else systemctl "$@"; fi; }
+number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-9]{1,9}$ ]] && echo "$((10#$n))" || echo 0; }
+good_version() { local f; for f in "${FILES[@]}"; do [ -f "$1/$f" ] || { echo "$f"; return 1; }; done; }
+is_on() { [ "$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||')" = sell-login.service ]; }
+
+# shellcheck disable=SC2016
+ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
+copy_as_caller() {
+    local src=$1 dst=$2 uid gid
+    uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
+    mkdir -m 700 -- "$dst" || return 1
+    if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
+        gid=$(getent passwd "$uid" | cut -d: -f4 || true); gid=${gid:-$(stat -c %g -- "$src")}
+        setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
+    else
+        bash -c "$ARCHIVE_REGULAR" archive "$src"
+    fi | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || return 1
+    [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
+}
+take() {
+    local from=$1 to=$2
+    [ -d "$from" ] && ! [ -L "$from" ] || die "no such folder: $from"
+    mkdir -p -- "$(dirname -- "$to")"
+    rm -rf -- "$to"
+    copy_as_caller "$from" "$to" || { rm -rf -- "$to"; die "the folder changed while copying: $from"; }
+    [ "$(du -sk --apparent-size -- "$to" | cut -f1)" -le "$MAX_KIB" ] || { rm -rf -- "$to"; die "too large: $from"; }
+    chmod -R u=rwX,go=rX -- "$to"
+}
+
+system_files() {
+    local from=$1/system f
+    mkdir -p -- "$R"/etc/{pam.d,systemd/system,dbus-1/system.d,polkit-1/rules.d,sysusers.d}
+    for f in "$from"/pam.d/*; do install -m644 -- "$f" "$R/etc/pam.d/"; done
+    for f in "$from"/units/*; do install -m644 -- "$f" "$R/etc/systemd/system/"; done
+    install -m644 -- "$from/dbus/org.freedesktop.DisplayManager.conf" "$R/etc/dbus-1/system.d/"
+    install -m644 -- "$from/polkit/50-sell-login.rules" "$R/etc/polkit-1/rules.d/"
+    install -m644 -- "$from/sysusers.conf" "$R/etc/sysusers.d/sell-login.conf"
+    if [ -z "$R" ]; then systemd-sysusers /etc/sysusers.d/sell-login.conf; fi
+    sys daemon-reload
+    sys reload dbus.service || true
+}
+exchange() { if [ -e "$2" ]; then mv -T --exchange -- "$1" "$2"; else mv -T -- "$1" "$2"; fi; }
+floor() { local a b; a=$(number "$KEEP/oldest"); b=$(number "$LIB/login/OLDEST"); echo $((a > b ? a : b)); }
+go_back() {
+    local missing then=$1
+    [ -d "$LIB/login-previous" ] || { echo "there is no previous version" >&2; return 1; }
+    missing=$(good_version "$LIB/login-previous") || { echo "the previous version is incomplete: $missing" >&2; return 1; }
+    [ "$(number "$LIB/login-previous/VERSION")" -ge "$(floor)" ] || { echo "the previous version is too old to be safe" >&2; return 1; }
+    exchange "$LIB/login-previous" "$LIB/login"
+    rm -rf -- "$LIB/login-broken"
+    mv -T -- "$LIB/login-previous" "$LIB/login-broken"
+    rm -f -- "$KEEP/failures"
+    system_files "$LIB/login"
+    sys reset-failed sell-login.service || true
+    sys "$then" --no-block sell-login.service
+}
+
+case "${1:-}" in
+install)
+    take "${2:?stage}" "$LIB/login.new"
+    new=$LIB/login.new
+    missing=$(good_version "$new") || { rm -rf -- "$new"; die "not a complete version: $missing"; }
+    [ "$(number "$new/VERSION")" -ge "$(floor)" ] || { rm -rf -- "$new"; die "this version is older than the oldest safe one"; }
+    chmod 755 -- "$new"/{sell-login,sell-login-pam,sell-login-rescue,sell-greeter,sell-safe}
+    install -d -m700 -- "$KEEP"
+    oldest=$(number "$new/OLDEST")
+    [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
+    exchange "$new" "$LIB/login"
+    if [ -d "$new" ]; then
+        if [ -e "$KEEP/good" ]; then
+            rm -rf -- "$LIB/login-previous"
+            mv -T -- "$new" "$LIB/login-previous"
+        else
+            rm -rf -- "$new"
+        fi
+    fi
+    if [ -d "$LIB/login-previous" ] && [ "$(number "$LIB/login-previous/VERSION")" -lt "$(number "$KEEP/oldest")" ]; then rm -rf -- "$LIB/login-previous"; fi
+    rm -rf -- "$LIB/login-broken"
+    rm -f -- "$KEEP/good" "$KEEP/failures"
+    system_files "$LIB/login"
+    sys try-restart sell-login.service
+    ;;
+look)
+    command -v jq >/dev/null || die "missing jq"
+    take "${2:?stage}" "$LOOK.new"
+    new=$LOOK.new
+    bad() { rm -rf -- "$new"; die "$1"; }
+    while IFS= read -r -d '' f; do
+        [[ "${f#"$new/"}" =~ ^(config\.json|colors\.json|input\.txt|face|background\.[a-z0-9]{1,5}|fonts/[A-Za-z0-9._-]{1,80}\.(ttf|otf|ttc))$ ]] || bad "not a part of the look: ${f#"$new/"}"
+    done < <(find "$new" -type f -print0)
+    back=$(find "$new" -maxdepth 1 -name 'background.*' -printf '%f\n' | head -n1)
+    jq --arg back "${back:+/var/lib/sell-login-look/$back}" '
+        def keep($k): if type == "object" then with_entries(select(.key as $x | $k | index($x))) else {} end;
+        { appearance: (.appearance | keep(["style","mode","colorSource","preset","customColor","userThemes","scale","density","font","language","transparency","highContrast","reduceMotion","animScale"])),
+          time: (.time | keep(["hour12"])),
+          sddm: ((.sddm | keep(["background","dim","position","clock","buttons","layout"])) + (if $back == "" then {} else {background: "file", file: $back} end)) }' \
+        < "$new/config.json" > "$new/config.clean" 2>/dev/null || bad "config.json is not valid"
+    mv -f -- "$new/config.clean" "$new/config.json"
+    jq '{appearance: {language: (.appearance.language // "vi")}}' < "$new/config.json" > "$new/basic.json"
+    if [ -e "$new/colors.json" ]; then jq -e 'type == "object"' < "$new/colors.json" >/dev/null 2>&1 || bad "colors.json is not valid"; fi
+    {
+        echo 'input {'
+        echo '    keyboard {'
+        numlock="" keys=""
+        while IFS='=' read -r k v; do
+            [[ "$v" =~ ^[A-Za-z0-9_,:()+-]{1,200}$ ]] || continue
+            case $k in
+            layout | variant | options | model) keys+="            $k \"$v\""$'\n' ;;
+            numlock) [ "$v" != 1 ] || numlock=1 ;;
+            esac
+        done < <(cat -- "$new/input.txt" 2>/dev/null)
+        [ -z "$keys" ] || printf '        xkb {\n%s        }\n' "$keys"
+        [ -z "$numlock" ] || echo '        numlock'
+        printf '    }\n}\n'
+    } > "$new/niri.kdl"
+    rm -f -- "$new/input.txt"
+    [ ! -d "$LOOK/faces" ] || cp -a -- "$LOOK/faces" "$new/faces"
+    if [ -e "$new/face" ]; then
+        who=$(getent passwd "${PKEXEC_UID:-0}" | cut -d: -f1)
+        mkdir -p -- "$new/faces"
+        if [[ "$who" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then mv -f -- "$new/face" "$new/faces/$who"; else rm -f -- "$new/face"; fi
+    fi
+    chmod -R u=rwX,go=rX -- "$new"
+    exchange "$new" "$LOOK"
+    rm -rf -- "$new"
+    ;;
+on)
+    missing=$(good_version "$LIB/login") || die "not installed: $missing"
+    for c in niri qs; do [ -n "$R" ] || command -v "$c" >/dev/null || die "$c is missing"; done
+    [ -f "$R/etc/pam.d/system-login" ] || die "/etc/pam.d/system-login is missing: this is not an Arch-based system"
+    install -d -m700 -- "$KEEP"
+    old=$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||' || true)
+    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.service$ ]] && [ "$old" != sell-login.service ]; then echo "$old" > "$KEEP/replaced"; fi
+    sys enable --force "${UNITS[@]}"
+    if [ -z "$R" ] && [ "$(systemctl get-default)" != graphical.target ]; then systemctl get-default > "$KEEP/target"; systemctl set-default graphical.target; fi
+    ;;
+off)
+    sys disable "${UNITS[@]}"
+    old=$(cat -- "$KEEP/replaced" 2>/dev/null || true)
+    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.service$ ]]; then sys enable --force "$old"; fi
+    old=$(cat -- "$KEEP/target" 2>/dev/null || true)
+    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$old"; fi
+    rm -f -- "$KEEP/replaced" "$KEEP/target"
+    ;;
+autologin)
+    session=${2-}
+    if [ -z "$session" ]; then rm -f -- "$CONF"; exit 0; fi
+    [[ "$session" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] || die "bad session: $session"
+    [ -f "$R/usr/share/wayland-sessions/$session.desktop" ] || [ -f "$LIB/login/sessions/$session.desktop" ] || die "no such session: $session"
+    uid=${PKEXEC_UID:-}
+    [[ "$uid" =~ ^[0-9]+$ ]] && [ "$uid" -ge 1000 ] || die "only for a person's own account (run through pkexec)"
+    user=$(getent passwd "$uid" | cut -d: -f1)
+    [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "no such user: $uid"
+    printf 'AutoLoginUser=%s\nAutoLoginSession=%s\n' "$user" "$session" > "$CONF.new"
+    chmod 644 -- "$CONF.new"
+    mv -f -- "$CONF.new" "$CONF"
+    ;;
+previous) go_back try-restart ;;
+failed)
+    install -d -m700 -- "$KEEP"
+    n=$(($(number "$KEEP/failures") + 1))
+    echo "$n" > "$KEEP/failures"
+    if [ "$n" -ge 2 ] && [ -d "$LIB/login-previous" ]; then go_back restart; fi
+    ;;
+remove)
+    ! is_on || die "turn it off first"
+    if [ -z "$R" ] && systemctl -q is-active sell-login.service; then die "it is still running: restart the computer first"; fi
+    for d in "$LIB/login" "$LIB/login-previous"; do
+        [ -d "$d/system" ] || continue
+        for f in "$d"/system/pam.d/*; do rm -f -- "$R/etc/pam.d/${f##*/}"; done
+        for f in "$d"/system/units/*; do rm -f -- "$R/etc/systemd/system/${f##*/}"; done
+    done
+    rm -f -- "$R/etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf" "$R/etc/polkit-1/rules.d/50-sell-login.rules" "$R/etc/sysusers.d/sell-login.conf" "$CONF"
+    rm -rf -- "$LIB"/login "$LIB"/login-{previous,broken} "$LIB/login.new" "$LOOK" "$LOOK.new" "$KEEP" "$R/var/lib/sell-login" "$R/var/lib/sell-greeter"
+    sys daemon-reload
+    if [ -z "$R" ]; then for u in sell-login sell-greeter; do userdel -- "$u" 2>/dev/null || true; done; fi
+    ;;
+status)
+    echo "version=$(number "$LIB/login/VERSION")"
+    echo "previous=$(number "$LIB/login-previous/VERSION")"
+    echo "broken=$(number "$LIB/login-broken/VERSION")"
+    if is_on; then echo on=1; else echo on=0; fi
+    if [ -f "$LOOK/config.json" ]; then echo look=1; else echo look=0; fi
+    if [ -f "$CONF" ]; then echo "autologin=$(sed -n 's/^AutoLoginUser=//p' "$CONF" | head -n1)"; fi
+    if [ -z "$R" ] && systemctl -q is-active sell-login.service; then echo running=1; else echo running=0; fi
+    ;;
+*) usage; exit 2 ;;
+esac

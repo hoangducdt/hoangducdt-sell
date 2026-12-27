@@ -88,6 +88,7 @@ ColumnLayout {
                 icon: "power_settings_new"; title: I18n.tr("Tắt máy")
                 StyledSwitch { checked: page.o.buttons.power; onToggled: LoginTheme.setButton("power", checked) }
             }
+            LoginManagerSection { Layout.fillWidth: true }
         }
         AccountSection { Layout.fillWidth: true }
     }

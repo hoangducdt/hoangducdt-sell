@@ -5,7 +5,7 @@ login() { runuser -u sell-greeter -- timeout 60 ask-login "$@" 2>&1 | tail -n1; 
 vt() { cat /sys/class/tty/tty0/active; }
 is() { systemctl is-active "$1"; }
 until_is() { for _ in $(seq "${3:-300}"); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
-shell_of() { runuser -u an -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 qs ipc -p /usr/lib/hoangducdt/greeter/shell.qml call "$@" 2>&1; }
+shell_of() { runuser -u an -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 qs ipc -p /opt/sell/shell.qml call "$@" 2>&1; }
 hint() { loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="an" && $4=="seat0"{print $1}')" -p LockedHint --value; }
 
 until_is 'is sell-greeter' active >/dev/null

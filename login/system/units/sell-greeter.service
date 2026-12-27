@@ -2,6 +2,7 @@
 Description=Sell sign-in screen
 Conflicts=getty@tty1.service sell-login-rescue.service
 After=systemd-user-sessions.service systemd-logind.service getty@tty1.service plymouth-quit.service
+StartLimitIntervalSec=0
 
 [Service]
 User=sell-greeter

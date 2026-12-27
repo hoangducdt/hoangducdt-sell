@@ -24,11 +24,12 @@ type Session struct {
 }
 
 type Files struct {
-	Passwd, Shells, LoginDefs, Icons string
-	Sessions                         []string
+	Passwd, Shells, LoginDefs string
+	Icons, Sessions           []string
 }
 
-var System = Files{"/etc/passwd", "/etc/shells", "/etc/login.defs", "/var/lib/AccountsService/icons",
+var System = Files{"/etc/passwd", "/etc/shells", "/etc/login.defs",
+	[]string{"/var/lib/sell-login-look/faces", "/var/lib/AccountsService/icons"},
 	[]string{"/usr/lib/hoangducdt/login/sessions", "/usr/share/wayland-sessions"}}
 
 func lines(path string) []string {
@@ -87,9 +88,14 @@ func (f Files) Users() []User {
 		if u.Full == "" {
 			u.Full = u.Name
 		}
-		if icon := filepath.Join(f.Icons, u.Name); filepath.Base(icon) == u.Name {
+		for _, dir := range f.Icons {
+			icon := filepath.Join(dir, u.Name)
+			if filepath.Base(icon) != u.Name {
+				continue
+			}
 			if s, err := os.Stat(icon); err == nil && s.Mode().IsRegular() {
 				u.Icon = icon
+				break
 			}
 		}
 		out = append(out, u)

@@ -105,3 +105,10 @@ test("the conversation ends with an error when the greeter leaves, sends too muc
     for (const reply of [c => c.end(), c => c.write("x".repeat(5000) + "\n"), c => c.write("a\0b\n")])
         assert.match((await talk(reply)).err, /^19 -\n$/);
 });
+
+test("a log line loses its colours and control characters", { skip }, () => {
+    assert.equal(run("plain", "\x1b[2m12:00\x1b[0m \x1b[34mDEBUG\x1b[0m a\tb\nrest"), "12:00 DEBUG a b|");
+    assert.equal(run("plain", "cut \x1b[3"), "cut |");
+    assert.equal(run("plain", "end\x1b"), "end |");
+    assert.equal(run("plain", ""), "|");
+});

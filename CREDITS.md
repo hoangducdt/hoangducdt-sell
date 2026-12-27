@@ -12,6 +12,9 @@ from another project is included, except:
 - `lib/materialicons.js`: the names and categories of Google's [Material Symbols](https://github.com/google/material-design-icons)
   (Apache-2.0), taken from the npm packages `@material-symbols/metadata` and `@iconify-json/material-symbols`
   by `scripts/gen-material-icons.js`. Names only, for the icon picker; the font itself is not included.
+- `login/internal/face/glyphs.png`: pictures of letters drawn from [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic)
+  and [Noto Sans CJK](https://github.com/notofonts/noto-cjk) (SIL Open Font License 1.1) by
+  `scripts/gen-login-glyphs.py`, for the rescue sign-in screen. The fonts themselves are not included.
 
 Protocols it speaks, written from their public specifications (no code taken):
 

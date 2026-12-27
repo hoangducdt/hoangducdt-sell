@@ -6,8 +6,7 @@ is() { systemctl is-active "$1"; }
 until_is() { for _ in $(seq 100); do [ "$(eval "$1")" = "$2" ] && break; sleep 0.1; done; eval "$1"; }
 if [ "$1" = prepare ]; then
     printf 'AutoLoginUser=an\nAutoLoginSession=idle\n' > /etc/sell-login.conf
-    systemctl enable sell-login sell-login-autologin sell-login-pam.socket 2>/dev/null
-    systemctl set-default graphical.target 2>/dev/null
+    /usr/lib/hoangducdt/login-ctl on
     exit
 fi
 check "signed in at boot" "$(session_of an | wc -l)" 1

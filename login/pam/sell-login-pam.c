@@ -41,6 +41,9 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1
 #define UNLOCK "/run/sell-login-unlock"
 #define SERVICE "/run/sell-login/greeter.sock"
 #endif
+#ifndef KEEP
+#define KEEP "/var/lib/sell-login-ctl"
+#endif
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
 #endif
@@ -272,6 +275,22 @@ static int stamp(const char *folder, const char *id) {
     return ok && !rename(fresh, path);
 }
 
+static void remember_good(void) {
+    struct ucred who = { 0 };
+    socklen_t size = sizeof who;
+    char link[64], program[LINE];
+    if (peer < 0 || getsockopt(peer, SOL_SOCKET, SO_PEERCRED, &who, &size)) return;
+    snprintf(link, sizeof link, "/proc/%d/exe", (int)who.pid);
+    ssize_t n = readlink(link, program, sizeof program - 1);
+    if (n < 0) return;
+    program[n] = 0;
+    if (strstr(program, "sell-login-rescue")) return;
+    int fd = open(KEEP "/good", O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return;
+    close(fd);
+    unlink(KEEP "/failures");
+}
+
 static int put(pam_handle_t *pam, const char *name, const char *value) {
     char s[LINE + 64];
     if (snprintf(s, sizeof s, "%s=%s", name, value) >= (int)sizeof s) return 0;
@@ -330,6 +349,17 @@ static int finish(pam_handle_t *pam, int result, const char *why) {
     return 1;
 }
 
+static void plain(char *line) {
+    char *to = line;
+    for (const char *c = line; *c && *c != '\n'; c++) {
+        if (*c == 27 && c[1] == '[') {
+            for (c += 2; *c && (*c < '@' || *c > '~'); c++) { }
+            if (!*c) break;
+        } else *to++ = (unsigned char)*c < ' ' || *c == 127 ? ' ' : *c;
+    }
+    *to = 0;
+}
+
 static int show_log(pam_handle_t *pam, const struct passwd *pw) {
     int ends[2], status = 0, shown = 0;
     char line[LINE];
@@ -343,14 +373,15 @@ static int show_log(pam_handle_t *pam, const struct passwd *pw) {
         close_range(3, ~0U, CLOSE_RANGE_CLOEXEC);
         if (initgroups(pw->pw_name, pw->pw_gid) || setresgid(pw->pw_gid, pw->pw_gid, pw->pw_gid)
             || setresuid(pw->pw_uid, pw->pw_uid, pw->pw_uid) || setuid(0) != -1) _exit(126);
-        execle("/usr/bin/journalctl", "journalctl", "-q", "-b", "--no-pager", "-o", "cat", "-n", "200", "-u", "sell-login.service",
-               "-u", "sell-greeter.service", "-u", "sell-login-rescue.service", "_COMM=niri", "+", "_COMM=qs", (char *)NULL, env);
+        execle("/usr/bin/journalctl", "journalctl", "-q", "-b", "--no-pager", "-o", "cat", "-n", "200", "_SYSTEMD_UNIT=sell-login.service",
+               "+", "UNIT=sell-login.service", "+", "UNIT=sell-greeter.service", "+", "UNIT=sell-login-rescue.service",
+               "+", "_COMM=sell-greeter", "+", "_COMM=niri", "+", "_COMM=qs", (char *)NULL, env);
         _exit(127);
     }
     close(ends[1]);
     FILE *in = fdopen(ends[0], "r");
     while (child > 0 && in && fgets(line, sizeof line, in)) {
-        for (char *c = line; *c; c++) if ((unsigned char)*c < ' ' || *c == 127) *c = *c == '\n' ? 0 : ' ';
+        plain(line);
         say("log", line);
         shown++;
     }
@@ -421,6 +452,7 @@ static int sign_in(const char *service, const char *user, const char *session) {
     signal(SIGHUP, SIG_IGN);
     signal(SIGINT, SIG_IGN);
     activate(number, 0);
+    if (child > 0) remember_good();
     say(child < 0 ? "failed" : "done", child < 0 ? "the session did not start" : pam_getenv(pam, "XDG_SESSION_ID"));
     if (peer >= 0) { shutdown(peer, SHUT_RDWR); dup2(tty, 0); peer = -1; }
     sd_notify(1, "READY=1");

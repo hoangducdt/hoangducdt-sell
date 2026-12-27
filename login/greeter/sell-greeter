@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-shell=${SELL_GREETER_SHELL:-$here/../greeter}
+shell=${SELL_GREETER_SHELL:-$here/greeter}
 look=${SELL_GREETER_LOOK:-/var/lib/sell-login-look}
 if [ "${1:-}" = --ui ]; then
     qs -n -p "$shell/app-greeter.qml"
@@ -15,6 +15,7 @@ export SELL_LOGIN_MODE
 config=$XDG_CONFIG_HOME/hoangducdt state=$XDG_STATE_HOME/hoangducdt
 rm -rf -- "$config" "$state"
 mkdir -p "$config" "$state" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
+ln -sfn -- "$look/fonts" "$XDG_DATA_HOME/fonts"
 if [ "$SELL_LOGIN_MODE" = basic ]; then
     rm -rf -- "$XDG_CACHE_HOME"
     mkdir -p "$XDG_CACHE_HOME"

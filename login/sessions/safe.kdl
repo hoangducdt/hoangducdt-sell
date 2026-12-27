@@ -1,0 +1,13 @@
+prefer-no-csd
+hotkey-overlay { skip-at-startup; }
+xwayland-satellite { off; }
+animations { off; }
+layout { background-color "#2b2130"; }
+spawn-at-startup "/usr/lib/hoangducdt/login/sell-safe" "--terminal"
+binds {
+    Mod+Return hotkey-overlay-title="Terminal" { spawn "/usr/lib/hoangducdt/login/sell-safe" "--terminal"; }
+    Mod+Q { close-window; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Shift+E { quit; }
+}

@@ -88,7 +88,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）和 `docker-dir`（Docker 数据文件夹）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 或 `loginmanager` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）、`docker-dir`（Docker 数据文件夹）和 `login-ctl`（安装、开启、关闭 Sell 登录管理器）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |
@@ -101,6 +101,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
+| `loginmanager` | Sell 自己的登录管理器（实验性，在本机编译：go、gcc、jq） |
 | `voice` | 语音转文字：AI 标签页和向应用听写（本机运行 whisper.cpp，用 wtype 输入） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
