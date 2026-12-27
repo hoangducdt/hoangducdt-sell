@@ -192,3 +192,36 @@ test("nextSort: the same column flips the direction, another column starts ascen
     assert.deepEqual(B.nextSort({ key: "size", desc: true }, "date"), { key: "date", desc: true });
     assert.deepEqual(B.nextSort({ key: "date", desc: true }, "name"), { key: "name", desc: false });
 });
+
+test("saveState / loadState: tabs (where each is now), the current one, the view, hidden files and the sort survive a restart", () => {
+    let s = B.openTab(B.go(B.tabs("/h"), "/h/a"), "/usr");
+    s = B.activate(s, 0);
+    const text = B.saveState(s, { grid: false, hidden: true, sort: { key: "size", desc: true } });
+    const back = B.loadState(text, "/h", "");
+    assert.deepEqual(back.tabSet.tabs.map((_, i) => B.here(back.tabSet, i)), ["/h/a", "/usr"]);
+    assert.equal(back.tabSet.current, 0);
+    assert.deepEqual([back.grid, back.hidden, back.sort], [false, true, { key: "size", desc: true }]);
+    const moved = B.openTab(back.tabSet, "/x");
+    assert.deepEqual(moved.tabs.map(t => t.id), [1, 3, 2]);
+});
+
+test("loadState: a folder given on the command line opens alone; the view settings stay", () => {
+    const text = B.saveState(B.openTab(B.tabs("/a"), "/b"), { grid: false, hidden: false, sort: { key: "date", desc: true } });
+    const back = B.loadState(text, "/h", "/given");
+    assert.deepEqual(back.tabSet, B.tabs("/given"));
+    assert.equal(back.grid, false);
+    assert.deepEqual(back.sort, { key: "date", desc: true });
+});
+
+test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
+    const plain = { tabSet: B.tabs("/h"), grid: true, hidden: false, sort: { key: "name", desc: false } };
+    for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
+        assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
+    const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
+    assert.deepEqual(odd.tabSet.tabs.map((_, i) => B.here(odd.tabSet, i)), ["/a", "/b"]);
+    assert.equal(odd.tabSet.current, 0);
+    assert.deepEqual([odd.grid, odd.hidden, odd.sort], [true, false, { key: "name", desc: false }]);
+    const many = B.loadState(JSON.stringify({ v: 1, tabs: Array.from({ length: 50 }, (_, i) => "/t" + i), current: 40 }), "/h", "");
+    assert.equal(many.tabSet.tabs.length, B.MAX_TABS);
+    assert.equal(many.tabSet.current, 0);
+});

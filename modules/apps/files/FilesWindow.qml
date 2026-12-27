@@ -12,8 +12,9 @@ FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
-    readonly property string start: FB.encode(V.args(k => Quickshell.env(k))[0] ?? "") || home
-    property var tabSet: FB.tabs(start)
+    readonly property string given: FB.encode(V.args(k => Quickshell.env(k))[0] ?? "")
+    property var tabSet: FB.tabs(given || home)
+    property bool restored: false
     readonly property string here: FB.here(tabSet)
     property var entries: []
     property string shownDir: ""
@@ -39,11 +40,12 @@ FloatingWindow {
         helper.watch(tabSet.tabs.map((_, i) => FB.here(tabSet, i)));
     }
     function set(next: var): void {
-        if (next === null) { visible = false; Qt.quit(); return; }
+        if (next === null) { saving.stop(); save(); visible = false; Qt.quit(); return; }
         const was = here;
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
+    function save(): void { store.setText(FB.saveState(tabSet, { grid, hidden, sort })); }
     function openTab(path: string): void { set(FB.openTab(tabSet, path)); }
     function go(path: string, newTab: bool): void { newTab ? openTab(path) : set(FB.go(tabSet, path)); }
     function step(how: string): void {
@@ -55,7 +57,32 @@ FloatingWindow {
         else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
     }
     onHereChanged: entries = []
-    Component.onCompleted: load()
+    Component.onCompleted: {
+        const st = FB.loadState(store.text(), home, given);
+        tabSet = st.tabSet;
+        grid = st.grid;
+        hidden = st.hidden;
+        sort = st.sort;
+        restored = true;
+        load();
+    }
+    onTabSetChanged: if (restored) saving.restart()
+    onGridChanged: if (restored) saving.restart()
+    onHiddenChanged: if (restored) saving.restart()
+    onSortChanged: if (restored) saving.restart()
+
+    Timer {
+        id: saving
+        interval: 400
+        onTriggered: win.save()
+    }
+    FileView {
+        id: store
+        path: Paths.stateDir + "/files-tabs.json"
+        blockLoading: true
+        printErrors: false
+        atomicWrites: true
+    }
 
     FilesHelper {
         id: helper
