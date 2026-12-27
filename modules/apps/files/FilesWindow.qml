@@ -45,7 +45,12 @@ FloatingWindow {
     readonly property var viewKeys: [Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_Exclam, Qt.Key_At, Qt.Key_NumberSign, Qt.Key_Dollar, Qt.Key_Percent, Qt.Key_AsciiCircum]
     property bool preview: false
     property var sort: ({ key: "name", desc: false })
-    readonly property var shown: FB.visible(entries, nav.query, hidden, Fz.fold, sort)
+    property string group: "none"
+    readonly property bool grouping: group !== "none" && viewMode === "details"
+    readonly property var shown: {
+        const list = FB.visible(entries, nav.query, hidden, Fz.fold, sort);
+        return grouping ? FB.grouped(list, group, { fold: Fz.fold, kinds, desc: sort.key === group ? sort.desc : undefined }) : list;
+    }
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
@@ -66,7 +71,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort }; }
+    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group }; }
     function picked(key: string): void {
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
@@ -75,7 +80,7 @@ FloatingWindow {
         if (key === "terminal") { if (dir) Quickshell.execDetached(FB.inDirArgv(dir, [L.terminalOf(userConfig)])); return; }
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
-        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort;
+        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
     }
     function dropMenu(list: var, button: Item): void { dropDown.show(list, button.mapToItem(null, 0, button.height + 4)); }
     function save(): void { store.setText(FB.saveState(tabSet, settings())); }
@@ -100,6 +105,7 @@ FloatingWindow {
         hidden = st.hidden;
         preview = st.preview;
         sort = st.sort;
+        group = st.group;
         restored = true;
         load();
     }
@@ -110,6 +116,7 @@ FloatingWindow {
     onColsChanged: if (restored) saving.restart()
     onHiddenChanged: if (restored) saving.restart()
     onPreviewChanged: if (restored) saving.restart()
+    onGroupChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
 
     Timer {
@@ -220,7 +227,7 @@ FloatingWindow {
                 anchors { left: parent.left; right: parent.right; top: nav.bottom; leftMargin: Theme.spacing.small }
                 height: 40
                 spacing: Theme.spacing.small
-                ToolMenuButton { id: sortButton; icon: "swap_vert"; text: I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort), sortButton) }
+                ToolMenuButton { id: sortButton; icon: "swap_vert"; text: I18n.tr("Sắp xếp"); onClicked: win.dropMenu(FB.sortMenu(win.sort, win.group), sortButton) }
                 ToolMenuButton { id: viewButton; icon: "view_list"; text: I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
                 ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu(FB.moreMenu(win.shown.length, win.pickState.sel.length), moreButton) }
@@ -279,6 +286,7 @@ FloatingWindow {
                     id: view
                     anchors { left: places.right; right: win.preview ? previewPane.left : parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1; rightMargin: win.preview ? 1 : 0 }
                     entries: win.shown
+                    grouped: win.grouping
                     thumbs: win.thumbs
                     mode: win.viewMode
                     ext: win.ext

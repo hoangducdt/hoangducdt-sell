@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), group: "none", hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -324,10 +324,10 @@ test("loadState: the view, extensions and compact rows survive; an old file with
     assert.deepEqual([B.loadState("", "/h", "").ext, B.loadState("", "/h", "").compact], [true, false]);
 });
 
-test("sortMenu: the columns as radios, then ascending / descending, the current ones checked", () => {
+test("sortMenu: the columns as radios, then ascending / descending, then the groups, the current ones checked", () => {
     const m = B.sortMenu({ key: "size", desc: true });
-    assert.deepEqual(m.filter(i => i.key).map(i => i.key), ["sort:name", "sort:date", "sort:type", "sort:size", "dir:asc", "dir:desc"]);
-    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["sort:size", "dir:desc"]);
+    assert.deepEqual(m.filter(i => i.key && !i.key.startsWith("group:")).map(i => i.key), ["sort:name", "sort:date", "sort:type", "sort:size", "dir:asc", "dir:desc"]);
+    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["sort:size", "dir:desc", "group:none"]);
     assert.ok(m.every(i => i.sep || i.radio));
 });
 
@@ -446,4 +446,46 @@ test("loadState keeps the four column widths when they look sane, the defaults o
     for (const bad of [[1, 2, 3], [10, 140, 200, 80], [300, 140, 200, 99999], ["a", 1, 2, 3], "x"])
         assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], cols: bad }), "/h", "").cols, B.COLS, JSON.stringify(bad));
     assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], cols: [300.6, 140, 200, 80] }), "/h", "").cols, [301, 140, 200, 80]);
+});
+
+test("grouped by date: Explorer's buckets in local time, newest first, the week starting on Monday", () => {
+    const now = new Date(2026, 11, 24, 15, 0).getTime();
+    const at = (...a) => new Date(...a).getTime();
+    const list = [[2025, 5, 1], [2026, 1, 2], [2026, 10, 10], [2026, 11, 3], [2026, 11, 15], [2026, 11, 21, 9], [2026, 11, 23, 23], [2026, 11, 24, 10]]
+        .map((d, i) => ({ p: "/" + i, n: String(i), t: at(...d) }));
+    const newest = ["Hôm nay", "Hôm qua", "Đầu tuần này", "Tuần trước", "Đầu tháng này", "Tháng trước", "Đầu năm nay", "Lâu rồi"];
+    assert.deepEqual(B.grouped(list, "date", { now }).map(e => e.g), newest, "newest first unless asked");
+    assert.deepEqual(B.grouped(list, "date", { now, desc: true }).map(e => e.g), newest);
+    assert.deepEqual(B.grouped(list, "date", { now, desc: false }).map(e => e.g), newest.slice().reverse());
+    assert.equal(B.grouped([{ p: "/a", n: "a", s: 1 }, { p: "/b", n: "b", s: 0 }], "size", { desc: true })[0].g, "Rất nhỏ");
+    assert.equal(list[0].g, undefined);
+});
+
+test("grouped by name, size and type keeps the order inside each group", () => {
+    const fold = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+    const names = ["2x", "Ảnh", "bé", "Đen", "kem", "Quả", "zeta", "_x"].map(n => ({ p: "/" + n, n }));
+    assert.deepEqual(B.grouped(names, "name", { fold }).map(e => e.g + ":" + e.n),
+        ["0 – 9:2x", "A – H:Ảnh", "A – H:bé", "A – H:Đen", "I – P:kem", "Q – Z:Quả", "Q – Z:zeta", "Khác:_x"]);
+    const KB = 1024, MB = KB * KB;
+    const sizes = [{ p: "/d", n: "d", d: true }, { p: "/0", n: "0", s: 0 }, { p: "/a", n: "a", s: 5 * KB }, { p: "/b", n: "b", s: 900 * KB },
+        { p: "/c", n: "c", s: 20 * MB }, { p: "/e", n: "e", s: 512 * MB }, { p: "/f", n: "f", s: 2048 * MB }, { p: "/h", n: "h", s: 8192 * MB }];
+    assert.deepEqual(B.grouped(sizes.slice().reverse(), "size", {}).map(e => e.g),
+        ["Thư mục", "Trống", "Rất nhỏ", "Nhỏ", "Vừa", "Lớn", "Rất lớn", "Khổng lồ"]);
+    const typed = [{ p: "/1", n: "1", m: "text/markdown" }, { p: "/2", n: "2", d: true }, { p: "/3", n: "3", m: "image/png" }, { p: "/4", n: "4" }, { p: "/5", n: "5", m: "text/markdown" }];
+    assert.deepEqual(B.grouped(typed, "type", { kinds: { "text/markdown": "Markdown document", "image/png": "Ảnh PNG" } }).map(e => e.g + ":" + e.n),
+        ["Thư mục:2", "Ảnh PNG:3", "Không rõ:4", "Markdown document:1", "Markdown document:5"]);
+    assert.strictEqual(B.grouped(typed, "none", {}), typed);
+    assert.deepEqual(B.groupCounts(B.grouped(typed, "type", {})), { "Thư mục": 1, "image/png": 1, "Không rõ": 1, "text/markdown": 2 });
+});
+
+test("Sort menu offers Group by; applyMenu and the saved state keep a known group only", () => {
+    const st = { sort: { key: "name", desc: false }, group: "none" };
+    const keys = B.sortMenu(st.sort, "date").filter(i => i.key && i.key.startsWith("group:"));
+    assert.deepEqual(keys.map(i => i.key), ["group:none", "group:name", "group:date", "group:type", "group:size"]);
+    assert.deepEqual(keys.filter(i => i.check === 1).map(i => i.key), ["group:date"]);
+    assert.equal(B.applyMenu(st, "group:type").group, "type");
+    assert.strictEqual(B.applyMenu(st, "group:bogus"), st);
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    assert.equal(B.loadState(B.saveState(B.tabs("/a"), Object.assign({ group: "size" }, base)), "/h", "").group, "size");
+    assert.equal(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], group: "x" }), "/h", "").group, "none");
 });

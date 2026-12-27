@@ -15,6 +15,8 @@ Item {
     property bool compact: false
     property var cols: FB.COLS
     property var kinds: ({})
+    property bool grouped: false
+    readonly property var groupSizes: grouped ? FB.groupCounts(entries) : ({})
     signal resized(var cols)
     readonly property var cfg: FB.VIEWS[mode] || FB.VIEWS.large
     readonly property bool grid: cfg.grid
@@ -142,6 +144,20 @@ Item {
         Keys.onEnterPressed: root.open(currentIndex, false)
         Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH))
         headerPositioning: ListView.OverlayHeader
+        section.property: root.grouped ? "g" : ""
+        section.criteria: ViewSection.FullString
+        section.delegate: Item {
+            id: band
+            required property string section
+            width: listView.width
+            height: 34
+            Row {
+                anchors { left: parent.left; leftMargin: Theme.padding.normal; verticalCenter: parent.verticalCenter; verticalCenterOffset: 2 }
+                spacing: Theme.spacing.normal
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: I18n.tr(band.section) + "  (" + (root.groupSizes[band.section] || 0) + ")"; color: Theme.colors.m3primary; marquee: false }
+            }
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal } height: 1; color: Theme.colors.m3outlineVariant }
+        }
         header: Rectangle {
             z: 2
             width: listView.width
