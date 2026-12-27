@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -292,4 +292,122 @@ test("saveState / loadState keep the preview pane on or off, off when never save
     const text = B.saveState(B.tabs("/a"), { grid: true, hidden: false, preview: true, sort: { key: "name", desc: false } });
     assert.equal(B.loadState(text, "/h", "").preview, true);
     assert.equal(B.loadState("", "/h", "").preview, false);
+});
+
+test("VIEWS: every icon size is a grid with a bigger cell than the next; list and details are rows", () => {
+    const icons = ["xl", "large", "medium", "small"];
+    for (let i = 0; i < icons.length; i++) {
+        assert.equal(B.VIEWS[icons[i]].grid, true, icons[i]);
+        if (i) assert.ok(B.VIEWS[icons[i]].cell < B.VIEWS[icons[i - 1]].cell, icons[i]);
+    }
+    assert.equal(B.VIEWS.details.grid, false);
+    assert.equal(B.VIEWS.list.grid, true);
+    assert.ok(B.VIEWS.list.wide);
+});
+
+test("displayName: the extension is hidden only for files when asked, never for folders or dot files", () => {
+    assert.equal(B.displayName({ n: "a.tar.gz" }, true), "a.tar.gz");
+    assert.equal(B.displayName({ n: "a.tar.gz" }, false), "a.tar");
+    assert.equal(B.displayName({ n: "ghi chú.md" }, false), "ghi chú");
+    assert.equal(B.displayName({ n: ".bashrc" }, false), ".bashrc");
+    assert.equal(B.displayName({ n: "v1.2", d: true }, false), "v1.2");
+    assert.equal(B.displayName({ n: "README" }, false), "README");
+});
+
+test("loadState: the view, extensions and compact rows survive; an old file with grid true / false maps to large / details", () => {
+    const text = B.saveState(B.tabs("/a"), { view: "small", ext: false, compact: true, grid: true, hidden: false, preview: false, sort: { key: "name", desc: false } });
+    const back = B.loadState(text, "/h", "");
+    assert.deepEqual([back.view, back.ext, back.compact], ["small", false, true]);
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"grid":false}', "/h", "").view, "details");
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"grid":true}', "/h", "").view, "large");
+    assert.equal(B.loadState('{"v":1,"tabs":["/a"],"view":"evil"}', "/h", "").view, "large");
+    assert.deepEqual([B.loadState("", "/h", "").ext, B.loadState("", "/h", "").compact], [true, false]);
+});
+
+test("sortMenu: the columns as radios, then ascending / descending, the current ones checked", () => {
+    const m = B.sortMenu({ key: "size", desc: true });
+    assert.deepEqual(m.filter(i => i.key).map(i => i.key), ["sort:name", "sort:date", "sort:type", "sort:size", "dir:asc", "dir:desc"]);
+    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["sort:size", "dir:desc"]);
+    assert.ok(m.every(i => i.sep || i.radio));
+});
+
+test("viewMenu: the view modes as radios, then the panes and the shown things as check boxes", () => {
+    const m = B.viewMenu({ view: "details", preview: true, ext: false, hidden: true, compact: false });
+    assert.deepEqual(m.filter(i => i.radio).map(i => i.key), ["view:xl", "view:large", "view:medium", "view:small", "view:list", "view:details"]);
+    assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["view:details", "toggle:preview", "toggle:hidden"]);
+    assert.deepEqual(m.filter(i => i.key && !i.radio).map(i => i.key), ["toggle:preview", "toggle:compact", "toggle:ext", "toggle:hidden"]);
+});
+
+test("applyMenu: a picked key changes the matching setting and nothing else", () => {
+    const st = { view: "large", preview: false, ext: true, hidden: false, compact: false, sort: { key: "name", desc: false } };
+    assert.deepEqual(B.applyMenu(st, "view:small").view, "small");
+    assert.deepEqual(B.applyMenu(st, "toggle:ext").ext, false);
+    assert.deepEqual(B.applyMenu(st, "sort:date").sort, { key: "date", desc: false });
+    assert.deepEqual(B.applyMenu(B.applyMenu(st, "sort:size"), "dir:desc").sort, { key: "size", desc: true });
+    assert.deepEqual(B.applyMenu(st, "view:evil"), st);
+    assert.deepEqual(B.applyMenu(st, "toggle:sort"), st);
+    assert.equal(st.view, "large");
+});
+
+test("pick: a click selects one, Ctrl toggles, Shift selects the range from the anchor, Ctrl+Shift adds the range", () => {
+    const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n, n }));
+    let s = B.pick(B.NO_PICK, e, 1, "one");
+    assert.deepEqual([s.sel, s.anchor], [["/b"], 1]);
+    s = B.pick(s, e, 3, "toggle");
+    assert.deepEqual([s.sel, s.anchor], [["/b", "/d"], 3]);
+    s = B.pick(s, e, 1, "toggle");
+    assert.deepEqual(s.sel, ["/d"]);
+    s = B.pick(B.pick(B.NO_PICK, e, 1, "one"), e, 3, "range");
+    assert.deepEqual([s.sel, s.anchor], [["/b", "/c", "/d"], 1]);
+    s = B.pick(s, e, 0, "range");
+    assert.deepEqual(s.sel, ["/a", "/b"]);
+    s = B.pick(B.pick(B.NO_PICK, e, 4, "one"), e, 0, "addrange");
+    assert.deepEqual(s.sel, ["/a", "/b", "/c", "/d", "/e"]);
+    assert.deepEqual(B.pick(s, e, 9, "one"), s);
+});
+
+test("pickAll / pickNone / pickInvert, and picked() keeps only what is still shown, in list order", () => {
+    const e = ["a", "b", "c"].map(n => ({ p: "/" + n, n }));
+    assert.deepEqual(B.pickAll(e).sel, ["/a", "/b", "/c"]);
+    assert.deepEqual(B.pickNone().sel, []);
+    assert.deepEqual(B.pickInvert(B.pick(B.NO_PICK, e, 1, "one"), e).sel, ["/a", "/c"]);
+    const s = { sel: ["/c", "/gone", "/a"], anchor: 0 };
+    assert.deepEqual(B.picked(s, e).map(x => x.n), ["a", "c"]);
+});
+
+test("statusLine: how many shown, how many picked and the size of the picked files", () => {
+    const e = [{ p: "/d", n: "d", d: true }, { p: "/a", n: "a", s: 1500 }, { p: "/b", n: "b", s: 500 }];
+    assert.deepEqual(B.statusLine(e, B.NO_PICK), { count: 3, picked: 0, bytes: 0 });
+    assert.deepEqual(B.statusLine(e, { sel: ["/a", "/b", "/d"], anchor: 0 }), { count: 3, picked: 3, bytes: 2000 });
+});
+
+test("inDirArgv: runs the program inside the folder through sh, and does not run it when the folder is gone", () => {
+    const { execFileSync, spawnSync } = require("node:child_process");
+    const os = require("node:os"), path = require("node:path"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fb-dir "));
+    try {
+        const a = B.inDirArgv(d, ["pwd"]);
+        assert.equal(a[0], "sh");
+        assert.equal(execFileSync(a[0], a.slice(1), { encoding: "utf8" }).trim(), fs.realpathSync(d));
+        const gone = B.inDirArgv(path.join(d, "nope"), ["echo", "ran"]);
+        const r = spawnSync(gone[0], gone.slice(1), { encoding: "utf8" });
+        assert.notEqual(r.status, 0);
+        assert.equal(r.stdout, "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("moreMenu: select all / none / invert, then terminal and copy folder path; the select items only when there is something to pick", () => {
+    assert.deepEqual(B.moreMenu(3, 1).filter(i => i.key).map(i => i.key), ["pick:all", "pick:none", "pick:invert", "terminal", "copydir"]);
+    assert.deepEqual(B.moreMenu(0, 0).filter(i => i.key).map(i => i.key), ["terminal", "copydir"]);
+    assert.ok(B.moreMenu(3, 0).find(i => i.key === "pick:none").dim);
+});
+
+test("joins: a picked row joins the picked rows right above and below it, so a run is drawn as one block", () => {
+    const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n }));
+    const on = { "/b": true, "/c": true, "/d": true };
+    assert.deepEqual(B.joins(e, on, 1), { up: false, down: true });
+    assert.deepEqual(B.joins(e, on, 2), { up: true, down: true });
+    assert.deepEqual(B.joins(e, on, 3), { up: true, down: false });
+    assert.deepEqual(B.joins(e, on, 0), { up: false, down: false });
+    assert.deepEqual(B.joins(e, { "/a": true, "/e": true }, 4), { up: false, down: false });
 });
