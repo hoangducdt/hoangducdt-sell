@@ -36,7 +36,12 @@ Item {
     }
     onHiddenChanged: { kids = {}; for (const p in open) want(p); }
     readonly property var spacePaths: ["/"].concat(drives.map(d => d.path))
-    function measure(): void { if (!spaceProc.running) { spaceProc.command = FB.spaceArgv(spacePaths); spaceProc.running = true; } }
+    function measure(): void {
+        if (spaceProc.running) { spaceProc.again = true; return; }
+        spaceProc.again = false;
+        spaceProc.command = FB.spaceArgv(spacePaths);
+        spaceProc.running = true;
+    }
     onSpacePathsChanged: measure()
     signal going(string path, bool newTab)
     signal unpinning(string path)
@@ -83,7 +88,9 @@ Item {
     }
     Process {
         id: spaceProc
+        property bool again: false
         stdout: StdioCollector { onStreamFinished: root.space = FB.parseSpace(text) }
+        onExited: if (again) Qt.callLater(root.measure)
     }
     Timer {
         interval: 30000

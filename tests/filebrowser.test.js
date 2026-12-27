@@ -616,13 +616,14 @@ test("typeCommands: Set as background only for what the shell's wallpaper takes 
     assert.deepEqual(B.menuItems({ p: "/h/a.png", m: "image/png" }, [], W.kind), ["open", "with", "wallpaper", "copy"]);
 });
 
-test("exifArgv / parseExifDate: the date the picture was taken, in local time, nothing when exiv2 is missing or the tag is odd", () => {
-    const a = B.exifArgv("/h/a b.jpg");
+test("imageMetaArgv / parseImageMeta: picture size from file's header line, the EXIF date in local time, nothing when odd", () => {
+    const a = B.imageMetaArgv("/h/a b.jpg");
     assert.equal(a[0], "sh");
     assert.equal(a[a.length - 1], "/h/a b.jpg");
     assert.ok(a.join(" ").indexOf("timeout") >= 0);
-    assert.equal(B.parseExifDate("2024:05:01 10:20:30\n"), new Date(2024, 4, 1, 10, 20, 30).getTime());
-    assert.equal(B.parseExifDate(""), 0);
-    assert.equal(B.parseExifDate("0000:00:00 00:00:00"), 0);
-    assert.equal(B.parseExifDate("garbage"), 0);
+    assert.deepEqual(B.parseImageMeta("PNG image data, 1920 x 1080, 8-bit/color RGBA, non-interlaced\n"), { w: 1920, h: 1080, taken: 0 });
+    assert.deepEqual(B.parseImageMeta("JPEG image data, JFIF standard 1.01, resolution (DPI), density 72x72, segment length 16, precision 8, 4000x3000, components 3\n2024:05:01 10:20:30\n"),
+        { w: 4000, h: 3000, taken: new Date(2024, 4, 1, 10, 20, 30).getTime() });
+    assert.deepEqual(B.parseImageMeta("data\n0000:00:00 00:00:00\n"), { w: 0, h: 0, taken: 0 });
+    assert.deepEqual(B.parseImageMeta(""), { w: 0, h: 0, taken: 0 });
 });
