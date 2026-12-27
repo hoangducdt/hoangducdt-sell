@@ -602,3 +602,27 @@ test("treeRows: opened folders show their children right below, one level deeper
     assert.deepEqual(B.treeRows(top, {}, kids).map(r => r.head || r.path), ["/h", "Máy tính", "/"]);
     assert.equal(B.treeRows(top, { "/h": true }, {})[0].loading, true, "opened but not read yet");
 });
+
+test("typeCommands: Set as background only for what the shell's wallpaper takes (an SVG was offered and silently ignored)", () => {
+    const W = require("../lib/wallpaper.js");
+    assert.deepEqual(B.typeCommands({ p: "/h/a.png", m: "image/png" }, W.kind).map(c => c.key), ["wallpaper"]);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.mp4", m: "video/mp4" }, W.kind).map(c => c.key), ["wallpaper"]);
+    assert.deepEqual(B.typeCommands({ p: "/h/logo.svg", m: "image/svg+xml" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.txt", m: "text/plain" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/d.png", d: true, m: "image/png" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a%FF.png", m: "image/png" }, W.kind), []);
+    assert.deepEqual(B.typeCommands({ p: "/h/a.png", m: "image/png" }), [], "without the shell's rule nothing is offered");
+    assert.deepEqual(B.typeCommands(null, W.kind), []);
+    assert.deepEqual(B.menuItems({ p: "/h/a.png", m: "image/png" }, [], W.kind), ["open", "with", "wallpaper", "copy"]);
+});
+
+test("exifArgv / parseExifDate: the date the picture was taken, in local time, nothing when exiv2 is missing or the tag is odd", () => {
+    const a = B.exifArgv("/h/a b.jpg");
+    assert.equal(a[0], "sh");
+    assert.equal(a[a.length - 1], "/h/a b.jpg");
+    assert.ok(a.join(" ").indexOf("timeout") >= 0);
+    assert.equal(B.parseExifDate("2024:05:01 10:20:30\n"), new Date(2024, 4, 1, 10, 20, 30).getTime());
+    assert.equal(B.parseExifDate(""), 0);
+    assert.equal(B.parseExifDate("0000:00:00 00:00:00"), 0);
+    assert.equal(B.parseExifDate("garbage"), 0);
+});

@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
+import "../../../lib/wallpaper.js" as W
 import "../../../lib/fuzzy.js" as Fz
 import "../../../lib/viewer.js" as V
 import "../../../lib/localsend.js" as LS
@@ -47,6 +48,15 @@ FloatingWindow {
     property var sort: ({ key: "name", desc: false })
     property string group: "none"
     property var pins: []
+    property string note: ""
+    readonly property var pickedOne: pickState.sel.length === 1 ? shown.find(e => e.p === pickState.sel[0]) || null : null
+    readonly property var typeCmds: FB.typeCommands(pickedOne, W.kind)
+    function say(text: string): void { note = text; noteTimer.restart(); }
+    function command(key: string, e: var): void {
+        const p = e ? FB.realPath(e.p) : "";
+        if (!p || job.running) return;
+        if (key === "wallpaper") { job.ok = I18n.tr("Đã đặt làm hình nền"); job.command = V.shellArgv(Quickshell.shellDir, ["wallpaper", "set", p]); job.running = true; }
+    }
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(entries, nav.query, hidden, Fz.fold, sort);
@@ -127,6 +137,12 @@ FloatingWindow {
         interval: 400
         onTriggered: win.save()
     }
+    Process {
+        id: job
+        property string ok: ""
+        onExited: code => win.say(code === 0 ? ok : I18n.tr("Shell không trả lời"))
+    }
+    Timer { id: noteTimer; interval: 2600; onTriggered: win.note = "" }
     Process {
         id: mimeReader
         stdout: StdioCollector {
@@ -234,6 +250,16 @@ FloatingWindow {
                 ToolMenuButton { id: viewButton; icon: "view_list"; text: I18n.tr("Xem"); onClicked: win.dropMenu(FB.viewMenu(win.settings()), viewButton) }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
                 ToolMenuButton { id: moreButton; icon: "more_horiz"; menu: false; onClicked: win.dropMenu(FB.moreMenu(win.shown.length, win.pickState.sel.length), moreButton) }
+                Repeater {
+                    model: win.typeCmds
+                    ToolMenuButton {
+                        required property var modelData
+                        icon: modelData.icon
+                        text: I18n.tr(modelData.label)
+                        menu: false
+                        onClicked: win.command(modelData.key, win.pickedOne)
+                    }
+                }
             }
 
             ToolMenuButton {
@@ -252,7 +278,7 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "small"
                     color: Theme.colors.m3onSurfaceVariant
-                    text: win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
+                    text: win.note !== "" ? win.note : win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
                         + (win.status.picked ? "   |   " + I18n.tr("%1 mục đã chọn").arg(win.status.picked) + (win.status.bytes ? "  " + LS.sizeText(win.status.bytes) : "") : "")
                 }
                 Row {
@@ -343,6 +369,7 @@ FloatingWindow {
         pins: win.pins
         onOpened: (e, newTab) => win.opened(e, newTab)
         onPinning: path => win.pins = FB.togglePin(win.pins, path)
+        onCommanding: (key, e) => win.command(key, e)
     }
     DropMenu {
         id: dropDown

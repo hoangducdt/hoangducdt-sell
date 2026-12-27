@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import "../view"
 import "../../../lib/filebrowser.js" as FB
+import "../../../lib/wallpaper.js" as W
 import "../../../lib/mimeapps.js" as M
 import "../../../lib/viewer.js" as V
 import "../../../lib/clipboard.js" as C
@@ -19,11 +20,12 @@ Item {
     property bool choosing: false
     property var handlers: []
     property var pins: []
-    readonly property var items: entry ? FB.menuItems(entry, pins) : []
-    readonly property var labels: ({ open: I18n.tr("Mở"), tab: I18n.tr("Mở trong tab mới"), with: I18n.tr("Mở bằng ứng dụng khác"), copy: I18n.tr("Chép đường dẫn"), pin: I18n.tr("Ghim vào thanh bên"), unpin: I18n.tr("Bỏ ghim khỏi thanh bên") })
-    readonly property var icons: ({ open: "open_in_new", tab: "tab", with: "apps", copy: "content_copy", pin: "keep", unpin: "keep_off" })
+    readonly property var items: entry ? FB.menuItems(entry, pins, W.kind) : []
+    readonly property var labels: ({ open: I18n.tr("Mở"), tab: I18n.tr("Mở trong tab mới"), with: I18n.tr("Mở bằng ứng dụng khác"), copy: I18n.tr("Chép đường dẫn"), pin: I18n.tr("Ghim vào thanh bên"), unpin: I18n.tr("Bỏ ghim khỏi thanh bên"), wallpaper: I18n.tr("Đặt làm hình nền") })
+    readonly property var icons: ({ open: "open_in_new", tab: "tab", with: "apps", copy: "content_copy", pin: "keep", unpin: "keep_off", wallpaper: "wallpaper" })
     signal opened(var entry, bool newTab)
     signal pinning(string path)
+    signal commanding(string key, var entry)
 
     function show(e: var, p: point): void {
         entry = e;
@@ -45,6 +47,7 @@ Item {
         hide();
         if (key === "open" || key === "tab") opened(e, key === "tab");
         else if (key === "pin" || key === "unpin") pinning(e.p);
+        else if (key === "wallpaper") commanding(key, e);
         else if (key === "copy") {
             const c = C.copyTextCmd(FB.realPath(e.p));
             Quickshell.execDetached({ command: c.command, environment: c.environment });
