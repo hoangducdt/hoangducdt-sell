@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -410,4 +410,40 @@ test("joins: a picked row joins the picked rows right above and below it, so a r
     assert.deepEqual(B.joins(e, on, 3), { up: true, down: false });
     assert.deepEqual(B.joins(e, on, 0), { up: false, down: false });
     assert.deepEqual(B.joins(e, { "/a": true, "/e": true }, 4), { up: false, down: false });
+});
+
+test("mimeComment: the comment in the asked language, Simplified Chinese for zh, English when there is none", () => {
+    const xml = '<mime-type type="application/pdf">\n  <comment>PDF document</comment>\n  <comment xml:lang="zh-Hant-TW">PDF 文件</comment>\n  <comment xml:lang="zh-Hans-CN">PDF 文档</comment>\n  <comment xml:lang="vi">Tài liệu PDF</comment>\n  <acronym>PDF</acronym>\n</mime-type>';
+    assert.equal(B.mimeComment(xml, "vi"), "Tài liệu PDF");
+    assert.equal(B.mimeComment(xml, "zh"), "PDF 文档");
+    assert.equal(B.mimeComment(xml, "en"), "PDF document");
+    assert.equal(B.mimeComment(xml.replace(/.*xml:lang="vi".*\n/, ""), "vi"), "PDF document");
+    assert.equal(B.mimeComment("<comment>A &amp; B &lt;x&gt;</comment>", "en"), "A & B <x>");
+    assert.equal(B.mimeComment("", "vi"), "");
+});
+
+test("mimeFilesArgv / parseMimeFiles: one read for many types, odd type names never reach the path", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os"), path = require("node:path"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fb-mime-"));
+    try {
+        fs.mkdirSync(path.join(d, "mime/text"), { recursive: true });
+        fs.writeFileSync(path.join(d, "mime/text/x-a.xml"), '<comment>A file</comment><comment xml:lang="vi">Tệp A</comment>');
+        const a = B.mimeFilesArgv(["text/x-a", "../../etc/passwd", "text/x-missing", "text/x-a"]);
+        assert.equal(a[0], "sh");
+        assert.ok(a.indexOf("../../etc/passwd") < 0);
+        assert.equal(a.filter(x => x === "text/x-a").length, 1);
+        const out = execFileSync(a[0], a.slice(1), { encoding: "utf8", env: Object.assign({}, process.env, { XDG_DATA_HOME: d, XDG_DATA_DIRS: d }) });
+        assert.deepEqual(B.parseMimeFiles(out, "vi"), { "text/x-a": "Tệp A", "text/x-missing": "" });
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("loadState keeps the four column widths when they look sane, the defaults otherwise", () => {
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const text = B.saveState(B.tabs("/a"), Object.assign({ cols: [300, 140, 200, 80] }, base));
+    assert.deepEqual(B.loadState(text, "/h", "").cols, [300, 140, 200, 80]);
+    assert.deepEqual(B.loadState("", "/h", "").cols, B.COLS);
+    for (const bad of [[1, 2, 3], [10, 140, 200, 80], [300, 140, 200, 99999], ["a", 1, 2, 3], "x"])
+        assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], cols: bad }), "/h", "").cols, B.COLS, JSON.stringify(bad));
+    assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], cols: [300.6, 140, 200, 80] }), "/h", "").cols, [301, 140, 200, 80]);
 });

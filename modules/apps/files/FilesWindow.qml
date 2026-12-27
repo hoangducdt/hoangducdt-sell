@@ -28,6 +28,17 @@ FloatingWindow {
     property string viewMode: "large"
     property bool ext: true
     property bool compact: false
+    property var cols: FB.COLS
+    property var kinds: ({})
+    function learnKinds(list: var): void {
+        if (mimeReader.running) return;
+        const want = [];
+        for (const e of list) if (e.m && !(e.m in kinds) && want.indexOf(e.m) < 0) want.push(e.m);
+        if (!want.length) return;
+        mimeReader.command = FB.mimeFilesArgv(want);
+        mimeReader.running = true;
+    }
+    onEntriesChanged: learnKinds(entries)
     property var pickState: FB.NO_PICK
     readonly property var userConfig: { try { return JSON.parse(configStore.text()); } catch (e) { return {}; } }
     readonly property var status: FB.statusLine(shown, pickState)
@@ -55,7 +66,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function settings(): var { return { view: viewMode, ext, compact, hidden, preview, sort }; }
+    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort }; }
     function picked(key: string): void {
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
@@ -85,6 +96,7 @@ FloatingWindow {
         viewMode = st.view;
         ext = st.ext;
         compact = st.compact;
+        cols = st.cols;
         hidden = st.hidden;
         preview = st.preview;
         sort = st.sort;
@@ -95,6 +107,7 @@ FloatingWindow {
     onViewModeChanged: if (restored) saving.restart()
     onExtChanged: if (restored) saving.restart()
     onCompactChanged: if (restored) saving.restart()
+    onColsChanged: if (restored) saving.restart()
     onHiddenChanged: if (restored) saving.restart()
     onPreviewChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
@@ -103,6 +116,15 @@ FloatingWindow {
         id: saving
         interval: 400
         onTriggered: win.save()
+    }
+    Process {
+        id: mimeReader
+        stdout: StdioCollector {
+            onStreamFinished: {
+                win.kinds = Object.assign({}, win.kinds, FB.parseMimeFiles(text, I18n.lang));
+                win.learnKinds(win.entries);
+            }
+        }
     }
     FileView {
         id: configStore
@@ -251,6 +273,7 @@ FloatingWindow {
                     width: Math.min(360, parent.width * 0.32)
                     entry: win.preview ? view.currentEntry : null
                     special: places.special
+                    kinds: win.kinds
                 }
                 EntryView {
                     id: view
@@ -266,6 +289,9 @@ FloatingWindow {
                     onOpened: (e, newTab) => win.opened(e, newTab)
                     onMenu: (e, p) => entryMenu.show(e, p)
                     pickState: win.pickState
+                    cols: win.cols
+                    kinds: win.kinds
+                    onResized: next => win.cols = next
                     onPicking: (i, how) => win.pickState = FB.pick(win.pickState, win.shown, i, how)
                 }
                 Column {

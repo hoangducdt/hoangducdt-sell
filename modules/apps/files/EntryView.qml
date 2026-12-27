@@ -13,6 +13,9 @@ Item {
     property string mode: "large"
     property bool ext: true
     property bool compact: false
+    property var cols: FB.COLS
+    property var kinds: ({})
+    signal resized(var cols)
     readonly property var cfg: FB.VIEWS[mode] || FB.VIEWS.large
     readonly property bool grid: cfg.grid
     readonly property bool wide: !!cfg.wide
@@ -138,24 +141,47 @@ Item {
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
         Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH))
-        header: Row {
+        headerPositioning: ListView.OverlayHeader
+        header: Rectangle {
+            z: 2
+            width: listView.width
             height: 32
-            spacing: Theme.spacing.normal
-            leftPadding: Theme.padding.normal + 28
-            Repeater {
-                model: [{ key: "name", text: I18n.tr("Tên"), w: listView.width * 0.5, right: false }, { key: "date", text: I18n.tr("Ngày sửa"), w: 150, right: false }, { key: "size", text: I18n.tr("Kích thước"), w: 90, right: true }]
-                delegate: Item {
-                    id: head
-                    required property var modelData
-                    width: modelData.w
-                    height: 32
-                    Row {
-                        anchors { verticalCenter: parent.verticalCenter; right: head.modelData.right ? parent.right : undefined }
-                        spacing: 2
-                        StyledText { anchors.verticalCenter: parent.verticalCenter; text: head.modelData.text; size: "small"; marquee: false; color: root.sort.key === head.modelData.key ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant }
-                        MaterialIcon { anchors.verticalCenter: parent.verticalCenter; visible: root.sort.key === head.modelData.key; icon: root.sort.desc ? "arrow_downward" : "arrow_upward"; font.pixelSize: 14; color: Theme.colors.m3onSurface }
+            color: Theme.colors.m3surface
+            Row {
+                height: 32
+                leftPadding: Theme.padding.normal + 20 + Theme.spacing.normal
+                Repeater {
+                    model: [{ key: "name", text: I18n.tr("Tên") }, { key: "date", text: I18n.tr("Ngày sửa") }, { key: "type", text: I18n.tr("Loại") }, { key: "size", text: I18n.tr("Kích thước"), right: true }]
+                    delegate: Item {
+                        id: head
+                        required property var modelData
+                        required property int index
+                        width: root.cols[index]
+                        height: 32
+                        z: 4 - index
+                        Row {
+                            anchors { verticalCenter: parent.verticalCenter; right: head.modelData.right ? parent.right : undefined; rightMargin: Theme.spacing.normal }
+                            spacing: 2
+                            StyledText { anchors.verticalCenter: parent.verticalCenter; text: head.modelData.text; size: "small"; marquee: false; color: root.sort.key === head.modelData.key ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant }
+                            MaterialIcon { anchors.verticalCenter: parent.verticalCenter; visible: root.sort.key === head.modelData.key; icon: root.sort.desc ? "arrow_downward" : "arrow_upward"; font.pixelSize: 14; color: Theme.colors.m3onSurface }
+                        }
+                        MouseArea { anchors { fill: parent; rightMargin: 6 } cursorShape: Qt.PointingHandCursor; onClicked: root.sorting(head.modelData.key) }
+                        Rectangle { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 1; height: 16; color: Theme.colors.m3outlineVariant }
+                        MouseArea {
+                            property real startX: 0
+                            property real startW: 0
+                            anchors { right: parent.right; top: parent.top; bottom: parent.bottom; rightMargin: -3 }
+                            width: 7
+                            cursorShape: Qt.SplitHCursor
+                            onPressed: m => { startX = mapToItem(root, m.x, 0).x; startW = head.width; }
+                            onPositionChanged: m => {
+                                if (!pressed) return;
+                                const next = root.cols.slice();
+                                next[head.index] = Math.max(48, Math.min(2000, Math.round(startW + mapToItem(root, m.x, 0).x - startX)));
+                                root.resized(next);
+                            }
+                        }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.sorting(head.modelData.key) }
                 }
             }
         }
@@ -178,9 +204,10 @@ Item {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
                 SysIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; names: FB.iconNames(line.modelData, root.special); fallback: FB.icon(line.modelData) }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; width: listView.width * 0.5; text: FB.displayName(line.modelData, root.ext); elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; width: 150; text: root.dateOf(line.modelData.t); color: Theme.colors.m3onSurfaceVariant; marquee: false }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[0] - Theme.spacing.normal; text: FB.displayName(line.modelData, root.ext); elide: Text.ElideRight; marquee: false; opacity: line.modelData.h ? 0.6 : 1 }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[1] - Theme.spacing.normal; text: root.dateOf(line.modelData.t); elide: Text.ElideRight; color: Theme.colors.m3onSurfaceVariant; marquee: false }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[2] - Theme.spacing.normal; text: line.modelData.d ? I18n.tr("Thư mục") : root.kinds[line.modelData.m] || line.modelData.m || ""; elide: Text.ElideRight; color: Theme.colors.m3onSurfaceVariant; marquee: false }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[3] - Theme.spacing.normal * 2; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }

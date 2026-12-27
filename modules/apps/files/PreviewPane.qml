@@ -11,6 +11,7 @@ Item {
 
     property var entry: null
     property var special: ({})
+    property var kinds: ({})
     readonly property string kind: FB.previewKind(entry)
     property string text: ""
     property bool binary: false
@@ -81,7 +82,7 @@ Item {
             rowSpacing: 2
             Repeater {
                 model: root.entry ? [
-                    [I18n.tr("Loại"), root.entry.d ? I18n.tr("Thư mục") : root.entry.m || "—"],
+                    [I18n.tr("Loại"), root.entry.d ? I18n.tr("Thư mục") : root.kinds[root.entry.m] || root.entry.m || "—"],
                     [I18n.tr("Kích thước"), root.entry.d ? "—" : LS.sizeText(root.entry.s)],
                     [I18n.tr("Ngày sửa"), root.dateOf(root.entry.t)]
                 ].reduce((a, r) => a.concat(r), []) : []
