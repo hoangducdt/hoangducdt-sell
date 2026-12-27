@@ -24,7 +24,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · dictation – the listening pill · osk – on-screen keyboard · tray · outside – click another monitor → close
       couch – couch mode: full-screen menu for the gamepad · gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
-      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer
+      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages

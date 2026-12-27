@@ -24,7 +24,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · undo – thanh Hoàn tác · osd · dictation – viên báo đang nghe · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       couch – chế độ sofa: menu toàn màn hình cho tay cầm · gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
-      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh
+      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh · files – trình quản lý tệp: tab kiểu Windows 11, nói chuyện với sell-files
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages

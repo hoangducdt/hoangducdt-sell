@@ -1,0 +1,152 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const B = require("../lib/filebrowser.js");
+const { fold } = require("../lib/fuzzy.js");
+
+test("encode matches sell-files: the same plain bytes, every other byte as %XX upper case", () => {
+    assert.equal(B.encode("/home/a b/tệp$&+,:=@!'()*-._~.txt"), "/home/a%20b/t%E1%BB%87p$&+,:=@!'()*-._~.txt");
+    assert.equal(B.encode("/x/50%"), "/x/50%25");
+    assert.equal(B.encode("relative"), "");
+});
+
+test("shown: a segment back to text; bytes that are not UTF-8 become U+FFFD, control characters are dropped", () => {
+    assert.equal(B.shown("t%E1%BB%87p%20a"), "tệp a");
+    assert.equal(B.shown("bad%FFname"), "bad\uFFFDname");
+    assert.equal(B.shown("two%0Alines"), "twolines");
+    assert.equal(B.shown("%"), "%");
+});
+
+test("parent, uri, title", () => {
+    assert.equal(B.parent("/a/b%20c"), "/a");
+    assert.equal(B.parent("/a"), "/");
+    assert.equal(B.parent("/"), "");
+    assert.equal(B.uri("/a/b%20c"), "file:///a/b%20c");
+    assert.deepEqual(B.title("/home/u", "/home/u"), { kind: "home", name: "u" });
+    assert.deepEqual(B.title("/", "/home/u"), { kind: "root", name: "/" });
+    assert.deepEqual(B.title("/home/u/T%C3%A0i", "/home/u"), { kind: "dir", name: "Tài" });
+});
+
+test("crumbs start at home when inside it, at / otherwise; each crumb opens its own folder", () => {
+    assert.deepEqual(B.crumbs("/home/u/a/b%20c", "/home/u"), [
+        { kind: "home", name: "u", path: "/home/u" }, { kind: "dir", name: "a", path: "/home/u/a" }, { kind: "dir", name: "b c", path: "/home/u/a/b%20c" }]);
+    assert.deepEqual(B.crumbs("/home/uv", "/home/u"), [
+        { kind: "root", name: "/", path: "/" }, { kind: "dir", name: "home", path: "/home" }, { kind: "dir", name: "uv", path: "/home/uv" }]);
+    assert.deepEqual(B.crumbs("/", "/home/u"), [{ kind: "root", name: "/", path: "/" }]);
+});
+
+test("tabs: a new tab opens beside the current one and becomes current; closing the last tab closes the window", () => {
+    let s = B.tabs("/a");
+    s = B.openTab(s, "/b");
+    s = B.activate(s, 0);
+    s = B.openTab(s, "/c");
+    assert.deepEqual(s.tabs.map(t => B.here(s, s.tabs.indexOf(t))), ["/a", "/c", "/b"]);
+    assert.equal(s.current, 1);
+    s = B.closeTab(s, 1);
+    assert.deepEqual(s.tabs.map((_, i) => B.here(s, i)), ["/a", "/b"]);
+    assert.equal(s.current, 1, "closing the current tab moves to the one on its right, as Explorer does");
+    s = B.closeTab(s, 0);
+    assert.equal(s.current, 0);
+    assert.equal(B.closeTab(s, 0), null);
+    assert.equal(B.activate(s, 7), s);
+});
+
+test("tabs: closing a tab left of the current keeps the same tab current; tab ids stay unique", () => {
+    let s = B.openTab(B.openTab(B.tabs("/a"), "/b"), "/c");
+    s = B.closeTab(s, 0);
+    assert.equal(B.here(s), "/c");
+    const ids = B.openTab(s, "/d").tabs.map(t => t.id);
+    assert.equal(new Set(ids).size, ids.length);
+});
+
+test("tabs: moving a tab keeps the current tab current", () => {
+    let s = B.openTab(B.openTab(B.tabs("/a"), "/b"), "/c");
+    s = B.activate(s, 0);
+    s = B.moveTab(s, 0, 2);
+    assert.deepEqual(s.tabs.map((_, i) => B.here(s, i)), ["/b", "/c", "/a"]);
+    assert.equal(B.here(s), "/a");
+    assert.equal(B.moveTab(s, 0, 9), s);
+});
+
+test("history per tab: go drops the forward list, back / forward / up, the same folder adds nothing", () => {
+    let s = B.tabs("/a");
+    s = B.go(s, "/a/b");
+    s = B.go(s, "/a/b");
+    s = B.go(s, "/a/b/c");
+    assert.equal(s.tabs[0].hist.length, 3);
+    s = B.back(s);
+    assert.equal(B.here(s), "/a/b");
+    assert.ok(B.canForward(s) && B.canBack(s));
+    s = B.go(s, "/x");
+    assert.ok(!B.canForward(s));
+    s = B.up(s);
+    assert.equal(B.here(s), "/");
+    assert.equal(B.up(s), s);
+    s = B.openTab(s, "/z");
+    assert.ok(!B.canBack(s), "a new tab has its own history");
+    s = B.activate(s, 0);
+    assert.equal(B.here(s), "/");
+});
+
+test("history keeps at most 100 steps", () => {
+    let s = B.tabs("/0");
+    for (let i = 1; i <= 150; i++) s = B.go(s, "/" + i);
+    assert.equal(s.tabs[0].hist.length, 100);
+    assert.equal(B.here(s), "/150");
+});
+
+test("visible: hidden entries only when asked; folders first, else in sell-files' order; search ignores case and Vietnamese marks", () => {
+    const e = [
+        { n: "đá.txt", o: 0 }, { n: "Ảnh", d: true, o: 1 }, { n: ".an", h: true, o: 2 }, { n: "ba", o: 3 }, { n: "Áo", d: true, o: 4 }];
+    assert.deepEqual(B.visible(e, "", false, fold).map(x => x.n), ["Ảnh", "Áo", "đá.txt", "ba"]);
+    assert.deepEqual(B.visible(e, "", true, fold).map(x => x.n), ["Ảnh", "Áo", "đá.txt", ".an", "ba"]);
+    assert.deepEqual(B.visible(e, "DA", false, fold).map(x => x.n), ["đá.txt"]);
+    assert.deepEqual(B.visible(e, "a", false, fold).map(x => x.n), ["Ảnh", "Áo", "đá.txt", "ba"]);
+    assert.deepEqual(B.visible(null, "", false, fold), []);
+});
+
+test("requests are one JSON line each; thumbs only for files with a type, at most 200", () => {
+    assert.equal(B.listLine(4, "/a%20b"), '{"id":4,"op":"list","dir":"/a%20b"}');
+    assert.equal(B.watchLine(["/a", "/b"]), '{"op":"watch","dirs":["/a","/b"]}');
+    const many = Array.from({ length: 250 }, (_, i) => ({ p: "/f" + i, m: "image/png" }));
+    const t = JSON.parse(B.thumbsLine([{ p: "/d", d: true, m: "inode/directory" }, { p: "/x", m: "" }, { p: "/y", m: "image/png" }].concat(many)));
+    assert.equal(t.op, "thumbs");
+    assert.equal(t.src[0], "/y");
+    assert.equal(t.src.length, 200);
+    assert.equal(t.mimes.length, 200);
+});
+
+test("parse: one line of sell-files output, or null", () => {
+    assert.deepEqual(B.parse('{"ev":"list","id":1,"entries":[]}'), { ev: "list", id: 1, entries: [] });
+    assert.equal(B.parse("not json"), null);
+    assert.equal(B.parse('"str"'), null);
+    assert.equal(B.parse('{"no":"ev"}'), null);
+});
+
+test("helperArgv builds when needed then runs the helper; paths stay arguments", () => {
+    assert.equal(B.binDir("", "/home/u"), "/home/u/.local/bin");
+    assert.equal(B.binDir("relative", "/home/u"), "/home/u/.local/bin");
+    assert.equal(B.binDir("/opt/b", "/home/u"), "/opt/b");
+    const a = B.helperArgv("/repo dir", "/home/u/.local/bin");
+    assert.equal(a[0], "sh");
+    assert.deepEqual(a.slice(3), ["sh", "/repo dir/scripts/files-build.sh", "/home/u/.local/bin/sell-files"]);
+    assert.match(a[2], /exec "\$2"/);
+});
+
+test("icon for an entry: folders, links, broken links and common types", () => {
+    assert.equal(B.icon({ d: true }), "folder");
+    assert.equal(B.icon({ b: true, l: true }), "link_off");
+    assert.equal(B.icon({ m: "image/png" }), "image");
+    assert.equal(B.icon({ m: "video/webm" }), "movie");
+    assert.equal(B.icon({ m: "audio/flac" }), "music_note");
+    assert.equal(B.icon({ m: "application/pdf" }), "picture_as_pdf");
+    assert.equal(B.icon({ m: "application/zip" }), "folder_zip");
+    assert.equal(B.icon({ m: "text/plain" }), "description");
+    assert.equal(B.icon({ m: "application/x-whatever" }), "draft");
+});
+
+test("places: the user's folders that exist, in a fixed order, encoded; home and junk lines left out", () => {
+    const a = B.placesArgv();
+    assert.equal(a[0], "sh");
+    const got = B.places("PICTURES\t/home/u/Ảnh\nDESKTOP\t/home/u/Desktop\nMUSIC\t/home/u\nBOGUS\t/x\nVIDEOS\trelative\n", "/home/u");
+    assert.deepEqual(got, [{ key: "DESKTOP", path: "/home/u/Desktop" }, { key: "PICTURES", path: "/home/u/%E1%BA%A2nh" }]);
+});

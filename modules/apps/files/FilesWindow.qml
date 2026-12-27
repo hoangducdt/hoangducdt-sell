@@ -1,0 +1,193 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.theme
+import qs.services
+import qs.components
+import "../../../lib/filebrowser.js" as FB
+import "../../../lib/fuzzy.js" as Fz
+import "../../../lib/viewer.js" as V
+
+FloatingWindow {
+    id: win
+
+    readonly property string home: FB.encode(Paths.home) || "/"
+    readonly property string start: FB.encode(V.args(k => Quickshell.env(k))[0] ?? "") || home
+    property var tabSet: FB.tabs(start)
+    readonly property string here: FB.here(tabSet)
+    property var entries: []
+    property string shownDir: ""
+    property int waiting: 0
+    property string problem: ""
+    property var thumbs: ({})
+    property bool hidden: false
+    property bool grid: true
+    readonly property var shown: FB.visible(entries, nav.query, hidden, Fz.fold)
+    readonly property var info: FB.title(here, home)
+
+    title: (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
+    implicitWidth: 1180
+    implicitHeight: 760
+    minimumSize: Qt.size(560, 360)
+    color: Theme.colors.m3surfaceContainerLow
+
+    function load(): void {
+        problem = "";
+        waiting = helper.list(here);
+        helper.watch(tabSet.tabs.map((_, i) => FB.here(tabSet, i)));
+    }
+    function set(next: var): void {
+        if (next === null) { visible = false; Qt.quit(); return; }
+        const was = here;
+        tabSet = next;
+        if (here !== was) { nav.query = ""; load(); }
+    }
+    function openTab(path: string): void { set(FB.openTab(tabSet, path)); }
+    function go(path: string, newTab: bool): void { newTab ? openTab(path) : set(FB.go(tabSet, path)); }
+    function step(how: string): void {
+        if (how === "reload") load();
+        else set(how === "back" ? FB.back(tabSet) : how === "forward" ? FB.forward(tabSet) : FB.up(tabSet));
+    }
+    function opened(e: var, newTab: bool): void {
+        if (e.d) go(e.p, newTab);
+        else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
+    }
+    onHereChanged: entries = []
+    Component.onCompleted: load()
+
+    FilesHelper {
+        id: helper
+        onListed: (id, dir, list) => {
+            if (id !== win.waiting) return;
+            win.entries = list;
+            win.shownDir = dir;
+            helper.thumbs(list);
+        }
+        onFailed: (id, code) => { if (id === win.waiting) win.problem = code; }
+        onThumbMade: (path, file) => {
+            if (!file) return;
+            const t = Object.assign({}, win.thumbs);
+            t[path] = file;
+            win.thumbs = t;
+        }
+        onDirChanged: dir => { if (dir === win.here) refresh.restart(); }
+    }
+    Timer { id: refresh; interval: 300; onTriggered: win.load() }
+    Process {
+        id: placeFinder
+        running: true
+        command: FB.placesArgv()
+        stdout: StdioCollector { onStreamFinished: places.places = FB.places(text, win.home) }
+    }
+
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: e => {
+            const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
+            if (ctrl && k === Qt.Key_T) win.openTab(win.here);
+            else if (ctrl && k === Qt.Key_W) win.set(FB.closeTab(win.tabSet, win.tabSet.current));
+            else if (ctrl && (k === Qt.Key_Tab || k === Qt.Key_Backtab)) win.set(FB.activate(win.tabSet, (win.tabSet.current + (shift || k === Qt.Key_Backtab ? win.tabSet.tabs.length - 1 : 1)) % win.tabSet.tabs.length));
+            else if (alt && k === Qt.Key_Left || k === Qt.Key_Backspace) win.step("back");
+            else if (alt && k === Qt.Key_Right) win.step("forward");
+            else if (alt && k === Qt.Key_Up) win.step("up");
+            else if (k === Qt.Key_F5 || ctrl && k === Qt.Key_R) win.step("reload");
+            else if (ctrl && k === Qt.Key_L || alt && k === Qt.Key_D) nav.editAddress();
+            else if (ctrl && k === Qt.Key_F || k === Qt.Key_F3) nav.findHere();
+            else if (ctrl && k === Qt.Key_H) win.hidden = !win.hidden;
+            else if (ctrl && k === Qt.Key_1) win.grid = true;
+            else if (ctrl && k === Qt.Key_2) win.grid = false;
+            else if (ctrl && k >= Qt.Key_1 && k <= Qt.Key_8) win.set(FB.activate(win.tabSet, k - Qt.Key_1));
+            else return;
+            e.accepted = true;
+        }
+
+        TabStrip {
+            id: strip
+            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.spacing.small; rightMargin: Theme.spacing.small }
+            tabSet: win.tabSet
+            home: win.home
+            onPicked: i => win.set(FB.activate(win.tabSet, i))
+            onClosing: i => win.set(FB.closeTab(win.tabSet, i))
+            onAdding: win.openTab(win.home)
+        }
+
+        StyledRect {
+            id: body
+            anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom }
+            color: Theme.colors.m3surfaceContainer
+
+            NavBar {
+                id: nav
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                tabSet: win.tabSet
+                home: win.home
+                onGoing: (path, newTab) => win.go(path, newTab)
+                onStepping: how => win.step(how)
+            }
+            Row {
+                id: tools
+                anchors { left: parent.left; right: parent.right; top: nav.bottom; leftMargin: Theme.spacing.small }
+                height: 40
+                spacing: Theme.spacing.small
+                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "grid_view"; tooltip: I18n.tr("Dạng lưới"); toggled: win.grid; onClicked: win.grid = true }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "view_list"; tooltip: I18n.tr("Dạng danh sách"); toggled: !win.grid; onClicked: win.grid = false }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: win.hidden ? "visibility" : "visibility_off"; tooltip: I18n.tr("Hiện tệp ẩn"); toggled: win.hidden; onClicked: win.hidden = !win.hidden }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.shownDir === win.here ? I18n.tr("%1 mục").arg(win.shown.length) : ""
+                    color: Theme.colors.m3onSurfaceVariant
+                    size: "small"
+                }
+            }
+
+            StyledRect {
+                id: content
+                anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: parent.bottom; margins: Theme.spacing.small }
+                radius: Theme.rounding.normal
+                color: Theme.colors.m3surface
+
+                PlacesBar {
+                    id: places
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    here: win.here
+                    home: win.home
+                    onGoing: (path, newTab) => win.go(path, newTab)
+                }
+                Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
+                EntryView {
+                    id: view
+                    anchors { left: places.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1 }
+                    entries: win.shown
+                    thumbs: win.thumbs
+                    grid: win.grid
+                    onOpened: (e, newTab) => win.opened(e, newTab)
+                }
+                Column {
+                    anchors.centerIn: view
+                    spacing: Theme.spacing.normal
+                    visible: win.problem !== "" || helper.failure !== "" || (win.shownDir === win.here && win.shown.length === 0)
+                    MaterialIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        icon: helper.failure || win.problem ? "error" : nav.query ? "search_off" : "folder_open"
+                        font.pixelSize: 56
+                        color: Theme.colors.m3outline
+                    }
+                    StyledText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(implicitWidth, view.width - Theme.spacing.large * 2)
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
+                        color: Theme.colors.m3onSurfaceVariant
+                        text: helper.failure || (win.problem === "denied" ? I18n.tr("Không có quyền mở thư mục này")
+                            : win.problem === "missing" || win.problem === "notdir" ? I18n.tr("Thư mục không còn")
+                            : win.problem === "device" ? I18n.tr("Ổ chứa thư mục không phản hồi")
+                            : win.problem ? I18n.tr("Không mở được thư mục") + " (" + win.problem + ")"
+                            : nav.query ? I18n.tr("Không có mục nào khớp") : I18n.tr("Thư mục trống"))
+                    }
+                    Chip { visible: helper.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: { helper.restart(); win.load(); } }
+                }
+            }
+        }
+    }
+}
