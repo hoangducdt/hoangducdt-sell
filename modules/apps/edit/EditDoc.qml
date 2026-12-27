@@ -34,6 +34,9 @@ Scope {
     property bool keeping: false
     property bool saving: false
     property bool again: false
+    property bool lost: false
+    property int turn: 0
+    property int shape: 0
     readonly property bool busy: saving || keeping
     signal saved()
     signal refused(string why)
@@ -43,6 +46,7 @@ Scope {
         L.forget(states, buf.low);
         buf.low = Infinity;
         rev++;
+        turn++;
         changed = T.dirty(buf);
         keepTimer.restart();
     }
@@ -54,11 +58,12 @@ Scope {
         states = L.States(lang);
     }
     function setLang(id: string): void { chosenLang = id; named(); fresh(); }
-    function setCode(e: string, b: bool): void { enc = e; bom = b; T.markLost(buf); touched(); }
-    function setEol(e: string): void { T.setEol(buf, e); named(); touched(); }
-    function readAs(e: string): void { outside = false; reader.command = [io, "open", file, e]; reader.running = true; }
+    function setCode(e: string, b: bool): void { enc = e; bom = b; shape++; T.markLost(buf); touched(); }
+    function setEol(e: string): void { T.setEol(buf, e); shape++; named(); touched(); }
+    function read(args: var): void { if (saving || reader.running) return; outside = false; reader.turn = turn; reader.command = [io, "open", file].concat(args); reader.running = true; }
+    function readAs(e: string): void { read([e]); }
     function blank(): void { ready = true; rev++; }
-    function open(): void { reader.command = [io, "open", file]; reader.running = true; }
+    function open(): void { read([]); }
     function restore(tab: var, draft: bool): void {
         doc.key = tab.id;
         for (const k of ["file", "number", "enc", "bom", "stamp", "views"]) doc[k] = tab[k];
@@ -66,16 +71,18 @@ Scope {
         reader.marks = tab.marks;
         kept = draft;
         if (!draft) { open(); return; }
-        keptReader.command = Proc.run([io, "kept", key]);
+        keptReader.command = [io, "kept", key];
         keptReader.running = true;
     }
-    function reload(): void { outside = false; open(); }
-    function keepMine(): void { outside = false; stamp = "any"; T.markLost(buf); touched(); }
+    function reload(): void { open(); }
+    function keepMine(): void { outside = false; stamp = "any"; shape++; T.markLost(buf); touched(); }
     function save(path: string, force: bool): bool {
-        if (saving || !ready || hex) return false;
+        if (saving || !ready || hex || reader.running) return false;
         saving = true;
         writer.target = path || file;
+        T.pause(buf);
         writer.mark = T.state(buf);
+        writer.shape = shape;
         writer.body = T.text(buf);
         writer.command = [io, "save", writer.target, enc, bom ? "1" : "0", force || writer.target !== file ? "any" : stamp];
         writer.stdinEnabled = true;
@@ -100,6 +107,7 @@ Scope {
     }
     function forget(): void {
         keepTimer.stop();
+        if (lost) return;
         Quickshell.execDetached([io, "drop", key]);
     }
 
@@ -107,12 +115,14 @@ Scope {
         id: reader
         property var marks: []
         property var got: null
+        property int turn: 0
         stdout: StdioCollector { onStreamFinished: reader.got = E.parseOpen(text) }
         onExited: code => {
             const g = got;
             got = null;
             if (code === 4 && !doc.ready) { doc.hex = true; doc.binary = true; doc.writable = false; doc.ready = true; doc.rev++; return; }
             if (code !== 0 || !g) { doc.trouble = E.trouble(code || 1); doc.refused(doc.trouble); return; }
+            if (doc.ready && doc.turn !== turn) { doc.outside = true; return; }
             const old = doc.ready ? doc.buf.marks : marks;
             doc.buf = T.create(g.text);
             doc.buf.marks = old.filter(m => m < doc.buf.lines.length);
@@ -125,17 +135,26 @@ Scope {
     }
     Process {
         id: keptReader
-        stdout: StdioCollector {
-            onStreamFinished: {
-                doc.buf = T.create(text);
-                doc.buf.marks = reader.marks.filter(m => m < doc.buf.lines.length);
-                T.markLost(doc.buf);
-                doc.named();
-                doc.ready = true;
-                doc.changed = true;
-                doc.rev++;
-                doc.look();
+        property string got: ""
+        stdout: StdioCollector { onStreamFinished: keptReader.got = text }
+        onExited: code => {
+            const g = got;
+            got = "";
+            if (code !== 0) {
+                doc.kept = false;
+                doc.lost = true;
+                if (doc.file) doc.open();
+                doc.refused("draft");
+                return;
             }
+            doc.buf = T.create(g);
+            doc.buf.marks = reader.marks.filter(m => m < doc.buf.lines.length);
+            T.markLost(doc.buf);
+            doc.named();
+            doc.ready = true;
+            doc.changed = true;
+            doc.rev++;
+            doc.look();
         }
     }
     Process {
@@ -144,6 +163,7 @@ Scope {
         property string body: ""
         property string fresh: ""
         property int mark: 0
+        property int shape: 0
         onStarted: { write(body); body = ""; stdinEnabled = false; }
         stdout: StdioCollector { onStreamFinished: writer.fresh = text.trim() }
         onExited: code => {
@@ -159,8 +179,7 @@ Scope {
             doc.stamp = fresh;
             doc.writable = true;
             doc.outside = false;
-            doc.buf.saved = mark;
-            doc.buf.typedAt = 0;
+            if (doc.shape === shape) doc.buf.saved = mark;
             doc.touched();
             doc.saved();
         }
@@ -183,7 +202,7 @@ Scope {
         onStarted: { write(body); body = ""; stdinEnabled = false; }
         onExited: code => {
             doc.keeping = false;
-            if (code === 0) doc.kept = !dropping;
+            if (code === 0) { doc.kept = !dropping; doc.lost = false; }
             else doc.refused("failed");
             if (doc.again) { doc.again = false; doc.keepNow(); }
             doc.kepting();

@@ -17,6 +17,7 @@ EOF
 MAX=$((256 * 1024 * 1024))
 state="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/edit"
 stamp() { if [ -e "$1" ]; then stat -L -c '%i:%s:%.9Y' -- "$1"; else echo none; fi; }
+target() { readlink -zm -- "$1" | tr -d '\0'; printf x; }
 fail() { echo "edit-io: $2" >&2; exit "$1"; }
 kept_file() { [[ "$1" =~ ^[a-z0-9]{1,32}(\.json)?$ ]] || fail 2 "bad name"; printf '%s/%s' "$state" "$1"; }
 ENCODINGS=" UTF-8 UTF-16LE UTF-16BE WINDOWS-1258 TCVN VISCII WINDOWS-1250 WINDOWS-1251 WINDOWS-1252 WINDOWS-1254 ISO-8859-1 KOI8-R MACINTOSH GB18030 BIG5 SHIFT_JIS EUC-JP EUC-KR "
@@ -65,9 +66,11 @@ sums)
     ;;
 stamp) stamp "$2" ;;
 save)
-    file=$(readlink -m -- "$2") enc=$3 bom=$4 want=$5
+    file=$(target "$2") enc=$3 bom=$4 want=$5
+    file=${file%x}
     known "$enc"
-    dir=$(dirname -- "$file")
+    dir=${file%/*}
+    dir=${dir:-/}
     [ ! -e "$file" ] || [ -f "$file" ] || fail 7 "not a file: $file"
     [ "$want" = any ] || [ "$(stamp "$file")" = "$want" ] || fail 3 "changed outside"
     [ ! -e "$file" ] || [ -w "$file" ] || fail 6 "may not write: $file"
@@ -81,10 +84,18 @@ save)
         if [ "$enc" = UTF-8 ]; then cat; else iconv -f UTF-8 -t "$enc" 2>/dev/null || fail 8 "$enc lacks some letters"; fi
     } > "$tmp" || exit $?
     sync -- "$tmp"
+    [ "$(target "$2")" = "${file}x" ] || fail 3 "the link points elsewhere now"
     [ "$want" = any ] || [ "$(stamp "$file")" = "$want" ] || fail 3 "changed outside"
     if [ -e "$file" ] && { [ "$(stat -c %h -- "$file")" != 1 ] || [ "$(stat -c %u:%g -- "$file")" != "$(stat -c %u:%g -- "$tmp")" ]; }; then
-        cat -- "$tmp" > "$file"
-        sync -- "$file"
+        old=$(mktemp -- "$dir/.sell-edit-XXXXXX") || fail 6 "may not write in: $dir"
+        cp -- "$file" "$old" || { rm -f -- "$old"; exit 1; }
+        sync -- "$old"
+        trap '' HUP INT TERM
+        if ! { cat -- "$tmp" > "$file" && sync -- "$file"; }; then
+            cat -- "$old" > "$file" && sync -- "$file" && rm -f -- "$old"
+            fail 1 "could not write: $file"
+        fi
+        rm -f -- "$old"
     else
         mv -fT -- "$tmp" "$file"
         trap - EXIT
@@ -100,7 +111,10 @@ keep)
     sync -- "$out.new"
     mv -fT -- "$out.new" "$out"
     ;;
-kept) cat -- "$(kept_file "$2")" 2>/dev/null || exit 9 ;;
+kept)
+    from=$(kept_file "$2")
+    cat -- "$from" 2>/dev/null || exit 9
+    ;;
 start)
     find "$state" -maxdepth 1 -type f -regextype posix-extended -regex '.*/t[a-z0-9]{1,31}' -printf '%f ' 2>/dev/null || true
     echo

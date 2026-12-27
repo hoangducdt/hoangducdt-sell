@@ -89,3 +89,7 @@ test("two files with nothing in common end quickly as one difference", () => {
     assert.deepEqual(rebuilt(a, b, D.hunks(a, b)), b);
     assert.ok(Date.now() - t < 8000);
 });
+
+test("XML that asks for its spaces to be kept is left as it is", () => {
+    assert.equal(E.xmlPretty('<r><a xml:space="preserve">   <b/> </a><c/></r>'), '<r>\n  <a xml:space="preserve">   <b/> </a>\n  <c/>\n</r>');
+});

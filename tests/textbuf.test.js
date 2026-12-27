@@ -269,3 +269,16 @@ test("folding everything matches folding each block by hand, and finding a fold 
     assert.deepEqual(b.folds, slow);
     for (let l = 0; l < b.lines.length; l++) assert.deepEqual(T.foldOver(b, l), slow.find(f => l > f.a && l <= f.b) || null);
 });
+
+test("cutting selections leaves the text beside an empty caret alone", () => {
+    const b = T.create("abc def"), k = T.cut(b, [caretAt(0, 4), { a: { l: 0, c: 0 }, h: { l: 0, c: 3 }, x: -1 }]);
+    assert.deepEqual(b.lines, [" def"]);
+    assert.equal(k.length, 2);
+});
+
+test("a caret never stands inside a surrogate pair", () => {
+    const b = T.create("\u{1f600}x");
+    T.insert(b, T.clamp(b, [caretAt(0, 1)]), "!");
+    assert.equal(T.text(b), "!\u{1f600}x");
+});
+function caretAt(l, c) { return { a: { l, c }, h: { l, c }, x: -1 }; }

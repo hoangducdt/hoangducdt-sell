@@ -39,7 +39,7 @@ FloatingWindow {
     readonly property var doc: split && pane === 1 ? rightDoc : leftDoc
     readonly property var view: split && pane === 1 && right.item ? right.item : leftView.item
     readonly property var reasons: ({ changed: I18n.tr("Tệp đã đổi bên ngoài, chưa ghi đè"), binary: I18n.tr("Đây không phải tệp văn bản"), large: I18n.tr("Tệp quá lớn (trên 256 MB)"),
-        denied: I18n.tr("Không có quyền đọc hoặc ghi ở đây"), folder: I18n.tr("Đây không phải một tệp"), letters: I18n.tr("Bảng mã này không hợp với chữ trong tệp"), failed: I18n.tr("Không ghi được") })
+        denied: I18n.tr("Không có quyền đọc hoặc ghi ở đây"), folder: I18n.tr("Đây không phải một tệp"), letters: I18n.tr("Bảng mã này không hợp với chữ trong tệp"), failed: I18n.tr("Không ghi được"), draft: I18n.tr("Không đọc được bản chưa lưu") })
     signal done()
 
     title: (doc && doc.changed ? "● " : "") + (doc ? nameOf(doc) : "") + " — " + I18n.tr("Trình soạn thảo")
@@ -60,7 +60,7 @@ FloatingWindow {
     function say(text: string): void { note = text; noteTimer.restart(); }
     function make(): var {
         const d = maker.createObject(win);
-        d.saved.connect(() => { win.keep(); if (win.toClose === d) win.drop(d); else win.say(I18n.tr("Đã lưu")); });
+        d.saved.connect(() => { win.keep(); if (win.toClose !== d) win.say(I18n.tr("Đã lưu")); else if (d.changed) win.close(win.docs.indexOf(d)); else win.drop(d); });
         d.refused.connect(why => win.refuse(d, why));
         d.readyChanged.connect(() => Qt.callLater(win.jumpNow));
         d.kepting.connect(() => { win.keep(); win.leave(); });
@@ -69,7 +69,7 @@ FloatingWindow {
     function refuse(d: var, why: string): void {
         if (toClose === d) toClose = null;
         say(nameOf(d) + ": " + (reasons[why] ?? reasons.failed));
-        if (!d.ready) drop(d);
+        if (!d.ready && !(why === "draft" && d.file)) drop(d);
         if (leaving) { leaving = false; visible = true; }
     }
     function jumpNow(): void {
@@ -147,7 +147,7 @@ FloatingWindow {
     function keep(): void { if (loaded) sessionTimer.restart(); }
     function sessionText(): string {
         const list = docs.filter(d => d.file || d.kept || d.changed || d.busy);
-        return E.writeSession(list.map(d => ({ id: d.key, file: d.file, number: d.number, enc: d.enc, bom: d.bom, stamp: d.stamp, lang: d.chosenLang, marks: d.buf.marks, views: d.views })), Math.max(0, list.indexOf(leftDoc)), split, { options, macro });
+        return E.writeSession(list.map(d => ({ id: d.key, file: d.file, number: d.number, enc: d.enc, bom: d.bom, stamp: d.stamp, lang: d.chosenLang, marks: d.buf.marks, views: d.views })), Math.max(0, list.indexOf(leftDoc)), split, { options, macro, right: list.indexOf(docOf(keys[1])), pane });
     }
     function leave(): void {
         if (!leaving) return;
@@ -173,7 +173,8 @@ FloatingWindow {
         options = s.options;
         macro = s.macro;
         split = s.split;
-        if (list.length) keys = [list[s.current].key, ""];
+        if (list.length) keys = [list[s.current].key, list[s.right]?.key ?? ""];
+        pane = s.pane;
         for (const p of given) openFile(p);
         if (!docs.length) add();
         loaded = true;
@@ -313,7 +314,7 @@ FloatingWindow {
     Connections { target: win.pair ? win.docOf(win.pair[1]) : null; function onRevChanged(): void { again.restart(); } }
     Timer { id: again; interval: 400; onTriggered: win.compareNow() }
     Timer { id: noteTimer; interval: 4000; onTriggered: win.note = "" }
-    Timer { interval: 8000; running: win.leaving; onTriggered: win.done() }
+    Timer { interval: 30000; running: win.leaving; onTriggered: { win.leaving = false; win.visible = true; win.say(win.reasons.failed); } }
     IpcHandler {
         target: "editor"
         function openFile(path: string): string { if (win.leaving || !win.loaded || path[0] !== "/") return "no"; win.openFile(path); return "ok"; }

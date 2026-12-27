@@ -57,3 +57,10 @@ test("find in files: names with colons, the folder's own names, only the files a
     assert.deepEqual(go("-- d", {}).map(r => r.text), ["đây có -- dấu"]);
     assert.equal(go("c[ó]$", { mode: "regex" }).length, 1);
 });
+
+test("a pattern never splits a surrogate pair, and a replacement brings no carriage return into the lines", () => {
+    const q = F.compile("^.", { mode: "regex" });
+    assert.deepEqual(F.edits(q, ["\u{1f600}a"], "X", null).map(e => [e.from.c, e.to.c]), [[0, 2]]);
+    assert.ok(F.compile("a\\-b", { mode: "regex" }).ok);
+    assert.equal(F.edits(F.compile("b", { mode: "extended" }), ["b"], "x\\r\\ny", null)[0].text, "x\ny");
+});

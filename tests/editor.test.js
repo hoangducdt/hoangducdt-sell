@@ -52,3 +52,12 @@ test("rows of a hex view", () => {
     assert.deepEqual(h, { size: 18, rows: [{ at: "00000010", hex: "41 42 0a 00", text: "AB.." }] });
     assert.equal(E.hexRows("", 0), null);
 });
+
+test("both panes come back with their own document", () => {
+    const doc = (id, file) => ({ id, file, number: 0, enc: "UTF-8", bom: false, stamp: "none", lang: "", marks: [], views: [] });
+    const text = E.writeSession([doc("t1", "/a"), doc("t2", "/b")], 0, true, { right: 1, pane: 1 });
+    const s = E.readStart("\n" + text);
+    assert.deepEqual([s.current, s.right, s.pane, s.split], [0, 1, 1, true]);
+    const gone = E.readStart("\n" + E.writeSession([doc("t1", ""), doc("t2", "/b")], 1, true, { right: 0, pane: 1 }));
+    assert.deepEqual([gone.current, gone.right, gone.pane], [0, -1, 0]);
+});

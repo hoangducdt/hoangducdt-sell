@@ -121,3 +121,43 @@ test("hex rows and sums", t => {
     assert.deepEqual([h.size, h.rows], [19, [{ at: "00000010", hex: "41 3e 42", text: "A>B" }]]);
     assert.match(s.io(["sums"], "abc").stdout.toString(), /^md5 900150983cd24fb0d6963f7d28e17f72\nsha1 a9993e/);
 });
+
+test("save goes to the exact name, even one that ends in a line break", t => {
+    const s = box(t);
+    fs.writeFileSync(s.at("report"), "keep me");
+    assert.equal(s.io(["save", s.at("report\n"), "UTF-8", "0", "any"], "new").status, 0);
+    assert.equal(fs.readFileSync(s.at("report"), "utf8"), "keep me");
+    assert.equal(fs.readFileSync(s.at("report\n"), "utf8"), "new");
+});
+
+test("a hard-linked file keeps its old text when writing it fails halfway", t => {
+    const s = box(t), f = s.at("f"), old = "x".repeat(3000);
+    fs.writeFileSync(f, old);
+    fs.linkSync(f, s.at("twin"));
+    fs.mkdirSync(s.at("bin"));
+    fs.writeFileSync(s.at("bin/cat"), `#!/bin/sh\nif [ "$2" ] && [ ! -e "${s.at("failed")}" ] && [ "$(readlink /proc/$$/fd/1)" = "${f}" ]; then : > "${s.at("failed")}"; printf part; exit 1; fi\nexec /usr/bin/cat "$@"\n`, { mode: 0o755 });
+    const r = spawnSync("bash", [path.join(__dirname, "../scripts/edit-io.sh"), "save", f, "UTF-8", "0", "any"], { input: "new text", env: { ...process.env, PATH: s.at("bin") + ":" + process.env.PATH } });
+    assert.notEqual(r.status, 0);
+    assert.ok(fs.existsSync(s.at("failed")));
+    assert.equal(fs.readFileSync(s.at("twin"), "utf8"), old);
+    assert.deepEqual(fs.readdirSync(s.d).filter(x => x.startsWith(".sell")), []);
+});
+
+test("a link pointed elsewhere while saving stops the save", t => {
+    const s = box(t);
+    fs.writeFileSync(s.at("A"), "a");
+    fs.writeFileSync(s.at("B"), "b");
+    fs.symlinkSync("A", s.at("link"));
+    fs.mkdirSync(s.at("bin"));
+    fs.writeFileSync(s.at("bin/sync"), `#!/bin/sh\nln -sfn B "${s.at("link")}"\n`, { mode: 0o755 });
+    const r = spawnSync("bash", [path.join(__dirname, "../scripts/edit-io.sh"), "save", s.at("link"), "UTF-8", "0", "any"], { input: "new", env: { ...process.env, PATH: s.at("bin") + ":" + process.env.PATH } });
+    assert.equal(r.status, 3);
+    assert.deepEqual([fs.readFileSync(s.at("A"), "utf8"), fs.readFileSync(s.at("B"), "utf8")], ["a", "b"]);
+});
+
+test("a kept copy that cannot be read is told apart from an empty one", t => {
+    const s = box(t);
+    assert.equal(s.io(["keep", "t1"], "").status, 0);
+    assert.equal(s.io(["kept", "t1"]).status, 0);
+    assert.equal(s.io(["kept", "t2"]).status, 9);
+});
