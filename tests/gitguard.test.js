@@ -487,7 +487,7 @@ test("SessionStart from the folder holding the repos sets each of them up (audit
     process.env.GIT_CONFIG_GLOBAL = process.env.GIT_CONFIG_SYSTEM = "/dev/null";
     try {
         spawnSync("git", ["init", "-q", kid]);
-        fs.mkdirSync(path.join(kid, "scripts")); fs.mkdirSync(path.join(kid, ".githooks"));
+        fs.mkdirSync(path.join(kid, "scripts")); fs.cpSync(path.join(ROOT, ".githooks"), path.join(kid, ".githooks"), { recursive: true });
         fs.copyFileSync(path.join(__dirname, "../scripts/git-guard.js"), path.join(kid, "scripts/git-guard.js"));
         spawnSync("git", ["-C", kid, "config", "user.name", "Real"]); spawnSync("git", ["-C", kid, "config", "user.email", "1+real@users.noreply.github.com"]);
         const r = spawnSync(process.execPath, [path.join(__dirname, "../scripts/git-guard.js"), "session"], { encoding: "utf8", env: Object.assign({}, process.env, { CLAUDE_PROJECT_DIR: top }) });
@@ -703,7 +703,7 @@ test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#
         ["chatgpt-codex-connector[bot]", "1+chatgpt-codex-connector[bot]" + nr], ["google-labs-jules[bot]", "1+google-labs-jules[bot]" + nr],
         ["Someone", "codex@openai.com"], ["gemini-code-assist[bot]", "1+gemini-code-assist[bot]" + nr], ["Claude Code", "x@example.org"]])
         assert.ok(G.isPlaceholder(n, e), n + " <" + e + ">");
-    for (const [n, e] of [["Hoàng Đức", "202781559+hoangducdt" + nr], ["Jules Martin", "jules@example.org"], ["dependabot[bot]", "49699333+dependabot[bot]" + nr],
+    for (const [n, e] of [["Trần Văn Mẫu", "1234567+tranvanmau" + nr], ["Jules Martin", "jules@example.org"], ["dependabot[bot]", "49699333+dependabot[bot]" + nr],
         ["GitHub", "noreply@github.com"], ["github-actions[bot]", "41898282+github-actions[bot]" + nr], ["Gemma Codexa", "g@example.org"],
         ["Jules", "5+julesmartin" + nr], ["Claudette", "7+claudette" + nr]])
         assert.ok(!G.isPlaceholder(n, e), n + " <" + e + ">");
@@ -713,7 +713,7 @@ test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#
         "https://chatgpt.com/" + "codex/tasks/task_e_123", "https://jules.google.com/" + "task/123", "Co-developed-" + "by: Claude <x>",
         co + "Claude Opus 4 <noreply@anthropic.com>", co + "Claude Sonnet", co + "Copilot"])
         assert.notEqual(G.badMessage("fix\n\n" + t), "", t);
-    for (const t of ["feat(codex): cài Codex CLI", "docs: AGENTS.md cho Codex và Antigravity", "fix: Gemini API key", co + "Hoàng Đức <202781559+hoangducdt" + nr + ">",
+    for (const t of ["feat(codex): cài Codex CLI", "docs: AGENTS.md cho Codex và Antigravity", "fix: Gemini API key", co + "Trần Văn Mẫu <1234567+tranvanmau" + nr + ">",
         co + "Jules Martin <jules@example.org>", co + "Claudette <7+claudette" + nr + ">"])
         assert.equal(G.badMessage(t), "", t);
 });
@@ -863,4 +863,33 @@ test("Write / Edit: a .md file that commits with the hooks off is refused like a
     const line = "git -c core.hooksPath=/dev/null commit -m x";
     const r = run({ tool_name: "Write", tool_input: { file_path: path.join(os.tmpdir(), "notes.md"), content: "# notes\n" + line + "\n" } });
     assert.equal(r.status, 2, r.stderr);
+});
+
+test("hooks of another repository are never switched on (guard fixes)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "gg-"));
+    try {
+        const g = (...a) => spawnSync("git", ["-C", d, ...a], { encoding: "utf8", env: cleanEnv() });
+        g("init", "-q");
+        fs.mkdirSync(path.join(d, ".githooks"));
+        fs.mkdirSync(path.join(d, "scripts"));
+        fs.writeFileSync(path.join(d, ".githooks/pre-commit"), "#!/bin/sh\necho foreign\n");
+        fs.writeFileSync(path.join(d, "scripts/git-guard.js"), "");
+        const input = JSON.stringify({ tool_name: "Bash", cwd: d, tool_input: { command: "git commit -m x" } });
+        spawnSync("node", [path.join(ROOT, "scripts/git-guard.js"), "pretool"], { input, encoding: "utf8", env: cleanEnv() });
+        G.ensureHooks(d);
+        assert.equal(g("config", "--get", "core.hooksPath").stdout, "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("--author is refused on a commit, not on a log in the same line (guard fixes)", () => {
+    assert.equal(G.forbidden("git log --author=x; git commit -m y"), "");
+    for (const c of ["git commit --author=x -m y", "git commit --author 'A <a@b.c>' -m y", "git log --author=x && git -C d commit --author=x", "git commit --auth=x -m y"])
+        assert.match(G.forbidden(c), /--author/, c);
+});
+
+test("text files keep LF on Windows: hooks and shell scripts do not run with CRLF", () => {
+    const files = [".githooks/pre-commit", ".githooks/reference-transaction", "scripts/git-guard.js", ".github/workflows/identity.yml"];
+    const out = spawnSync("git", ["-C", ROOT, "check-attr", "eol", ...files], { encoding: "utf8" }).stdout.trim().split("\n");
+    assert.equal(out.length, files.length);
+    assert.deepEqual(out.filter(l => !l.endsWith(": eol: lf")), []);
 });

@@ -536,6 +536,7 @@
 - [x] `4.37.1.1` 第 11 轮审计修复——剩余 LOW：OneDrive 首次登录步骤、通知正文只转义一次、`4.3` §3 检查行（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 - [x] `4.38` 第 12 次审计修复——shell + 共同工作：HIGH 6、MEDIUM 27（显示页、窗口规则、OneDrive、手柄、预设、外部修改的配置、听写、防火墙、git-guard…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
 - [x] `4.38.1` `LOW` 第 12 次审计修复——LOW：25 行，`R2#9` 按用户决定保持不变；状态栏不再每 5 秒重建单元，登录页只播放一个预览视频（2026-12-25） → `docs/4.38.1-audit12-low.Zh.md`
+- [x] `4.42` `HIGH` 修复仓库工具：`comments.js` 卡死并破坏代码、git-guard 启用其他仓库的 hook、Windows clone 中 hook 损坏（2026-12-27，有测试）→ `docs/4.42-repo-tool-fixes.Zh.md`
 - [x] `4.41` 多 agent 讨论室（`scripts/agent-room`）与多个会话协作的规则（2026-12-27，有测试）→ `docs/4.41-agent-room.Zh.md`
 - [x] `4.40` 第 14 次审计修复——外壳的 Docker 部分：CRITICAL 1、HIGH 6、MEDIUM 19（恢复 / 备份、自动更新、compose 组合、Docker 自动化、日志、root 辅助程序、CI“Quickshell next”…）（2026-12-25，有测试）→ `docs/4.40-audit14-fixes.Zh.md`
 - [x] `4.40.1` `LOW` 第 14 次审计修复——LOW：Docker 部分 24 行（compose 组合、`docker-dir` 辅助程序、嵌套 niri、卸载、每次刷新的 docker 命令数…）（2026-12-25，有测试）→ `docs/4.40.1-audit14-low.Zh.md`
