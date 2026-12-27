@@ -31,6 +31,7 @@ type Message struct {
 	Destination       string
 	Sender, Sig       string
 	Body              []any
+	unread            bool
 }
 
 func (m *Message) encode() ([]byte, error) {
@@ -73,19 +74,49 @@ func readMessage(in io.Reader) (*Message, error) {
 		return nil, errWire
 	}
 	size, fields := order.Uint32(head[4:]), order.Uint32(head[12:])
-	if head[3] != 1 || size > maxMessage || fields > maxMessage {
+	padded := (int64(fields) + 7) &^ 7
+	if head[3] != 1 || padded+int64(size) > maxFrame {
 		return nil, errWire
 	}
-	padded := (int(fields) + 7) &^ 7
-	rest := make([]byte, padded+int(size))
-	if _, err := io.ReadFull(in, rest); err != nil {
+	m := &Message{kind: head[1], flags: head[2], serial: order.Uint32(head[8:])}
+	if fields > maxMessage {
+		return &Message{unread: true}, skip(in, padded+int64(size))
+	}
+	names := make([]byte, padded)
+	if _, err := io.ReadFull(in, names); err != nil {
 		return nil, err
 	}
-	m := &Message{kind: head[1], flags: head[2], serial: order.Uint32(head[8:])}
-	r := &reader{b: append(head, rest[:fields]...), at: 12, order: order}
+	if err := m.header(append(head, names[:fields]...), order); err != nil {
+		return &Message{unread: true}, skip(in, int64(size))
+	}
+	if size > maxMessage {
+		m.unread = true
+		return m, skip(in, int64(size))
+	}
+	body := make([]byte, size)
+	if _, err := io.ReadFull(in, body); err != nil {
+		return nil, err
+	}
+	b := &reader{b: body, order: order}
+	values, err := b.values(m.Sig, 0)
+	if err != nil || b.at != len(b.b) {
+		m.unread = true
+		return m, nil
+	}
+	m.Body = values
+	return m, nil
+}
+
+func skip(in io.Reader, n int64) error {
+	_, err := io.CopyN(io.Discard, in, n)
+	return err
+}
+
+func (m *Message) header(b []byte, order binary.ByteOrder) error {
+	r := &reader{b: b, at: 12, order: order}
 	list, err := r.array("(yv)", 0)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	for _, f := range list.([]any) {
 		pair := f.([]any)
@@ -100,12 +131,8 @@ func readMessage(in io.Reader) (*Message, error) {
 		case pair[0].(byte) == fieldReplySerial && isNumber:
 			m.reply = n
 		case target != nil || pair[0].(byte) == fieldReplySerial:
-			return nil, errWire
+			return errWire
 		}
 	}
-	b := &reader{b: rest[padded:], order: order}
-	if m.Body, err = b.values(m.Sig, 0); err != nil || b.at != len(b.b) {
-		return nil, errWire
-	}
-	return m, nil
+	return nil
 }

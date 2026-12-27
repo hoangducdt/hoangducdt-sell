@@ -71,20 +71,35 @@ system_files() {
 }
 exchange() { if [ -e "$2" ]; then mv -T --exchange -- "$1" "$2"; else mv -T -- "$1" "$2"; fi; }
 floor() { local a b; a=$(number "$KEEP/oldest"); b=$(number "$LIB/login/OLDEST"); echo $((a > b ? a : b)); }
+settle() {
+    [ -e "$KEEP/leaving" ] || return 0
+    if [ -d "$LIB/login-previous" ] && [ "$(stat -c %i -- "$LIB/login-previous")" = "$(cat -- "$KEEP/leaving")" ]; then
+        rm -rf -- "$LIB/login-broken"
+        mv -T -- "$LIB/login-previous" "$LIB/login-broken"
+    fi
+    rm -f -- "$KEEP/leaving"
+}
+alone() {
+    install -d -m700 -- "$KEEP"
+    exec 9> "$KEEP/lock"
+    flock -w 5 9 || die "another change is running"
+    settle
+}
 go_back() {
     local missing then=$1
     [ -d "$LIB/login-previous" ] || { echo "there is no previous version" >&2; return 1; }
     missing=$(good_version "$LIB/login-previous") || { echo "the previous version is incomplete: $missing" >&2; return 1; }
     [ "$(number "$LIB/login-previous/VERSION")" -ge "$(floor)" ] || { echo "the previous version is too old to be safe" >&2; return 1; }
-    exchange "$LIB/login-previous" "$LIB/login"
-    rm -rf -- "$LIB/login-broken"
-    mv -T -- "$LIB/login-previous" "$LIB/login-broken"
     rm -f -- "$KEEP/failures"
+    stat -c %i -- "$LIB/login" > "$KEEP/leaving"
+    exchange "$LIB/login-previous" "$LIB/login"
+    settle
     system_files "$LIB/login"
     sys reset-failed sell-login.service || true
     sys "$then" --no-block sell-login.service
 }
 
+case "${1:-}" in install | look | on | off | autologin | previous | failed | remove) alone ;; esac
 case "${1:-}" in
 install)
     take "${2:?stage}" "$LIB/login.new"

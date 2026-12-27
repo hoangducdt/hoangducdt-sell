@@ -34,6 +34,8 @@ const (
 	kCapsLock   = 4
 	vtSetMode   = 0x5602
 	vtRelDisp   = 0x5605
+	vtWait      = 0x5607
+	ourVT       = 1
 	vtProcess   = 1
 	vtAckAcq    = 2
 	flushAndSet = syscall.TCSETS + 2
@@ -279,8 +281,9 @@ func run() error {
 	if err := kms.Ioctl(tty, flushAndSet, unsafe.Pointer(&raw)); err != nil {
 		return err
 	}
-	defer func() { _ = kms.Ioctl(tty, flushAndSet, unsafe.Pointer(&old)) }()
 
+	for control(tty, vtWait, ourVT) == syscall.EINTR {
+	}
 	letters, err := face.Load()
 	if err != nil {
 		return err

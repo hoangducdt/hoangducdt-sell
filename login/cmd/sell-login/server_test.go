@@ -108,3 +108,45 @@ func TestDamagedMemoryIsIgnored(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestOnlyLogindIsBelieved(t *testing.T) {
+	s := testServer(t)
+	s.desk.Opened(desk.Login{ID: "3", User: "an", UID: 1000, VT: 7}, time.Now())
+	there := func() bool { s.mu.Lock(); defer s.mu.Unlock(); _, ok := s.desk.Logins()["3"]; return ok }
+	removed := func(sender string) *bus.Message {
+		return &bus.Message{Sender: sender, Interface: managerIface, Member: "SessionRemoved", Sig: "so", Body: []any{"3", "/x"}}
+	}
+	owner := func(sender, now string) *bus.Message {
+		return &bus.Message{Sender: sender, Interface: busIface, Member: "NameOwnerChanged", Sig: "sss", Body: []any{logind, "", now}}
+	}
+	s.signal(removed(""))
+	s.signal(owner(busIface, ":1.5"))
+	s.signal(owner(":1.66", ":1.66"))
+	s.signal(removed(":1.66"))
+	s.settle()
+	if !there() {
+		t.Fatal("a stranger closed a session")
+	}
+	s.signal(removed(":1.5"))
+	s.settle()
+	if there() {
+		t.Fatal("logind was not heard")
+	}
+}
+
+func TestOnlyAChangeOfTheFrontSessionCounts(t *testing.T) {
+	change := func(changed, forgotten []any) *bus.Message {
+		return &bus.Message{Body: []any{seatIface, changed, forgotten}}
+	}
+	pair := func(name string) []any { return []any{[]any{name, bus.Variant{Sig: "b", Value: true}}} }
+	for _, m := range []*bus.Message{change(pair("ActiveSession"), nil), change(nil, []any{"ActiveSession"})} {
+		if !names(m, "ActiveSession") {
+			t.Error(m.Body)
+		}
+	}
+	for _, m := range []*bus.Message{change(pair("IdleHint"), []any{"IdleHint"}), {}} {
+		if names(m, "ActiveSession") {
+			t.Error(m.Body)
+		}
+	}
+}

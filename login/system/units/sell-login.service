@@ -2,7 +2,8 @@
 Description=Sell sign-in service
 Documentation=https://github.com/hoangducdt/hoangducdt-sell
 Requires=sell-login-pam.socket
-After=dbus.socket systemd-logind.service systemd-user-sessions.service sell-login-pam.socket plymouth-quit.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service dbus.socket systemd-logind.service systemd-user-sessions.service sell-login-pam.socket plymouth-quit.service
 OnFailure=sell-login-rescue.service
 StartLimitIntervalSec=60
 StartLimitBurst=3
@@ -14,6 +15,7 @@ ExecStart=/usr/lib/hoangducdt/login/sell-login
 Restart=on-failure
 RestartSec=1
 RestartMode=direct
+RestartPreventExitStatus=75
 RuntimeDirectory=sell-login
 RuntimeDirectoryMode=0755
 StateDirectory=sell-login

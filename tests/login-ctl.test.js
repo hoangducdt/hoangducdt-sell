@@ -186,3 +186,27 @@ test("every file login-ctl.sh asks for is made by login-build.sh, and the greete
     const oldest = Number(fs.readFileSync(path.join(repo, "login/OLDEST"), "utf8")), version = Number(fs.readFileSync(path.join(repo, "login/VERSION"), "utf8"));
     assert.ok(version >= oldest && oldest >= 1);
 });
+
+test("going back that was cut short is finished later, never undone", t => {
+    const s = sandbox(t);
+    const versions = () => [s.status().version, s.status().previous, s.status().broken];
+    const inode = name => fs.statSync(path.join(s.lib, name)).ino + "\n";
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(2));
+    fs.writeFileSync(path.join(s.keep, "leaving"), inode("login"));
+    s.ok("failed");
+    assert.deepEqual(versions(), ["2", "1", "0"], "cut before the exchange");
+    for (const [from, to] of [["login", "x"], ["login-previous", "login"], ["x", "login-previous"]]) fs.renameSync(path.join(s.lib, from), path.join(s.lib, to));
+    fs.writeFileSync(path.join(s.keep, "leaving"), inode("login-previous"));
+    s.ok("failed");
+    assert.deepEqual(versions(), ["1", "0", "2"], "cut after the exchange");
+});
+
+test("two changes never run at once", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    const r = spawnSync("flock", [path.join(s.keep, "lock"), "bash", "-c", 'exec "$@"', "x", "env", "SELL_LOGIN_ROOT=" + s.R, "bash", path.join(repo, "scripts/login-ctl.sh"), "off"], { encoding: "utf8" });
+    assert.match(r.stderr, /another change is running/);
+    assert.equal(s.ctl(["off"]).status, 0);
+});

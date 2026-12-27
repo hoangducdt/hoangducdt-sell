@@ -112,3 +112,27 @@ test("a log line loses its colours and control characters", { skip }, () => {
     assert.equal(run("plain", "end\x1b"), "end |");
     assert.equal(run("plain", ""), "|");
 });
+
+test("a text console is left alone only once the plain sign-in screen is needed", { skip }, () => {
+    const mode = path.join(dir, "mode");
+    assert.equal(run("trouble"), "0");
+    fs.writeFileSync(mode, "full\n");
+    assert.equal(run("trouble"), "0");
+    fs.writeFileSync(mode, "basic\n");
+    assert.equal(run("trouble"), "1");
+    fs.rmSync(mode);
+    fs.symlinkSync("elsewhere", mode);
+    assert.equal(run("trouble"), "0");
+});
+
+test("a version that signed somebody in is marked and its failures are forgotten", { skip }, () => {
+    fs.mkdirSync(path.join(dir, "keep"));
+    fs.writeFileSync(path.join(dir, "keep", "failures"), "1\n");
+    run("good");
+    assert.deepEqual(fs.readdirSync(path.join(dir, "keep")), ["good"]);
+});
+
+test("passwords stay out of core files and off the console; the session gets its own limit back", { skip }, () => {
+    assert.equal(run("cores"), "0 0 1");
+    assert.equal(run("silent"), "1 0");
+});

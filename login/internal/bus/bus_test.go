@@ -38,7 +38,7 @@ func TestWrongTypesAreRefused(t *testing.T) {
 }
 
 func TestDeepSignatureIsRefused(t *testing.T) {
-	if _, _, err := next(strings.Repeat("a", 200) + "s"); err == nil {
+	if _, _, err := next(strings.Repeat("a", 300) + "s"); err == nil {
 		t.Fatal("accepted")
 	}
 }
@@ -96,6 +96,32 @@ func TestAgainstRealBus(t *testing.T) {
 	if err := server.Own("x.y.Z"); err != nil {
 		t.Fatal(err)
 	}
+	deep := strings.Repeat("a", 30) + strings.Repeat("(", 30) + "s" + strings.Repeat(")", 30)
+	for _, bad := range []*Message{
+		{Sig: "s", Body: []any{strings.Repeat("x", 5<<20)}},
+		{Sig: deep, Body: []any{[]any{}}},
+	} {
+		stranger, err := Dial(socket, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad.kind, bad.Destination, bad.Path, bad.Interface, bad.Member = kindCall, "x.y.Z", "/o", "x.y", "Echo"
+		wait := make(chan *Message, 1)
+		if err := stranger.send(bad, wait); err != nil {
+			t.Fatal(bad.Sig, err)
+		}
+		select {
+		case <-wait:
+		case <-time.After(5 * time.Second):
+			t.Fatal("no answer to", bad.Sig)
+		}
+		stranger.Close()
+		select {
+		case <-server.Done:
+			t.Fatalf("%.40q closed the service", bad.Sig)
+		default:
+		}
+	}
 	signals := make(chan *Message, 8)
 	client, err := Dial(socket, nil, func(m *Message) { signals <- m })
 	if err != nil {
@@ -129,5 +155,56 @@ func TestAgainstRealBus(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatal("no signal")
 		}
+	}
+}
+
+func TestTooManyCallsAreRefused(t *testing.T) {
+	socket := privateBus(t)
+	hold := make(chan struct{})
+	server, err := Dial(socket, func(*Message) (string, []any, error) { <-hold; return "", nil, nil }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	defer close(hold)
+	if err := server.Own("x.y.Z"); err != nil {
+		t.Fatal(err)
+	}
+	client, err := Dial(socket, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	for range maxCalls {
+		if err := client.send(&Message{kind: kindCall, Destination: "x.y.Z", Path: "/o", Member: "Wait"}, make(chan *Message, 1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var named *Error
+	if _, err := client.Call("x.y.Z", "/o", "x.y", "Wait", ""); !errors.As(err, &named) || !strings.HasSuffix(named.Name, "LimitsExceeded") {
+		t.Fatal(err)
+	}
+}
+
+func TestAnUnknownTypeIsSkippedWhole(t *testing.T) {
+	var stream []byte
+	for i, sig := range []string{"u", "s"} {
+		body := []any{uint32(0)}
+		if sig == "s" {
+			body = []any{"after"}
+		}
+		b, err := (&Message{kind: kindCall, serial: uint32(i + 1), Path: "/a", Member: "B", Sig: sig, Body: body}).encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		stream = append(stream, bytes.Replace(b, []byte("\x01g\x00\x01u\x00"), []byte("\x01g\x00\x01h\x00"), 1)...)
+	}
+	in := bytes.NewReader(stream)
+	first, err := readMessage(in)
+	if err != nil || !first.unread || first.serial != 1 {
+		t.Fatal(first, err)
+	}
+	if second, err := readMessage(in); err != nil || second.unread || second.Body[0] != "after" {
+		t.Fatal(second, err)
 	}
 }

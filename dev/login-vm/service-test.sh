@@ -39,6 +39,9 @@ check "the greeter returns when the front session ends" "$(until_is 'is sell-gre
 login an idle mk-an >/dev/null
 check "back to the first session" "$(until_is vt tty7)" tty7
 until_is 'is sell-greeter' inactive >/dev/null
+runuser -u binh -- gdbus emit --system --dest org.freedesktop.DisplayManager --object-path /org/freedesktop/login1 \
+    --signal org.freedesktop.login1.Manager.SessionRemoved "'$s'" "objectpath '/x'" >/dev/null 2>&1
+sleep 2; check "a forged signal does not bring the greeter up" "$(vt) $(is sell-greeter)" "tty7 inactive"
 systemctl restart sell-login; sleep 2
 check "a restarted service leaves the session alone" "$(vt) $(is sell-greeter) $(session_of an)" "tty7 inactive $s"
 pkill -u an -x sleep; until_is 'is sell-greeter' active >/dev/null; sleep 1

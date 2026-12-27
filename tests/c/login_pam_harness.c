@@ -1,6 +1,8 @@
 #define main helper_main
 #define SESSIONS "sessions"
 #define OWN_SESSIONS "own"
+#define KEEP "keep"
+#define MODE "mode"
 #include "../../login/pam/sell-login-pam.c"
 #undef main
 
@@ -30,6 +32,23 @@ int main(int argc, char **argv) {
         printf("%d%d\n", first, once(argv[2]));
     } else if (!strcmp(argv[1], "stamp")) {
         printf("%d%d\n", stamp(argv[2], argv[3]), stamp(argv[2], argv[3]));
+    } else if (!strcmp(argv[1], "trouble")) {
+        printf("%d\n", trouble());
+    } else if (!strcmp(argv[1], "good")) {
+        mark_good();
+    } else if (!strcmp(argv[1], "cores")) {
+        struct rlimit before, hidden, after;
+        getrlimit(RLIMIT_CORE, &before);
+        hide_memory();
+        getrlimit(RLIMIT_CORE, &hidden);
+        allow_cores();
+        getrlimit(RLIMIT_CORE, &after);
+        printf("%d %d %d\n", prctl(PR_GET_DUMPABLE), (int)hidden.rlim_cur, after.rlim_cur == before.rlim_cur);
+    } else if (!strcmp(argv[1], "silent")) {
+        struct termios how;
+        int far = posix_openpt(O_RDWR | O_NOCTTY), near = far < 0 || grantpt(far) || unlockpt(far) ? -1 : open(ptsname(far), O_RDWR | O_NOCTTY);
+        int ok = silent(near) && !tcgetattr(near, &how);
+        printf("%d %d\n", ok, ok && (how.c_lflag & ECHO));
     } else if (!strcmp(argv[1], "plain")) {
         plain(argv[2]);
         printf("%s|\n", argv[2]);

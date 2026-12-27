@@ -17,8 +17,9 @@ type Variant struct {
 var errWire = errors.New("dbus: malformed data")
 
 const (
-	maxDepth   = 32
+	maxDepth   = 64
 	maxMessage = 4 << 20
+	maxFrame   = 128 << 20
 )
 
 func alignment(c byte) int {

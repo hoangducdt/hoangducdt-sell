@@ -24,6 +24,7 @@ const (
 	ShortSession = 5 * time.Second
 	basicAfter   = 2
 	rescueAfter  = 3
+	SignInVT     = 1
 )
 
 type Action int
@@ -77,6 +78,13 @@ func (d *Desk) Need() []Action {
 	return d.start()
 }
 
+func (d *Desk) Resume(vtInFront uint32) []Action {
+	if len(d.logins) > 0 && vtInFront != SignInVT {
+		return []Action{StopGreeter}
+	}
+	return append([]Action{StopGreeter}, d.Need()...)
+}
+
 func (d *Desk) start() []Action {
 	d.Wait++
 	if d.Fails >= rescueAfter {
@@ -112,7 +120,7 @@ func (d *Desk) Closed(id string, vtInFront uint32, now time.Time) []Action {
 	if now.Sub(l.since) < ShortSession {
 		d.Ended = l.User
 	}
-	if l.VT != vtInFront && len(d.logins) > 0 {
+	if l.VT != vtInFront && vtInFront != SignInVT && len(d.logins) > 0 {
 		return nil
 	}
 	return d.Need()

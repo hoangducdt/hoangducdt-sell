@@ -19,6 +19,7 @@ const (
 	busPath      = "/org/freedesktop/DBus"
 	noReply      = 1
 	callTimeout  = 10 * time.Second
+	maxCalls     = 32
 	properties   = "org.freedesktop.DBus.Properties"
 )
 
@@ -36,6 +37,7 @@ type Conn struct {
 	waiting  map[uint32]chan *Message
 	failed   error
 	onCall   Handler
+	busy     chan struct{}
 	onSignal func(*Message)
 	Done     chan struct{}
 }
@@ -50,7 +52,7 @@ func Dial(socket string, onCall Handler, onSignal func(*Message)) (*Conn, error)
 		c.Close()
 		return nil, err
 	}
-	conn := &Conn{c: c, waiting: map[uint32]chan *Message{}, onCall: onCall, onSignal: onSignal, Done: make(chan struct{})}
+	conn := &Conn{c: c, waiting: map[uint32]chan *Message{}, onCall: onCall, onSignal: onSignal, busy: make(chan struct{}, maxCalls), Done: make(chan struct{})}
 	go conn.read(in)
 	if _, err := conn.Call(busName, busPath, busName, "Hello", ""); err != nil {
 		c.Close()
@@ -91,11 +93,19 @@ func (c *Conn) read(in *bufio.Reader) {
 				w <- m
 			}
 		case kindSignal:
-			if c.onSignal != nil {
+			if c.onSignal != nil && !m.unread {
 				c.onSignal(m)
 			}
 		case kindCall:
-			go c.answer(m)
+			select {
+			case c.busy <- struct{}{}:
+				go func() {
+					c.answer(m)
+					<-c.busy
+				}()
+			default:
+				c.refuse(m, &Error{"org.freedesktop.DBus.Error.LimitsExceeded", "too many calls at once"})
+			}
 		}
 	}
 }
@@ -119,21 +129,27 @@ func (c *Conn) answer(m *Message) {
 	var sig string
 	var body []any
 	err := error(&Error{"org.freedesktop.DBus.Error.UnknownMethod", "no such method"})
-	if c.onCall != nil {
+	if m.unread {
+		err = &Error{"org.freedesktop.DBus.Error.InvalidArgs", "the arguments cannot be read"}
+	} else if c.onCall != nil {
 		sig, body, err = c.onCall(m)
 	}
+	if err != nil {
+		c.refuse(m, err)
+	} else if m.flags&noReply == 0 {
+		_ = c.send(&Message{kind: kindReturn, flags: noReply, reply: m.serial, Destination: m.Sender, Sig: sig, Body: body}, nil)
+	}
+}
+
+func (c *Conn) refuse(m *Message, err error) {
 	if m.flags&noReply != 0 {
 		return
 	}
-	reply := &Message{kind: kindReturn, flags: noReply, reply: m.serial, Destination: m.Sender, Sig: sig, Body: body}
-	if err != nil {
-		var named *Error
-		if !errors.As(err, &named) {
-			named = &Error{"org.freedesktop.DBus.Error.Failed", err.Error()}
-		}
-		reply = &Message{kind: kindError, flags: noReply, reply: m.serial, Destination: m.Sender, ErrorName: named.Name, Sig: "s", Body: []any{named.Text}}
+	var named *Error
+	if !errors.As(err, &named) {
+		named = &Error{"org.freedesktop.DBus.Error.Failed", err.Error()}
 	}
-	_ = c.send(reply, nil)
+	_ = c.send(&Message{kind: kindError, flags: noReply, reply: m.serial, Destination: m.Sender, ErrorName: named.Name, Sig: "s", Body: []any{named.Text}}, nil)
 }
 
 func (c *Conn) send(m *Message, wait chan *Message) error {
@@ -182,6 +198,9 @@ func (c *Conn) Call(dest, path, iface, member, sig string, args ...any) ([]any, 
 				text, _ = r.Body[0].(string)
 			}
 			return nil, &Error{r.ErrorName, text}
+		}
+		if r.unread {
+			return nil, errWire
 		}
 		return r.Body, nil
 	case <-timer.C:

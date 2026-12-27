@@ -109,3 +109,18 @@ func TestRetryFromRescue(t *testing.T) {
 		t.Fatal(d.Mode(), d.Phase, d.Reason)
 	}
 }
+
+func TestAServiceThatComesBack(t *testing.T) {
+	same(t, "nobody is in", New().Resume(3), StopGreeter, StartGreeter, WaitForDrawing)
+	d := New()
+	d.Opened(Login{ID: "1", VT: 7}, t0)
+	same(t, "somebody works", d.Resume(7), StopGreeter)
+	same(t, "the sign-in screen was in front", d.Resume(SignInVT), StopGreeter, StartGreeter, WaitForDrawing)
+}
+
+func TestASessionEndsAfterTheScreenMovedToTheGreeter(t *testing.T) {
+	d := New()
+	d.Opened(Login{ID: "1", VT: 7}, t0)
+	d.Opened(Login{ID: "2", VT: 8}, t0)
+	same(t, "closed", d.Closed("2", SignInVT, t0.Add(time.Hour)), StartGreeter, WaitForDrawing)
+}

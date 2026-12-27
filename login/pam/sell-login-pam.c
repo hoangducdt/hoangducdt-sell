@@ -16,17 +16,20 @@
 #include <sys/file.h>
 #include <sys/ioctl.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/wait.h>
+#include <syslog.h>
 #include <systemd/sd-daemon.h>
+#include <systemd/sd-journal.h>
 #include <systemd/sd-login.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
 
-enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
+enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
 
 #ifndef SESSIONS
 #define SESSIONS "/usr/share/wayland-sessions"
@@ -39,11 +42,14 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1
 #endif
 #ifndef UNLOCK
 #define UNLOCK "/run/sell-login-unlock"
-#define SERVICE "/run/sell-login/greeter.sock"
+#endif
+#ifndef MODE
+#define MODE "/run/sell-login/mode"
 #endif
 #ifndef KEEP
 #define KEEP "/var/lib/sell-login-ctl"
 #endif
+#define SAFE "sell-safe"
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
 #endif
@@ -56,6 +62,7 @@ struct session {
 static int peer = -1;
 static int peer_gone;
 static int asked;
+static struct rlimit cores;
 
 static void say(const char *kind, const char *text) {
     char line[LINE * 2];
@@ -202,10 +209,18 @@ static int activate(int number, int wait) {
     return ok;
 }
 
+static int silent(int tty) {
+    struct termios how;
+    if (tcgetattr(tty, &how)) return 0;
+    how.c_lflag &= ~(tcflag_t)(ECHO | ECHONL);
+    return !tcsetattr(tty, TCSAFLUSH, &how);
+}
+
 static int reset_greeter_vt(void) {
     int tty = open("/dev/tty1", O_RDWR | O_NOCTTY | O_CLOEXEC);
     struct vt_mode automatic = { .mode = VT_AUTO };
     if (tty < 0) return 0;
+    silent(tty);
     int ok = !ioctl(tty, KDSETMODE, KD_TEXT) & !ioctl(tty, KDSKBMODE, K_UNICODE) & !ioctl(tty, VT_SETMODE, &automatic) & !ioctl(tty, TCFLSH, TCIFLUSH);
     close(tty);
     return ok;
@@ -275,6 +290,13 @@ static int stamp(const char *folder, const char *id) {
     return ok && !rename(fresh, path);
 }
 
+static void mark_good(void) {
+    int fd = open(KEEP "/good", O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return;
+    close(fd);
+    unlink(KEEP "/failures");
+}
+
 static void remember_good(void) {
     struct ucred who = { 0 };
     socklen_t size = sizeof who;
@@ -284,11 +306,38 @@ static void remember_good(void) {
     ssize_t n = readlink(link, program, sizeof program - 1);
     if (n < 0) return;
     program[n] = 0;
-    if (strstr(program, "sell-login-rescue")) return;
-    int fd = open(KEEP "/good", O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (fd < 0) return;
-    close(fd);
-    unlink(KEEP "/failures");
+    if (!strstr(program, "sell-login-rescue")) mark_good();
+}
+
+static int lasts(pid_t child, int *status) {
+    struct timespec moment = { .tv_nsec = 100000000 };
+    for (int i = 0; i < LASTING * 10; i++) {
+        if (waitpid(child, status, WNOHANG) == child) return 0;
+        nanosleep(&moment, NULL);
+    }
+    return 1;
+}
+
+static void hide_memory(void) {
+    struct rlimit none;
+    prctl(PR_SET_DUMPABLE, 0);
+    if (getrlimit(RLIMIT_CORE, &cores)) return;
+    none = cores;
+    none.rlim_cur = 0;
+    setrlimit(RLIMIT_CORE, &none);
+}
+
+static void allow_cores(void) {
+    struct rlimit now;
+    if (!getrlimit(RLIMIT_CORE, &now) && !now.rlim_cur && now.rlim_max == cores.rlim_max) setrlimit(RLIMIT_CORE, &cores);
+}
+
+static void own_log(const char *name) {
+    int fd = sd_journal_stream_fd(name, LOG_INFO, 0);
+    if (fd < 0) fd = open("/dev/null", O_WRONLY | O_CLOEXEC);
+    if (fd < 0) _exit(126);
+    dup2(fd, 1);
+    dup2(fd, 2);
 }
 
 static int put(pam_handle_t *pam, const char *name, const char *value) {
@@ -315,7 +364,7 @@ static int put_defaults(pam_handle_t *pam, const struct passwd *pw, const struct
         && put(pam, "HOME", pw->pw_dir) && put(pam, "SHELL", pw->pw_shell);
 }
 
-static void start_session(pam_handle_t *pam, const struct passwd *pw, const char *command, int tty) {
+static void start_session(pam_handle_t *pam, const struct passwd *pw, const char *name, const char *command, int tty) {
     char run[LINE + 8], shell[256];
     const char *base = strrchr(pw->pw_shell, '/');
     char **env = pam_getenvlist(pam);
@@ -325,11 +374,14 @@ static void start_session(pam_handle_t *pam, const struct passwd *pw, const char
     for (int s = 1; s < NSIG; s++) signal(s, SIG_DFL);
     dup2(tty, 0);
     close_range(3, ~0U, CLOSE_RANGE_CLOEXEC);
+    allow_cores();
     if (!env || setresgid(pw->pw_gid, pw->pw_gid, pw->pw_gid) || setresuid(pw->pw_uid, pw->pw_uid, pw->pw_uid)) _exit(126);
     if (setuid(0) != -1 || chdir(pw->pw_dir)) _exit(126);
+    own_log(name);
     snprintf(run, sizeof run, "exec %s", command);
     snprintf(shell, sizeof shell, "-%s", base ? base + 1 : pw->pw_shell);
-    execle(pw->pw_shell, shell, "-c", run, (char *)NULL, env);
+    if (!strcmp(name, SAFE)) execle("/bin/sh", "sh", "-c", run, (char *)NULL, env);
+    else execle(pw->pw_shell, shell, "-c", run, (char *)NULL, env);
     _exit(127);
 }
 
@@ -430,6 +482,7 @@ static int sign_in(const char *service, const char *user, const char *session) {
     }
 
     if (initgroups(pw->pw_name, pw->pw_gid) || setgid(pw->pw_gid)) return finish(pam, PAM_SYSTEM_ERR, "could not set the groups");
+    prctl(PR_SET_DUMPABLE, 0);
     r = pam_setcred(pam, PAM_ESTABLISH_CRED);
     if (r != PAM_SUCCESS) return finish(pam, r, pam_strerror(pam, r));
 
@@ -447,24 +500,29 @@ static int sign_in(const char *service, const char *user, const char *session) {
     }
     fflush(NULL);
     pid_t child = fork();
-    if (child == 0) start_session(pam, pw, s.command, tty);
+    if (child == 0) start_session(pam, pw, session, s.command, tty);
     signal(SIGTERM, SIG_IGN);
     signal(SIGHUP, SIG_IGN);
     signal(SIGINT, SIG_IGN);
     activate(number, 0);
+    int by_itself = peer < 0;
     if (child > 0) remember_good();
     say(child < 0 ? "failed" : "done", child < 0 ? "the session did not start" : pam_getenv(pam, "XDG_SESSION_ID"));
     if (peer >= 0) { shutdown(peer, SHUT_RDWR); dup2(tty, 0); peer = -1; }
     sd_notify(1, "READY=1");
     close(tty);
-    int status = 0;
-    while (child > 0 && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
+    int status = 0, over = 0;
+    if (child > 0 && by_itself) {
+        if (lasts(child, &status)) mark_good();
+        else over = 1;
+    }
+    while (child > 0 && !over && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
     if (status) fprintf(stderr, "sell-login-pam: the session ended with status %d\n", status);
-    int alone = in_front() == number && access(SERVICE, F_OK);
+    int seen = in_front() == number;
     pam_close_session(pam, 0);
     pam_setcred(pam, PAM_DELETE_CRED);
     pam_end(pam, PAM_SUCCESS);
-    if (alone) activate(GREETER_VT, 0);
+    if (seen) activate(GREETER_VT, 0);
     return child < 0;
 }
 
@@ -476,6 +534,32 @@ static int remember_vt(void) {
     if (!f) return 0;
     fprintf(f, "VT=%d\n", vt);
     return !fclose(f);
+}
+
+static int trouble(void) {
+    char mode[8] = "";
+    int fd = open(MODE, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return 0;
+    ssize_t n = read(fd, mode, sizeof mode - 1);
+    close(fd);
+    return n > 0 && !strncmp(mode, "basic", 5);
+}
+
+static int text_console_in_use(void) {
+    char path[32];
+    int vt = in_front(), mode = KD_GRAPHICS;
+    if (vt <= GREETER_VT || vt >= FIRST_VT) return 0;
+    snprintf(path, sizeof path, "/dev/tty%d", vt);
+    int fd = open(path, O_RDWR | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    int ok = !ioctl(fd, KDGETMODE, &mode);
+    close(fd);
+    return ok && mode == KD_TEXT;
+}
+
+static int to_front(int repairing) {
+    remember_vt();
+    return (repairing && text_console_in_use()) || activate(GREETER_VT, 1);
 }
 
 static int go_back(void) {
@@ -517,14 +601,15 @@ static int from_socket(void) {
 }
 
 int main(int argc, char **argv) {
-    prctl(PR_SET_DUMPABLE, 0);
+    hide_memory();
     umask(022);
     setlocale(LC_CTYPE, "");
     setlocale(LC_MESSAGES, "");
     if (argc == 1) return from_socket();
     if (argc != 2) return 64;
     if (!strcmp(argv[1], "boot")) return at_boot();
-    if (!strcmp(argv[1], "front")) { remember_vt(); return !activate(GREETER_VT, 1); }
+    if (!strcmp(argv[1], "front")) return !to_front(trouble());
+    if (!strcmp(argv[1], "front-for-repair")) return !to_front(1);
     if (!strcmp(argv[1], "reset")) return !reset_greeter_vt();
     return 64;
 }

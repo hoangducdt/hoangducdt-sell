@@ -22,5 +22,6 @@ ExecStopPost=+-/usr/lib/hoangducdt/login/sell-login-pam reset
 StateDirectory=sell-greeter
 StateDirectoryMode=0750
 LimitCORE=0
+NoNewPrivileges=yes
 TimeoutStartSec=10
 TimeoutStopSec=5
