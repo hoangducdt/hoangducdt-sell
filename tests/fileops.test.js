@@ -116,3 +116,86 @@ test("cleanName: spaces, tabs and newlines around a typed name are dropped, insi
     assert.equal(O.cleanName(""), "");
     assert.equal(O.nameProblem(O.cleanName("  ")), "empty");
 });
+
+test("uriListText: one file URI per line with CRLF, from the percent-encoded paths the helper uses", () => {
+    assert.equal(O.uriListText(["/a/x%20y", "/b/%FF"]), "file:///a/x%20y\r\nfile:///b/%FF\r\n");
+    assert.equal(O.uriListText(["rel", ""]), "");
+});
+
+test("parseClipRead: GNOME's list keeps cut or copy, a URI list is a copy; comments, other schemes and other hosts are dropped; paths come out as the helper writes them", () => {
+    assert.deepEqual(O.parseClipRead("G\ncut\nfile:///a/x%20y\nfile:///b/c\n"), { how: "cut", paths: ["/a/x%20y", "/b/c"] });
+    assert.deepEqual(O.parseClipRead("G\ncopy\nfile:///a/b\n"), { how: "copy", paths: ["/a/b"] });
+    assert.deepEqual(O.parseClipRead("U\n# from somewhere\r\nfile:///a/b%28c%29\r\nhttps://x.org/y\r\nfile://other/z\r\nfile://localhost/l\r\n"), { how: "copy", paths: ["/a/b(c)", "/l"] });
+    assert.deepEqual(O.parseClipRead("U\nfile:///a/T%c3%aan%20%e1%bb%87\n"), { how: "copy", paths: ["/a/T%C3%AAn%20%E1%BB%87"] });
+    assert.deepEqual(O.parseClipRead("U\nfile:///a/x y\n"), { how: "copy", paths: ["/a/x%20y"] });
+    assert.deepEqual(O.parseClipRead(""), { how: "", paths: [] });
+    assert.deepEqual(O.parseClipRead("G\nsteal\nfile:///a\n"), { how: "", paths: [] });
+});
+
+test("clipReadArgv: sh first, asks wl-paste for GNOME's list before a plain URI list", () => {
+    const a = O.clipReadArgv();
+    assert.equal(a[0], "sh");
+    assert.ok(a[2].indexOf("x-special/gnome-copied-files") < a[2].indexOf("text/uri-list"));
+});
+
+test("clipWriteArgv: hands the URI list to wl-copy as text/uri-list, nothing for no paths", () => {
+    const a = O.clipWriteArgv(["/a/x%20y"]);
+    assert.equal(a[0], "sh");
+    assert.ok(a[2].indexOf("wl-copy -t text/uri-list") >= 0);
+    assert.equal(a[a.length - 1], "file:///a/x%20y\r\n");
+    assert.equal(O.clipWriteArgv([]), null);
+});
+
+test("pickPaste: our own cut wins while the system clipboard still holds the same files; files copied in another app win otherwise", () => {
+    const own = O.clip("cut", ["/a/x", "/a/y"]);
+    assert.deepEqual(O.pickPaste(own, { how: "copy", paths: ["/a/y", "/a/x"] }), own);
+    assert.deepEqual(O.pickPaste(own, { how: "", paths: [] }), own);
+    assert.deepEqual(O.pickPaste(own, { how: "copy", paths: ["/b/z"] }), O.clip("copy", ["/b/z"]));
+    assert.deepEqual(O.pickPaste(O.clip("", []), { how: "cut", paths: ["/b/z"] }), O.clip("cut", ["/b/z"]));
+    assert.deepEqual(O.pickPaste(O.clip("", []), { how: "", paths: [] }), O.clip("", []));
+});
+
+test("templatesArgv / parseTemplates: the files right in the templates folder, natural order, hidden and non-text names left out, paths as the helper writes them", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { execFileSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-tpl "));
+    try {
+        for (const n of ["Báo cáo 10.odt", "Báo cáo 9.odt", ".hidden", "a%b.txt"]) fs.writeFileSync(path.join(d, n), "");
+        fs.mkdirSync(path.join(d, "folder"));
+        const a = O.templatesArgv(d);
+        assert.equal(a[0], "sh");
+        const out = execFileSync(a[0], a.slice(1), { encoding: "utf8" });
+        const t = O.parseTemplates(out, "/T%20x", require("../lib/filebrowser.js").natural);
+        assert.deepEqual(t.map(x => x.name), ["a%b.txt", "Báo cáo 9.odt", "Báo cáo 10.odt"]);
+        assert.equal(t[0].path, "/T%20x/a%25b.txt");
+        assert.equal(t[1].path, "/T%20x/B%C3%A1o%20c%C3%A1o%209.odt");
+        const gone = O.templatesArgv(path.join(d, "nope"));
+        assert.equal(execFileSync(gone[0], gone.slice(1), { encoding: "utf8" }), "");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("newMenu: folder and empty text file, then each template by its own name", () => {
+    assert.deepEqual(O.newMenu([]).map(i => i.key), ["new:folder", "new:file"]);
+    const m = O.newMenu([{ name: "Báo cáo.odt", path: "/T/B%C3%A1o%20c%C3%A1o.odt" }]);
+    assert.deepEqual(m.map(i => i.key || "sep"), ["new:folder", "new:file", "sep", "tpl:/T/B%C3%A1o%20c%C3%A1o.odt"]);
+    assert.equal(m[3].text, "Báo cáo.odt");
+});
+
+test("newFileArgv: makes an empty file without ever writing over one that exists", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-new "));
+    try {
+        const run = n => { const a = O.newFileArgv(d, n); return spawnSync(a[0], a.slice(1)).status; };
+        assert.equal(run("-a b.txt"), 0);
+        assert.equal(fs.readFileSync(path.join(d, "-a b.txt"), "utf8"), "");
+        fs.writeFileSync(path.join(d, "keep.txt"), "data");
+        assert.notEqual(run("keep.txt"), 0);
+        assert.equal(fs.readFileSync(path.join(d, "keep.txt"), "utf8"), "data");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("freshName puts the number before the extension of a file name", () => {
+    assert.equal(O.freshName("Tài liệu mới.txt", ["Tài liệu mới.txt"]), "Tài liệu mới (2).txt");
+    assert.equal(O.freshName(".bashrc", [".bashrc"]), ".bashrc (2)");
+});

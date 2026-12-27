@@ -17,13 +17,13 @@ Item {
     signal accepted(string name)
     signal closed()
 
-    function ask(heading: string, start: string, ownName: string, taken: var): void {
+    function ask(heading: string, start: string, ownName: string, taken: var, stem: bool): void {
         title = heading;
         own = ownName;
         names = taken;
         input.text = start;
         const dot = start.lastIndexOf(".");
-        input.select(0, dot > 0 && ownName !== "" ? dot : start.length);
+        input.select(0, dot > 0 && stem ? dot : start.length);
         open = true;
         input.forceActiveFocus();
     }

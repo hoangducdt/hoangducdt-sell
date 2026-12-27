@@ -15,7 +15,7 @@ Item {
     property var progress: null
     property var clash: null
     readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running
-    readonly property bool canPaste: O.pasteOp(board) !== ""
+    readonly property bool canPaste: true
 
     signal said(string text)
     signal made(string path)
@@ -40,13 +40,28 @@ Item {
     }
     function _remember(step: var): void { if (step) undos = undos.concat([step]).slice(-30); }
 
-    function cut(paths: var): void { board = O.clip("cut", paths); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
-    function copy(paths: var): void { board = O.clip("copy", paths); said(I18n.tr("Đã chép %1 mục").arg(board.paths.length)); }
+    function _share(): void { const a = O.clipWriteArgv(board.paths); if (a) Quickshell.execDetached(a); }
+    function cut(paths: var): void { board = O.clip("cut", paths); _share(); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
+    function copy(paths: var): void { board = O.clip("copy", paths); _share(); said(I18n.tr("Đã chép %1 mục").arg(board.paths.length)); }
     function paste(dir: string): void {
-        const op = O.pasteOp(board);
-        if (!op) return;
-        _start(op, O.copyLine(backend.nextId++, op, board.paths, dir), { undo: true });
-        board = O.afterPaste(board);
+        if (clipReader.running) return;
+        clipReader.dir = dir;
+        clipReader.running = true;
+    }
+    function _paste(dir: string, from: var): void {
+        const use = O.pickPaste(board, from);
+        const op = O.pasteOp(use);
+        if (!op) { said(I18n.tr("Bảng tạm không có tệp nào")); return; }
+        _start(op, O.copyLine(backend.nextId++, op, use.paths, dir), { undo: true });
+        board = use === board ? O.afterPaste(board) : O.clip("", []);
+    }
+    function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
+    function touch(dir: string, name: string): void {
+        const real = FB.realPath(dir);
+        if (!real || toucher.running) return;
+        toucher.made = FB.encode(real === "/" ? "/" + name : real + "/" + name);
+        toucher.command = O.newFileArgv(real, name);
+        toucher.running = true;
     }
     function mkdir(dir: string, name: string): void { _start("mkdir", O.mkdirLine(backend.nextId++, dir, name), { undo: true, select: true }); }
     function rename(path: string, name: string): void { _start("rename", O.renameLine(backend.nextId++, path, name), { undo: true, select: true }); }
@@ -92,6 +107,21 @@ Item {
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
         }
+    }
+    Process {
+        id: toucher
+        property string made: ""
+        onExited: code => {
+            if (code !== 0) { root.said(I18n.tr(O.errorKey("exists"))); return; }
+            root._remember({ kind: "trash", paths: [made] });
+            root.made(made);
+        }
+    }
+    Process {
+        id: clipReader
+        property string dir: ""
+        command: O.clipReadArgv()
+        stdout: StdioCollector { onStreamFinished: root._paste(clipReader.dir, O.parseClipRead(text)) }
     }
     Process {
         id: trasher

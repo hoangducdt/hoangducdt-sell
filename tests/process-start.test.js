@@ -12,9 +12,10 @@ const Q = require("./lib/qmlblocks.js");
 const blocks = src => Q.blocks(src, "Process|RerunProcess|QueuedProcess");
 const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
 const VIEWER_CMDS = ["infoArgv"];
+const FILEOPS_CMDS = ["clipReadArgv", "templatesArgv"];
 const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv", "subdirsArgv", "imageMetaArgv"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
-                        "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\()");
+                        "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\()");
 
 test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
     const S = require("../lib/onedrivesell.js");
@@ -29,6 +30,11 @@ test("lib/viewer.js: the commands taken as safe start with sh", () => {
 test("lib/filebrowser.js: the commands taken as safe start with sh", () => {
     const FB = require("../lib/filebrowser.js");
     for (const f of BROWSER_CMDS) assert.equal(FB[f]()[0], "sh", f);
+});
+
+test("lib/fileops.js: the commands taken as safe start with sh", () => {
+    const O = require("../lib/fileops.js");
+    for (const f of FILEOPS_CMDS) assert.equal(O[f]()[0], "sh", f);
 });
 
 test("lib/proc.js run(): a missing program still ends, with 127 and closed streams", () => {

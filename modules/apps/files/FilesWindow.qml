@@ -55,15 +55,25 @@ FloatingWindow {
     function say(text: string): void { note = text; noteTimer.restart(); }
     readonly property bool narrow: width < 960
     property string renaming: ""
+    property string naming: ""
+    property var templates: []
+    readonly property string templatesDir: (places.places.find(x => x.key === "TEMPLATES") || {}).path ?? ""
+    function newMenu(): void {
+        const real = FB.realPath(templatesDir);
+        if (!real) { dropMenu(O.newMenu([]), newButton); return; }
+        tplReader.command = O.templatesArgv(real);
+        tplReader.running = true;
+    }
+    function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
     property string wantPick: ""
     readonly property var takenNames: entries.map(e => FB.shown(e.n))
     function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
-    function newFolder(): void { renaming = ""; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames); }
+    function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
     function renameOne(e: var): void {
         if (!e) return;
         renaming = e.p;
         const n = FB.shown(e.n);
-        nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames);
+        nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames, !e.d);
     }
     function write(key: string, e: var): void {
         const list = targets(e);
@@ -109,6 +119,9 @@ FloatingWindow {
     }
     function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
     function picked(key: string): void {
+        if (key === "new:folder") { newFolder(); return; }
+        if (key === "new:file") { newFile(); return; }
+        if (key.indexOf("tpl:") === 0) { fileJobs.place([key.slice(4)], here); return; }
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
         if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
@@ -219,6 +232,10 @@ FloatingWindow {
         onMade: path => { win.wantPick = path; refresh.restart(); }
     }
     Process {
+        id: tplReader
+        stdout: StdioCollector { onStreamFinished: { win.templates = O.parseTemplates(text, win.templatesDir, FB.natural); win.dropMenu(O.newMenu(win.templates), newButton); } }
+    }
+    Process {
         id: placeFinder
         running: true
         command: FB.placesArgv()
@@ -289,7 +306,7 @@ FloatingWindow {
                 anchors { left: parent.left; right: parent.right; top: nav.bottom; leftMargin: Theme.spacing.small }
                 height: 40
                 spacing: Theme.spacing.small
-                ToolMenuButton { icon: "create_new_folder"; text: win.narrow ? "" : I18n.tr("Thư mục mới"); menu: false; onClicked: win.newFolder() }
+                ToolMenuButton { id: newButton; icon: "add_circle"; text: win.narrow ? "" : I18n.tr("Mới"); onClicked: win.newMenu() }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Theme.colors.m3outlineVariant }
                 Repeater {
                     model: [["cut", "content_cut", I18n.tr("Cắt (Ctrl+X)"), true], ["copyItem", "file_copy", I18n.tr("Chép (Ctrl+C)"), true], ["paste", "content_paste", I18n.tr("Dán (Ctrl+V)"), false], ["rename", "drive_file_rename_outline", I18n.tr("Đổi tên (F2)"), true], ["trash", "delete", I18n.tr("Xoá (Delete)"), true]]
@@ -450,7 +467,7 @@ FloatingWindow {
     }
     NameDialog {
         id: nameDialog
-        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else fileJobs.mkdir(win.here, name); }
+        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
         onClosed: view.focusView()
     }
     ClashDialog {

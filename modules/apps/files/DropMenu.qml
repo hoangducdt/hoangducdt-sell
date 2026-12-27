@@ -52,7 +52,7 @@ Item {
                         id: row
                         visible: !slot.modelData.sep
                         width: parent.width
-                        label: I18n.tr(slot.modelData.label || "")
+                        label: slot.modelData.text ?? I18n.tr(slot.modelData.label || "")
                         check: slot.modelData.sep ? -1 : slot.modelData.check
                         radio: !!slot.modelData.radio
                         dim: !!slot.modelData.dim
