@@ -305,7 +305,7 @@ scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中
 网络、niri、配置…）· `components/` · `lib/`（纯逻辑，有测试）· `sddm/hoangducdt/`（登录主题）· `scripts/` ·
 `packages/`。代码地图：[docs/architecture.md](docs/architecture.Zh.md)；进行中的工作：[ROADMAP.md](ROADMAP.Zh.md)。
 如何贡献：[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)。提问：
-[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
+[Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。行为准则：[CODE_OF_CONDUCT.Zh.md](CODE_OF_CONDUCT.Zh.md)。无障碍：[ACCESSIBILITY.Zh.md](ACCESSIBILITY.Zh.md)。
 
 ## 许可证
 

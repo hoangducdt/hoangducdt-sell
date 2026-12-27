@@ -1,0 +1,29 @@
+name: Accessibility barrier / Rào cản trợ năng / 无障碍问题
+description: Something in the shell (Hoàng Đức Sell) is hard or impossible for you to use.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English, Tiếng Việt or 中文 are all fine. Known limitations are listed in ACCESSIBILITY.md. You do not need to say anything about your health.
+  - type: textarea
+    id: task
+    attributes:
+      label: What you wanted to do, and where you got stuck
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Assistive tool or setting
+      description: For example Orca, a magnifier, keyboard only, high contrast; with its version if you know it.
+  - type: textarea
+    id: system
+    attributes:
+      label: System
+      description: Output of `~/dotfiles/install.sh --version` (or `git -C <shell folder> describe --tags --always`), `niri --version`, `qs --version`.
+      render: text
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make it work for you

@@ -73,7 +73,7 @@ const read = (f) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.jo
 
 test("every document has its three languages, with the same structure", () => {
   const bases = sources();
-  for (const b of ["README", "CONTRIBUTING", "SECURITY", "ROADMAP", "docs/DONE"]) assert.ok(bases.includes(b), b);
+  for (const b of ["README", "CONTRIBUTING", "SECURITY", "CODE_OF_CONDUCT", "ACCESSIBILITY", "ROADMAP", "docs/DONE"]) assert.ok(bases.includes(b), b);
   const errs = [];
   for (const base of bases) {
     const texts = {};
