@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), group: "none", hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), group: "none", pins: [], hidden: false, preview: false, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -233,7 +233,7 @@ test("realPath: the exact path for programs that take one; empty when the name i
 });
 
 test("menuItems: what the right-click menu offers for a folder, a file, a dangling link and a name that is not UTF-8", () => {
-    assert.deepEqual(B.menuItems({ d: true, p: "/h/a" }), ["open", "tab", "copy"]);
+    assert.deepEqual(B.menuItems({ d: true, p: "/h/a" }), ["open", "tab", "pin", "copy"]);
     assert.deepEqual(B.menuItems({ p: "/h/a.txt", m: "text/plain" }), ["open", "with", "copy"]);
     assert.deepEqual(B.menuItems({ p: "/h/a.bin", m: "" }), ["open", "copy"]);
     assert.deepEqual(B.menuItems({ p: "/h/gone", b: true, l: true }), ["copy"]);
@@ -506,4 +506,47 @@ test("boxPoints: sample points every half cell across the box, edges included, i
     assert.ok(pts.every(p => p.x >= 10 && p.x <= 110 && p.y >= 20 && p.y <= 50));
     assert.equal(B.boxPoints({ x: 0, y: 0, w: 0, h: 0 }, 40, 32).length, 1);
     assert.ok(B.boxPoints({ x: 0, y: 0, w: 1e6, h: 1e6 }, 1, 1).length <= 4096, "bounded");
+});
+
+test("togglePin: adds a folder at the end or takes it away, absolute paths only, at most MAX_PINS", () => {
+    assert.deepEqual(B.togglePin([], "/a"), ["/a"]);
+    assert.deepEqual(B.togglePin(["/a", "/b"], "/a"), ["/b"]);
+    assert.deepEqual(B.togglePin(["/a"], "rel"), ["/a"]);
+    const full = Array.from({ length: B.MAX_PINS }, (_, i) => "/p" + i);
+    assert.deepEqual(B.togglePin(full, "/new"), full);
+});
+
+test("menuItems offers pin for a folder that is not pinned, unpin for one that is, nothing for files", () => {
+    assert.deepEqual(B.menuItems({ d: true, p: "/h/a" }, []), ["open", "tab", "pin", "copy"]);
+    assert.deepEqual(B.menuItems({ d: true, p: "/h/a" }, ["/h/a"]), ["open", "tab", "unpin", "copy"]);
+    assert.deepEqual(B.menuItems({ p: "/h/a.txt", m: "text/plain" }, ["/h/a.txt"]), ["open", "with", "copy"]);
+});
+
+test("loadState keeps the pinned folders: absolute, unique, at most MAX_PINS", () => {
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    assert.deepEqual(B.loadState(B.saveState(B.tabs("/a"), Object.assign({ pins: ["/x", "/y"] }, base)), "/h", "").pins, ["/x", "/y"]);
+    assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], pins: ["/x", "rel", 3, "/x", "/z"] }), "/h", "").pins, ["/x", "/z"]);
+    assert.deepEqual(B.loadState("", "/h", "").pins, []);
+    const many = Array.from({ length: B.MAX_PINS + 5 }, (_, i) => "/p" + i);
+    assert.equal(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], pins: many }), "/h", "").pins.length, B.MAX_PINS);
+});
+
+test("drives: devices under /mnt, /media and /run/media, Sell's cloud drives and network shares, each once, with readable names", () => {
+    const text = [
+        "/dev/nvme0n1p2 / btrfs rw 0 0", "/dev/nvme0n1p1 /boot vfat rw 0 0", "/dev/nvme0n1p2 /home btrfs rw 0 0",
+        "/dev/sda1 /mnt/data btrfs rw 0 0", "/dev/sdb1 /mnt/games btrfs rw 0 0", "/dev/sdc1 /run/media/u/My\\040Disk vfat rw 0 0",
+        "sell-onedrive /mnt/data/OneDrive fuse.onedrive rw 0 0", "sell-gdrive /mnt/data/GoogleDrive fuse.gdrive rw 0 0",
+        "//nas/share /mnt/nas cifs rw 0 0", "host:/srv /media/nfs nfs4 rw 0 0", "u@h:/ /home/u/remote fuse.sshfs rw 0 0",
+        "tmpfs /tmp tmpfs rw 0 0", "gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw 0 0", "/dev/sda1 /mnt/data btrfs rw 0 0", "broken"].join("\n");
+    assert.deepEqual(B.drives(text), [
+        { kind: "drive", name: "data", path: "/mnt/data" }, { kind: "drive", name: "games", path: "/mnt/games" }, { kind: "drive", name: "My Disk", path: "/run/media/u/My Disk" },
+        { kind: "cloud", name: "Google Drive", path: "/mnt/data/GoogleDrive" }, { kind: "cloud", name: "OneDrive", path: "/mnt/data/OneDrive" },
+        { kind: "network", name: "nas", path: "/mnt/nas" }, { kind: "network", name: "nfs", path: "/media/nfs" }, { kind: "network", name: "remote", path: "/home/u/remote" }]);
+    assert.deepEqual(B.drives(""), []);
+    assert.equal(B.mountsArgv()[0], "sh");
+});
+
+test("drives sorts each group by name, as the mount order says nothing to the user", () => {
+    const text = ["/dev/sdb1 /mnt/x btrfs rw 0 0", "/dev/sdf1 /mnt/b btrfs rw 0 0", "/dev/sda1 /mnt/m btrfs rw 0 0", "/dev/sdd1 /mnt/d10 ext4 rw 0 0", "/dev/sde1 /mnt/d9 ext4 rw 0 0"].join("\n");
+    assert.deepEqual(B.drives(text).map(d => d.name), ["b", "d9", "d10", "m", "x"]);
 });

@@ -46,6 +46,7 @@ FloatingWindow {
     property bool preview: false
     property var sort: ({ key: "name", desc: false })
     property string group: "none"
+    property var pins: []
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(entries, nav.query, hidden, Fz.fold, sort);
@@ -71,7 +72,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group }; }
+    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
     function picked(key: string): void {
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
@@ -106,6 +107,7 @@ FloatingWindow {
         preview = st.preview;
         sort = st.sort;
         group = st.group;
+        pins = st.pins;
         restored = true;
         load();
     }
@@ -117,6 +119,7 @@ FloatingWindow {
     onHiddenChanged: if (restored) saving.restart()
     onPreviewChanged: if (restored) saving.restart()
     onGroupChanged: if (restored) saving.restart()
+    onPinsChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
 
     Timer {
@@ -269,7 +272,9 @@ FloatingWindow {
                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                     here: win.here
                     home: win.home
+                    pins: win.pins
                     onGoing: (path, newTab) => win.go(path, newTab)
+                    onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
                 }
                 Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
                 Rectangle { visible: win.preview; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
@@ -334,7 +339,9 @@ FloatingWindow {
     EntryMenu {
         id: entryMenu
         z: 10
+        pins: win.pins
         onOpened: (e, newTab) => win.opened(e, newTab)
+        onPinning: path => win.pins = FB.togglePin(win.pins, path)
     }
     DropMenu {
         id: dropDown

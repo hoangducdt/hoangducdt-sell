@@ -222,3 +222,18 @@ test("dev-nested: the real Docker and the real account's linger are out of reach
         assert.equal(fs.readFileSync(path.join(d, "blocked.log"), "utf8").trim().split("\n").length, 5);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+test("dev-nested --vinput: asks the nested niri for the whole layout size on every call, so a resized nested window never skews the clicks", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rt-"));
+    try {
+        const D = path.join(rt, "d"), bin = path.join(rt, "bin");
+        fs.mkdirSync(D); fs.mkdirSync(bin);
+        const outputs = { a: { logical: { x: 0, y: 0, width: 2560, height: 1080 } }, b: { logical: { x: 2560, y: 0, width: 1920, height: 1080 } } };
+        fs.writeFileSync(path.join(bin, "niri"), `#!/bin/sh\n[ "$1 $2 $3" = "msg -j outputs" ] || exit 9\ncat <<'J'\n${JSON.stringify(outputs)}\nJ\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(D, "vinput"), "#!/bin/sh\necho \"$*\"\n", { mode: 0o755 });
+        const env = { ...process.env, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: D, PATH: bin + ":" + process.env.PATH };
+        const r = spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--vinput", "m", "1", "2"], { encoding: "utf8", env });
+        assert.equal(r.stdout.trim(), "4480 1080 m 1 2", r.stderr);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
