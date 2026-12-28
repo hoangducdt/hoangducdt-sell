@@ -97,8 +97,9 @@ Scope {
         writer.running = true;
         return true;
     }
+    function warn(): void { outside = true; look(); }
     function look(): void {
-        if (!file || !ready || hex || saving || outside) return;
+        if (!file || !ready || hex || saving) return;
         stamper.command = Proc.run([io, "stamp", file]);
         stamper.running = true;
     }
@@ -130,7 +131,7 @@ Scope {
             got = null;
             if (code === 4 && !doc.ready) { doc.hex = true; doc.binary = true; doc.writable = false; doc.ready = true; doc.rev++; return; }
             if (code !== 0 || !g) { doc.trouble = E.trouble(code || 1); doc.refused(doc.trouble); return; }
-            if (doc.ready && doc.turn !== turn) { doc.outside = true; return; }
+            if (doc.ready && doc.turn !== turn) { doc.warn(); return; }
             const old = doc.ready ? doc.buf.marks : marks;
             doc.buf = T.create(g.text);
             doc.buf.marks = old.filter(m => m < doc.buf.lines.length);
@@ -178,7 +179,7 @@ Scope {
         onExited: code => {
             doc.saving = false;
             if (code !== 0) {
-                if (code === 3) doc.outside = true;
+                if (code === 3) doc.warn();
                 doc.refused(E.trouble(code));
                 return;
             }

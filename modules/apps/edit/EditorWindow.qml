@@ -482,7 +482,7 @@ FloatingWindow {
         case "save": save(d, false); break;
         case "saveAs": saveAs(d); break;
         case "saveAll": for (const x of docs) if (x.changed && x.file) x.save("", false); break;
-        case "reload": if (d.file) { if (d.changed) { d.outside = true; say(I18n.tr("Còn thay đổi chưa lưu")); } else d.reload(); } break;
+        case "reload": if (d.file) { if (d.changed) { d.warn(); say(I18n.tr("Còn thay đổi chưa lưu")); } else d.reload(); } break;
         case "close": close(current); break;
         case "quit": quit(); break;
         case "nextTab": pick((current + 1) % docs.length); focusView(); break;

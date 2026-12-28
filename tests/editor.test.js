@@ -90,3 +90,14 @@ test("Keep mine keeps the outside stamp it was shown, never 'any'", () => {
     assert.ok(!/stamp === "any"/.test(d), "look() no longer stops on 'any'");
     assert.ok(/E\.stampEvent\(/.test(d), "the stamp check goes through stampEvent");
 });
+
+test("every path that raises the outside warning fetches the newest stamp, so Keep mine then Save can write", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const d = fs.readFileSync(path.join(__dirname, "../modules/apps/edit/EditDoc.qml"), "utf8");
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
+    assert.match(d, /function warn\(\): void \{ outside = true; look\(\); \}/);
+    assert.ok(!/outside = true;? *(\}|return)/.test(d.replace(/function warn\(\)[^\n]*/, "").replace(/doc\.seen = now;\s*doc\.outside = true;/, "")), "a bare outside = true is left");
+    assert.ok(!/d\.outside = true/.test(w), "EditorWindow raises the warning through warn()");
+    const look = /function look\(\): void \{\n\s*if \(([^)]*)\) return;/.exec(d)[1];
+    assert.ok(!/outside/.test(look), "look() keeps reading the stamp while the warning is up: " + look);
+});
