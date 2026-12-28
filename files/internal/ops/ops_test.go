@@ -632,6 +632,25 @@ func TestSameBytesStopsWhenCancelled(t *testing.T) {
 	}
 }
 
+func TestAMachineWithNoIDOfItsOwnGoesByThisBoot(t *testing.T) {
+	d := t.TempDir()
+	boot := put(t, filepath.Join(d, "boot"), "b00t\n")
+	for _, own := range []string{"", "\n", "uninitialized\n"} {
+		if got := machineFrom(put(t, filepath.Join(d, "own"), own), boot); got != "b00t" {
+			t.Errorf("%q: %q", own, got)
+		}
+	}
+	if got := machineFrom(filepath.Join(d, "none"), boot); got != "b00t" {
+		t.Errorf("missing: %q", got)
+	}
+	if got := machineFrom(put(t, filepath.Join(d, "own"), "m1\n"), boot); got != "m1" {
+		t.Errorf("own: %q", got)
+	}
+	if got := machineFrom(filepath.Join(d, "none")); got != "" {
+		t.Errorf("nothing: %q", got)
+	}
+}
+
 func leftover(t *testing.T, dir string) string {
 	t.Helper()
 	f, err := newPart(dir)

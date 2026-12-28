@@ -29,9 +29,18 @@ func IsPart(name string) bool {
 }
 
 var machine = sync.OnceValue(func() string {
-	b, _ := os.ReadFile("/etc/machine-id")
-	return strings.TrimSpace(string(b))
+	return machineFrom("/etc/machine-id", "/proc/sys/kernel/random/boot_id")
 })
+
+func machineFrom(files ...string) string {
+	for _, p := range files {
+		b, _ := os.ReadFile(p)
+		if id := strings.TrimSpace(string(b)); id != "" && id != "uninitialized" {
+			return id
+		}
+	}
+	return ""
+}
 
 var renumbers = func(p string) bool {
 	var sf unix.Statfs_t
