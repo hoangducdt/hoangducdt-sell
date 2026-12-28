@@ -443,31 +443,113 @@ func TestMoveAcrossDisksKeepsAnEmptyFolderWhoseCopyWentAway(t *testing.T) {
 	}
 }
 
-func TestMoveAcrossDisksTrustsTheSameBytesWhenInodesAreRenumbered(t *testing.T) {
-	for _, side := range []string{"copy", "source"} {
-		t.Run(side, func(t *testing.T) {
+func TestMoveAcrossDisksTrustsTheSameBytesWhenTheCopyIsRenumbered(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	must(t, os.Symlink("x2", filepath.Join(a, "d", "l")))
+	j := across()
+	done := false
+	j.Report = func(p Progress) {
+		if p.Name == "x2" && !done {
+			done = true
+			renumber(t, filepath.Join(b, "d", "1"))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if len(r.Failed) > 0 || body(t, filepath.Join(b, "d", "1")) != "one" {
+		t.Fatalf("%+v", r)
+	}
+	gone(t, filepath.Join(a, "d"))
+}
+
+func TestMoveAcrossDisksKeepsASourceSwappedForTheSameBytes(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	j := across()
+	done := false
+	j.Report = func(p Progress) {
+		if p.Name == "x2" && !done {
+			done = true
+			renumber(t, filepath.Join(a, "d", "1"))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if body(t, filepath.Join(a, "d", "1")) != "one" || len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func noMark(t *testing.T, p string) {
+	t.Helper()
+	if _, err := unix.Lgetxattr(p, markAttr, make([]byte, 256)); err != unix.ENODATA {
+		t.Errorf("%s still carries the mark: %v", filepath.Base(p), err)
+	}
+}
+
+func TestReadOnlyFilesCopyAndMoveAndLoseTheMark(t *testing.T) {
+	for _, mode := range []fs.FileMode{0o444, 0o400} {
+		for _, move := range []bool{false, true} {
 			a, b := two(t)
-			put(t, filepath.Join(a, "d", "1"), "one")
-			put(t, filepath.Join(a, "d", "x2"), "two")
-			must(t, os.Symlink("x2", filepath.Join(a, "d", "l")))
-			j := across()
-			done := false
-			j.Report = func(p Progress) {
-				if p.Name == "x2" && !done {
-					done = true
-					if side == "copy" {
-						renumber(t, filepath.Join(b, "d", "1"))
-					} else {
-						renumber(t, filepath.Join(a, "d", "1"))
-					}
-				}
+			f := put(t, filepath.Join(a, "r"), "read only")
+			must(t, os.Chmod(f, mode))
+			var r Result
+			if move {
+				r = across().Move(t.Context(), []string{f}, b)
+			} else {
+				r = (&Job{}).Copy(t.Context(), []string{f}, b)
 			}
-			r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
-			if len(r.Failed) > 0 || body(t, filepath.Join(b, "d", "1")) != "one" {
-				t.Fatalf("%+v", r)
+			to := filepath.Join(b, "r")
+			fi, err := os.Stat(to)
+			if len(r.Failed) > 0 || err != nil || fi.Mode().Perm() != mode || body(t, to) != "read only" {
+				t.Fatalf("%o move=%v: %+v %v", mode, move, r, err)
 			}
-			gone(t, filepath.Join(a, "d"))
-		})
+			noMark(t, to)
+		}
+	}
+}
+
+func TestNoMarkWithoutALock(t *testing.T) {
+	was := lockPart
+	lockPart = func(int) error { return unix.EWOULDBLOCK }
+	defer func() { lockPart = was }()
+	d := t.TempDir()
+	f, err := newPart(d)
+	must(t, err)
+	defer f.Close()
+	noMark(t, f.Name())
+	g, err := NewPartDir(d)
+	must(t, err)
+	defer g.Close()
+	noMark(t, g.Name())
+}
+
+func TestNoMarkWithoutAMachineID(t *testing.T) {
+	was := machine
+	machine = func() string { return "" }
+	defer func() { machine = was }()
+	f, err := newPart(t.TempDir())
+	must(t, err)
+	defer f.Close()
+	noMark(t, f.Name())
+}
+
+func TestAMarkFromAnotherDeviceIsNotOurs(t *testing.T) {
+	p := leftover(t, t.TempDir())
+	fi, err := os.Lstat(p)
+	must(t, err)
+	st := fi.Sys().(*syscall.Stat_t)
+	buf := make([]byte, 256)
+	n, err := unix.Lgetxattr(p, markAttr, buf)
+	must(t, err)
+	if want := machine() + ":" + strconv.FormatUint(st.Dev, 10) + ":" + strconv.FormatUint(st.Ino, 10); string(buf[:n]) != want {
+		t.Fatalf("mark %q, want %q", buf[:n], want)
+	}
+	other := machine() + ":" + strconv.FormatUint(st.Dev+1, 10) + ":" + strconv.FormatUint(st.Ino, 10)
+	must(t, unix.Lsetxattr(p, markAttr, []byte(other), 0))
+	if Marked(p) {
+		t.Error("a mark made on another device was taken as ours")
 	}
 }
 

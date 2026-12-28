@@ -58,4 +58,14 @@ func TestTellsOncePerBurstAndStopsWhenUnset(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("a file of the user's named like a half file went unseen")
 	}
+	time.Sleep(time.Second)
+	for len(got) > 0 {
+		<-got
+	}
+	_ = os.WriteFile(filepath.Join(b, "#12"), []byte("x"), 0o600)
+	select {
+	case <-got:
+	case <-time.After(3 * time.Second):
+		t.Fatal("a file of the user's named #12 went unseen")
+	}
 }

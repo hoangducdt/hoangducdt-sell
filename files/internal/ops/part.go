@@ -32,17 +32,25 @@ var machine = sync.OnceValue(func() string {
 	return strings.TrimSpace(string(b))
 })
 
+var lockPart = func(fd int) error { return unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB) }
+
 func markFor(fi os.FileInfo) string {
 	st, ok := fi.Sys().(*syscall.Stat_t)
-	if !ok {
+	id := machine()
+	if !ok || id == "" {
 		return ""
 	}
-	return machine() + ":" + strconv.FormatUint(st.Ino, 10)
+	return id + ":" + strconv.FormatUint(st.Dev, 10) + ":" + strconv.FormatUint(st.Ino, 10)
 }
 
-func mark(f *os.File) {
+func lockAndMark(f *os.File) {
+	if lockPart(int(f.Fd())) != nil {
+		return
+	}
 	if fi, err := f.Stat(); err == nil {
-		_ = unix.Fsetxattr(int(f.Fd()), markAttr, []byte(markFor(fi)), 0)
+		if m := markFor(fi); m != "" {
+			_ = unix.Fsetxattr(int(f.Fd()), markAttr, []byte(m), 0)
+		}
 	}
 }
 
@@ -85,6 +93,9 @@ func partName(dir string) string {
 }
 
 func newPart(dir string) (*os.File, error) {
+	if f, err := unnamedPart(dir); err == nil {
+		return f, nil
+	}
 	for {
 		f, err := os.OpenFile(partName(dir), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 		if errors.Is(err, os.ErrExist) {
@@ -93,12 +104,39 @@ func newPart(dir string) (*os.File, error) {
 		if err != nil {
 			return nil, err
 		}
-		_ = unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
 		if _, err := os.Lstat(f.Name()); err == nil {
-			mark(f)
+			_ = f.Chmod(0o600)
+			lockAndMark(f)
 			return f, nil
 		}
 		f.Close()
+	}
+}
+
+func unnamedPart(dir string) (*os.File, error) {
+	fd, err := unix.Open(dir, unix.O_RDWR|unix.O_TMPFILE|unix.O_CLOEXEC, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	tmp := os.NewFile(uintptr(fd), dir)
+	defer tmp.Close()
+	_ = tmp.Chmod(0o600)
+	lockAndMark(tmp)
+	for {
+		p := partName(dir)
+		err := unix.Linkat(unix.AT_FDCWD, "/proc/self/fd/"+strconv.Itoa(fd), unix.AT_FDCWD, p, unix.AT_SYMLINK_FOLLOW)
+		if errors.Is(err, unix.EEXIST) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		kept, err := unix.FcntlInt(uintptr(fd), unix.F_DUPFD_CLOEXEC, 0)
+		if err != nil {
+			_ = os.Remove(p)
+			return nil, err
+		}
+		return os.NewFile(uintptr(kept), p), nil
 	}
 }
 

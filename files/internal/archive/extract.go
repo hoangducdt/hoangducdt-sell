@@ -167,10 +167,9 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	from, want := lock.Name(), filepath.Join(dir, base)
 	if len(list) == 1 && !u.wide {
 		from, want = filepath.Join(lock.Name(), list[0].Name()), filepath.Join(dir, list[0].Name())
-	} else if err := lock.Chmod(0o777 &^ umask()); err != nil {
+	} else if err := ops.Unmark(lock); err != nil {
 		return err
-	}
-	if err := ops.Unmark(lock); err != nil {
+	} else if err := lock.Chmod(0o777 &^ umask()); err != nil {
 		return err
 	}
 	if err := ops.SettleAll(lock); err != nil {
@@ -251,6 +250,9 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 	if err := said.verdict(waitErr != nil); err != nil {
 		return err
 	}
+	if err := ops.Unmark(part); err != nil {
+		return err
+	}
 	if err := part.Chmod(0o666 &^ umask()); err != nil {
 		return err
 	}
@@ -261,9 +263,6 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := ops.Unmark(part); err != nil {
 		return err
 	}
 	at, err := ops.Place(part.Name(), to)

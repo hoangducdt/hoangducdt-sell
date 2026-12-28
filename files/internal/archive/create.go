@@ -126,6 +126,9 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	if t.now.Files == 0 && len(t.res.Failed) > 0 {
 		return nil
 	}
+	if err := ops.Unmark(part); err != nil {
+		return err
+	}
 	if err := part.Chmod(0o666 &^ umask()); err != nil {
 		return err
 	}
@@ -133,9 +136,6 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 		return err
 	}
 	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := ops.Unmark(part); err != nil {
 		return err
 	}
 	to, err := ops.Place(part.Name(), filepath.Join(dir, name+ext))

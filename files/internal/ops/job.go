@@ -366,7 +366,7 @@ func (c copiedItem) safeToRemove() bool {
 		return false
 	}
 	there, err := os.Lstat(c.to)
-	if err != nil || now.Mode().Type() != there.Mode().Type() {
+	if err != nil || now.Mode().Type() != there.Mode().Type() || !os.SameFile(c.info, now) {
 		return false
 	}
 	if now.IsDir() {
@@ -460,6 +460,9 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		return err
 	}
 	copyAttrs(out, in)
+	if err := Unmark(out); err != nil {
+		return err
+	}
 	_ = out.Chmod(fi.Mode() & fs.ModePerm)
 	_ = os.Chtimes(out.Name(), time.Time{}, fi.ModTime())
 	if j.durable {
@@ -473,9 +476,6 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		}
 	}
 	if err := j.ctx.Err(); err != nil {
-		return err
-	}
-	if err := Unmark(out); err != nil {
 		return err
 	}
 	if over {

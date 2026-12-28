@@ -5,11 +5,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"golang.org/x/sys/unix"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -362,6 +364,29 @@ func TestStaleFolderIsSwept(t *testing.T) {
 	if len(r.Made) != 1 || names(t, dir) != "a.7z a.txt" {
 		t.Errorf("%+v %q", r, names(t, dir))
 	}
+}
+
+func TestPacksAndUnpacksWhenTheUmaskTakesTheOwnersWrite(t *testing.T) {
+	need(t, "bwrap", "bsdtar")
+	dir, out, back := t.TempDir(), t.TempDir(), t.TempDir()
+	put(t, filepath.Join(dir, "d", "a"), "a")
+	put(t, filepath.Join(dir, "d", "b"), "b")
+	was := syscall.Umask(0o222)
+	defer syscall.Umask(was)
+	r := (&Task{}).Create(context.Background(), []string{filepath.Join(dir, "d", "a"), filepath.Join(dir, "d", "b")}, out, "two", ".tar", "")
+	if len(r.Failed) > 0 || len(r.Made) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	r = (&Task{}).Extract(context.Background(), filepath.Join(out, "two.tar"), back, "")
+	if len(r.Failed) > 0 || len(r.Made) != 1 {
+		t.Fatalf("%+v", r)
+	}
+	for _, p := range []string{filepath.Join(out, "two.tar"), filepath.Join(back, "two")} {
+		if _, err := unix.Lgetxattr(p, "user.sell.part", make([]byte, 256)); err != unix.ENODATA {
+			t.Errorf("%s still carries the mark: %v", p, err)
+		}
+	}
+	_ = os.Chmod(filepath.Join(back, "two"), 0o755)
 }
 
 func TestZipNamesFromWindows(t *testing.T) {

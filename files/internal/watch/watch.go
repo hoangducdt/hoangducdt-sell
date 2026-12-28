@@ -4,7 +4,11 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -98,7 +102,7 @@ func (w *Watcher) loop() {
 			size := int(binary.NativeEndian.Uint32(b[12:]))
 			name := string(bytes.TrimRight(b[unix.SizeofInotifyEvent:unix.SizeofInotifyEvent+size], "\x00"))
 			b = b[unix.SizeofInotifyEvent+size:]
-			if what&unix.IN_IGNORED != 0 || w.half(wd, name) {
+			if what&unix.IN_IGNORED != 0 || w.half(wd, name, what) {
 				continue
 			}
 			w.seen(wd, what&unix.IN_Q_OVERFLOW != 0)
@@ -106,8 +110,8 @@ func (w *Watcher) loop() {
 	}
 }
 
-func (w *Watcher) half(wd int, name string) bool {
-	if !ops.IsPart(name) {
+func (w *Watcher) half(wd int, name string, what uint32) bool {
+	if !ops.IsPart(name) && !unnamed(name, what) {
 		return false
 	}
 	w.mu.Lock()
@@ -118,7 +122,23 @@ func (w *Watcher) half(wd int, name string) bool {
 		}
 	}
 	w.mu.Unlock()
-	return dir != "" && ops.Half(dir, name)
+	if dir == "" {
+		return false
+	}
+	if unnamed(name, what) {
+		_, err := os.Lstat(filepath.Join(dir, name))
+		return errors.Is(err, fs.ErrNotExist)
+	}
+	return ops.Half(dir, name)
+}
+
+func unnamed(name string, what uint32) bool {
+	n, ok := strings.CutPrefix(name, "#")
+	if !ok || n == "" || what&(unix.IN_CREATE|unix.IN_DELETE|unix.IN_MOVED_FROM|unix.IN_MOVED_TO|unix.IN_DELETE_SELF|unix.IN_MOVE_SELF) != 0 {
+		return false
+	}
+	_, err := strconv.ParseUint(n, 10, 64)
+	return err == nil
 }
 
 func (w *Watcher) seen(wd int, all bool) {

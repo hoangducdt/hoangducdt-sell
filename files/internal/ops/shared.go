@@ -51,8 +51,8 @@ func NewPartDir(dir string) (*os.File, error) {
 			_ = os.Remove(p)
 			return nil, err
 		}
-		_ = unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
-		mark(f)
+		_ = f.Chmod(0o700)
+		lockAndMark(f)
 		return f, nil
 	}
 }
