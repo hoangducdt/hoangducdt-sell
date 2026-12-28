@@ -371,3 +371,23 @@ test("undoFor move: an item that landed under a new name goes back and takes its
     assert.deepEqual(O.renamesAfter(then, [{ from: "/b/x%20(2)", to: "/a/x%20(3)" }]), [{ path: "/a/x%20(3)", name: "x" }]);
     assert.deepEqual(O.renamesAfter(undefined, [{ from: "/b/x", to: "/a/x" }]), []);
 });
+
+test("trash: each item goes on its own and says so, so the ones that made it are remembered for undo even when one fails", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-trash-each "));
+    try {
+        const bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "gio"), '#!/bin/sh\n[ "$1" = trash ] && [ "$2" = -- ] || exit 9\ncase $3 in *bad*) exit 1 ;; esac\nexit 0\n', { mode: 0o755 });
+        const t = O.trashArgv(["/a/x y", "/a/bad", "/b"]);
+        const r = spawnSync(t[0], t.slice(1), { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } });
+        assert.notEqual(r.status, 0);
+        assert.deepEqual(O.trashed(["/a/x y", "/a/bad", "/b"], r.stdout), { gone: ["/a/x y", "/b"], left: ["/a/bad"] });
+    } finally { fs.rmSync(d, { recursive: true }); }
+    assert.deepEqual(O.trashed(["/a"], ""), { gone: [], left: ["/a"] });
+    assert.deepEqual(O.trashed(["/a"], "7\nx\n"), { gone: [], left: ["/a"] });
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /const r = O\.trashed\(paths, out\.text\);/);
+    assert.match(w, /if \(keep && r\.gone\.length\) root\._remember\(O\.undoFor\(\{ op: "trash", paths: r\.gone \}\)\);/);
+});

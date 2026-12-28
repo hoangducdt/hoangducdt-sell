@@ -182,10 +182,14 @@ Item {
         property var paths: []
         property bool restoring: false
         property bool keep: true
+        stdout: StdioCollector { id: out }
         onExited: code => {
-            if (code !== 0) { root.said(restoring ? I18n.tr("Không khôi phục được từ thùng rác") : I18n.tr("Không đưa được vào thùng rác")); return; }
-            if (keep) root._remember(O.undoFor({ op: "trash", paths: paths }));
-            root.said(restoring ? I18n.tr("Đã khôi phục %1 mục").arg(paths.length) : I18n.tr("Đã đưa %1 mục vào thùng rác").arg(paths.length));
+            if (restoring) { root.said(code !== 0 ? I18n.tr("Không khôi phục được từ thùng rác") : I18n.tr("Đã khôi phục %1 mục").arg(paths.length)); return; }
+            const r = O.trashed(paths, out.text);
+            if (keep && r.gone.length) root._remember(O.undoFor({ op: "trash", paths: r.gone }));
+            if (!r.left.length) { root.said(I18n.tr("Đã đưa %1 mục vào thùng rác").arg(r.gone.length)); return; }
+            const name = r.left[0].slice(r.left[0].lastIndexOf("/") + 1);
+            root.said(I18n.tr("Không đưa được vào thùng rác") + ": " + name + (r.left.length > 1 ? " (+" + (r.left.length - 1) + ")" : ""));
         }
     }
 }
