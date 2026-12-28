@@ -65,7 +65,7 @@ mindmap
       app – opens one of Sell's apps · desktop-entries – the apps' application entries and icons
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone · mouse-dpi – reads a Razer mouse's DPI level
       onedrive-build – build sell-drive, install the Nautilus menu and two user services: OneDrive, Google Drive
-      files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · go-build: Go build with the user's go settings turned off, shared; takes a prebuilt binary in bin/ that matches the source · prebuild: prebuilds sell-files, sell-clip, sell-get, sell-drive for the packages · login-build, login-look, login-ctl – build the login manager, collect UI files and install the manager
+      files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · night-build – build sell-night · go-build: Go build with the user's go settings turned off, shared; takes a prebuilt binary in bin/ that matches the source · prebuild: prebuilds sell-files, sell-clip, sell-get, sell-night, sell-drive for the packages · login-build, login-look, login-ctl – build the login manager, collect UI files and install the manager
       ai-* · voice · sddm · plymouth
       packages/polkit root helper
       lint · smoke-headless · smoke-tour – opens every part in a headless niri, CI · codeql – CodeQL as in CI, locally · quickshell-next – weekly CI · gen-settings-index · gen-emoji – emoji set · gen-material-icons – icon names for the picker · icon-index – finds icon files · link · install · i18n – vi/en/zh messages
@@ -80,6 +80,8 @@ mindmap
       sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create and extract through bsdtar / 7z inside bwrap · mpris: the player's MPRIS name
     get/
       sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits
+    night/
+      sell-night – night light over the wlr-gamma-control protocol · way: Wayland · colour: temperature to colour table · plan: the schedule
     clip/
       sell-clip – clipboard store: one file per entry, AES-256-GCM as it is written · vault: the store · keyring: the key in the keyring · the shell calls it through lib/clipstore.js when clipboard.sellStore is on, cliphist otherwise
     login/
@@ -133,6 +135,7 @@ flowchart TD
     APPD["app-pdf.qml: lib/pdf.js"] -->|"open, draw pages, text, find, copy; BMP images out to XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib inside bwrap: sees only that one file, no network"]
     PRN["services/Printers.qml: lib/printers.js"] -->|"finding: ippfind; own options: lpoptions"| CUPS["CUPS"]
     PRN -->|"add, rename, remove: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
+    NLS["services/NightLight.qml: lib/nightlight.js"] -->|"JSON lines: temperature, schedule"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
     APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → finished file, notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"only while the view is open: top + ps every 3 s, nvidia-smi pmon or /proc/PID/fdinfo"| PERFT["app table: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]

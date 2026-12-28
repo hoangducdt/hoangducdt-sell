@@ -13,7 +13,7 @@ function sandbox(extra) {
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
     const all = Object.assign({ "file-portal": '[ "$1" = status ] && echo off; exit 0', "helper-build": '[ "$1" = --check ] && echo ok; exit 0' }, extra || {});
     for (const [n, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
-    const builds = Object.fromEntries(["FILES", "CLIP", "GET"].map(t => [`SELL_${t}_BUILD`, path.join(bin, "helper-build")]));
+    const builds = Object.fromEntries(["FILES", "CLIP", "GET", "NIGHT"].map(t => [`SELL_${t}_BUILD`, path.join(bin, "helper-build")]));
     const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...builds, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys"), SELL_FILE_PORTAL: path.join(bin, "file-portal") } });
     return { d, home, log, run, builds, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
@@ -524,7 +524,7 @@ function helperSandbox(tool, state, buildExit = 0) {
     return Object.assign(s, { run });
 }
 
-for (const tool of ["files", "clip", "get"]) {
+for (const tool of ["files", "clip", "get", "night"]) {
     test(`install.sh: ${tool}: the helper is built on a fresh install and rebuilt when stale (the file chooser and the clipboard store need it), go is required`, () => {
         assert.match(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8"), /^go$/m);
         for (const [state, built] of [["stale", true], ["missing", true], ["ok", false]]) {
@@ -582,7 +582,7 @@ test("install.sh: go is not installed when the package carries the binaries buil
         assert.ok(list("required", none).includes("go"));
         assert.ok(list("onedrive", none).includes("go"));
         const want = s => spawnSync("bash", [path.join(root, "scripts", s), "--want"], { encoding: "utf8" }).stdout;
-        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
+        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-night", "night-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
             fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
             assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " without its .version: go is still needed");
             fs.writeFileSync(path.join(d, n + ".version"), "other\n");

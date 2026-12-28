@@ -58,11 +58,6 @@ test("every trouble and refusal the program can send has words, in three languag
     for (const s of [...Object.values(D.TROUBLES), ...Object.values(D.REFUSALS)]) assert.equal(DICT[s]?.length, 2, s);
 });
 
-test("the program is built first and its reason is kept when it cannot be", () => {
-    const a = D.helperArgv("/r", "/b");
-    assert.deepEqual(a.slice(4), ["/r/scripts/get-build.sh", "/b/sell-get"]);
-    assert.equal(D.binDir("relative", "/h"), "/h/.local/bin");
-});
 
 test("parse: only events", () => {
     for (const s of ["", "x", "[]", "null", '{"a":1}', '{"ev":1}']) assert.equal(D.parse(s), null);

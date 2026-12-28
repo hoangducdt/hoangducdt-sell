@@ -172,21 +172,21 @@ test("files-build: a packaged binary built from these very sources (bin/ of the 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("prebuild.sh: builds sell-files, sell-clip, sell-get and sell-drive for the GOARCH asked into one folder, each with the version its build script compares (--want), nothing in the builder's home", () => {
+test("prebuild.sh: builds sell-files, sell-clip, sell-get, sell-night and sell-drive for the GOARCH asked into one folder, each with the version its build script compares (--want), nothing in the builder's home", () => {
     const d = scratch();
     try {
         const out = path.join(d, "out");
         const r = spawnSync("bash", [path.join(__dirname, "..", "scripts", "prebuild.sh"), out], { env: env(d, { GOARCH: "arm64" }), encoding: "utf8" });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         const repo = path.join(__dirname, "..");
-        for (const [n, script] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
+        for (const [n, script] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-night", "night-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
             assert.ok(fs.statSync(path.join(out, n)).mode & 0o100, n);
             const want = spawnSync("bash", [path.join(repo, "scripts", script), "--want"], { env: env(d), encoding: "utf8" });
             assert.equal(want.status, 0, n + want.stderr);
             assert.match(want.stdout, /^[0-9a-f]{64}\n$/, n);
             assert.equal(fs.readFileSync(path.join(out, n + ".version"), "utf8"), want.stdout, n);
         }
-        assert.equal((calls(d).match(/^arch arm64$/mg) || []).length, 4, "every binary built for the GOARCH asked");
+        assert.equal((calls(d).match(/^arch arm64$/mg) || []).length, 5, "every binary built for the GOARCH asked");
         assert.ok(!fs.existsSync(path.join(d, "home")), "nothing written to the builder's home");
         const data = path.join(d, "data");
         assert.equal(run(d, [], { XDG_DATA_HOME: data }).status, 0);

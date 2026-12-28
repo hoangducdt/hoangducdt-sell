@@ -24,7 +24,6 @@ libsecret                 # khoá API (secret-tool)
 gnome-keyring             # nơi giữ khoá API (Secret Service)
 brightnessctl
 ddcutil                   # độ sáng màn hình ngoài
-wlsunset                  # đèn đêm
 libnotify
 power-profiles-daemon
 upower                    # pin, chế độ nguồn

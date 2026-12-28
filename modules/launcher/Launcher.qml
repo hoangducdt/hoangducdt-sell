@@ -118,7 +118,7 @@ DrawerWindow {
             { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("Mũi tên, chữ, làm mờ, cắt — đổi trình ở Cài đặt → Ứng dụng mặc định"), icon: "edit", run: () => Screenshot.editLatest() },
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: I18n.tr("Kính lúp"), subtitle: I18n.tr("Phóng to ảnh màn hình đóng băng · Mod+Alt+Z"), icon: "zoom_in", run: () => Magnifier.later() },
-            { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
+            { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: NightLight.temperature + " K", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.setCaffeine(!Idle.caffeine, 0) },
             { title: I18n.tr("Giữ màn hình sáng 30 phút"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "coffee", run: () => Idle.setCaffeine(true, 30) },
             { title: I18n.tr("Giữ màn hình sáng 1 giờ"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "coffee", run: () => Idle.setCaffeine(true, 60) },

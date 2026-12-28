@@ -10,7 +10,7 @@ out=$(cd "$out" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-for spec in "sell-files files files-build.sh ." "sell-clip clip clip-build.sh ." "sell-get get get-build.sh ." "sell-drive onedrive onedrive-build.sh ./cmd/sell-drive"; do
+for spec in "sell-files files files-build.sh ." "sell-clip clip clip-build.sh ." "sell-get get get-build.sh ." "sell-night night night-build.sh ." "sell-drive onedrive onedrive-build.sh ./cmd/sell-drive"; do
     read -r name src script pkg <<< "$spec"
     if ! go_build_safe "$here/../$src" "$tmp/cache" "$out/$name" "$pkg" "$tmp/err"; then
         printf 'prebuild: %s: %s\n' "$name" "$(tail -n 5 "$tmp/err" | tr '\n' ' ')" >&2

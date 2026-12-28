@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import "../../../lib/downloads.js" as D
+import "../../../lib/proc.js" as Proc
 
 Item {
     id: root
@@ -28,7 +29,7 @@ Item {
         id: proc
         running: true
         stdinEnabled: true
-        command: D.helperArgv(Quickshell.shellDir, D.binDir(Quickshell.env("SELL_GET_BINDIR"), Paths.home))
+        command: Proc.helperArgv(Quickshell.shellDir + "/scripts/get-build.sh", Proc.binDir(Quickshell.env("SELL_GET_BINDIR"), Paths.home) + "/sell-get", ["talk"])
         stderr: StdioCollector { id: err }
         stdout: SplitParser {
             onRead: line => {

@@ -320,7 +320,7 @@ ColumnLayout {
 
     SectionTitle { text: "Ánh sáng đêm" }
     SettingRow {
-        icon: "nightlight"; title: I18n.tr("Bật")
+        icon: "nightlight"; title: I18n.tr("Bật"); description: NightLight.note
         StyledSwitch { checked: NightLight.enabled; onToggled: NightLight.toggle() }
     }
     SettingRow {

@@ -41,7 +41,6 @@
 - [ ] `6.175` `MEDIUM` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp` → `docs/6.175-drop-replaced-packages.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 - [ ] `6.172` `LOW` Sell 自己的登录管理器（安全审查已完成，等待实体机试验，服务 + Quickshell 欢迎程序，快速切换用户），与锁屏共用代码；不使用第三方，完成后移除 SDDM → `docs/6.172-greeter.Zh.md`
-- [ ] `6.181` `LOW` 不依赖 `wlsunset` 的夜间护眼 → `docs/6.181-own-night-light.Zh.md`
 
 ## 5. 审计修复
 

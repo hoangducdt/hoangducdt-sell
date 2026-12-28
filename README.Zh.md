@@ -154,8 +154,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 
 ### 仅从 AUR 软件包安装外壳（不使用 dot）
 
-软件包 `hoangducdt-sell-bin`（跟随发布版本）自带在 GitHub Actions 上为 x86_64 和 aarch64 构建的 `sell-files`、`sell-clip`、`sell-get`、
-`sell-drive`，因此不下载 `go`；它的 PKGBUILD 附在 GitHub 的每个发布版本中。软件包 `hoangducdt-sell-git`（跟随 `main`
+软件包 `hoangducdt-sell-bin`（跟随发布版本）自带在 GitHub Actions 上为 x86_64 和 aarch64 构建的 `sell-files`、`sell-clip`、`sell-get`、`sell-night`、`sell-drive`，因此不下载 `go`；它的 PKGBUILD 附在 GitHub 的每个发布版本中。软件包 `hoangducdt-sell-git`（跟随 `main`
 分支）在打包时于本机构建这些二进制（`go` 只是 `makedepends`，之后可以卸载）。两者都把外壳放到
 `/usr/share/hoangducdt-sell`；必需的软件包是它的依赖，可选分组是它的 `optdepends`。PKGBUILD 在仓库中（`packaging/aur/`，由 `node scripts/gen-aur.js` 生成）——
 在发布到 AUR 之前，请手动构建：

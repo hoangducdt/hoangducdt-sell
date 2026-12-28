@@ -30,7 +30,6 @@ depends=(
     'gnome-keyring'
     'brightnessctl'
     'ddcutil'
-    'wlsunset'
     'libnotify'
     'power-profiles-daemon'
     'upower'

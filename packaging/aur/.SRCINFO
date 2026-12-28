@@ -32,7 +32,6 @@ pkgbase = hoangducdt-sell-git
 	depends = gnome-keyring
 	depends = brightnessctl
 	depends = ddcutil
-	depends = wlsunset
 	depends = libnotify
 	depends = power-profiles-daemon
 	depends = upower

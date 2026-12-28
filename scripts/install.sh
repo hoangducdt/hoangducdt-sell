@@ -43,7 +43,7 @@ done
 prebuilt="${SELL_PREBUILT:-$repo/bin}"
 prebuilt_ok() { local n=${1%%:*} want; want=$(bash "$repo/scripts/${1#*:}" --want 2>/dev/null) && [ -n "$want" ] && [ -x "$prebuilt/$n" ] && [ "$(cat "$prebuilt/$n.version" 2>/dev/null)" = "$want" ]; }
 no_go_if() { local p; for p in "$@"; do prebuilt_ok "$p" || { cat; return; }; done; grep -vx go; }
-pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}' | no_go_if sell-files:files-build.sh sell-clip:clip-build.sh sell-get:get-build.sh; }
+pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}' | no_go_if sell-files:files-build.sh sell-clip:clip-build.sh sell-get:get-build.sh sell-night:night-build.sh; }
 groups() {
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
@@ -93,6 +93,7 @@ fbuild="${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}"
 fportal="${SELL_FILE_PORTAL:-$repo/scripts/file-portal.sh}"
 cbuild="${SELL_CLIP_BUILD:-$repo/scripts/clip-build.sh}"
 gbuild="${SELL_GET_BUILD:-$repo/scripts/get-build.sh}"
+nbuild="${SELL_NIGHT_BUILD:-$repo/scripts/night-build.sh}"
 
 if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
@@ -110,6 +111,10 @@ if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$gbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ trình tải xuống (giữ danh sách và tệp đã tải)")"
         run bash "$gbuild" --uninstall || true
+    fi
+    if [ "$(bash "$nbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ chương trình ánh sáng đêm")"
+        run bash "$nbuild" --uninstall || true
     fi
     if [ "$(bash "$cbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ kho clipboard (giữ lịch sử)")"
@@ -221,6 +226,8 @@ CLIP_DO=0
 if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$cbuild" --check 2>/dev/null)" != ok ]; then CLIP_DO=1; total=$((total + 1)); fi
 GET_DO=0
 if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$gbuild" --check 2>/dev/null)" != ok ]; then GET_DO=1; total=$((total + 1)); fi
+NIGHT_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$nbuild" --check 2>/dev/null)" != ok ]; then NIGHT_DO=1; total=$((total + 1)); fi
 
 MISSING=()
 install_pkgs() {
@@ -346,6 +353,14 @@ if [ "$GET_DO" = 1 ]; then
     if [ "$DRY" = 1 ]; then run bash "$gbuild"
     elif ! out="$(bash "$gbuild" </dev/null 2>&1)"; then
         echo "$(t "Cảnh báo: chưa build lại được trình tải xuống — %1" "${out##*$'\n'}")" >&2
+    fi
+fi
+
+if [ "$NIGHT_DO" = 1 ]; then
+    progress "$(t "Ánh sáng đêm: build lại")"
+    if [ "$DRY" = 1 ]; then run bash "$nbuild"
+    elif ! out="$(bash "$nbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được chương trình ánh sáng đêm — %1" "${out##*$'\n'}")" >&2
     fi
 fi
 

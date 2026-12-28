@@ -73,3 +73,6 @@ Trình đăng nhập của shell vẫn còn. Gỡ nó: chạy %1, khởi động
 Gỡ trình tải xuống (giữ danh sách và tệp đã tải)	Removing the download manager (the list and the downloaded files stay)	移除下载管理器（保留列表和已下载的文件）
 Trình tải xuống: build lại	Download manager: rebuilding	下载管理器：重新构建
 Cảnh báo: chưa build lại được trình tải xuống — %1	Warning: the download manager could not be rebuilt — %1	警告：下载管理器未能重新构建 — %1
+Gỡ chương trình ánh sáng đêm	Removing the night light program	移除夜间护眼程序
+Ánh sáng đêm: build lại	Night light: rebuilding	夜间护眼：重新构建
+Cảnh báo: chưa build lại được chương trình ánh sáng đêm — %1	Warning: the night light program could not be rebuilt — %1	警告：夜间护眼程序未能重新构建 — %1
