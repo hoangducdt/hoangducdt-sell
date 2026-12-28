@@ -2,7 +2,7 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 app="${1:-}"
-[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit [FILE…]" >&2; exit 2; }
+[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit|play [FILE…]" >&2; exit 2; }
 shift
 n=0
 for a in "$@"; do
@@ -21,5 +21,13 @@ if [ "$app" = edit ]; then
         for ((i = 0; i < n; i++)); do v="SELL_APP_ARG$i"; [ "$(call openFile "${!v}")" = ok ] || break; done
         [ "$i" -lt "$n" ] || exit 0
     fi
+fi
+if [ "$app" = play ] && [ "$n" -gt 0 ]; then
+    call() { timeout 5 qs ipc --pid "$pid" call player "$@" 2>/dev/null; }
+    for pid in $(timeout 5 qs list -j -p "$repo/app-play.qml" 2>/dev/null | jq -r '.[].pid' 2>/dev/null); do
+        [ "$(call take "$SELL_APP_ARG0")" = ok ] || continue
+        for ((i = 1; i < n; i++)); do v="SELL_APP_ARG$i"; call add "${!v}" >/dev/null || true; done
+        exit 0
+    done
 fi
 exec "$repo/scripts/run.sh" -p "$repo/app-$app.qml"

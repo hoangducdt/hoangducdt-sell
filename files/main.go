@@ -22,6 +22,7 @@ import (
 
 	"sell-files/internal/cloud"
 	"sell-files/internal/listing"
+	"sell-files/internal/mpris"
 	"sell-files/internal/ops"
 	"sell-files/internal/paths"
 	"sell-files/internal/portal"
@@ -498,9 +499,32 @@ func portalMain(args []string, errs io.Writer) int {
 	return 0
 }
 
+func mprisMain(args []string, in io.Reader, out, errs io.Writer) int {
+	fs := flag.NewFlagSet("mpris", flag.ContinueOnError)
+	fs.SetOutput(errs)
+	name := fs.String("name", "", "the end of the bus name")
+	if err := fs.Parse(args); err != nil || *name == "" || fs.NArg() > 0 {
+		fmt.Fprintln(errs, "usage: sell-files mpris --name NAME")
+		return 2
+	}
+	conn, err := dbus.ConnectSessionBus()
+	if err == nil {
+		defer conn.Close()
+		err = mpris.Serve(conn, *name, in, out)
+	}
+	if err != nil {
+		fmt.Fprintln(errs, "sell-files mpris:", err)
+		return 1
+	}
+	return 0
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "portal" {
 		os.Exit(portalMain(os.Args[2:], os.Stderr))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "mpris" {
+		os.Exit(mprisMain(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
 	}
 	s := newServer(os.Stdout)
 	sig := make(chan os.Signal, 1)

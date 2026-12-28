@@ -24,7 +24,7 @@ mindmap
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · undo – 撤销提示条 · osd · dictation – 聆听提示条 · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       couch – 沙发模式：手柄用全屏菜单 · gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
-      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写
+      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：QtMultimedia，逻辑在 lib/player.js 中，MPRIS 经 sell-files mpris
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
@@ -62,7 +62,7 @@ mindmap
       gamehud – 与 MangoHud 相同的 FPS、AVG、1 % / 0.1 % low，按焦点窗口选择游戏
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
-      app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目
+      app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目和图标
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-onedrive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
       files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用 · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
@@ -77,7 +77,7 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
-      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压
+      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压 · mpris: 播放器的 MPRIS 名称
     clip/
       sell-clip – 剪贴板存储：每个条目一个文件，写入时即用 AES-256-GCM 加密 · vault: 存储 · keyring: 密钥环中的密钥 · clipboard.sellStore 开启时外壳通过 lib/clipstore.js 调用，否则用 cliphist
     login/
@@ -126,6 +126,8 @@ flowchart TD
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
+    APPP["app-play.qml: lib/player.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
+    MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract；进度、重名询问"| FM
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]

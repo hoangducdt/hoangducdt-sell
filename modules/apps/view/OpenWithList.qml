@@ -10,7 +10,8 @@ StyledRect {
     id: root
 
     property var handlers: []
-    readonly property var apps: M.candidates(DesktopEntries.applications.values.filter(a => !a.noDisplay), "", handlers).filter(a => a.id !== "dev.hoangducdt.sell.view")
+    property string self: "dev.hoangducdt.sell.view"
+    readonly property var apps: M.candidates(DesktopEntries.applications.values.filter(a => !a.noDisplay), "", handlers).filter(a => a.id !== self)
     signal picked(string id)
 
     width: 300
