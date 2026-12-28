@@ -140,9 +140,17 @@ FloatingWindow {
             IconButton { icon: "mop"; tooltip: I18n.tr("Dọn các mục đã xong khỏi danh sách, giữ tệp"); enabled: link.jobs.some(j => j.state === "done"); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "clear" }) }
             IconButton { icon: "tune"; tooltip: I18n.tr("Cài đặt tải xuống"); onClicked: win.sheet = "tune" }
         }
+        StyledText {
+            id: unsaved
+            visible: link.unsaved
+            height: visible ? implicitHeight : 0
+            anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
+            wrapMode: Text.Wrap; color: Theme.colors.m3error
+            text: I18n.tr("Chưa ghi được danh sách tải xuống ổ đĩa, có thể ổ đã đầy. Đang thử lại; tắt máy lúc này thì thay đổi vừa rồi sẽ mất.")
+        }
         ListView {
             id: list
-            anchors { left: parent.left; right: parent.right; top: bar.bottom; bottom: parent.bottom; margins: Theme.padding.normal }
+            anchors { left: parent.left; right: parent.right; top: unsaved.bottom; bottom: parent.bottom; margins: Theme.padding.normal }
             clip: true
             spacing: Theme.spacing.small
             boundsBehavior: Flickable.StopAtBounds

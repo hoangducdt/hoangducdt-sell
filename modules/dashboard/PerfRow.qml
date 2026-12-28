@@ -41,7 +41,7 @@ StyledRect {
         spacing: Theme.spacing.normal
         StyledText {
             Layout.fillWidth: true; elide: Text.ElideRight
-            text: root.modelData.name + (root.many ? "  · " + I18n.tr("%1 tiến trình").arg(root.modelData.members.length) : "") + (root.paused ? "  · " + I18n.tr("đã tạm dừng") : "")
+            text: root.modelData.name + (root.modelData.twin ? "  " + root.modelData.pid : "") + (root.many ? "  · " + I18n.tr("%1 tiến trình").arg(root.modelData.members.length) : "") + (root.paused ? "  · " + I18n.tr("đã tạm dừng") : "")
             color: root.paused ? Theme.colors.m3tertiary : Theme.colors.m3onSurface
         }
         StyledText { visible: !root.table.view.group; Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: root.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }

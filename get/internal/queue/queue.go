@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -87,6 +88,7 @@ type Queue struct {
 	closing  bool
 	saving   sync.Mutex
 	saves    sync.WaitGroup
+	unsaved  atomic.Bool
 	Again    time.Duration
 	Changed  func()
 	Ended    func(job Job, words map[string]string)
@@ -474,7 +476,6 @@ func (q *Queue) Tick(passed time.Duration) []View {
 
 func (q *Queue) Busy() (moving, waiting bool) {
 	q.mu.Lock()
-	defer q.mu.Unlock()
 	due := false
 	for _, j := range q.jobs {
 		if j.State == Waiting {
@@ -484,14 +485,28 @@ func (q *Queue) Busy() (moving, waiting bool) {
 	}
 	if due {
 		q.fill()
+	}
+	moving = len(q.live) > 0
+	q.mu.Unlock()
+	if due {
 		q.touched()
 	}
-	return len(q.live) > 0, waiting
+	return moving, waiting
 }
 
-func (q *Queue) Save() error {
+func (q *Queue) Unsaved() bool { return q.unsaved.Load() }
+
+func (q *Queue) Save() {
 	q.saving.Lock()
-	defer q.saving.Unlock()
+	err := q.write()
+	was := q.unsaved.Swap(err != nil)
+	q.saving.Unlock()
+	if was != (err != nil) {
+		q.Changed()
+	}
+}
+
+func (q *Queue) write() error {
 	q.mu.Lock()
 	s := saved{Next: q.next, Settings: q.settings, Jobs: make([]Job, 0, len(q.jobs))}
 	tasks := map[int]*fetch.Task{}

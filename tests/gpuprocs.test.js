@@ -67,3 +67,10 @@ test("seen / missing: one idle round does not hide a column; a card is called si
     assert.equal(G.missing({ gpu: false, vram: true }, 10), "percent");
     assert.equal(G.missing({ gpu: false, vram: false }, 10), "all");
 });
+
+test("fdinfo: a card that nvidia-smi already reports is not counted a second time", () => {
+    const text = "#gpu 1\n" + fd(9, 3, { driver: "nvidia-drm", "client-id": 1, pdev: "a", "memory-vram": "32 MiB" }) + "\n" + fd(9, 4, { driver: "amdgpu", "client-id": 1, pdev: "b", "memory-vram": "8 MiB" });
+    const one = { 9: { gpu: 5, vram: 32 * 1048576 } };
+    assert.equal(G.together(one, G.fromFdinfo(null, G.fdinfo(text, true)))[9].vram, 40 * 1048576);
+    assert.equal(G.fromFdinfo(null, G.fdinfo(text, false))[9].vram, 40 * 1048576);
+});

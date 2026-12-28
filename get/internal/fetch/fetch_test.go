@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -160,12 +161,17 @@ func TestSeveralPartsMakeTheSameFile(t *testing.T) {
 
 func stopMidway(t *testing.T, o *origin, f File) File {
 	t.Helper()
+	return stopAt(t, o, f, int64(len(o.data)/4))
+}
+
+func stopAt(t *testing.T, o *origin, f File, enough int64) File {
+	t.Helper()
 	o.set(func() { o.slow = 3 * time.Millisecond })
 	ctx, cancel := context.WithCancel(context.Background())
 	k := task(f)
 	done := make(chan error)
 	go func() { done <- k.Run(ctx) }()
-	for end := time.Now().Add(5 * time.Second); k.File().Got() < int64(len(o.data)/4) && time.Now().Before(end); {
+	for end := time.Now().Add(5 * time.Second); k.File().Got() < enough && time.Now().Before(end); {
 		time.Sleep(time.Millisecond)
 	}
 	saved := k.Durable()
@@ -423,5 +429,70 @@ func TestTheSpeedLimitHolds(t *testing.T) {
 	}
 	if took := time.Since(begun); took < 400*time.Millisecond || took > 3*time.Second {
 		t.Fatal(took)
+	}
+}
+
+func TestWithoutAVersionMarkOnlyOneLineIsUsed(t *testing.T) {
+	o := &origin{data: random(2<<20, 14), ranges: true}
+	link, dir := setup(t, o)
+	k := task(File{URL: link, Dir: dir})
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(o.asked) != 1 {
+		t.Fatalf("pieces of what could be two versions: %v", o.asked)
+	}
+}
+
+func TestAVersionMarkThatWentAwayIsAnotherFile(t *testing.T) {
+	o := &origin{data: random(2<<20, 15), ranges: true, etag: `W/"a"`}
+	link, dir := setup(t, o)
+	saved := stopMidway(t, o, File{URL: link, Dir: dir})
+	o.set(func() { o.etag, o.data = "", append(append([]byte{}, o.data[:len(o.data)/2]...), random(1<<20, 16)...) })
+	if got := code(task(saved).Run(context.Background())); got != Changed {
+		t.Fatal(got)
+	}
+}
+
+func TestAnotherFileInPlaceOfTheUnfinishedOneIsNotWrittenTo(t *testing.T) {
+	o := &origin{data: random(2<<20, 17), ranges: true, etag: `"a"`}
+	link, dir := setup(t, o)
+	ctx, cancel := context.WithCancel(context.Background())
+	k := task(File{URL: link, Dir: dir})
+	o.set(func() { o.slow = 3 * time.Millisecond })
+	time.AfterFunc(40*time.Millisecond, cancel)
+	k.Run(ctx)
+	for _, saved := range []File{k.File(), stopMidway(t, o, File{URL: link, Dir: dir, Wanted: "b"})} {
+		temp := filepath.Join(dir, saved.Temp)
+		mine := random(3<<20, 18)
+		os.Remove(temp)
+		os.WriteFile(temp, mine, 0o600)
+		if got := code(task(saved).Run(context.Background())); got != Lost {
+			t.Fatal(got)
+		}
+		same(t, temp, mine)
+	}
+}
+
+func TestAFinishedFileNeverReplacesOneThatIsThere(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "part"), filepath.Join(dir, "x")
+	os.WriteFile(from, []byte("new"), 0o600)
+	os.WriteFile(to, []byte("old"), 0o600)
+	for _, move := range []func(string, string) error{renameNew, linkNew} {
+		if err := move(from, to); !errors.Is(err, fs.ErrExist) {
+			t.Fatal(err)
+		}
+	}
+	same(t, to, []byte("old"))
+	if err := linkNew(from, to+"1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := renameNew(to+"1", to+"2"); err != nil {
+		t.Fatal(err)
+	}
+	same(t, to+"2", []byte("new"))
+	if l := left(t, dir); len(l) != 2 {
+		t.Fatal(l)
 	}
 }

@@ -22,9 +22,9 @@ Singleton {
     function kill(pids: var): void {
         const force = pids.every(p => termed[p]);
         const argv = Ps.killAllArgv(pids, force, procs, shellPid);
-        if (!argv) return;
+        if (!argv) { later.restart(); return; }
         const t = Object.assign({}, termed);
-        for (const p of pids) t[p] = true;
+        for (const p of procs) if (pids.includes(p.pid)) t[p.pid] = Ps.mark(p);
         termed = t;
         Quickshell.execDetached(argv);
         later.restart();
@@ -45,7 +45,7 @@ Singleton {
                 root.procs = Ps.parsePs(text);
                 root.loaded = true;
                 const t = {};
-                for (const p of root.procs) if (root.termed[p.pid]) t[p.pid] = true;
+                for (const p of root.procs) if (root.termed[p.pid] === Ps.mark(p)) t[p.pid] = root.termed[p.pid];
                 root.termed = t;
             }
         }

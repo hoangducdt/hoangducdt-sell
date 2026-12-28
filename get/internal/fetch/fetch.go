@@ -53,6 +53,9 @@ type Part struct {
 	From int64 `json:"from"`
 	To   int64 `json:"to"`
 	At   int64 `json:"at"`
+
+	Sealed int64  `json:"sealed,omitempty"`
+	Seal   string `json:"seal,omitempty"`
 }
 
 type File struct {
@@ -132,10 +135,54 @@ func (t *Task) Durable() File {
 	t.mu.Lock()
 	out := t.out
 	t.mu.Unlock()
-	if out != nil && out.Sync() != nil {
+	if out == nil {
+		return f
+	}
+	if out.Sync() != nil || stamp(out, f.Parts) != nil {
 		return File{}
 	}
 	return f
+}
+
+const sealed = 4 << 10
+
+func sealOf(out *os.File, p Part, at int64) (string, error) {
+	from := max(p.From, at-sealed)
+	raw := make([]byte, at-from)
+	if _, err := out.ReadAt(raw, from); err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+func stamp(out *os.File, parts []Part) error {
+	for i, p := range parts {
+		if p.At <= p.From {
+			continue
+		}
+		seal, err := sealOf(out, p, p.At)
+		if err != nil {
+			return err
+		}
+		parts[i].Sealed, parts[i].Seal = p.At, seal
+	}
+	return nil
+}
+
+func intact(out *os.File, parts []Part) bool {
+	for _, p := range parts {
+		if p.At <= p.From {
+			continue
+		}
+		if p.Sealed <= p.From || p.Sealed > p.At {
+			return false
+		}
+		if seal, err := sealOf(out, p, p.Sealed); err != nil || seal != p.Seal {
+			return false
+		}
+	}
+	return true
 }
 
 func NewClient() *http.Client {
@@ -245,6 +292,9 @@ func (t *Task) Run(ctx context.Context) error {
 		t.mu.Lock()
 		out := t.out
 		t.out = nil
+		if out != nil {
+			_ = stamp(out, t.f.Parts)
+		}
 		t.mu.Unlock()
 		if out != nil {
 			out.Close()
@@ -279,7 +329,7 @@ func (t *Task) Run(ctx context.Context) error {
 
 func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	f := t.File()
-	if f.Temp != "" && f.Ranged && len(f.Parts) > 0 {
+	if f.Temp != "" && f.Ranged && f.Got() > 0 {
 		out, err := os.OpenFile(filepath.Join(f.Dir, f.Temp), os.O_RDWR|syscall.O_NOFOLLOW, 0)
 		if err != nil {
 			return nil, fault(Lost, err.Error())
@@ -294,6 +344,10 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 		if err != nil || !st.Mode().IsRegular() || st.Size() < reach {
 			out.Close()
 			return nil, fault(Lost, "the unfinished file is shorter than it was")
+		}
+		if !intact(out, f.Parts) {
+			out.Close()
+			return nil, fault(Lost, "the unfinished file is not the one this was written to")
 		}
 		t.mu.Lock()
 		t.out = out
@@ -350,7 +404,7 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	t.out = out
 	t.f.Name, t.f.Temp, t.f.Size, t.f.Ranged = name, filepath.Base(out.Name()), size, ranged
 	t.f.ETag, t.f.Modified = res.Header.Get("ETag"), res.Header.Get("Last-Modified")
-	t.f.Parts = split(size, ranged, t.tune)
+	t.f.Parts = split(size, ranged && (t.f.ETag != "" || t.f.Modified != ""), t.tune)
 	t.mu.Unlock()
 	t.moved()
 	return res, nil
@@ -499,7 +553,10 @@ func sameFile(f File, res *http.Response) bool {
 	if f.ETag != "" && tag != "" {
 		return tag == f.ETag
 	}
-	return f.Modified == "" || when == "" || when == f.Modified
+	if f.ETag != "" {
+		return f.Modified != "" && when == f.Modified
+	}
+	return f.Modified == "" || when == f.Modified || when == "" && res.StatusCode == http.StatusPartialContent
 }
 
 func (t *Task) drain(ctx context.Context, i int, res *http.Response, back int64) (bool, error) {
@@ -618,6 +675,13 @@ func (t *Task) finish(ctx context.Context) error {
 		if !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), f.Hash) {
 			return fault(Mismatch, "")
 		}
+	}
+	there, err := os.Lstat(filepath.Join(f.Dir, f.Temp))
+	if err != nil {
+		return fault(Lost, err.Error())
+	}
+	if own, err := t.out.Stat(); err != nil || !os.SameFile(there, own) {
+		return fault(Lost, "the unfinished file was replaced")
 	}
 	name, err := place(filepath.Join(f.Dir, f.Temp), f.Dir, f.Name)
 	if errors.Is(err, fs.ErrNotExist) {

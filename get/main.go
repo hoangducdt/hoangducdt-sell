@@ -90,7 +90,7 @@ func (h *hub) send(x any) {
 
 func (h *hub) list() map[string]any {
 	jobs, s := h.q.List()
-	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s}
+	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s, "unsaved": h.q.Unsaved()}
 }
 
 func (h *hub) obey(o order) any {
@@ -268,16 +268,16 @@ func serve() error {
 		case <-tick.C:
 		}
 		moving, waiting := q.Busy()
+		if n%10 == 0 && (moving || q.Unsaved()) {
+			q.Save()
+		}
 		if !moving {
-			if !waiting && h.quiet() {
+			if !waiting && !q.Unsaved() && h.quiet() {
 				return nil
 			}
 			continue
 		}
 		h.send(map[string]any{"ev": "tick", "jobs": q.Tick(tickTime)})
-		if n%10 == 0 {
-			q.Save()
-		}
 	}
 }
 

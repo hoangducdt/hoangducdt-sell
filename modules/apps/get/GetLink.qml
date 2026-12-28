@@ -11,6 +11,7 @@ Item {
     property var settings: ({ dir: "", active: 3, parts: 4, limit: 0 })
     property string failure: ""
     property bool ready: false
+    property bool unsaved: false
     property bool started: false
     property var pending: []
     property int falls: 0
@@ -33,7 +34,7 @@ Item {
             onRead: line => {
                 const m = D.parse(line);
                 if (!m) return;
-                if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.ready = true; root.falls = 0; }
+                if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.ready = true; root.falls = 0; }
                 else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
                 else if (m.ev === "refused") root.refused(m.why, m.op || "");
             }

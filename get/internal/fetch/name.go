@@ -8,9 +8,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"unicode"
 	"unicode/utf8"
+	"unsafe"
 )
 
 const longestName = 200
@@ -80,19 +83,68 @@ func reserve(dir, name string) (*os.File, error) {
 	return nil, fs.ErrExist
 }
 
-func place(part, dir, name string) (string, error) {
-	f, err := reserve(dir, name)
+const noReplace = 1
+
+var renameat2 = map[string]uintptr{"amd64": 316, "arm64": 276}[runtime.GOARCH]
+
+func renameNew(from, to string) error {
+	if renameat2 == 0 {
+		return linkNew(from, to)
+	}
+	a, err := syscall.BytePtrFromString(from)
 	if err != nil {
-		return "", err
+		return err
+	}
+	b, err := syscall.BytePtrFromString(to)
+	if err != nil {
+		return err
+	}
+	const here = ^uintptr(99)
+	_, _, code := syscall.Syscall6(renameat2, here, uintptr(unsafe.Pointer(a)), here, uintptr(unsafe.Pointer(b)), noReplace, 0)
+	switch code {
+	case 0:
+		return nil
+	case syscall.EINVAL, syscall.ENOSYS, syscall.EOPNOTSUPP:
+		return linkNew(from, to)
+	}
+	return &os.LinkError{Op: "rename", Old: from, New: to, Err: code}
+}
+
+func linkNew(from, to string) error {
+	err := os.Link(from, to)
+	if err == nil {
+		return os.Remove(from)
+	}
+	if errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+	if err != nil {
+		return err
 	}
 	f.Close()
-	if err := os.Rename(part, f.Name()); err != nil {
-		os.Remove(f.Name())
-		return "", err
+	if err := os.Rename(from, to); err != nil {
+		os.Remove(to)
+		return err
 	}
-	if d, err := os.Open(dir); err == nil {
-		d.Sync()
-		d.Close()
+	return nil
+}
+
+func place(part, dir, name string) (string, error) {
+	for i := 0; i < 10000; i++ {
+		to := numbered(name, i)
+		err := renameNew(part, filepath.Join(dir, to))
+		if errors.Is(err, fs.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if d, err := os.Open(dir); err == nil {
+			d.Sync()
+			d.Close()
+		}
+		return to, nil
 	}
-	return filepath.Base(f.Name()), nil
+	return "", fs.ErrExist
 }

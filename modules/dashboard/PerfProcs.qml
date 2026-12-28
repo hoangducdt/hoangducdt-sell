@@ -43,7 +43,7 @@ ColumnLayout {
 
     onWantChanged: if (!want) { pmonTable = {}; fdTable = {}; fdLast = null; samples = 0; menu = ""; asking = ""; }
 
-    function forced(row: var): bool { return row.roots.every(p => !!termed[p]); }
+    function forced(row: var): bool { return row.marks.every(p => !!termed[p]); }
     function stop(row: var): void {
         if (asking !== row.key) { asking = row.key; askReset.restart(); return; }
         asking = "";
@@ -51,7 +51,7 @@ ColumnLayout {
         if (!argv) return;
         run(argv);
         const t = Object.assign({}, termed);
-        for (const p of row.roots) t[p] = true;
+        for (const p of row.marks) t[p] = true;
         termed = t;
     }
     function run(argv: var): void {
@@ -74,7 +74,7 @@ ColumnLayout {
                 if (!root.want || root.asking !== "") return;
                 const s = Ps.sample(text);
                 if (root.from.fdinfo) {
-                    const now = Gpu.fdinfo(s.gpu);
+                    const now = Gpu.fdinfo(s.gpu, root.from.pmon);
                     root.fdTable = Gpu.fromFdinfo(root.fdLast, now);
                     root.fdLast = now;
                 }

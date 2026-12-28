@@ -414,8 +414,8 @@ DrawerWindow {
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             const ts = Ps.killTargets(ProcList.procs, ProcList.ports, term, ProcList.shellPid).slice(0, 60);
             if (!ts.length) return [{ title: I18n.tr("Không có tiến trình nào của bạn khớp"), subtitle: term, icon: "search_off", keep: true, run: () => {} }];
-            const act = pids => {
-                const key = pids.join(",");
+            const act = procs => {
+                const pids = procs.map(p => p.pid), key = procs.map(Ps.mark).join(",");
                 const force = pids.every(p => ProcList.termed[p]);
                 return {
                     armed: killArmed === key, force,
@@ -423,12 +423,12 @@ DrawerWindow {
                 };
             };
             const rows = ts.map(p => {
-                const a = act([p.pid]);
+                const a = act([p]);
                 return { title: (a.armed ? (a.force ? I18n.tr("Enter lần nữa để buộc dừng (KILL): ") : I18n.tr("Enter lần nữa để dừng: ")) : a.force ? I18n.tr("Vẫn chạy — ") : "") + p.name + "  (pid " + p.pid + ")",
                          subtitle: Ps.memText(p.rss) + "  ·  " + p.args, icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run };
             });
             if (ts.length > 1) {
-                const a = act(ts.map(p => p.pid));
+                const a = act(ts);
                 rows.unshift({ title: (a.armed ? I18n.tr("Enter lần nữa để dừng %1 tiến trình") : I18n.tr("Dừng cả %1 tiến trình")).arg(ts.length), subtitle: term,
                                icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run });
             }

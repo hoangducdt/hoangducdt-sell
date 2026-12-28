@@ -233,3 +233,49 @@ func TestAFolderThatCannotBeWrittenIsRefusedAndTheOldOneStays(t *testing.T) {
 		}
 	}
 }
+
+func TestATryAgainTellsTheWindowsWithoutLockingItself(t *testing.T) {
+	s, link, _, q := setup(t)
+	q.Changed = func() { q.List() }
+	s.status.Store(503)
+	id, _ := q.Add(link+"/a", "", "", "")
+	until(t, "waiting", func() bool { return state(q, id) == Waiting })
+	s.status.Store(0)
+	time.Sleep(2 * q.Again)
+	over := make(chan struct{})
+	go func() { q.Busy(); close(over) }()
+	select {
+	case <-over:
+	case <-time.After(2 * time.Second):
+		t.Fatal("locked for good")
+	}
+	until(t, "done", func() bool { return state(q, id) == Done })
+}
+
+func TestARecordThatCannotBeWrittenIsToldAndWrittenLater(t *testing.T) {
+	_, link, path, q := setup(t)
+	dir := filepath.Dir(path)
+	os.RemoveAll(dir)
+	if err := os.WriteFile(dir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var told atomic.Int32
+	q.Changed = func() { told.Add(1) }
+	id, _ := q.Add(link+"/a", "", "", "")
+	until(t, "done", func() bool { return state(q, id) == Done })
+	until(t, "known", func() bool { return q.Unsaved() })
+	q.saves.Wait()
+	before := told.Load()
+	q.Save()
+	if told.Load() != before {
+		t.Error("told again although nothing changed")
+	}
+	os.Remove(dir)
+	q.Save()
+	if q.Unsaved() || told.Load() != before+1 {
+		t.Error("the windows still think it is not written", told.Load(), before)
+	}
+	if raw, _ := os.ReadFile(path); !strings.Contains(string(raw), link) {
+		t.Error("not written")
+	}
+}
