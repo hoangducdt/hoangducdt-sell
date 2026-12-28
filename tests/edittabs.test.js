@@ -42,7 +42,19 @@ test("later: a close asked for while another tab is being asked about waits its 
 
 test("a save that cannot start lets go of the close it was asked for, so later tabs do not wait forever", () => {
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
-    assert.match(w, /function begin\(d: var, path: string, force: bool\): void \{ if \(!d\.save\(path, force\) && !d\.saving\) refuse\(d, "busy"\); \}/);
+    assert.match(w, /function begin\(d: var, path: string, force: bool\): void \{ if \(!d\.save\(path, force\) && !d\.saving\) letGo\(d, "busy"\); \}/);
+    assert.match(w, /if \(B\.dropsOnRefusal\(d, why\)\) drop\(d\);/);
     assert.ok(!/[^.]d\.save\((""|p), (force|false)\)/.test(w.replace(/function begin[^\n]*/, "")), "every save goes through begin()");
     assert.match(w, /busy: I18n\.tr\("Tệp đang được đọc lại, thử lưu sau"\)/);
+});
+
+test("dropsOnRefusal: a tab that still holds an unsaved copy is never dropped when something is refused", () => {
+    for (const why of ["busy", "draft", "failed", "denied", "changed"]) {
+        assert.equal(E.dropsOnRefusal({ ready: false, kept: true, file: "/f" }, why), false, why);
+        assert.equal(E.dropsOnRefusal({ ready: false, kept: true, file: "" }, why), false, why);
+        assert.equal(E.dropsOnRefusal({ ready: true, kept: false, file: "/f" }, why), false, why);
+    }
+    assert.equal(E.dropsOnRefusal({ ready: false, kept: false, file: "/f" }, "denied"), true);
+    assert.equal(E.dropsOnRefusal({ ready: false, kept: false, file: "/f" }, "draft"), false);
+    assert.equal(E.dropsOnRefusal({ ready: false, kept: false, file: "" }, "draft"), true);
 });

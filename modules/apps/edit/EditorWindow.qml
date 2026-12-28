@@ -79,10 +79,13 @@ FloatingWindow {
         d.kepting.connect(() => { win.keep(); win.leave(); });
         return d;
     }
-    function refuse(d: var, why: string): void {
+    function letGo(d: var, why: string): void {
         if (toClose === d) { toClose = null; queue = []; }
         say(nameOf(d) + ": " + (reasons[why] ?? reasons.failed));
-        if (!d.ready && !(why === "draft" && d.file)) drop(d);
+    }
+    function refuse(d: var, why: string): void {
+        letGo(d, why);
+        if (B.dropsOnRefusal(d, why)) drop(d);
         if (leaving) { leaving = false; visible = true; }
     }
     function jumpNow(): void {
@@ -159,7 +162,7 @@ FloatingWindow {
         if (!d.file) { saveAs(d); return; }
         begin(d, "", force);
     }
-    function begin(d: var, path: string, force: bool): void { if (!d.save(path, force) && !d.saving) refuse(d, "busy"); }
+    function begin(d: var, path: string, force: bool): void { if (!d.save(path, force) && !d.saving) letGo(d, "busy"); }
     function saveAs(d: var): void {
         if (!d || d.hex) return;
         const start = d.file || Paths.home + "/" + nameOf(d) + ".txt";
