@@ -324,7 +324,7 @@ func itemNames(src, names []string) (map[string]string, bool) {
 	out := make(map[string]string, len(names))
 	for i, n := range names {
 		p, err := paths.Decode("/" + n)
-		if err != nil || n == "" || strings.Count(p, "/") != 1 || p == "/" || p == "/." || p == "/.." || p[1:] != filepath.Base(p) || strings.Contains(n, "%2F") || strings.Contains(n, "%2f") {
+		if err != nil || n == "" || strings.Contains(n, "/") || strings.Count(p, "/") != 1 || p == "/" || p == "/." || p == "/.." || p[1:] != filepath.Base(p) || strings.Contains(n, "%2F") || strings.Contains(n, "%2f") {
 			return nil, false
 		}
 		out[src[i]] = p[1:]

@@ -260,7 +260,7 @@ func TestMoveTakesANameForEachItem(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(b, "x\xff")); string(got) != "mine" {
 		t.Fatal("not moved under its own name")
 	}
-	for _, names := range [][]string{{"a%2Fb"}, {".."}, {""}, {"x", "y"}, {"%"}} {
+	for _, names := range [][]string{{"a%2Fb"}, {".."}, {""}, {"x", "y"}, {"%"}, {"x/"}, {"/x"}, {"."}} {
 		r.ask(map[string]any{"id": 2, "op": "move", "src": []string{paths.Encode(filepath.Join(b, "x\xff"))}, "names": names, "dir": paths.Encode(a)})
 		if m := <-r.out; m["ev"] != "error" || m["code"] != "name" {
 			t.Errorf("%v: %v", names, m)
