@@ -72,3 +72,21 @@ test("paths written in a text, commands with a path, ranges of characters", () =
     assert.deepEqual([E.codeRange("128-65535"), E.codeRange("65"), E.codeRange("9-1"), E.codeRange("x")], ["[\\u0080-\\uffff]", "[\\u0041-\\u0041]", "", ""]);
     assert.deepEqual(E.entries("f\tb\0d\tz\0f\ta\0d\t.git\0").map(e => e.name), ["z", "a", "b"]);
 });
+
+test("stampEvent: after Keep mine, a second change outside is seen again", () => {
+    assert.equal(E.stampEvent("1:5:9", "1:5:9", true, false), "same");
+    assert.equal(E.stampEvent("1:6:10", "1:5:9", true, false), "outside");
+    assert.equal(E.stampEvent("1:6:10", "1:5:9", false, false), "reload");
+    assert.equal(E.stampEvent("none", "1:5:9", false, false), "lost");
+    assert.equal(E.stampEvent("1:6:10", "1:5:9", true, true), "same");
+    const kept = E.stampEvent("1:6:10", "1:5:9", true, false) === "outside" ? "1:6:10" : "";
+    assert.equal(E.stampEvent("1:7:11", kept, true, false), "outside");
+});
+
+test("Keep mine keeps the outside stamp it was shown, never 'any'", () => {
+    const d = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditDoc.qml"), "utf8");
+    const keep = /function keepMine\(\)[^\n]*/.exec(d)[0];
+    assert.ok(!/"any"/.test(keep), keep);
+    assert.ok(!/stamp === "any"/.test(d), "look() no longer stops on 'any'");
+    assert.ok(/E\.stampEvent\(/.test(d), "the stamp check goes through stampEvent");
+});

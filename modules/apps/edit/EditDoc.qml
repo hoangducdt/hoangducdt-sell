@@ -34,6 +34,7 @@ Scope {
     property bool ready: false
     property bool kept: false
     property bool outside: false
+    property string seen: ""
     property string trouble: ""
     property var views: [{ carets: [], top: 0 }, { carets: [], top: 0 }]
     readonly property string io: Quickshell.shellPath("scripts/edit-io.sh")
@@ -82,7 +83,7 @@ Scope {
         keptReader.running = true;
     }
     function reload(): void { open(); }
-    function keepMine(): void { outside = false; stamp = "any"; shape++; T.markLost(buf); touched(); }
+    function keepMine(): void { outside = false; stamp = seen || stamp; shape++; T.markLost(buf); touched(); }
     function save(path: string, force: bool): bool {
         if (saving || !ready || hex || reader.running) return false;
         saving = true;
@@ -97,7 +98,7 @@ Scope {
         return true;
     }
     function look(): void {
-        if (!file || !ready || hex || saving || outside || stamp === "any") return;
+        if (!file || !ready || hex || saving || outside) return;
         stamper.command = Proc.run([io, "stamp", file]);
         stamper.running = true;
     }
@@ -197,10 +198,12 @@ Scope {
         id: stamper
         stdout: StdioCollector {
             onStreamFinished: {
-                const now = text.trim();
-                if (!now || now === doc.stamp || doc.saving) return;
-                if (doc.changed || now === "none") { doc.outside = true; if (now === "none") { T.markLost(doc.buf); doc.touched(); } }
-                else doc.reload();
+                const now = text.trim(), ev = E.stampEvent(now, doc.stamp, doc.changed, doc.saving);
+                if (ev === "same") return;
+                if (ev === "reload") { doc.reload(); return; }
+                doc.seen = now;
+                doc.outside = true;
+                if (ev === "lost") { T.markLost(doc.buf); doc.touched(); }
             }
         }
     }
