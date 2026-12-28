@@ -30,7 +30,7 @@ Singleton {
             onStreamFinished: {
                 const cb = root.callback;
                 root.callback = null;
-                if (cb) cb(text.trim());
+                if (cb) cb(Proc.chosenPath(text));
             }
         }
     }
