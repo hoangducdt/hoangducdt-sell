@@ -341,6 +341,56 @@ func TestMoveAcrossDisksKeepsAFileThatChangedMeanwhile(t *testing.T) {
 	gone(t, filepath.Join(b, "1"))
 }
 
+func TestMoveAcrossDisksKeepsTheSourceWhenItsCopyWentAwayOrChanged(t *testing.T) {
+	spoil := map[string]func(t *testing.T, copy string){
+		"removed": func(t *testing.T, copy string) { _ = os.Remove(copy) },
+		"rewritten in place, same size and time": func(t *testing.T, copy string) {
+			fi, err := os.Stat(copy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(copy, []byte("ONE"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_ = os.Chtimes(copy, fi.ModTime(), fi.ModTime())
+		},
+		"link replaced": func(t *testing.T, copy string) {
+			_ = os.Remove(copy)
+			_ = os.Symlink("elsewhere", copy)
+		},
+	}
+	for what, do := range spoil {
+		t.Run(what, func(t *testing.T) {
+			a, b := two(t)
+			put(t, filepath.Join(a, "d", "x2"), "two")
+			first := "1"
+			if what == "link replaced" {
+				first = "l"
+				if err := os.Symlink("x2", filepath.Join(a, "d", "l")); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				put(t, filepath.Join(a, "d", "1"), "one")
+			}
+			j := across()
+			done := false
+			j.Report = func(p Progress) {
+				if p.Name == "x2" && !done {
+					done = true
+					do(t, filepath.Join(b, "d", first))
+				}
+			}
+			r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+			if _, err := os.Lstat(filepath.Join(a, "d", first)); err != nil {
+				t.Fatalf("source of %s lost: %v %+v", first, err, r)
+			}
+			if len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+				t.Fatalf("%+v", r)
+			}
+		})
+	}
+}
+
 func TestCancelLeavesTheSourceAndNoHalfFile(t *testing.T) {
 	for _, move := range []bool{false, true} {
 		a, b := two(t)

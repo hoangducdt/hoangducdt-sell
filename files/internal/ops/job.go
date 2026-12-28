@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"sell-files/internal/paths"
@@ -70,6 +71,8 @@ type Job struct {
 type copiedItem struct {
 	path string
 	info fs.FileInfo
+	to   string
+	made fs.FileInfo
 }
 
 func (j *Job) begin(ctx context.Context) {
@@ -311,7 +314,7 @@ func (j *Job) copyDir(src, to string, fi fs.FileInfo, over bool) error {
 		if err := settleDir(filepath.Dir(to)); err != nil {
 			return err
 		}
-		j.copied = append(j.copied, copiedItem{src, fi})
+		j.copied = append(j.copied, copiedItem{path: src, info: fi})
 	}
 	return nil
 }
@@ -338,9 +341,24 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 	_ = unix.UtimesNanoAt(unix.AT_FDCWD, to, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
 	j.now.Files++
 	if j.durable {
-		j.copied = append(j.copied, copiedItem{src, fi})
+		return j.remember(src, fi, to)
 	}
 	return nil
+}
+
+func (j *Job) remember(src string, fi fs.FileInfo, to string) error {
+	made, err := os.Lstat(to)
+	if err != nil {
+		return err
+	}
+	j.copied = append(j.copied, copiedItem{src, fi, to, made})
+	return nil
+}
+
+func sameCopy(a, b fs.FileInfo) bool {
+	x, ok1 := a.Sys().(*syscall.Stat_t)
+	y, ok2 := b.Sys().(*syscall.Stat_t)
+	return ok1 && ok2 && unchanged(a, b) && x.Ctim == y.Ctim
 }
 
 func unchanged(a, b fs.FileInfo) bool {
@@ -410,7 +428,9 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		if err := settleDir(dir); err != nil {
 			return err
 		}
-		j.copied = append(j.copied, copiedItem{src, fi})
+		if err := j.remember(src, fi, to); err != nil {
+			return err
+		}
 	}
 	j.now.Files++
 	j.now.Bytes = base + fi.Size()
@@ -503,7 +523,8 @@ func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
 	for _, c := range j.copied {
 		if !c.info.IsDir() {
 			now, err := os.Lstat(c.path)
-			if err != nil || !unchanged(c.info, now) || os.Remove(c.path) != nil {
+			there, err2 := os.Lstat(c.to)
+			if err != nil || err2 != nil || !unchanged(c.info, now) || !sameCopy(c.made, there) || os.Remove(c.path) != nil {
 				kept = true
 			}
 		}
