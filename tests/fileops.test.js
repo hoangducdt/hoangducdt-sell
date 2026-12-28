@@ -333,3 +333,15 @@ test("clash questions from two jobs wait in line: each job gets its own answer, 
     assert.match(w, /readonly property var clash: clashes\.length \? clashes\[0\] : null/);
     assert.match(w, /function answer\(how: string, all: bool\): void \{ if \(clash\) \{ backend\.send\(O\.answerLine\(clash\.id, how, all\)\); clashes = O\.askDone\(clashes, clash\.id\); \} \}/);
 });
+
+test("undoFor move: an item that landed under a new name goes back and takes its own name again", () => {
+    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x%20(2)" }, { from: "/a/y", to: "/b/y" }] }),
+        { kind: "move", groups: [{ dir: "/a", src: ["/b/x%20(2)", "/b/y"], then: [{ from: "/b/x%20(2)", name: "x" }] }] });
+    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x" }] }), { kind: "move", groups: [{ dir: "/a", src: ["/b/x"] }] });
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir\), \{ then: g\.then \|\| \[\] \}\)/);
+    assert.match(w, /for \(const r of O\.renamesAfter\(job\.then, m\.made\)\) root\._start\("rename", O\.renameLine\(root\.backend\.nextId\+\+, r\.path, r\.name\), \{\}\);/);
+    const then = [{ from: "/b/x%20(2)", name: "x" }, { from: "/b/y%20(2)", name: "y" }];
+    assert.deepEqual(O.renamesAfter(then, [{ from: "/b/x%20(2)", to: "/a/x%20(3)" }]), [{ path: "/a/x%20(3)", name: "x" }]);
+    assert.deepEqual(O.renamesAfter(undefined, [{ from: "/b/x", to: "/a/x" }]), []);
+});
