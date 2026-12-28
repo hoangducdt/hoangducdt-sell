@@ -2,7 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "../lib/proc.js" as Proc
+import "../lib/filepick.js" as P
+import "../lib/filebrowser.js" as FB
 
 Singleton {
     id: root
@@ -13,14 +14,8 @@ Singleton {
     function pick(opts: var, cb: var): void {
         if (proc.running) return;
         const o = opts || {};
-        const args = ["zenity", "--file-selection"];
-        if (o.folder) args.push("--directory");
-        if (o.save) args.push("--save");
-        if (o.title) args.push("--title=" + o.title);
-        if (o.start) args.push("--filename=" + String(o.start).replace(/^~(?=\/|$)/, Quickshell.env("HOME")) + (o.folder ? "/" : ""));
-        for (const f of o.filters || []) args.push("--file-filter=" + f);
         callback = cb;
-        proc.command = Proc.run(args);
+        proc.command = P.pickerArgv(Quickshell.shellDir, o, Quickshell.env("HOME"), FB.encode);
         proc.running = true;
     }
 
@@ -30,7 +25,7 @@ Singleton {
             onStreamFinished: {
                 const cb = root.callback;
                 root.callback = null;
-                if (cb) cb(Proc.chosenPath(text));
+                if (cb) cb(P.pickerPath(text));
             }
         }
     }

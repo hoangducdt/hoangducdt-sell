@@ -170,3 +170,40 @@ test("shows: a type filter also takes files whose type is a kind of it, as the h
     assert.equal(P.shows({ n: "a.png", m: "image/png" }, f, {}), false);
     assert.equal(P.shows({ n: "a.svg", m: "image/svg+xml", u: ["application/xml", "text/plain"] }, { rules: [[1, "application/*"]] }, {}), true);
 });
+
+test("pickerArgv: the shell's own file dialogs ask the Sell chooser, a folder start opens there and a file start opens its folder with its name", () => {
+    const { spawnSync } = require("node:child_process"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "picker-"));
+    try {
+        fs.mkdirSync(path.join(d, "scripts"));
+        fs.mkdirSync(path.join(d, "a b"));
+        fs.writeFileSync(path.join(d, "a b", "x.txt"), "");
+        fs.writeFileSync(path.join(d, "scripts", "app.sh"), '#!/bin/sh\nprintf "%s" "$SELL_PICK" > "$(dirname "$0")/asked"\n[ -n "$ANSWER" ] && printf "%s" "$ANSWER" > "$SELL_PICK_OUT"\nexit 0\n', { mode: 0o755 });
+        const run = (opts, answer) => {
+            const a = P.pickerArgv(d, opts, d, FB.encode);
+            const r = spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, ANSWER: answer || "" } });
+            return { out: r.stdout, req: P.request(fs.readFileSync(path.join(d, "scripts", "asked"), "utf8")) };
+        };
+        const dir = run({ start: path.join(d, "a b"), title: "T", filters: ["Ảnh | *.png *.JPG", "*.json"] });
+        assert.equal(dir.req.mode, "open");
+        assert.equal(dir.req.folder, FB.encode(path.join(d, "a b")));
+        assert.equal(dir.req.title, "T");
+        assert.deepEqual(dir.req.filters, [{ name: "Ảnh", rules: [[0, "*.png"], [0, "*.JPG"]] }, { name: "*.json", rules: [[0, "*.json"]] }]);
+        const file = run({ save: true, start: path.join(d, "a b", "new name.txt") });
+        assert.equal(file.req.mode, "save");
+        assert.equal(file.req.folder, FB.encode(path.join(d, "a b")));
+        assert.equal(file.req.name, "new name.txt");
+        assert.equal(run({ folder: true, start: "~/x" }).req.directory, true);
+        assert.equal(run({ start: "~/a b" }).req.folder, FB.encode(path.join(d, "a b")), "~ is the home folder");
+        const picked = run({ start: d }, JSON.stringify({ uris: ["file://" + FB.encode("/t/a b/%41 é.txt")], filter: -1 }));
+        assert.equal(P.pickerPath(picked.out), "/t/a b/%41 é.txt");
+        assert.equal(P.pickerPath(run({ start: d }).out), "", "closed without choosing");
+        assert.equal(P.pickerPath("junk"), "");
+        assert.equal(P.pickerPath(JSON.stringify({ uris: ["file://" + FB.encode("/h/ a b .txt ")] }) + "\n"), "/h/ a b .txt ", "spaces that belong to the name stay");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const svc = fs.readFileSync(path.join(__dirname, "../services/FilePicker.qml"), "utf8");
+    assert.ok(!/zenity/.test(svc), "the shell no longer needs zenity to pick a file");
+    assert.match(svc, /P\.pickerArgv\(Quickshell\.shellDir, o, Quickshell\.env\("HOME"\), FB\.encode\)/);
+    const req = fs.readFileSync(path.join(__dirname, "../packages/required.txt"), "utf8");
+    assert.ok(!/^zenity$/m.test(req), "zenity is not a required package");
+});

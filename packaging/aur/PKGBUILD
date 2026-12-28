@@ -55,7 +55,6 @@ depends=(
     'xdg-desktop-portal-gtk'
     'nautilus'
     'xwayland-satellite'
-    'zenity'
     'socat'
     'tela-circle-icon-theme-standard'
     'tela-circle-icon-theme-dracula'

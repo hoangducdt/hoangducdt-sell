@@ -65,16 +65,3 @@ test("a watcher that keeps ending is started again ever more slowly (audit 12 R5
     }
 });
 
-test("chosenPath: only the one new line zenity adds is taken off, spaces in names stay", () => {
-    assert.equal(P.chosenPath("/h/ a b .txt \n"), "/h/ a b .txt ");
-    assert.equal(P.chosenPath("/h/x\n"), "/h/x");
-    assert.equal(P.chosenPath("/h/x"), "/h/x");
-    assert.equal(P.chosenPath(""), "");
-    assert.equal(P.chosenPath("\n"), "");
-});
-
-test("FilePicker hands back chosenPath, never a trimmed path", () => {
-    const f = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/FilePicker.qml"), "utf8");
-    assert.ok(!/text\.trim\(\)/.test(f), "trim() cuts spaces that belong to the name");
-    assert.ok(/Proc\.chosenPath\(text\)/.test(f));
-});
