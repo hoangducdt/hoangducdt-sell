@@ -236,6 +236,7 @@ class Doc:
                     surface.set_size(*page.get_size())
                     page.render_for_printing(c)
                 c.show_page()
+                say(ev="step")
 
     def do(self, m):
         op = m.get("op")

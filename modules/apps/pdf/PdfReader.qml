@@ -50,7 +50,7 @@ Scope {
     function send(m: var): void { if (proc.running) proc.write(JSON.stringify(m) + "\n"); }
     function stop(): void { wanted = false; refusedOnce = true; live = false; if (proc.running) proc.signal(15); else stopped(); }
     function unlock(secret: string): void { slow.restart(); send({ op: "open", secret }); }
-    function paper(): void { busy = true; send({ op: "paper" }); }
+    function paper(): void { busy = true; slow.restart(); send({ op: "paper" }); }
 
     function ask(who: var, job: var): void {
         forget(who);
@@ -83,11 +83,13 @@ Scope {
             else if (m.file) drop(m.id);
             pump();
         }
+        else if (m.ev === "step") slow.restart();
         else if (m.ev === "failed") { if (m.op === "paper") endPaper(); }
-        else { if (m.ev === "paper") busy = false; heard(m); }
+        else { if (m.ev === "paper") { busy = false; slow.stop(); } heard(m); }
     }
 
-    Timer { id: slow; interval: 30000; onTriggered: if (root.busy) restart(); else proc.signal(9) }
+    Timer { id: slow; interval: 30000; onTriggered: { proc.signal(15); hard.restart(); } }
+    Timer { id: hard; interval: 2000; onTriggered: proc.signal(9) }
     Process {
         id: proc
         stdinEnabled: true
@@ -96,6 +98,7 @@ Scope {
         stderr: SplitParser { onRead: line => console.warn("pdf:", line) }
         onExited: code => {
             slow.stop();
+            hard.stop();
             if (root.wanted) { root.launch(); return; }
             const opening = !root.live;
             root.endPaper();

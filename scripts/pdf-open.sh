@@ -4,7 +4,14 @@ file="${1:-}" out="${2:-}"
 run="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt/run}"
 [[ "$file" = /* && "${out%/*}" = "$run" && "${out##*/}" =~ ^sell-pdf-[0-9]+$ ]] || { echo "pdf-open.sh /abs/file.pdf \$XDG_RUNTIME_DIR/sell-pdf-PID" >&2; exit 2; }
 bad() { printf '{"ev":"bad","why":"%s"}\n' "$1"; exit "$2"; }
-clear_pages() { [ ! -L "$1" ] && [ -d "$1" ] && [ -O "$1" ] || return 0; rm -f -- "$1"/[0-9]*.bmp "$1/print.pdf"; rmdir -- "$1" 2>/dev/null || true; }
+clear_pages() {
+    [ ! -L "$1" ] && [ -d "$1" ] && [ -O "$1" ] || return 0
+    local f
+    for f in "$1"/*.bmp "$1/print.pdf"; do
+        if [[ "${f##*/}" =~ ^([0-9]+\.bmp|print\.pdf)$ ]]; then rm -f -- "$f"; fi
+    done
+    rmdir -- "$1" 2>/dev/null || true
+}
 [ -f "$file" ] && [ -r "$file" ] || bad missing 3
 command -v bwrap >/dev/null || bad tools 4
 for old in "$run"/sell-pdf-*; do

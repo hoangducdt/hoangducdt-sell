@@ -191,7 +191,7 @@ test("worker: a locked file asks for its password, a broken one says so", { skip
     assert.deepEqual(r.out.map(m => m.why), ["secret", "secret"]);
     const ok = await worker(LOCKED, [{ op: "open" }, { op: "open", secret: "abc" }, { op: "grab", from: [1, 0], to: [1, 5] }, { op: "paper" }]);
     assert.deepEqual(Object.keys((await worker(make(TEXT), [{ op: "open" }, { op: "paper" }, { op: "drop", paper: true }])).images), []);
-    assert.deepEqual(ok.out.map(m => m.why || m.text || m.ev), ["secret", "open", "trang", "paper"]);
+    assert.deepEqual(ok.out.map(m => m.why || m.text || m.ev), ["secret", "open", "trang", "step", "step", "step", "paper"]);
     assert.deepEqual((await worker(ok.images["print.pdf"], [{ op: "open" }])).of("open")[0].pages.length, 3);
     assert.equal((await worker(Buffer.from("%PDF-1.4 junk"), [{ op: "open" }])).out[0].why, "broken");
     assert.equal((await worker(make(TEXT).subarray(0, 400), [{ op: "open" }])).out[0].why, "broken");
@@ -234,12 +234,12 @@ test("pdf-open.sh: only its own runtime folder, only its own files, clears what 
         assert.equal(fs.statSync(d + "/mine").mode & 0o777, 0o755);
         const put = (name, ...files) => { fs.mkdirSync(run + "/" + name); for (const f of files) fs.writeFileSync(run + "/" + name + "/" + f, "x"); };
         put("sell-pdf-999999999", "1.bmp", "print.pdf");
-        put("sell-pdf-999999998", "1.bmp", "thesis.odt");
+        put("sell-pdf-999999998", "1.bmp", "1-mine.bmp", "thesis.odt");
         put("sell-pdf-" + process.pid, "1.bmp");
         put("sell-pdf-notes-999999999", "1.bmp");
         go(d + "/a.pdf", run + "/sell-pdf-77");
         assert.deepEqual(fs.readdirSync(run).sort(), ["sell-pdf-5", "sell-pdf-" + process.pid, "sell-pdf-999999998", "sell-pdf-notes-999999999"].sort());
-        assert.deepEqual(fs.readdirSync(run + "/sell-pdf-999999998"), ["thesis.odt"]);
+        assert.deepEqual(fs.readdirSync(run + "/sell-pdf-999999998").sort(), ["1-mine.bmp", "thesis.odt"]);
         fs.writeFileSync(d + "/bwrap", "#!/bin/sh\nexec sleep 1\n", { mode: 0o755 });
         const p = spawn("bash", [sh, d + "/a.pdf", run + "/sell-pdf-78"], { env, stdio: "ignore" });
         const gone = new Promise(done => p.on("exit", done));
@@ -257,5 +257,7 @@ test("PdfWindow: one printout at a time, freed when the reader fails", () => {
     assert.match(w, /readonly property bool printing: printJob !== null \|\| sender\.running/);
     assert.match(w, /function printOut\(\): void \{\s*if \(printing\) \{ say\([^\n]*return; \}/);
     assert.match(r, /function restart\(\): void \{\s*endPaper\(\);/);
+    assert.match(r, /function paper\(\): void \{ busy = true; slow\.restart\(\);/);
+    assert.match(r, /id: slow; interval: 30000; onTriggered: \{ proc\.signal\(15\); hard\.restart\(\); \}/);
     assert.match(r, /function endPaper\(\): void \{ if \(!busy\) return; busy = false; heard\(\{ ev: "failed", op: "paper" \}\); \}/);
 });
