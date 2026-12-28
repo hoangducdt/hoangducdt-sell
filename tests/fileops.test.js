@@ -111,6 +111,32 @@ test("restoreArgv: takes the newest trashed copy of each path back from the home
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("restoreArgv: the trash is read once, not once per item: 20 items out of a trash of 600 come back in well under the old 15 s", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-trash-many "));
+    try {
+        const data = path.join(d, "data"), trash = path.join(data, "Trash"), home = path.join(d, "w");
+        fs.mkdirSync(path.join(trash, "files"), { recursive: true });
+        fs.mkdirSync(path.join(trash, "info"), { recursive: true });
+        fs.mkdirSync(home);
+        for (let i = 0; i < 600; i++) {
+            const name = "t%" + i + ".txt";
+            fs.writeFileSync(path.join(trash, "files", name), String(i));
+            fs.writeFileSync(path.join(trash, "info", name + ".trashinfo"), "[Trash Info]\nPath=" + (home + "/" + name).split("/").map(encodeURIComponent).join("/") + "\nDeletionDate=2026-01-01T10:00:00\n");
+        }
+        const want = Array.from({ length: 20 }, (_, i) => home + "/t%" + (i * 30) + ".txt");
+        const a = O.restoreArgv(path.join(__dirname, ".."), want);
+        const t0 = Date.now();
+        const r = spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, XDG_DATA_HOME: data } });
+        const took = Date.now() - t0;
+        assert.equal(r.status, 0, r.stderr);
+        for (const w of want) assert.ok(fs.existsSync(w), w);
+        assert.equal(fs.readdirSync(path.join(trash, "info")).length, 580);
+        assert.ok(took < 1500, "took " + took + " ms");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
 test("cleanName: spaces, tabs and newlines around a typed name are dropped, inside ones kept", () => {
     assert.equal(O.cleanName("  a b.txt \n"), "a b.txt");
     assert.equal(O.cleanName("\ta"), "a");
