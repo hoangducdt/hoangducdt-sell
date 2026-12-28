@@ -118,6 +118,21 @@ Item {
     function mkdir(dir: string, name: string): void { _start("mkdir", O.mkdirLine(backend.nextId++, dir, name), { undo: true, select: true }); }
     function rename(path: string, name: string): void { _start("rename", O.renameLine(backend.nextId++, path, name), { undo: true, select: true }); }
     property var trashLater: []
+    property var undoRuns: ({})
+    property int nextRun: 1
+    function _undoRun(n: int): int {
+        const id = nextRun++, next = Object.assign({}, undoRuns);
+        next[id] = { left: n, ok: true };
+        undoRuns = next;
+        return id;
+    }
+    function _undoPart(id: int, ok: bool): void {
+        const r = O.undoPart(undoRuns[id], ok), next = Object.assign({}, undoRuns);
+        if (r.left > 0) next[id] = r;
+        else delete next[id];
+        undoRuns = next;
+        if (r.left === 0 && r.ok) said(I18n.tr("Đã hoàn tác"));
+    }
     function _trashNext(): void {
         if (trasher.running || !trashLater.length) return;
         const t = trashLater[0];
@@ -127,7 +142,7 @@ Item {
     function trash(paths: var, keep: bool, undoing: bool): void {
         const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
         if (!real.length) return;
-        if (trasher.running) { trashLater = trashLater.concat([{ paths: real, keep: keep !== false, undoing: undoing === true }]); return; }
+        if (trasher.running) { trashLater = trashLater.concat([{ paths: paths, keep: keep !== false, undoing: undoing === true }]); return; }
         trasher.paths = real;
         trasher.keep = keep !== false;
         trasher.undoing = undoing === true;
@@ -152,8 +167,8 @@ Item {
         undos = undos.slice(0, -1);
         if (step.kind === "trash") { _stamp(step, true); return; }
         if (step.kind === "rotate") rotate(step.paths, step.how, false);
-        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true, undone: true });
-        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), { undone: true });
+        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true, undone: _undoRun(1) });
+        else if (step.kind === "move") { const run = _undoRun(step.groups.length); for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), { undone: run }); }
         else if (step.kind === "restore" && !trasher.running) {
             trasher.paths = step.paths;
             trasher.restoring = true;
@@ -186,7 +201,7 @@ Item {
             const failed = job.op === "extract" ? ask.rest : m.failed || [];
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
-            if (job.undone && !failed.length && !m.cancelled) root.said(I18n.tr("Đã hoàn tác"));
+            if (job.undone) root._undoPart(job.undone, !failed.length && !m.cancelled && !(m.skipped > 0));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
             if (job.cloud) root.touched();
         }

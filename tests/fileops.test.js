@@ -367,7 +367,7 @@ test("undoFor move: each item goes back under the name it had, in one move, so n
     assert.equal(O.copyLine(3, "move", ["/b/x", "/b/y"], "/a", ["x"]), "");
     assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/b/x"], "/a")), { id: 3, op: "copy", src: ["/b/x"], dir: "/a" });
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
-    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{ undone: true \}\)/);
+    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{ undone: run \}\)/);
     assert.ok(!/renamesAfter|job\.then/.test(w));
 });
 
@@ -408,10 +408,22 @@ test("undo of something made asks again when it changed since: stamps taken when
 
 test("a trash asked for while another runs waits its turn, and 'Undone' is said only once the undo really finished", () => {
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
-    assert.match(w, /if \(trasher\.running\) \{ trashLater = trashLater\.concat\(\[\{ paths: real, keep: keep !== false, undoing: undoing === true \}\]\); return; \}/);
+    assert.match(w, /if \(trasher\.running\) \{ trashLater = trashLater\.concat\(\[\{ paths: paths, keep: keep !== false, undoing: undoing === true \}\]\); return; \}/);
     assert.match(w, /Qt\.callLater\(root\._trashNext\)/);
     const undo = w.slice(w.indexOf("function undo(): void {"), w.indexOf("Connections {"));
     assert.ok(!/said\(I18n\.tr\("Đã hoàn tác"\)\)/.test(undo), "undo() no longer says it is done before it is");
-    assert.match(w, /if \(job\.undone && !failed\.length && !m\.cancelled\) root\.said\(I18n\.tr\("Đã hoàn tác"\)\);/);
     assert.match(w, /if \(!keep && code === 0\) root\.said\(I18n\.tr\("Đã hoàn tác"\)\);/);
+});
+
+test("the trash queue keeps the paths as they were given, so a name like a%2520b is not decoded twice into another file; an undo in several groups says 'Undone' only when every group went through whole", () => {
+    const B = require("../lib/filebrowser.js");
+    assert.equal(B.realPath(B.realPath("/d/a%2520b")), "/d/a b", "decoding twice reaches a different file");
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /trashLater = trashLater\.concat\(\[\{ paths: paths, keep: keep !== false, undoing: undoing === true \}\]\)/);
+    assert.match(w, /else if \(step\.kind === "move"\) \{ const run = _undoRun\(step\.groups\.length\); for \(const g of step\.groups\) _start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{ undone: run \}\); \}/);
+    assert.match(w, /if \(job\.undone\) root\._undoPart\(job\.undone, !failed\.length && !m\.cancelled && !\(m\.skipped > 0\)\);/);
+    assert.deepEqual(O.undoPart({ left: 2, ok: true }, true), { left: 1, ok: true });
+    assert.deepEqual(O.undoPart({ left: 1, ok: true }, false), { left: 0, ok: false });
+    assert.deepEqual(O.undoPart({ left: 1, ok: false }, true), { left: 0, ok: false }, "a group that failed earlier keeps the run failed");
+    assert.match(w, /if \(r\.left === 0 && r\.ok\) said\(I18n\.tr\("Đã hoàn tác"\)\);/);
 });
