@@ -10,7 +10,7 @@ CLAUDE.local.md
 
 # Bản build daemon OneDrive (6.159)
 /onedrive/sell-onedrive
-/onedrive/cmd/sell-onedrive/sell-onedrive
+/onedrive/cmd/sell-drive/sell-drive
 
 # Chương trình thử Google Drive (6.160.0)
 /onedrive/gdrive-probe

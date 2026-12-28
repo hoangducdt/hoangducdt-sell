@@ -73,7 +73,7 @@ jobs:
         if: matrix.module == 'onedrive'
         working-directory: onedrive
         run: |
-          go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-onedrive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
+          go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-drive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
           if grep -- '--- SKIP' "$RUNNER_TEMP/mount.log"; then exit 1; fi
   shell:
     runs-on: ubuntu-latest
