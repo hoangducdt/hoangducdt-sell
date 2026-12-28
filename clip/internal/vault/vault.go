@@ -510,7 +510,7 @@ func (v *Vault) Delete(id int64, now bool) error {
 	v.sweep()
 	if now {
 		err = os.Remove(v.path(id, live))
-	} else if err = os.Rename(v.path(id, live), v.path(id, gone)); err == nil {
+	} else if err = shift(v.path(id, live), v.path(id, gone)); err == nil {
 		t := v.Now()
 		_ = os.Chtimes(v.path(id, gone), t, t)
 	}
@@ -526,16 +526,28 @@ func (v *Vault) Undelete(id int64) error {
 		return err
 	}
 	defer unlock()
-	err = os.Link(v.path(id, gone), v.path(id, live))
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
+	err = shift(v.path(id, gone), v.path(id, live))
+	if errors.Is(err, fs.ErrNotExist) {
 		return ErrNotFound
-	case errors.Is(err, fs.ErrExist):
-		return ErrTaken
-	case err != nil:
+	}
+	return err
+}
+
+func shift(from, to string) error {
+	here, err := os.Lstat(from)
+	if err != nil {
 		return err
 	}
-	return os.Remove(v.path(id, gone))
+	there, err := os.Lstat(to)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return os.Rename(from, to)
+	case err != nil:
+		return err
+	case os.SameFile(here, there):
+		return os.Remove(from)
+	}
+	return ErrTaken
 }
 
 func (v *Vault) span() (lo, hi int64, err error) {

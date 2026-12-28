@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"io/fs"
 	"iter"
 	"math/rand/v2"
 	"os"
@@ -649,9 +650,7 @@ func TestAnUndeletedEntryNeverTakesTheNumberOfANewerOne(t *testing.T) {
 		must(t, v.Delete(l[len(l)-1].ID, false))
 		_, err = v.Import(incoming(Incoming{Body: []byte("C")}))
 		must(t, err)
-		if err := v.Undelete(l[len(l)-1].ID); err != nil && !errors.Is(err, ErrTaken) {
-			t.Fatal(err)
-		}
+		must(t, v.Undelete(l[len(l)-1].ID))
 		if got := texts(t, v); !slices.Contains(got, "B") || !slices.Contains(got, "C") {
 			t.Fatalf("got %q", got)
 		}
@@ -662,11 +661,53 @@ func TestAnUndeletedEntryNeverTakesTheNumberOfANewerOne(t *testing.T) {
 		y := add(t, w, "Y")
 		must(t, w.Delete(y, false))
 		add(t, w, "Z")
-		if err := w.Undelete(y); err != nil && !errors.Is(err, ErrTaken) {
-			t.Fatal(err)
-		}
+		must(t, w.Undelete(y))
 		if got := texts(t, w); !slices.Contains(got, "Y") || !slices.Contains(got, "Z") {
 			t.Fatalf("got %q", got)
+		}
+	})
+}
+
+func TestNeitherDeleteNorUndeleteWritesOverAnotherEntryWithTheSameNumber(t *testing.T) {
+	both(t, func(t *testing.T, sealed bool) {
+		v, _ := fresh(t, sealed, Limits{})
+		b := add(t, v, "B")
+		c := add(t, v, "C")
+		raw, err := os.ReadFile(v.path(b, live))
+		must(t, err)
+		must(t, os.Remove(v.path(b, live)))
+		must(t, os.Remove(v.path(c, live)))
+		must(t, os.WriteFile(v.path(c, gone), raw, 0o600))
+		v2 := add(t, v, "C")
+		must(t, os.Rename(v.path(v2, live), v.path(c, live)))
+		if err := v.Undelete(c); !errors.Is(err, ErrTaken) {
+			t.Fatalf("undelete over another entry: %v", err)
+		}
+		if err := v.Delete(c, false); !errors.Is(err, ErrTaken) {
+			t.Fatalf("delete over another entry: %v", err)
+		}
+		want(t, v, "C")
+		if got, _ := os.ReadFile(v.path(c, gone)); !bytes.Equal(got, raw) {
+			t.Fatal("the deleted entry was written over")
+		}
+	})
+}
+
+func TestAHalfDoneMoveBetweenLiveAndGoneIsFinished(t *testing.T) {
+	both(t, func(t *testing.T, sealed bool) {
+		v, _ := fresh(t, sealed, Limits{})
+		a := add(t, v, "A")
+		must(t, os.Link(v.path(a, live), v.path(a, gone)))
+		must(t, v.Delete(a, false))
+		want(t, v)
+		if _, err := os.Lstat(v.path(a, gone)); err != nil {
+			t.Fatal(err)
+		}
+		must(t, os.Link(v.path(a, gone), v.path(a, live)))
+		must(t, v.Undelete(a))
+		want(t, v, "A")
+		if _, err := os.Lstat(v.path(a, gone)); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("the gone name stayed: %v", err)
 		}
 	})
 }
