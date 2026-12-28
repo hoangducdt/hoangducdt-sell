@@ -204,7 +204,7 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
         assert.equal(look.status, 0);
         assert.equal(S.switchLeft(look.stdout), 3, "a fresh shell reads the count back");
         assert.equal(s.run(S.oldCmd(true, o)).status, 0);
-        assert.ok(!fs.existsSync(left));
+        assert.ok(!fs.readdirSync(p("st")).includes("clip-left.json"));
         assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 0);
         s.put("fail-import-cliphist", "7");
         assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 7);
@@ -214,7 +214,7 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
         const nowhere = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", p("no/such/dir/left.json")));
         assert.equal(nowhere.status, 22, "no place to keep the count: stop before anything is imported");
         assert.doesNotMatch(s.log(), /import/);
-        fs.writeFileSync(left, '{"count":9,"tooBig":0,"dropped":0}\n');
+        fs.writeFileSync(left, '{"count":0,"tooBig":0,"dropped":0}\n');
         fs.mkdirSync(left + ".part");
         const unsaved = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left));
         assert.equal(unsaved.status, 0, "the store is in use even when the new count could not be written");
@@ -223,11 +223,19 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
         assert.equal(S.switchLeft(fs.readFileSync(left, "utf8"), 3), 3, "this shell keeps the count it was told");
         fs.rmSync(left + ".part", { recursive: true });
         assert.deepEqual(fs.readdirSync(p("st")).filter(n => n.includes("left")).sort(), ["clip-left.json"], "no half-written file left over");
+        const tools = p("tools");
+        fs.mkdirSync(tools);
+        for (const t of ["bash", "sh", "cp", "mv", "rm", "cat", "tail", "dirname", "printf"]) fs.symlinkSync(require("node:child_process").execFileSync("sh", ["-c", "command -v " + t], { encoding: "utf8" }).trim(), path.join(tools, t));
+        const bare = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left), { PATH: tools });
+        assert.equal(bare.status, 0, "no cliphist: the store is still turned on");
+        assert.equal(S.switchLeft(bare.stdout), -1, "no cliphist to read the old history: what stayed behind is not known");
+        assert.equal(S.switchLeft(fs.readFileSync(left, "utf8"), 0), -1);
     } finally { s.done(); }
     assert.equal(S.switchLeft("", 4), 4, "nothing to read keeps what is known");
     assert.equal(S.switchLeft('{"count":1,"tooBig":0,"dropped":0}', 4), 0);
     const page = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/LauncherPage.qml"), "utf8");
-    assert.match(page, /Clipboard\.switchLeft < 0 \? I18n\.tr\("Chưa xác minh được mục nào không chuyển sang kho; xoá lịch sử cũ có thể mất dữ liệu"\)/);
+    assert.match(page, /Clipboard\.sell && Clipboard\.oldHistory && Clipboard\.switchLeft > 0 \? I18n\.tr\("%1 mục cũ/);
+    assert.match(page, /Clipboard\.sell && Clipboard\.oldHistory && Clipboard\.switchLeft < 0 \? I18n\.tr\("Chưa xác minh được mục nào không chuyển sang kho; xoá lịch sử cũ có thể mất dữ liệu"\)/);
     const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
     assert.match(c, /root\.switchLeft = dropping \|\| code !== 0 \? 0 : CS\.switchLeft\(oldOut\.text, root\.switchLeft\);/);
 });
