@@ -53,7 +53,8 @@ Item {
     function clear(): void { confirm = ""; trouble = ""; names = []; }
 
     onHereChanged: clear()
-    onPathsChanged: clear()
+    readonly property string pathKey: paths.join("\n")
+    onPathKeyChanged: clear()
     onPickedChanged: if (saving && picked.length === 1 && !picked[0].d) nameInput.text = picked[0].n
     Component.onCompleted: if (saving) { nameInput.text = pick.name; Qt.callLater(focusName); }
 
@@ -115,12 +116,14 @@ Item {
             width: Math.min(implicitWidth, Math.max(120, root.width - (root.saving ? 560 : 240)))
             text: root.trouble === "folder" ? I18n.tr("Đã có thư mục cùng tên: %1").arg(root.names.map(n => FB.shown(n)).join(", "))
                 : root.trouble !== "" ? I18n.tr("Không kiểm được nơi lưu: %1").arg(root.names.map(n => FB.shown(n)).join(", "))
-                : root.names.length > 1 ? I18n.tr("Đã có %1 tệp cùng tên — bấm lần nữa để thay").arg(root.names.length)
+                : root.pick && root.pick.mode === "saveFiles" ? I18n.tr("Đã có %1 tệp cùng tên (%2) — bấm lần nữa để thay").arg(root.names.length).arg(root.names.map(n => FB.shown(n)).join(", "))
                 : I18n.tr("Đã có tệp này — bấm lần nữa để thay")
             elide: Text.ElideRight
             marquee: false
             size: "small"
             color: Theme.colors.m3error
+            MouseArea { id: warnMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+            Tooltip { target: parent; hovered: warnMouse.containsMouse && parent.truncated; text: parent.text }
         }
         Chip {
             visible: root.pick !== null && root.pick.filters.length > 1
