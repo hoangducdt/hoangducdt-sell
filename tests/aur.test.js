@@ -37,3 +37,19 @@ test("packages: the file search's and the fingerprints' programs are optional gr
     const o = new Map(opt);
     for (const p of ["plocate", "fd", "fprintd", "python-gobject"]) assert.ok(o.has(p), p);
 });
+
+test("aur: sell-files and sell-clip are built when packaging (bin/ is shipped), so go is a makedepends and not something the user installs", () => {
+    const { files } = require("../scripts/gen-aur.js");
+    const p = files.PKGBUILD, s = files[".SRCINFO"];
+    const dep = /\ndepends=\(\n([\s\S]*?)\n\)/.exec(p)[1];
+    assert.doesNotMatch(dep, /'go'/);
+    assert.match(p, /^makedepends=\('git' 'go'\)$/m);
+    assert.match(p, /^arch=\('x86_64' 'aarch64'\)$/m);
+    assert.match(p, /^build\(\) \{\n {4}cd "\$\{pkgname\}"\n {4}bash scripts\/prebuild\.sh bin\n\}$/m);
+    const skip = /case "\$\{f\}" in ([^)]*)\)/.exec(p)[1].split("|");
+    assert.ok(!skip.includes("bin"));
+    assert.match(s, /^\tmakedepends = go$/m);
+    assert.doesNotMatch(s, /^\tdepends = go$/m);
+    assert.match(s, /^\tarch = x86_64\n\tarch = aarch64$/m);
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", ".gitignore"), "utf8"), /^\/bin\/$/m, "a local prebuild is never committed");
+});

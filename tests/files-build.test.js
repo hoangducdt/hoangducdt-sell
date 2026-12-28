@@ -148,3 +148,42 @@ test("files-build: an unknown argument is refused", () => {
     const d = scratch();
     try { assert.equal(run(d, ["--frobnicate"]).status, 64); } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("files-build: a packaged binary built from these very sources (bin/ of the AUR package) is installed without go; one from other sources is not", () => {
+    const d = scratch();
+    try {
+        const data = path.join(d, "data");
+        assert.equal(run(d, [], { XDG_DATA_HOME: data }).status, 0);
+        const version = fs.readFileSync(path.join(data, "hoangducdt/files/VERSION"), "utf8").trim();
+        const pre = path.join(d, "pre");
+        fs.mkdirSync(pre);
+        fs.writeFileSync(path.join(pre, "sell-files"), "#!/bin/sh\necho packaged\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(pre, "sell-files.version"), version + "\n");
+        const home2 = { HOME: path.join(d, "home2"), XDG_DATA_HOME: path.join(d, "data2"), GO: path.join(d, "no-go"), SELL_PREBUILT: pre };
+        const r = run(d, [], home2);
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(fs.readFileSync(path.join(d, "home2/.local/bin/sell-files"), "utf8"), "#!/bin/sh\necho packaged\n");
+        assert.equal(run(d, ["--check"], home2).stdout.trim(), "ok");
+        fs.writeFileSync(path.join(pre, "sell-files.version"), "other\n");
+        const stale = run(d, [], { ...home2, HOME: path.join(d, "home3"), XDG_DATA_HOME: path.join(d, "data3") });
+        assert.equal(stale.status, 4, stale.stdout + stale.stderr);
+        assert.match(stale.stdout, /missing go/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("prebuild.sh: builds sell-files and sell-clip into one folder, each with the version files-build / clip-build compare", () => {
+    const d = scratch();
+    try {
+        const out = path.join(d, "out");
+        const r = spawnSync("bash", [path.join(__dirname, "..", "scripts", "prebuild.sh"), out], { env: env(d), encoding: "utf8" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        for (const n of ["sell-files", "sell-clip"]) {
+            assert.ok(fs.statSync(path.join(out, n)).mode & 0o100, n);
+            assert.match(fs.readFileSync(path.join(out, n + ".version"), "utf8"), /^[0-9a-f]{64}\n$/, n);
+        }
+        assert.ok(!fs.existsSync(path.join(d, "home", ".local")), "nothing written to the builder's home");
+        const data = path.join(d, "data");
+        assert.equal(run(d, [], { XDG_DATA_HOME: data }).status, 0);
+        assert.equal(fs.readFileSync(path.join(out, "sell-files.version"), "utf8"), fs.readFileSync(path.join(data, "hoangducdt/files/VERSION"), "utf8"));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -45,6 +45,16 @@ go_tool() {
     exec 9> "$state/.build.lock"
     flock -w "$wait" 9 || failed "another build of $label is running" 6
     if [ -x "$bin" ] && [ "$(cat "$version" 2>/dev/null)" = "$(want)" ]; then echo ok; exit 0; fi
+    pre=${SELL_PREBUILT:-$src/../bin}/$name
+    if [ -x "$pre" ] && [ "$(cat "$pre.version" 2>/dev/null)" = "$(want)" ]; then
+        mkdir -p "$bindir"
+        install -m 0755 "$pre" "$bindir/.$name.new"
+        mv -f "$bindir/.$name.new" "$bin"
+        rm -f "$builderr"
+        want > "$version"
+        echo ok
+        exit 0
+    fi
     command -v "$go" >/dev/null 2>&1 || failed "missing go" 4
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT

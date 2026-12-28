@@ -4,7 +4,8 @@ const root = path.join(__dirname, ".."), out = path.join(root, "packaging/aur");
 
 const names = t => t.split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]).filter(Boolean);
 const NOT_ARCH = { mpvpaper: "video wallpapers (CachyOS repo, or the AUR on Arch)" };
-const req = names(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8")).filter(p => !NOT_ARCH[p]);
+const BUILD_ONLY = ["go"];
+const req = names(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8")).filter(p => !NOT_ARCH[p] && !BUILD_ONLY.includes(p));
 const opt = Object.entries(NOT_ARCH);
 let desc = "";
 for (const l of fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8").split("\n")) {
@@ -24,7 +25,7 @@ const pkgbuild = `pkgname=${NAME}
 pkgver=r0
 pkgrel=1
 pkgdesc='Hoàng Đức Sell — a desktop shell for niri (Quickshell, pure QML)'
-arch=('any')
+arch=('x86_64' 'aarch64')
 url='${URL}'
 license=('MIT')
 depends=(
@@ -33,7 +34,7 @@ ${req.map(p => "    " + q(p)).join("\n")}
 optdepends=(
 ${opt.map(([p, d]) => "    " + q(p + ": " + d)).join("\n")}
 )
-makedepends=('git')
+makedepends=('git' ${BUILD_ONLY.map(q).join(" ")})
 provides=('hoangducdt-sell')
 conflicts=('hoangducdt-sell')
 source=("\${pkgname}::git+\${url}.git")
@@ -42,6 +43,11 @@ sha256sums=('SKIP')
 pkgver() {
     cd "\${pkgname}"
     printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd "\${pkgname}"
+    bash scripts/prebuild.sh bin
 }
 
 package() {
@@ -62,8 +68,8 @@ package() {
 const srcinfo = [
     `pkgbase = ${NAME}`,
     "\tpkgdesc = Hoàng Đức Sell — a desktop shell for niri (Quickshell, pure QML)",
-    "\tpkgver = r0", "\tpkgrel = 1", `\turl = ${URL}`, "\tarch = any", "\tlicense = MIT",
-    "\tmakedepends = git",
+    "\tpkgver = r0", "\tpkgrel = 1", `\turl = ${URL}`, "\tarch = x86_64", "\tarch = aarch64", "\tlicense = MIT",
+    "\tmakedepends = git", ...BUILD_ONLY.map(p => `\tmakedepends = ${p}`),
     ...req.map(p => `\tdepends = ${p}`),
     ...opt.map(([p, d]) => `\toptdepends = ${p}: ${d}`),
     "\tprovides = hoangducdt-sell", "\tconflicts = hoangducdt-sell",

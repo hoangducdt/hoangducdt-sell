@@ -2,7 +2,7 @@ pkgname=hoangducdt-sell-git
 pkgver=r0
 pkgrel=1
 pkgdesc='Hoàng Đức Sell — a desktop shell for niri (Quickshell, pure QML)'
-arch=('any')
+arch=('x86_64' 'aarch64')
 url='https://github.com/hoangducdt/hoangducdt-sell'
 license=('MIT')
 depends=(
@@ -55,7 +55,6 @@ depends=(
     'socat'
     'tela-circle-icon-theme-standard'
     'tela-circle-icon-theme-dracula'
-    'go'
 )
 optdepends=(
     'mpvpaper: video wallpapers (CachyOS repo, or the AUR on Arch)'
@@ -72,6 +71,7 @@ optdepends=(
     'sddm: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
     'qt6-virtualkeyboard: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
     'plymouth: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
+    'go: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy; OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
     'gcc: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy'
     'jq: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy'
     'whisper-cpp: Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)'
@@ -96,7 +96,7 @@ optdepends=(
     'nautilus-python: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
     'cliphist: Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell'
 )
-makedepends=('git')
+makedepends=('git' 'go')
 provides=('hoangducdt-sell')
 conflicts=('hoangducdt-sell')
 source=("${pkgname}::git+${url}.git")
@@ -105,6 +105,11 @@ sha256sums=('SKIP')
 pkgver() {
     cd "${pkgname}"
     printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd "${pkgname}"
+    bash scripts/prebuild.sh bin
 }
 
 package() {
