@@ -65,7 +65,7 @@ mindmap
       app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目和图标
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-drive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
-      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用 · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
+      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用；bin/ 中的预先构建版本与源码一致时直接使用 · prebuild: 为软件包预先构建 sell-files、sell-clip、sell-drive · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
@@ -93,7 +93,7 @@ mindmap
       daemon: 运行循环、状态 · ipc: 每行一条 JSON 的套接字、进度事件、ctl CLI
     资源
       assets – sounds/<套>/ · logos · templates · sddm · niri/sell.kdl
-      packages · tests · docs · packaging/aur – 由 gen-aur 生成的 PKGBUILD
+      packages · tests · docs · packaging/aur – 由 gen-aur 生成的 -git PKGBUILD；-bin PKGBUILD 由 release 工作流在每次发布时生成
 ```
 
 ## 图 2 — 主要数据流

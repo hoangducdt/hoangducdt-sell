@@ -1,0 +1,92 @@
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:latest
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          - goarch: amd64
+            arch: x86_64
+          - goarch: arm64
+            arch: aarch64
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git go github-cli
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Version from the tag
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "tag $TAG is not vX.Y.Z" >&2; exit 1 ;; esac
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          GOARCH: ${{ matrix.goarch }}
+        run: bash scripts/prebuild.sh out/bin
+      - name: Attach to the release
+        run: |
+          tarball="hoangducdt-sell-bin-${VERSION}-${{ matrix.arch }}.tar.gz"
+          tar -C out --owner=0 --group=0 --numeric-owner -czf "$tarball" bin
+          gh release upload "$TAG" "$tarball" --clobber
+  aur:
+    needs: binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: archlinux:latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+      AUR_KNOWN_HOSTS: ${{ secrets.AUR_KNOWN_HOSTS }}
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git nodejs github-cli openssh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: PKGBUILD of hoangducdt-sell-bin
+        run: |
+          version=${TAG#v}
+          mkdir -p dl
+          gh release download "$TAG" --dir dl --pattern "hoangducdt-sell-bin-${version}-*.tar.gz"
+          curl -fsSL "https://github.com/${GH_REPO}/archive/refs/tags/${TAG}.tar.gz" -o dl/source.tar.gz
+          sum() { sha256sum "$1" | cut -d' ' -f1; }
+          node scripts/gen-aur.js --bin "$version" "$(sum dl/source.tar.gz)" \
+            "$(sum "dl/hoangducdt-sell-bin-${version}-x86_64.tar.gz")" "$(sum "dl/hoangducdt-sell-bin-${version}-aarch64.tar.gz")" aur-bin
+          cp aur-bin/PKGBUILD "dl/PKGBUILD-hoangducdt-sell-bin"
+          cp aur-bin/.SRCINFO "dl/SRCINFO-hoangducdt-sell-bin"
+          gh release upload "$TAG" dl/PKGBUILD-hoangducdt-sell-bin dl/SRCINFO-hoangducdt-sell-bin --clobber
+      - name: Push to the AUR
+        if: ${{ env.AUR_SSH_KEY != '' && env.AUR_KNOWN_HOSTS != '' }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$AUR_SSH_KEY" > "$HOME/.ssh/aur"
+          printf '%s\n' "$AUR_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/aur" "$HOME/.ssh/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone ssh://aur@aur.archlinux.org/hoangducdt-sell-bin.git aur
+          cp aur-bin/PKGBUILD aur-bin/.SRCINFO aur/
+          cd aur
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          git diff --cached --quiet || { git commit -m "${TAG#v}" && git push origin HEAD:master; }

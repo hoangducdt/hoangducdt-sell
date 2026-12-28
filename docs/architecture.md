@@ -65,7 +65,7 @@ mindmap
       app – mở một app của Sell · desktop-entries – mục ứng dụng và icon của các app
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-drive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
-      files-build – build sell-files · clip-build – build sell-clip · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
+      files-build – build sell-files · clip-build – build sell-clip · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung; nhận bản dựng sẵn trong bin/ khi khớp mã nguồn · prebuild: dựng sẵn sell-files, sell-clip, sell-drive cho gói · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
@@ -93,7 +93,7 @@ mindmap
       daemon: vòng chạy, trạng thái · ipc: socket JSON từng dòng, sự kiện tiến độ, CLI ctl
     tài nguyên
       assets – sounds/<bộ>/ · logos · templates · sddm · niri/sell.kdl
-      packages · tests · docs · packaging/aur – PKGBUILD sinh bằng gen-aur
+      packages · tests · docs · packaging/aur – PKGBUILD -git sinh bằng gen-aur; PKGBUILD -bin do workflow release sinh mỗi bản phát hành
 ```
 
 ## Sơ đồ 2 — Luồng dữ liệu chính

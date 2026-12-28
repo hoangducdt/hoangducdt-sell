@@ -9,7 +9,7 @@ go_build_safe() {
     { [ "$ok" = 1 ] && [ "${#parts[@]}" -gt 0 ] && [[ "$proxy" != *$'\n'* ]]; } || proxy=""
     (cd "$src" && env GOENV=off GOFLAGS= GOPROXY="$proxy" GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
         GOMODCACHE="$cache/mod" GOCACHE="$cache/build" GOPATH="$cache/path" \
-        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$out" "$pkg") 2>"$err"
+        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -buildvcs=false -o "$out" "$pkg") 2>"$err"
 }
 
 go_tool() {
@@ -20,6 +20,7 @@ go_tool() {
     case ${1:-} in
         "") ;;
         --check) mode=check ;;
+        --want) mode=want ;;
         --uninstall) mode=uninstall ;;
         *) echo "unknown argument: $1" >&2; exit 64 ;;
     esac
@@ -30,6 +31,7 @@ go_tool() {
     }
     failed() { mkdir -p "$state" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
 
+    if [ "$mode" = want ]; then want; exit 0; fi
     if [ "$mode" = check ]; then
         [ -x "$bin" ] || { echo missing; exit 2; }
         [ "$(cat "$version" 2>/dev/null)" = "$(want)" ] || { echo stale; exit 1; }

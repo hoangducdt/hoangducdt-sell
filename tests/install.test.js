@@ -571,3 +571,22 @@ test("install.sh --uninstall: the Sell file chooser is handed back to the system
         assert.doesNotMatch(off.calls(), /^file-portal off$/m);
     } finally { fs.rmSync(off.d, { recursive: true, force: true }); }
 });
+
+test("install.sh: go is not installed when the package carries the binaries built from it (hoangducdt-sell-bin / -git); the login manager still asks for it", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pre-"));
+    try {
+        const list = (what, pre) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", what],
+            { encoding: "utf8", env: { ...process.env, SELL_PREBUILT: pre } }).stdout.trim().split("\n");
+        const none = path.join(d, "none");
+        assert.ok(list("required", none).includes("go"));
+        assert.ok(list("onedrive", none).includes("go"));
+        for (const n of ["sell-files", "sell-clip", "sell-drive"]) fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
+        assert.ok(!list("required", d).includes("go"));
+        assert.ok(list("required", d).includes("quickshell"));
+        assert.ok(!list("onedrive", d).includes("go"));
+        assert.ok(!list("gdrive", d).includes("go"));
+        assert.ok(list("loginmanager", d).includes("go"));
+        fs.rmSync(path.join(d, "sell-clip"));
+        assert.ok(list("required", d).includes("go"), "one binary missing: go is needed to build it");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

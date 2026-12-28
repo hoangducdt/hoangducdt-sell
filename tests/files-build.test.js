@@ -14,6 +14,7 @@ function scratch() {
     fs.writeFileSync(path.join(bin, "go"), `#!/bin/sh
 [ "$1" = env ] && [ "$2" = GOPROXY ] && { echo "$FAKE_GOPROXY"; exit 0; }
 echo "go $*" >> "${d}/calls"
+echo "arch $GOARCH" >> "${d}/calls"
 echo "pwd $(pwd)" >> "${d}/calls"
 echo "proxy GOPROXY=$GOPROXY" >> "${d}/calls"
 echo "env GOENV=$GOENV GOFLAGS=$GOFLAGS GOTOOLCHAIN=$GOTOOLCHAIN GOSUMDB=$GOSUMDB GOPRIVATE=$GOPRIVATE GOINSECURE=$GOINSECURE GONOSUMDB=$GONOSUMDB CGO_ENABLED=$CGO_ENABLED" >> "${d}/calls"
@@ -36,7 +37,7 @@ test("files-build: --check missing → build → ok; the binary in ~/.local/bin,
         const r = run(d, []);
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.ok(fs.statSync(h(d, ".local/bin/sell-files")).mode & 0o100);
-        assert.match(calls(d), /^go build -modcacherw -trimpath -o \S+ \.$/m);
+        assert.match(calls(d), /^go build -modcacherw -trimpath -buildvcs=false -o \S+ \.$/m);
         assert.match(calls(d), new RegExp(`^pwd ${path.join(__dirname, "..", "files").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
         assert.match(calls(d), / CGO_ENABLED=0$/m);
         assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
@@ -171,17 +172,22 @@ test("files-build: a packaged binary built from these very sources (bin/ of the 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("prebuild.sh: builds sell-files and sell-clip into one folder, each with the version files-build / clip-build compare", () => {
+test("prebuild.sh: builds sell-files, sell-clip and sell-drive for the GOARCH asked into one folder, each with the version its build script compares (--want), nothing in the builder's home", () => {
     const d = scratch();
     try {
         const out = path.join(d, "out");
-        const r = spawnSync("bash", [path.join(__dirname, "..", "scripts", "prebuild.sh"), out], { env: env(d), encoding: "utf8" });
+        const r = spawnSync("bash", [path.join(__dirname, "..", "scripts", "prebuild.sh"), out], { env: env(d, { GOARCH: "arm64" }), encoding: "utf8" });
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        for (const n of ["sell-files", "sell-clip"]) {
+        const repo = path.join(__dirname, "..");
+        for (const [n, script] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
             assert.ok(fs.statSync(path.join(out, n)).mode & 0o100, n);
-            assert.match(fs.readFileSync(path.join(out, n + ".version"), "utf8"), /^[0-9a-f]{64}\n$/, n);
+            const want = spawnSync("bash", [path.join(repo, "scripts", script), "--want"], { env: env(d), encoding: "utf8" });
+            assert.equal(want.status, 0, n + want.stderr);
+            assert.match(want.stdout, /^[0-9a-f]{64}\n$/, n);
+            assert.equal(fs.readFileSync(path.join(out, n + ".version"), "utf8"), want.stdout, n);
         }
-        assert.ok(!fs.existsSync(path.join(d, "home", ".local")), "nothing written to the builder's home");
+        assert.equal((calls(d).match(/^arch arm64$/mg) || []).length, 3, "every binary built for the GOARCH asked");
+        assert.ok(!fs.existsSync(path.join(d, "home")), "nothing written to the builder's home");
         const data = path.join(d, "data");
         assert.equal(run(d, [], { XDG_DATA_HOME: data }).status, 0);
         assert.equal(fs.readFileSync(path.join(out, "sell-files.version"), "utf8"), fs.readFileSync(path.join(data, "hoangducdt/files/VERSION"), "utf8"));

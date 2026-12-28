@@ -71,7 +71,7 @@ optdepends=(
     'sddm: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
     'qt6-virtualkeyboard: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
     'plymouth: Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell'
-    'go: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy; OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
+    'go: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy'
     'gcc: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy'
     'jq: Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy'
     'whisper-cpp: Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)'

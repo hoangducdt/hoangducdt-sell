@@ -72,7 +72,7 @@ test("build: binary, Nautilus extension, emblems, the user service mounting the 
     }
     assert.match(unit, /^StartLimitIntervalSec=300$/m);
     assert.match(unit, /^StartLimitBurst=5$/m);
-    assert.match(calls(d), /go build .*-trimpath/);
+    assert.match(calls(d), /^go build -modcacherw -trimpath -buildvcs=false -o \S+ \.\/cmd\/sell-drive$/m, "no VCS stamp: an AUR build sits inside the AUR clone's git");
     assert.match(calls(d), /systemctl --user daemon-reload/);
     assert.doesNotMatch(calls(d), /enable/, "building never turns OneDrive on: Settings / install.sh decide");
     assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
@@ -162,6 +162,7 @@ test("build: --check stays ok when Python leaves byte-code beside the extension"
     const copy = path.join(d, "repo");
     fs.mkdirSync(path.join(copy, "scripts"), { recursive: true });
     fs.copyFileSync(script, path.join(copy, "scripts", "onedrive-build.sh"));
+    fs.copyFileSync(path.join(path.dirname(script), "go-build.sh"), path.join(copy, "scripts", "go-build.sh"));
     fs.cpSync(path.join(__dirname, "..", "onedrive"), path.join(copy, "onedrive"), { recursive: true,
         filter: s => !/__pycache__|\.pyc$|\/sell-drive$/.test(s) });
     const runCopy = args => spawnSync("bash", [path.join(copy, "scripts", "onedrive-build.sh")].concat(args), { env: env(d), encoding: "utf8" });
@@ -275,4 +276,30 @@ test("the binary is sell-drive (it serves Google Drive too); sell-onedrive stays
     assert.equal(run(d, ["--uninstall"]).status, 0);
     assert.throws(() => fs.lstatSync(old.bin), "the old-name link goes with it");
     fs.rmSync(d, { recursive: true });
+});
+
+test("build: a prebuilt sell-drive made from these very sources (bin/ of the AUR package) is installed without go; one from other sources is not", () => {
+    const d = scratch();
+    const want = run(d, ["--want"]);
+    assert.equal(want.status, 0, want.stderr);
+    assert.match(want.stdout, /^[0-9a-f]{64}\n$/);
+    const pre = path.join(d, "pre");
+    fs.mkdirSync(pre);
+    fs.writeFileSync(path.join(pre, "sell-drive"), "#!/bin/sh\necho packaged\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(pre, "sell-drive.version"), want.stdout);
+    const r = run(d, [], { GO: path.join(d, "no-go"), SELL_PREBUILT: pre });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(fs.readFileSync(h(d, ".local/bin/sell-drive"), "utf8"), "#!/bin/sh\necho packaged\n");
+    assert.equal(fs.readlinkSync(h(d, ".local/bin/sell-onedrive")), "sell-drive");
+    assert.ok(fs.existsSync(h(d, ".config/systemd/user/sell-gdrive.service")));
+    assert.equal(run(d, ["--check"]).stdout.trim(), "ok");
+    fs.rmSync(d, { recursive: true });
+    const e = scratch();
+    fs.mkdirSync(path.join(e, "pre"));
+    fs.writeFileSync(path.join(e, "pre", "sell-drive"), "#!/bin/sh\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(e, "pre", "sell-drive.version"), "other\n");
+    const stale = run(e, [], { GO: path.join(e, "no-go"), SELL_PREBUILT: path.join(e, "pre") });
+    assert.equal(stale.status, 4, stale.stdout + stale.stderr);
+    assert.match(stale.stdout, /missing go/);
+    fs.rmSync(e, { recursive: true });
 });

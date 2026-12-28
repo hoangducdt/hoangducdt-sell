@@ -2,18 +2,19 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-out=${1:?usage: prebuild.sh <folder>}
+# shellcheck source=scripts/go-build.sh
+. "$here/go-build.sh"
+out=${1:?usage: prebuild.sh <folder>   GOARCH=<arch> to build for another machine}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-for t in files clip; do
-    upper=${t^^}
-    if ! log=$(env "SELL_${upper}_BINDIR=$out" HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" \
-        bash "$here/$t-build.sh" </dev/null 2>&1); then
-        printf 'prebuild: sell-%s: %s\n' "$t" "$log" >&2
+for spec in "sell-files files files-build.sh ." "sell-clip clip clip-build.sh ." "sell-drive onedrive onedrive-build.sh ./cmd/sell-drive"; do
+    read -r name src script pkg <<< "$spec"
+    if ! go_build_safe "$here/../$src" "$tmp/cache" "$out/$name" "$pkg" "$tmp/err"; then
+        printf 'prebuild: %s: %s\n' "$name" "$(tail -n 5 "$tmp/err" | tr '\n' ' ')" >&2
         exit 1
     fi
-    cp "$tmp/data/hoangducdt/$t/VERSION" "$out/sell-$t.version"
+    env -u SELL_NESTED bash "$here/$script" --want > "$out/$name.version"
 done

@@ -3,6 +3,8 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 self=$here/$(basename "${BASH_SOURCE[0]}")
+# shellcheck source=scripts/go-build.sh
+. "$here/go-build.sh"
 src=$here/../onedrive
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -23,14 +25,15 @@ mode=build
 case ${1:-} in
     "") ;;
     --check) mode=check ;;
+    --want) mode=want ;;
     --uninstall) mode=uninstall ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
-if [ "$mode" != check ] && [ -n "${SELL_NESTED:-}" ]; then
+if [ "$mode" != check ] && [ "$mode" != want ] && [ -n "${SELL_NESTED:-}" ]; then
     echo "not from the nested niri: it would replace the real session's daemon" >&2; exit 8
 fi
 failed() { mkdir -p "$(dirname "$builderr")" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }
-if [ "$mode" != check ]; then
+if [ "$mode" != check ] && [ "$mode" != want ]; then
     mkdir -p -- "$data/hoangducdt/onedrive"
     exec 9> "$data/hoangducdt/onedrive/.build.lock"
     flock -w "${SELL_ONEDRIVE_LOCK_WAIT:-600}" 9 || failed "another build of Sell's OneDrive is running" 6
@@ -39,8 +42,10 @@ fi
 want() {
     (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path './integrations/*' \) \
         ! -path '*/__pycache__/*' ! -name '*.pyc' -print0 \
-        | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self") | sha256sum | cut -d' ' -f1
+        | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self"; sha256sum < "$here/go-build.sh") | sha256sum | cut -d' ' -f1
 }
+
+if [ "$mode" = want ]; then want; exit 0; fi
 
 if [ "$mode" = check ]; then
     have=0 want_n=$((1 + ${#accounts[@]}))
@@ -70,18 +75,15 @@ if [ "$mode" = uninstall ]; then
 fi
 
 case $bin in *[[:space:]\"\\%]*) failed "unsupported path: $bin" 65 ;; esac
-if ! command -v "$go" >/dev/null 2>&1; then failed "missing go" 4; fi
+pre=${SELL_PREBUILT:-$here/../bin}/sell-drive
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$bindir"
-proxy=$(cd "$src" && "$go" env GOPROXY 2>/dev/null || true)
-ok=1
-IFS=',|' read -r -a parts <<< "$proxy"
-for p in "${parts[@]}"; do [[ "$p" =~ ^(https://[A-Za-z0-9._~:/@%+-]+|direct|off)$ ]] || ok=0; done
-{ [ "$ok" = 1 ] && [ "${#parts[@]}" -gt 0 ] && [[ "$proxy" != *$'\n'* ]]; } || proxy=""
-if ! (cd "$src" && env GOENV=off GOFLAGS= GOPROXY="$proxy" GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
-        GOMODCACHE="$gocache/mod" GOCACHE="$gocache/build" GOPATH="$gocache/path" \
-        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-drive" ./cmd/sell-drive) 2>"$tmp/err"; then
+if [ -x "$pre" ] && [ "$(cat "$pre.version" 2>/dev/null)" = "$(want)" ]; then
+    cp -- "$pre" "$tmp/sell-drive"
+elif ! command -v "$go" >/dev/null 2>&1; then
+    failed "missing go" 4
+elif ! go_build_safe "$src" "$gocache" "$tmp/sell-drive" ./cmd/sell-drive "$tmp/err"; then
     failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5
 fi
 rm -f "$builderr"
