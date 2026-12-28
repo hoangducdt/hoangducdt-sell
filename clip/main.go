@@ -193,17 +193,17 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		}
 		return show(map[string]any{"count": n})
 	case "import":
-		n, err := importFile(v, rest[0])
+		r, err := importFile(v, rest[0])
 		if err != nil {
 			return err
 		}
-		return show(map[string]any{"count": n})
+		return show(r)
 	case "import-cliphist":
-		n, err := importCliphist(v, o.pins, o.tags)
+		r, err := importCliphist(v, o.pins, o.tags)
 		if err != nil {
 			return err
 		}
-		return show(map[string]any{"count": n})
+		return show(r)
 	}
 	return errUsage
 }
@@ -309,16 +309,16 @@ func export(v *vault.Vault, to string) (n int, err error) {
 	})
 }
 
-func importFile(v *vault.Vault, from string) (int, error) {
+func importFile(v *vault.Vault, from string) (vault.Imported, error) {
 	f, err := os.Open(from)
 	if err != nil {
-		return 0, err
+		return vault.Imported{}, err
 	}
 	defer f.Close()
 	r := bufio.NewReader(f)
 	head := make([]byte, len(exportHeader)+1)
 	if _, err := io.ReadFull(r, head); err != nil || string(head) != exportHeader+"\n" {
-		return 0, errFormat
+		return vault.Imported{}, errFormat
 	}
 	return v.Import(func(yield func(vault.Incoming, error) bool) {
 		for {
@@ -359,18 +359,18 @@ func readJSON(p string, to any) error {
 	return json.Unmarshal(b, to)
 }
 
-func importCliphist(v *vault.Vault, pinsFile, tagsFile string) (int, error) {
+func importCliphist(v *vault.Vault, pinsFile, tagsFile string) (vault.Imported, error) {
 	var pins []struct {
 		Text string  `json:"text"`
 		At   float64 `json:"at"`
 	}
 	tags := map[string][]string{}
 	if err := errors.Join(readJSON(pinsFile, &pins), readJSON(tagsFile, &tags)); err != nil {
-		return 0, err
+		return vault.Imported{}, err
 	}
 	lines, err := exec.Command("cliphist", "list").Output()
 	if err != nil {
-		return 0, fmt.Errorf("cliphist list: %w", err)
+		return vault.Imported{}, fmt.Errorf("cliphist list: %w", err)
 	}
 	return v.Import(func(yield func(vault.Incoming, error) bool) {
 		for line := range strings.Lines(string(lines)) {

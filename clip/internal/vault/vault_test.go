@@ -565,7 +565,7 @@ func TestImportGoesBelowWhatIsThereInOrder(t *testing.T) {
 		for run, added := range []int{2, 0} {
 			n, err := v.Import(incoming(in...))
 			must(t, err)
-			if n != added {
+			if n.Added != added {
 				t.Fatalf("run %d added %d", run, n)
 			}
 			want(t, v, "newest", "here", "i1", "i2")
@@ -581,7 +581,7 @@ func TestImportWhileLockedAddsNothing(t *testing.T) {
 	v, r := fresh(t, true, Limits{})
 	r2 := &ring{secret: r.secret, locked: true}
 	w := open(t, v.Dir, r2, Limits{})
-	if n, err := w.Import(incoming(Incoming{Body: []byte("x")})); n != 0 || !errors.Is(err, keyring.ErrLocked) {
+	if n, err := w.Import(incoming(Incoming{Body: []byte("x")})); n.Added != 0 || !errors.Is(err, keyring.ErrLocked) {
 		t.Fatal(n, err)
 	}
 }
@@ -708,6 +708,22 @@ func TestAHalfDoneMoveBetweenLiveAndGoneIsFinished(t *testing.T) {
 		want(t, v, "A")
 		if _, err := os.Lstat(v.path(a, gone)); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("the gone name stayed: %v", err)
+		}
+	})
+}
+
+func TestImportSaysWhatDidNotComeAcross(t *testing.T) {
+	both(t, func(t *testing.T, sealed bool) {
+		v, _ := fresh(t, sealed, Limits{Items: 3, ItemBytes: 10})
+		add(t, v, "here")
+		in := []Incoming{{Body: []byte("i1")}, {Body: []byte("far too big for this")}, {Body: []byte("i2")}, {Body: []byte("i3")}, {Body: []byte("i4")}, {Body: []byte("p"), Pinned: 2}}
+		r, err := v.Import(incoming(in...))
+		must(t, err)
+		if r.Added != 5 || r.TooBig != 1 || r.Dropped != 2 {
+			t.Fatalf("%+v", r)
+		}
+		if r.Left() != 3 {
+			t.Fatalf("left %d", r.Left())
 		}
 	})
 }

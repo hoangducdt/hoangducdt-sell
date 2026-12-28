@@ -178,6 +178,7 @@ ColumnLayout {
                 icon: "inventory_2"; title: I18n.tr("Kho clipboard của Sell")
                 description: Clipboard.switchError !== "" ? I18n.tr(Clipboard.switchError)
                     : Clipboard.switching ? I18n.tr("Đang dựng kho và chép lịch sử sang…")
+                    : Clipboard.sell && Clipboard.switchLeft > 0 ? I18n.tr("%1 mục cũ không chuyển sang được (quá lớn hoặc vượt giới hạn lịch sử); xoá lịch sử cũ sẽ mất chúng").arg(Clipboard.switchLeft)
                     : Clipboard.sell && Clipboard.damaged > 0 ? I18n.tr("%1 mục hỏng, không đọc được").arg(Clipboard.damaged)
                     : I18n.tr("Thay cliphist: giữ cả ảnh lớn hơn 5 MB, có thể mã hoá từng mục ngay khi chép. Lịch sử, ghim và thẻ được chép sang; dữ liệu cũ giữ nguyên tới khi bạn xoá")
                 Component.onCompleted: Clipboard.lookOld()

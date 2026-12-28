@@ -199,7 +199,7 @@ func TestExportAndImport(t *testing.T) {
 		t.Fatalf("%q", b)
 	}
 	call(t, "", "clear")
-	if s := call(t, "", "import", f); s != "{\"count\":2}\n" {
+	if s := call(t, "", "import", f); s != "{\"count\":2,\"tooBig\":0,\"dropped\":0}\n" {
 		t.Fatal(s)
 	}
 	if l := rows(t); len(l) != 2 || l[0].Preview != "two lines" || l[1].Preview != "1" {
@@ -218,7 +218,7 @@ func TestImportCliphistKeepsOrderPinsAndTags(t *testing.T) {
 	_ = os.WriteFile(pins, []byte(`[{"text":"only pinned","at":200},{"text":"one","at":100}]`), 0o600)
 	_ = os.WriteFile(tags, []byte(`{"`+tagKey("three words")+`":["work"],"`+tagKey("only pinned")+`":["p"]}`), 0o600)
 	for _, n := range []string{"4", "0"} {
-		if s := call(t, "", "import-cliphist", "--pins", pins, "--tags", tags); s != "{\"count\":"+n+"}\n" {
+		if s := call(t, "", "import-cliphist", "--pins", pins, "--tags", tags); s != "{\"count\":"+n+",\"tooBig\":0,\"dropped\":0}\n" {
 			t.Fatal(s)
 		}
 	}

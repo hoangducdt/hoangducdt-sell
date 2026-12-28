@@ -172,3 +172,15 @@ test("pins are handled by their id, so two pins that share their first 20 000 le
     const l = fs.readFileSync(path.join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
     assert.ok(!/Clipboard\.(unpin|pinTags|setPinTags|savePinEdit)\((r\.pin|p|r\?\.pin)\.text/.test(l), "the launcher passes the pin, not its text");
 });
+
+test("switchLeft: how many old entries did not come across, read from the import's last line", () => {
+    assert.equal(S.switchLeft('{"count":5,"tooBig":1,"dropped":2}\n'), 3);
+    assert.equal(S.switchLeft('built\n{"count":5,"tooBig":0,"dropped":0}\n'), 0);
+    assert.equal(S.switchLeft('{"count":0}\n'), 0);
+    assert.equal(S.switchLeft("oops"), 0);
+    const fs = require("node:fs"), path = require("node:path");
+    const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
+    assert.match(c, /root\.switchLeft = code === 0 \? CS\.switchLeft\(switchOut\.text\) : 0;/);
+    const s = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/LauncherPage.qml"), "utf8");
+    assert.match(s, /Clipboard\.switchLeft > 0 \? I18n\.tr\("%1 mục cũ không chuyển sang được \(quá lớn hoặc vượt giới hạn lịch sử\); xoá lịch sử cũ sẽ mất chúng"\)\.arg\(Clipboard\.switchLeft\)/);
+});

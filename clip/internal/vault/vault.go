@@ -609,34 +609,43 @@ type Incoming struct {
 	Tags   []string
 }
 
-func (v *Vault) Import(newestFirst iter.Seq2[Incoming, error]) (added int, err error) {
+type Imported struct {
+	Added   int `json:"count"`
+	TooBig  int `json:"tooBig"`
+	Dropped int `json:"dropped"`
+}
+
+func (r Imported) Left() int { return r.TooBig + r.Dropped }
+
+func (v *Vault) Import(newestFirst iter.Seq2[Incoming, error]) (r Imported, err error) {
 	if err := v.Unlock(); err != nil {
-		return 0, err
+		return r, err
 	}
 	unlock, err := v.lock()
 	if err != nil {
-		return 0, err
+		return r, err
 	}
 	defer unlock()
 	items, _, err := v.List()
 	if err != nil {
-		return 0, err
+		return r, err
 	}
 	lo, _, err := v.span()
 	if err != nil {
-		return 0, err
+		return r, err
 	}
 	next := v.Now().UnixMilli()
 	if lo > 0 {
 		next = min(next, lo)
 	}
+	var made []int64
 	have := map[string]Item{}
 	for _, it := range items {
 		have[it.Hash] = it
 	}
 	for in, err := range newestFirst {
 		if err != nil {
-			return added, err
+			return r, err
 		}
 		h := sha256.Sum256(in.Body)
 		hash := hex.EncodeToString(h[:])
@@ -648,29 +657,42 @@ func (v *Vault) Import(newestFirst iter.Seq2[Incoming, error]) (added int, err e
 			it.Pinned, it.Tags = max(it.Pinned, in.Pinned), tags
 			p := v.path(it.ID, live)
 			if err := v.rewrite(p, p, func(m *Meta) { m.Pinned, m.Tags = it.Pinned, it.Tags }); err != nil {
-				return added, err
+				return r, err
 			}
 			have[hash] = it
 			continue
 		}
 		f, m, _, err := v.take(bytes.NewReader(in.Body), func(m *Meta) { m.Pinned, m.Tags = in.Pinned, in.Tags })
-		if errors.Is(err, ErrEmpty) || errors.Is(err, ErrTooBig) {
+		if errors.Is(err, ErrTooBig) {
+			r.TooBig++
+			continue
+		}
+		if errors.Is(err, ErrEmpty) {
 			continue
 		}
 		if err != nil {
-			return added, err
+			return r, err
 		}
 		next--
 		if err := v.commit(f, v.path(next, live)); err != nil {
-			return added, err
+			return r, err
 		}
 		have[hash] = Item{ID: next, Meta: m}
-		added++
+		made = append(made, next)
+		r.Added++
 	}
 	if items, _, err = v.List(); err != nil {
-		return added, err
+		return r, err
 	}
-	return added, v.trim(items)
+	if err := v.trim(items); err != nil {
+		return r, err
+	}
+	for _, id := range made {
+		if _, err := os.Lstat(v.path(id, live)); errors.Is(err, os.ErrNotExist) {
+			r.Dropped++
+		}
+	}
+	return r, nil
 }
 
 func (v *Vault) Clear(before time.Time, pinned bool) error {

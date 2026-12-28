@@ -367,8 +367,10 @@ Singleton {
     readonly property bool switching: switcher.running
     readonly property var oldPlaces: ({ cacheDir: ClipCrypt.cacheDir, runDir: ClipCrypt.runDir, file: ClipCrypt.file, pins: pinsFile, tags: tagsFile, undo: Paths.stateDir + "/undo" })
     property bool oldHistory: false
+    property int switchLeft: 0
     function useStore(on: bool): void {
         switchError = "";
+        switchLeft = 0;
         needGo = false;
         if (!on) { Config.set("clipboard.sellStore", false); return; }
         if (switcher.running || !ClipCrypt.ready) return;
@@ -389,8 +391,10 @@ Singleton {
     }
     Process {
         id: switcher
+        stdout: StdioCollector { id: switchOut }
         onExited: code => {
             root.switchError = CS.errorOf(code);
+            root.switchLeft = code === 0 ? CS.switchLeft(switchOut.text) : 0;
             root.needGo = code === CS.NEED_GO;
             ClipCrypt.look();
             if (code !== 0) return;
@@ -403,7 +407,7 @@ Singleton {
         property bool dropping: false
         onExited: code => {
             root.oldHistory = !dropping && code === 0;
-            if (dropping) { root.pinList = []; root.tags = ({}); }
+            if (dropping) { root.pinList = []; root.tags = ({}); root.switchLeft = 0; }
         }
     }
     Process {
