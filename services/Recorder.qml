@@ -9,7 +9,7 @@ import "../lib/proc.js" as Proc
 Singleton {
     id: root
 
-    property var probe: ({ gsr: false, wf: false, videos: "", capture: "" })
+    property var probe: ({ gsr: false, wf: false, slurp: false, videos: "", capture: "" })
     readonly property var pick: Rec.pickTool(probe)
     readonly property string tool: pick.tool
     readonly property bool viaPortal: pick.portal
@@ -17,6 +17,7 @@ Singleton {
     readonly property string portalToken: Paths.stateDir + "/gsr-portal-token"
     property string videosDir: Paths.home + "/Videos"
     readonly property bool available: tool !== ""
+    readonly property bool canRegion: available && probe.slurp
     readonly property bool recording: proc.running
     property real startedAt: 0
     property string lastFile: ""
@@ -30,6 +31,7 @@ Singleton {
 
     function start(mode: string): void {
         if (!available || recording) return;
+        if (mode === "region" && !canRegion) { Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Chưa cài %1").arg("slurp"))); return; }
         const dir = root.videosDir + "/Recordings";
         lastFile = dir + "/rec-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".mp4";
         const script = 'trap "" USR2; mkdir -p "$1" || exit 1; '
@@ -137,7 +139,7 @@ Singleton {
     }
     Process {
         running: true
-        command: ["sh", "-c", 'g=$(command -v gpu-screen-recorder); echo "gsr=$g"; echo "wf=$(command -v wf-recorder)"; '
+        command: ["sh", "-c", 'g=$(command -v gpu-screen-recorder); echo "gsr=$g"; echo "wf=$(command -v wf-recorder)"; echo "slurp=$(command -v slurp)"; '
             + 'echo "videos=$(xdg-user-dir VIDEOS 2>/dev/null)"; '
             + '[ -n "$g" ] && timeout 10 gpu-screen-recorder --list-capture-options 2>/dev/null | sed "s/^/cap=/"; true']
         stdout: StdioCollector { onStreamFinished: { const p = Rec.parseProbe(text); root.probe = p; if (p.videos) root.videosDir = p.videos; } }

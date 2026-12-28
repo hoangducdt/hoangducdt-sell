@@ -2,6 +2,7 @@
 ## record | Quay màn hình và chỉnh ảnh chụp
 wf-recorder
 gpu-screen-recorder
+slurp
 swappy
 ## mirror | Trình chiếu một màn sang màn khác (wl-mirror)
 wl-mirror

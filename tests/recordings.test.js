@@ -123,10 +123,23 @@ test("Recorder: the pause signal is ignored, not trapped; the time shows from @a
 
 test("parseProbe: tools, Videos folder and how gsr can capture", () => {
     assert.deepEqual(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=/usr/bin/wf-recorder\nvideos=/home/u/Videos\ncap=portal\n"),
-        { gsr: true, wf: true, videos: "/home/u/Videos", capture: "portal" });
+        { gsr: true, wf: true, slurp: false, videos: "/home/u/Videos", capture: "portal" });
     assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=\nvideos=\ncap=screen\ncap=DP-1|2560x1440\ncap=portal\n").capture, "kms");
     assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nwf=\nvideos=\ncap=/dev/video0\n").capture, "");
-    assert.deepEqual(R.parseProbe("gsr=\nwf=\nvideos=\n"), { gsr: false, wf: false, videos: "", capture: "" });
+    assert.deepEqual(R.parseProbe("gsr=\nwf=\nvideos=\n"), { gsr: false, wf: false, slurp: false, videos: "", capture: "" });
+});
+
+test("recording a region needs slurp, which is optional now: the probe looks for it, the tile is off without it, a call without it says so", () => {
+    assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nslurp=/usr/bin/slurp\n").slurp, true);
+    assert.equal(R.parseProbe("gsr=/usr/bin/gpu-screen-recorder\nslurp=\n").slurp, false);
+    const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+    const svc = read("services/Recorder.qml");
+    assert.match(svc, /echo "slurp=\$\(command -v slurp\)"/);
+    assert.match(svc, /readonly property bool canRegion: available && probe\.slurp/);
+    assert.match(svc, /if \(mode === "region" && !canRegion\) \{ Quickshell\.execDetached\(Proc\.notifyArgv\(I18n\.tr\("Chưa cài %1"\)\.arg\("slurp"\)\)\); return; \}/);
+    assert.match(read("modules/syspanel/SystemPanel.qml"), /avail: Recorder\.canRegion && !Recorder\.recording\n\s*icon: "crop_free"/);
+    assert.doesNotMatch(read("packages/required.txt"), /^slurp$/m);
+    assert.match(read("packages/optional.txt"), /^## record \|[^\n]*\n(?:[^#\n][^\n]*\n)*slurp\n/m);
 });
 
 test("pickTool: gsr when it captures monitors, else wf-recorder, else gsr through the portal", () => {

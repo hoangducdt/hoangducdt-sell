@@ -570,7 +570,7 @@ DrawerWindow {
                     Component {
                         id: tile_region
                         QuickToggle {
-                            avail: Recorder.available && !Recorder.recording
+                            avail: Recorder.canRegion && !Recorder.recording
                             icon: "crop_free"
                             label: I18n.tr("Quay một vùng")
                             onToggled: { ShellState.close(); Recorder.toggle("region"); }

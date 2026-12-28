@@ -12,7 +12,6 @@ matugen                   # màu theo hình nền
 cliphist
 wl-clipboard
 grim
-slurp
 cava                      # sóng nhạc
 ffmpeg
 mpvpaper                  # hình nền video
