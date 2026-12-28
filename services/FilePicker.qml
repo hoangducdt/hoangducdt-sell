@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../lib/filepick.js" as P
 import "../lib/filebrowser.js" as FB
+import "../lib/proc.js" as Proc
 
 Singleton {
     id: root
@@ -25,6 +26,8 @@ Singleton {
             onStreamFinished: {
                 const cb = root.callback;
                 root.callback = null;
+                const bad = P.pickerError(text);
+                if (bad) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Chưa dựng tiến trình nền của app Tệp (scripts/files-build.sh)"), bad));
                 if (cb) cb(P.pickerPath(text));
             }
         }

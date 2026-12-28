@@ -179,9 +179,10 @@ test("pickerArgv: the shell's own file dialogs ask the Sell chooser, a folder st
         fs.mkdirSync(path.join(d, "a b"));
         fs.writeFileSync(path.join(d, "a b", "x.txt"), "");
         fs.writeFileSync(path.join(d, "scripts", "app.sh"), '#!/bin/sh\nprintf "%s" "$SELL_PICK" > "$(dirname "$0")/asked"\n[ -n "$ANSWER" ] && printf "%s" "$ANSWER" > "$SELL_PICK_OUT"\nexit 0\n', { mode: 0o755 });
-        const run = (opts, answer) => {
+        fs.writeFileSync(path.join(d, "scripts", "files-build.sh"), '#!/bin/sh\n[ -z "$BROKEN" ] || { echo "go: downloading"; echo "$BROKEN"; exit 4; }\necho ok\n', { mode: 0o755 });
+        const run = (opts, answer, broken) => {
             const a = P.pickerArgv(d, opts, d, FB.encode);
-            const r = spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, ANSWER: answer || "" } });
+            const r = spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, ANSWER: answer || "", BROKEN: broken || "" } });
             return { out: r.stdout, req: P.request(fs.readFileSync(path.join(d, "scripts", "asked"), "utf8")) };
         };
         const dir = run({ start: path.join(d, "a b"), title: "T", filters: ["Ảnh | *.png *.JPG", "*.json"] });
@@ -199,11 +200,19 @@ test("pickerArgv: the shell's own file dialogs ask the Sell chooser, a folder st
         assert.equal(P.pickerPath(picked.out), "/t/a b/%41 é.txt");
         assert.equal(P.pickerPath(run({ start: d }).out), "", "closed without choosing");
         assert.equal(P.pickerPath("junk"), "");
+        assert.equal(P.pickerError(picked.out), "");
+        assert.equal(P.pickerError(run({ start: d }).out), "", "a cancel is not an error");
+        fs.rmSync(path.join(d, "scripts", "asked"));
+        const r = spawnSync("sh", P.pickerArgv(d, { start: d }, d, FB.encode).slice(1), { encoding: "utf8", env: { ...process.env, BROKEN: "missing go" } });
+        assert.equal(P.pickerError(r.stdout), "missing go", "the file manager's helper cannot be built: said, not taken for a cancel");
+        assert.equal(P.pickerPath(r.stdout), "");
+        assert.ok(!fs.existsSync(path.join(d, "scripts", "asked")), "the chooser is not opened without its helper");
         assert.equal(P.pickerPath(JSON.stringify({ uris: ["file://" + FB.encode("/h/ a b .txt ")] }) + "\n"), "/h/ a b .txt ", "spaces that belong to the name stay");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
     const svc = fs.readFileSync(path.join(__dirname, "../services/FilePicker.qml"), "utf8");
     assert.ok(!/zenity/.test(svc), "the shell no longer needs zenity to pick a file");
     assert.match(svc, /P\.pickerArgv\(Quickshell\.shellDir, o, Quickshell\.env\("HOME"\), FB\.encode\)/);
+    assert.match(svc, /const bad = P\.pickerError\(text\);\n\s*if \(bad\) Quickshell\.execDetached\(Proc\.notifyArgv\(I18n\.tr\("Chưa dựng tiến trình nền của app Tệp \(scripts\/files-build\.sh\)"\), bad\)\);/);
     const req = fs.readFileSync(path.join(__dirname, "../packages/required.txt"), "utf8");
     assert.ok(!/^zenity$/m.test(req), "zenity is not a required package");
 });
