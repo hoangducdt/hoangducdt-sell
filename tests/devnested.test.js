@@ -79,7 +79,8 @@ test("readme-shots: a failure half-way stops the nested niri and the recorder (a
 test("dev-nested: another SELL_NESTED_DIR → its own runtime dir and scope; the default keeps its names", () => {
     const { spawnSync } = require("node:child_process"), path = require("node:path");
     const S = path.join(__dirname, "../scripts/dev-nested.sh");
-    const env = d => spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: "/run/user/9", ...(d ? { SELL_NESTED_DIR: d } : {}) } }).stdout;
+    const outside = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("SELL_NESTED")));
+    const env = d => spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...outside, XDG_RUNTIME_DIR: "/run/user/9", ...(d ? { SELL_NESTED_DIR: d } : {}) } }).stdout;
     const rt = out => /XDG_RUNTIME_DIR=(\S+)/.exec(out)[1], unit = out => /SELL_NESTED_UNIT=(\S+)/.exec(out)[1];
     const a = env("/tmp/a-nested"), b = env("/tmp/b-nested"), dflt = env("");
     assert.notEqual(rt(a), rt(b));
@@ -87,7 +88,7 @@ test("dev-nested: another SELL_NESTED_DIR → its own runtime dir and scope; the
     assert.equal(rt(dflt), "/run/user/9/hoangducdt-nested");
     assert.equal(unit(dflt), "hoangducdt-nested.scope");
     assert.ok(rt(a).length < 40, "short: a unix socket path has ~108 chars");
-    const again = spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: rt(a), SELL_NESTED_DIR: "/tmp/a-nested" } }).stdout;
+    const again = spawnSync("bash", [S, "--env"], { encoding: "utf8", env: { ...outside, XDG_RUNTIME_DIR: rt(a), SELL_NESTED_DIR: "/tmp/a-nested" } }).stdout;
     assert.equal(rt(again), rt(a));
 });
 
