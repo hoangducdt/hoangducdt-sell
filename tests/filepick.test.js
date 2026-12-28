@@ -159,5 +159,7 @@ test("saveFilesTargets: names that differ only in case are numbered too, since v
     assert.deepEqual(P.saveFilesTargets("/h", ["A%20(2).TXT", "a.txt", "A.txt"]), ["/h/A%20(2).TXT", "/h/a.txt", "/h/A%20(3).txt"]);
     const up = encodeURIComponent("Ệ") + ".txt", low = encodeURIComponent("ệ") + ".txt";
     assert.deepEqual(P.saveFilesTargets("/h", [up, low]), ["/h/" + up, "/h/" + encodeURIComponent("ệ") + "%20(2).txt"]);
+    const e = encodeURIComponent("ệ"), E = encodeURIComponent("Ệ");
+    assert.deepEqual(P.saveFilesTargets("/h", [e + ".txt", E + "%20(2).txt", E + ".txt"]), ["/h/" + e + ".txt", "/h/" + E + "%20(2).txt", "/h/" + E + "%20(3).txt"]);
     assert.deepEqual(P.saveFilesTargets("/h", ["%C4.txt", "%c4.txt", "%E4.txt"]), ["/h/%C4.txt", "/h/%c4%20(2).txt", "/h/%E4.txt"]);
 });
