@@ -210,13 +210,24 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
         assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 7);
         assert.equal(S.switchLeft(fs.readFileSync(left, "utf8")), 3, "a failed import keeps the count from before");
         fs.rmSync(p("fail-import-cliphist"));
+        s.put("log", "");
         const nowhere = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", p("no/such/dir/left.json")));
-        assert.equal(nowhere.status, 0, "the store is in use even when the count could not be written");
-        assert.equal(S.switchLeft(nowhere.stdout), 3, "the count still reaches this shell");
-        assert.deepEqual(fs.readdirSync(p("st")).filter(n => n.includes("left")), ["clip-left.json"], "no half-written file left over");
+        assert.equal(nowhere.status, 22, "no place to keep the count: stop before anything is imported");
+        assert.doesNotMatch(s.log(), /import/);
+        fs.writeFileSync(left, '{"count":9,"tooBig":0,"dropped":0}\n');
+        fs.mkdirSync(left + ".part");
+        const unsaved = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left));
+        assert.equal(unsaved.status, 0, "the store is in use even when the new count could not be written");
+        assert.equal(S.switchLeft(unsaved.stdout), 3, "the count still reaches this shell");
+        assert.equal(S.switchLeft(fs.readFileSync(left, "utf8"), 0), -1, "an old count of 0 does not stay on disk: a fresh shell knows it does not know");
+        assert.equal(S.switchLeft(fs.readFileSync(left, "utf8"), 3), 3, "this shell keeps the count it was told");
+        fs.rmSync(left + ".part", { recursive: true });
+        assert.deepEqual(fs.readdirSync(p("st")).filter(n => n.includes("left")).sort(), ["clip-left.json"], "no half-written file left over");
     } finally { s.done(); }
     assert.equal(S.switchLeft("", 4), 4, "nothing to read keeps what is known");
     assert.equal(S.switchLeft('{"count":1,"tooBig":0,"dropped":0}', 4), 0);
+    const page = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/LauncherPage.qml"), "utf8");
+    assert.match(page, /Clipboard\.switchLeft < 0 \? I18n\.tr\("Chưa xác minh được mục nào không chuyển sang kho; xoá lịch sử cũ có thể mất dữ liệu"\)/);
     const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
     assert.match(c, /root\.switchLeft = dropping \|\| code !== 0 \? 0 : CS\.switchLeft\(oldOut\.text, root\.switchLeft\);/);
 });
