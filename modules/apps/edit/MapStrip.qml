@@ -1,7 +1,7 @@
 import QtQuick
 import qs.theme
 import "../../../lib/textbuf.js" as T
-import "../../../lib/editlang.js" as L
+import qs.services
 
 Item {
     id: root
@@ -24,11 +24,12 @@ Item {
         id: canvas
         anchors.fill: parent
         onPaint: {
+            T.setTab(root.view ? root.view.tab : 4);
             const g = getContext("2d");
             g.clearRect(0, 0, width, height);
             const v = root.view;
             if (!v || !v.doc.ready || v.doc.hex) return;
-            const lines = v.doc.buf.lines, colors = L.COLORS[Theme.light ? "light" : "dark"], ink = Qt.alpha(Theme.colors.m3onSurface, 0.45);
+            const lines = v.doc.buf.lines, colors = EditLang.js.COLORS[Theme.light ? "light" : "dark"], ink = Qt.alpha(Theme.colors.m3onSurface, 0.45);
             for (let i = 0; i < root.rows && root.first + i < lines.length; i++) {
                 const line = lines[root.first + i].slice(0, 160), lead = T.indentOf(line);
                 if (lead < 0) continue;

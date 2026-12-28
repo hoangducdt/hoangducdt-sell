@@ -1,0 +1,19 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const E = require("../lib/edittabs.js");
+const tabs = [{ k: "a", pinned: true }, { k: "b", changed: true }, { k: "c" }, { k: "d" }];
+const keys = l => l.map(t => t.k).join("");
+
+test("closing several tabs leaves pinned ones, except when closing all", () => {
+    assert.deepEqual(["All", "Others", "Left", "Right", "Unchanged", "Unpinned", "x"].map(h => keys(E.toClose(tabs, 2, h))), ["abcd", "bd", "b", "d", "cd", "bcd", ""]);
+});
+test("pinned tabs stay in front whatever is moved or sorted", () => {
+    assert.equal(keys(E.moved(tabs, 3, 0)), "adbc");
+    assert.equal(keys(E.moved(tabs, 0, 9)), "abcd");
+    const info = t => ({ name: { a: "z.txt", b: "b.js", c: "a.md", d: "c" }[t.k], size: { a: 1, b: 30, c: 4, d: 200 }[t.k] });
+    assert.deepEqual(["name", "-name", "type", "size", "-size"].map(h => keys(E.sorted(tabs, h, info))), ["acbd", "adbc", "adbc", "acbd", "adbc"]);
+});
+test("closed files are remembered once, the last one first; names that cannot be a file", () => {
+    assert.deepEqual(E.remember(["/a", "/b", "/c"], "/b", 2), ["/b", "/a"]);
+    assert.deepEqual(["", "..", "a/b", "a\nb", "x".repeat(256), "ổn.txt"].map(E.badName), [true, true, true, true, true, false]);
+});

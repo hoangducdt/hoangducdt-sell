@@ -282,3 +282,67 @@ test("a caret never stands inside a surrogate pair", () => {
     assert.equal(T.text(b), "!\u{1f600}x");
 });
 function caretAt(l, c) { return { a: { l, c }, h: { l, c }, x: -1 }; }
+
+test("rows with a mark: drop, keep, fill, flip; also at the end of the text", () => {
+    const make = m => { const b = T.create("a\nb\nc\nd"); b.marks = m; return b; };
+    const run = (m, fn) => { const b = make(m); fn(b); const got = T.text(b); T.undo(b); assert.equal(T.text(b), "a\nb\nc\nd"); return got; };
+    const at = [T.caret(0, 0)];
+    assert.deepEqual([run([1, 3], b => T.dropMarked(b, at)), run([1, 2], b => T.dropMarked(b, at, true)), run([2, 3], b => T.dropMarked(b, at)), run([0, 3], b => T.dropMarked(b, at)), run([0, 2], b => T.dropMarked(b, at, true)), run([0, 1, 2, 3], b => T.dropMarked(b, at))], ["a\nc", "b\nc", "a\nb", "b\nc", "a\nc", ""]);
+    assert.equal(run([1, 3], b => T.fillMarked(b, at, "x\ny\n")), "a\nx\ny\nc\nx\ny");
+    const b = make([1]);
+    T.flipMarks(b);
+    assert.deepEqual([b.marks, T.markedText(b)], [[0, 2, 3], "a\nc\nd\n"]);
+});
+
+test("coloured words follow the text and go when it is changed", () => {
+    const b = T.create("one two\none two"), w = (l, a, z) => ({ a: { l, c: a }, b: { l, c: z } });
+    T.tint(b, [w(0, 0, 3), w(1, 0, 3)], 1);
+    T.tint(b, [w(1, 4, 7)], 2);
+    T.insert(b, [T.caret(0, 0)], "x\ny ");
+    assert.deepEqual(b.tints.map(t => [t.n, T.textIn(b, t.a, t.b)]), [[1, "one"], [1, "one"], [2, "two"]]);
+    assert.deepEqual([T.tintsOn(b, 2).length, T.tintText(b, 1), T.nextTint(b, { l: 1, c: 3 }, 1, 1).a.l, T.nextTint(b, { l: 1, c: 0 }, 2, -1).a.l], [2, "one\none", 2, 2]);
+    T.insert(b, [T.caret(2, 1)], "!");
+    assert.deepEqual(b.tints.map(t => t.a.l), [1, 2]);
+    T.tint(b, [w(1, 1, 4)], 3);
+    assert.deepEqual(b.tints.map(t => t.n), [3, 2]);
+    T.untint(b, 0);
+    assert.equal(b.tints.length, 0);
+});
+
+test("changed rows: not saved, saved, and none after undoing everything", () => {
+    const b = T.create("a\nb\nc");
+    T.insert(b, [T.caret(1, 0)], "x");
+    assert.deepEqual([b.fresh, b.stale], [[1], []]);
+    T.markSaved(b); T.keepNews(b);
+    T.insert(b, [T.caret(0, 0)], "n\n");
+    assert.deepEqual([b.fresh, b.stale, T.news(b)], [[0, 1], [2], [0, 1, 2]]);
+    T.undo(b);
+    assert.deepEqual([b.fresh, b.stale], [[], [1]]);
+});
+
+test("folding by depth, hiding rows, blank rows, the brackets around a place", () => {
+    const b = T.create("a\n  b\n    c\n  d\n    e\nf\n  g");
+    T.foldLevel(b, 1);
+    assert.deepEqual(b.folds, [{ a: 0, b: 4 }, { a: 5, b: 6 }]);
+    T.foldLevel(b, 2);
+    assert.deepEqual(b.folds, [{ a: 1, b: 2 }, { a: 3, b: 4 }]);
+    T.unfoldLevel(b, 2);
+    T.hide(b, [{ a: { l: 2, c: 0 }, h: { l: 3, c: 1 }, x: -1 }]);
+    assert.deepEqual(b.folds, [{ a: 1, b: 3 }]);
+    const c = T.create("x\ny");
+    assert.deepEqual(T.blankRow(c, [T.caret(0, 1)], true).map(k => k.h.l), [1]);
+    assert.deepEqual(T.blankRow(c, [T.caret(0, 1)], false).map(k => k.h.l), [0]);
+    assert.equal(T.text(c), "\nx\n\ny");
+    const d = T.create("f(a, [b], c)");
+    assert.deepEqual(T.enclosing(d, { l: 0, c: 10 }), [{ l: 0, c: 1 }, { l: 0, c: 11 }]);
+    assert.deepEqual(T.enclosing(d, { l: 0, c: 1 }), []);
+});
+
+test("indent with spaces goes to the next stop", t => {
+    t.after(() => T.setTab(4));
+    T.setTab(2);
+    const b = T.create("abc\n    d");
+    T.indent(b, [T.caret(0, 1)], true);
+    T.outdent(b, [T.caret(1, 0)]);
+    assert.equal(T.text(b), "a bc\n  d");
+});

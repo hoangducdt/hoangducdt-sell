@@ -161,3 +161,36 @@ test("a kept copy that cannot be read is told apart from an empty one", t => {
     assert.equal(s.io(["kept", "t1"]).status, 0);
     assert.equal(s.io(["kept", "t2"]).status, 9);
 });
+
+test("rename never goes over another file; the write permission goes off and on", t => {
+    const s = box(t);
+    fs.writeFileSync(s.at("a"), "1"); fs.writeFileSync(s.at("b"), "2"); fs.symlinkSync("gone", s.at("dead"));
+    assert.deepEqual(["b", "dead"].map(n => s.io(["rename", s.at("a"), s.at(n)]).status), [10, 10]);
+    assert.equal(s.io(["rename", s.at("a"), s.at("-c d")]).status, 0);
+    assert.deepEqual([fs.readFileSync(s.at("-c d"), "utf8"), fs.readFileSync(s.at("b"), "utf8"), fs.existsSync(s.at("a"))], ["1", "2", false]);
+    assert.equal(s.io(["may", s.at("b"), "0"]).stdout.toString().trim(), process.getuid() ? "0" : "1");
+    assert.equal(fs.statSync(s.at("b")).mode & 0o222, 0);
+    assert.equal(s.io(["may", s.at("b"), "1"]).stdout.toString().trim(), "1");
+});
+
+test("a folder is listed with odd names; times; copies kept before saving stop at 20", t => {
+    const s = box(t);
+    fs.mkdirSync(s.at("in")); fs.mkdirSync(s.at("in/sub")); fs.writeFileSync(s.at("in/x\ty\nz"), ""); fs.symlinkSync("sub", s.at("in/link"));
+    assert.deepEqual(s.io(["names", s.at("in")]).stdout.toString().split("\0").filter(x => x).sort(), ["d\tlink", "d\tsub", "f\tx\ty\nz"]);
+    fs.utimesSync(s.at("in/sub"), 5, 7);
+    assert.equal(s.io(["times", s.at("in/sub"), s.at("no")]).stdout.toString(), "7\n0\n");
+    fs.writeFileSync(s.at("f"), "v");
+    for (let i = 0; i < 22; i++) assert.equal(s.io(["backup", s.at("f")]).status, 0);
+    assert.equal(fs.readdirSync(path.join(s.d, "state/hoangducdt/edit-backups" + fs.realpathSync(s.at("f")))).length, 20);
+});
+
+test("a save that must keep the old copy does not write when it cannot; an ordinary one still does", t => {
+    const s = box(t);
+    fs.writeFileSync(s.at("f"), "old");
+    fs.mkdirSync(path.join(s.d, "state/hoangducdt"), { recursive: true });
+    fs.writeFileSync(path.join(s.d, "state/hoangducdt/edit-backups"), "in the way");
+    assert.notEqual(s.io(["save", s.at("f"), "UTF-8", "0", "any", "must"], "new").status, 0);
+    assert.equal(fs.readFileSync(s.at("f"), "utf8"), "old");
+    assert.equal(s.io(["save", s.at("f"), "UTF-8", "0", "any", "keep"], "new").status, 0);
+    assert.equal(fs.readFileSync(s.at("f"), "utf8"), "new");
+});

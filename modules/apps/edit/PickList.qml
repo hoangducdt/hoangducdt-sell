@@ -10,6 +10,7 @@ FocusScope {
     property bool open: false
     property string title: ""
     property bool free: false
+    property bool stem: false
     property var items: []
     property var callback: null
     property int at: 0
@@ -17,8 +18,8 @@ FocusScope {
 
     function pick(name: string, list: var, cb: var): void { title = name; items = list; free = false; callback = cb; begin(""); }
     function ask(name: string, text: string, cb: var): void { title = name; items = []; free = true; callback = cb; begin(text); }
-    function begin(text: string): void { entry.text = text; at = Math.max(0, items.findIndex(i => i.check)); open = true; entry.field.forceActiveFocus(); entry.field.selectAll(); Qt.callLater(() => list.positionViewAtIndex(root.at, ListView.Center)); }
-    function finish(value: var): void { const cb = callback; open = false; callback = null; if (cb) cb(value); }
+    function begin(text: string): void { entry.text = text; at = Math.max(0, items.findIndex(i => i.check)); open = true; entry.field.forceActiveFocus(); const dot = root.stem ? text.lastIndexOf(".") : -1; if (dot > 0) entry.field.select(0, dot); else entry.field.selectAll(); Qt.callLater(() => list.positionViewAtIndex(root.at, ListView.Center)); }
+    function finish(value: var): void { const cb = callback; open = false; stem = false; callback = null; if (cb) cb(value); }
 
     visible: open
     anchors.fill: parent

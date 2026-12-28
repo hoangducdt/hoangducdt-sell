@@ -93,3 +93,20 @@ test("two files with nothing in common end quickly as one difference", () => {
 test("XML that asks for its spaces to be kept is left as it is", () => {
     assert.equal(E.xmlPretty('<r><a xml:space="preserve">   <b/> </a><c/></r>'), '<r>\n  <a xml:space="preserve">   <b/> </a>\n  <c/>\n</r>');
 });
+
+test("the rest of the line tools", () => {
+    const L = E.LINES;
+    assert.deepEqual([L.sortCodeUp(["b", "B", "a"]), L.sortCodeDown(["b", "B", "a"]), L.sortLooseUp(["b", "B", "a"]), L.sortNumberDown(["1", "x", "10"]), L.sortLengthDown(["a", "ccc", "bb"])],
+        [["B", "a", "b"], ["b", "a", "B"], ["a", "b", "B"], ["10", "1", "x"], ["ccc", "bb", "a"]]);
+    assert.deepEqual([L.uniqueNext(["a", "a", "b", "a"]), L.dropBare(["", " ", "a"]), L.trimJoin([" a ", "", "\tb"])], [["a", "b", "a"], [" ", "a"], ["a b"]]);
+    assert.deepEqual(L.shuffle(["a", "b", "c"], 4).sort(), ["a", "b", "c"]);
+    assert.deepEqual([L.toSpaces(["\ta"], 2), L.toTabs(["    a"], 2), L.toTabsAll(["a   b  c", "        x y"], 4)], [["  a"], ["\t\ta"], ["a\tb  c", "\t\tx y"]]);
+    assert.deepEqual(E.wrapped(["one two three", "longwordhere x"], 8), ["one two", "three", "longwordhere", "x"]);
+});
+
+test("cases that keep the capitals already there; hiding text; comments one way only", () => {
+    assert.deepEqual([E.CASES.titleKeep("mở USB nhanh"), E.CASES.sentenceKeep("mở USB. xong")], ["Mở USB Nhanh", "Mở USB. Xong"]);
+    assert.deepEqual([E.redacted("ab\ncđ"), E.redacted("a", true)], ["██\n██", "●"]);
+    assert.deepEqual([E.commentLines(["// a"], "//", true), E.commentLines(["// a", "b"], "//", false)], [["// // a"], ["a", "b"]]);
+    assert.deepEqual([E.commentBlock("a", ["/*", "*/"], false), E.commentBlock("/* a */", ["/*", "*/"], true)], ["a", "/* /* a */ */"]);
+});

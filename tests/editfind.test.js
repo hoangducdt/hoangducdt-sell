@@ -64,3 +64,16 @@ test("a pattern never splits a surrogate pair, and a replacement brings no carri
     assert.ok(F.compile("a\\-b", { mode: "regex" }).ok);
     assert.equal(F.edits(F.compile("b", { mode: "extended" }), ["b"], "x\\r\\ny", null)[0].text, "x\ny");
 });
+
+test("find in files: only the names, once each; in the open tabs: one row per line", t => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-grep-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(d, "xuống\ndòng.txt"), "a\na\n");
+    fs.writeFileSync(path.join(d, "b.md"), "aa\n");
+    fs.writeFileSync(path.join(d, "c.md"), "z\n");
+    const go = o => spawnSync("grep", F.grepFiles("a", d, o), { env: { ...process.env, LC_ALL: "C.UTF-8" } }).stdout.toString().split("\0").filter(x => x).map(x => path.basename(x)).sort();
+    assert.deepEqual(go({}), ["b.md", "xuống\ndòng.txt"]);
+    assert.deepEqual(go({ whole: true }), ["xuống\ndòng.txt"]);
+    assert.deepEqual(F.lineRows(F.compile("a"), ["a a", "", "  ba "], 10), [{ line: 0, text: "a a" }, { line: 2, text: "ba" }]);
+    assert.equal(F.lineRows(F.compile("a"), ["a", "a", "a"], 2).length, 2);
+});

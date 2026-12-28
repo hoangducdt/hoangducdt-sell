@@ -60,3 +60,25 @@ test("drawn text is escaped and keeps its spaces", () => {
     assert.equal(L.html("a <b> &", 2, [{ s: 4, e: 7, k: "tag" }], { tag: "#fff" }), 'a\u00a0<font color="#fff">&lt;b&gt;</font>\u00a0&amp;');
     assert.equal(L.html("abc", 5, [{ s: 0, e: 6, k: "tag" }], { tag: "#1" }), '<font color="#1">a</font>bc');
 });
+
+test("no two languages want the same file ending, and each one colours its words and comments", () => {
+    const by = {};
+    for (const k in L.LANGS) for (const e of (L.LANGS[k].ext || "").split(" ")) if (e) (by[e] = by[e] || []).push(k);
+    assert.deepEqual(Object.entries(by).filter(([, l]) => l.length > 1), []);
+    for (const k in L.LANGS) {
+        const l = L.LANGS[k];
+        if (k === "text" || l.prose) continue;
+        const w = (l.words || "").split(" ").find(x => /^[A-Za-z]+$/.test(x));
+        if (w) assert.equal((L.tokens(k, w + " 12", 0).list[0] || {}).k, "keyword", k);
+        if (l.line) assert.ok(L.tokens(k, l.line + " x", 0).list.some(t => t.k === "comment"), k);
+        if (l.block && l.parts.length) assert.notEqual(L.tokens(k, l.block[0] + " x", 0).state, 0, k);
+    }
+});
+
+test("a language of one's own comes first for its files; a damaged list changes nothing", () => {
+    assert.deepEqual([L.learn("{"), L.learn("{}"), L.learn("[null,{}]")], [-1, -1, 0]);
+    assert.equal(L.learn(L.SAMPLE), 1);
+    assert.equal(L.byName("/a/b.vidu"), "own:Ví dụ");
+    assert.deepEqual(L.tokens("own:Ví dụ", "NEU dung # x", 0).list.map(t => t.k), ["keyword", "type", "comment"]);
+    assert.ok(L.list().some(l => l.name === "Ví dụ"));
+});

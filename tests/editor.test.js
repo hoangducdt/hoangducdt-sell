@@ -10,7 +10,7 @@ test("the first line of edit-io.sh open is read, the text after it is left as it
 
 test("a session comes back whole; damage loses only what is damaged", () => {
     const k = { h: { l: 2, c: 1 }, a: { l: 2, c: 0 }, x: 5 };
-    const doc = { id: "t1", file: "/a/b.txt", number: 0, enc: "WINDOWS-1258", bom: false, stamp: "1:2:3", lang: "js", marks: [1], views: [{ carets: [k, k], top: 1.5 }, { carets: [], top: 0 }] };
+    const doc = { id: "t1", file: "/a/b.txt", number: 0, enc: "WINDOWS-1258", bom: false, stamp: "1:2:3", lang: "js", pinned: true, tint: 3, locked: true, title: "x", marks: [1], views: [{ carets: [k, k], top: 1.5 }, { carets: [], top: 0 }] };
     const draft = { ...doc, id: "t2", file: "", number: 3 };
     const s = E.readSession(E.writeSession([doc, draft], 1, true));
     assert.deepEqual([s.current, s.split, s.tabs.length], [1, true, 2]);
@@ -21,10 +21,7 @@ test("a session comes back whole; damage loses only what is damaged", () => {
     assert.equal(some.tabs[0].views.length, 2);
 });
 
-test("tabs: which one is shown after closing and moving, names that are free", () => {
-    assert.deepEqual([E.afterClose(2, 0, 3), E.afterClose(2, 2, 3), E.afterClose(0, 0, 1), E.afterClose(0, 2, 3)], [1, 1, 0, 0]);
-    assert.deepEqual(E.moved(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
-    assert.deepEqual([E.movedCurrent(0, 0, 2), E.movedCurrent(1, 0, 2), E.movedCurrent(1, 2, 0), E.movedCurrent(2, 0, 1)], [2, 0, 2, 2]);
+test("names that are free", () => {
     assert.equal(E.freshId(["t1", "t2"], 1), "t3");
     assert.equal(E.freshNumber([1, 3]), 2);
     assert.deepEqual([E.encName("UTF-8", true), E.eolName("\r\n"), E.sizeName(1500), E.dirOf("/a"), E.nameOf("/x/y z")], ["UTF-8 BOM", "CRLF", "1.5 kB", "/", "y z"]);
@@ -60,4 +57,18 @@ test("both panes come back with their own document", () => {
     assert.deepEqual([s.current, s.right, s.pane, s.split], [0, 1, 1, true]);
     const gone = E.readStart("\n" + E.writeSession([doc("t1", ""), doc("t2", "/b")], 1, true, { right: 0, pane: 1 }));
     assert.deepEqual([gone.current, gone.right, gone.pane], [0, -1, 0]);
+});
+
+test("closed files and saved macros are kept; a new option falls back when it is wrong", () => {
+    const s = E.readSession(E.writeSession([], 0, false, { closed: ["/a", "b", 3], macros: [{ name: "x", steps: [["newline"]] }, { name: "", steps: [] }], options: { tab: 5, newEnc: "nope", newEol: "x", keys: { save: "ctrl+k", bad: 4 }, spaces: true } }));
+    assert.deepEqual([s.closed, s.macros], [["/a"], [{ name: "x", steps: [["newline"]] }]]);
+    assert.deepEqual([s.options.tab, s.options.newEnc, s.options.newEol, s.options.keys, s.options.spaces], [4, "UTF-8", "\n", { save: "ctrl+k" }, true]);
+});
+
+test("paths written in a text, commands with a path, ranges of characters", () => {
+    assert.deepEqual([E.pathIn(" \"../b c.txt\",", "/x/y", "/h"), E.pathIn("~/a", "/x", "/h"), E.pathIn("file:///a//b", "/x", "/h"), E.pathIn("a\nb", "/x", "/h")], ["/x/b c.txt", "/h/a", "/a/b", ""]);
+    assert.deepEqual([E.pathBefore("open ~/do/fi", 12), E.pathBefore("see src/li", 10), E.pathBefore("word", 4)], ["~/do/fi", "src/li", ""]);
+    assert.equal(E.commandLine("cat {file}:{line} {x}", { file: "/a b's", line: 3 }), "cat '/a b'\\''s':'3' {x}");
+    assert.deepEqual([E.codeRange("128-65535"), E.codeRange("65"), E.codeRange("9-1"), E.codeRange("x")], ["[\\u0080-\\uffff]", "[\\u0041-\\u0041]", "", ""]);
+    assert.deepEqual(E.entries("f\tb\0d\tz\0f\ta\0d\t.git\0").map(e => e.name), ["z", "a", "b"]);
 });

@@ -118,7 +118,7 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
 });
 
 test("apps run beside the shell: they start none of its background services", () => {
-    const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery"]);
+    const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang"]);
     const names = fs.readdirSync(path.join(root, "services")).map(f => f.replace(/\.qml$/, ""));
     const seen = new Set(), bad = [];
     const visit = f => {

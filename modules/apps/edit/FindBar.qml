@@ -49,6 +49,7 @@ FocusScope {
     function every(): void {
         const v = view;
         if (!v || !query.ok) return;
+        if (v.doc.locked) { said(I18n.tr("Tab này đang khoá, không sửa được")); return; }
         const list = F.edits(query, v.doc.buf.lines, other.text, inside ? range : null);
         if (list.length) { v.put(T.change(v.doc.buf, v.carets, list, () => [T.caret(v.main.h.l, v.main.h.c)], ""), true); range = null; inside = false; }
         said(I18n.tr("Đã thay") + " " + list.length);
@@ -59,6 +60,13 @@ FocusScope {
         const list = matches();
         if (list.length > 5000) { said(I18n.tr("Quá nhiều chỗ khớp để chọn hết")); return; }
         if (list.length) { view.put(T.clamp(view.doc.buf, list.map(r => ({ a: r.a, h: r.b, x: -1 }))), false); finish(); }
+    }
+    function tintAll(): void {
+        const list = matches(), b = view.doc.buf;
+        T.untint(b, 6);
+        T.tint(b, list, 6);
+        view.doc.fresh();
+        said(I18n.tr("Đã tô màu") + " " + list.length);
     }
     function markAll(): void {
         const list = matches(), b = view.doc.buf;
@@ -125,6 +133,7 @@ FocusScope {
             Chip { visible: !!root.range; text: I18n.tr("Trong vùng chọn"); selected: root.inside; onClicked: root.inside = !root.inside }
             Chip { text: I18n.tr("Chọn mọi chỗ"); onClicked: root.selectAll() }
             Chip { text: I18n.tr("Đánh dấu các dòng"); onClicked: root.markAll() }
+            Chip { text: I18n.tr("Tô màu mọi chỗ"); onClicked: root.tintAll() }
         }
     }
 }

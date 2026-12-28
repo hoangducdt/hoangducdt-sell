@@ -2,7 +2,6 @@ import QtQuick
 import qs.theme
 import qs.services
 import qs.components
-import "../../../lib/editlang.js" as L
 
 Item {
     id: root
@@ -13,7 +12,7 @@ Item {
     readonly property int here: { let n = -1; for (let i = 0; i < list.length && list[i].l <= line; i++) n = i; return n; }
     signal chosen(int line)
 
-    function refresh(): void { list = doc && !doc.hex ? L.symbols(doc.lang, doc.buf.lines, 2000) : []; }
+    function refresh(): void { list = doc && !doc.hex ? EditLang.js.symbols(doc.lang, doc.buf.lines, 2000) : []; }
     onDocChanged: refresh()
     onVisibleChanged: if (visible) refresh()
     Connections { target: root.doc; function onRevChanged(): void { if (root.visible) later.restart(); } }

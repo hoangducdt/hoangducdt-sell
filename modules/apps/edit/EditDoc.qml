@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../../../lib/textbuf.js" as T
 import "../../../lib/editor.js" as E
-import "../../../lib/editlang.js" as L
+import qs.services
 import "../../../lib/proc.js" as Proc
 
 Scope {
@@ -24,7 +24,13 @@ Scope {
     property bool binary: false
     property string lang: "text"
     property string chosenLang: ""
-    property var states: L.States("text")
+    property var states: EditLang.js.States("text")
+    property bool pinned: false
+    property int tint: 0
+    property bool locked: false
+    property string title: ""
+    property bool tail: false
+    property bool backup: false
     property bool ready: false
     property bool kept: false
     property bool outside: false
@@ -41,9 +47,10 @@ Scope {
     signal saved()
     signal refused(string why)
     signal kepting()
+    signal grown()
 
     function touched(): void {
-        L.forget(states, buf.low);
+        EditLang.js.forget(states, buf.low);
         buf.low = Infinity;
         rev++;
         turn++;
@@ -53,9 +60,9 @@ Scope {
     function flip(): void { hex = !hex; }
     function fresh(): void { rev++; kepting(); }
     function named(): void {
-        const id = chosenLang || L.byName(file, buf.lines[0]);
+        const id = chosenLang || EditLang.js.byName(file, buf.lines[0]);
         if (id !== lang || !states) lang = id;
-        states = L.States(lang);
+        states = EditLang.js.States(lang);
     }
     function setLang(id: string): void { chosenLang = id; named(); fresh(); }
     function setCode(e: string, b: bool): void { enc = e; bom = b; shape++; T.markLost(buf); touched(); }
@@ -66,8 +73,8 @@ Scope {
     function open(): void { read([]); }
     function restore(tab: var, draft: bool): void {
         doc.key = tab.id;
-        for (const k of ["file", "number", "enc", "bom", "stamp", "views"]) doc[k] = tab[k];
-        chosenLang = L.LANGS[tab.lang] ? tab.lang : "";
+        for (const k of ["file", "number", "enc", "bom", "stamp", "views", "pinned", "tint", "locked", "title"]) doc[k] = tab[k];
+        chosenLang = EditLang.js.LANGS[tab.lang] ? tab.lang : "";
         reader.marks = tab.marks;
         kept = draft;
         if (!draft) { open(); return; }
@@ -84,7 +91,7 @@ Scope {
         writer.mark = T.state(buf);
         writer.shape = shape;
         writer.body = T.text(buf);
-        writer.command = [io, "save", writer.target, enc, bom ? "1" : "0", force || writer.target !== file ? "any" : stamp];
+        writer.command = [io, "save", writer.target, enc, bom ? "1" : "0", force || writer.target !== file ? "any" : stamp, backup ? "keep" : ""];
         writer.stdinEnabled = true;
         writer.running = true;
         return true;
@@ -131,6 +138,7 @@ Scope {
             doc.named();
             doc.ready = true;
             doc.touched();
+            if (doc.tail) doc.grown();
         }
     }
     Process {
@@ -174,12 +182,13 @@ Scope {
                 return;
             }
             const other = doc.file !== target;
+            doc.title = "";
             doc.file = target;
             if (other) doc.named();
             doc.stamp = fresh;
             doc.writable = true;
             doc.outside = false;
-            if (doc.shape === shape) doc.buf.saved = mark;
+            if (doc.shape === shape) { doc.buf.saved = mark; T.keepNews(doc.buf); }
             doc.touched();
             doc.saved();
         }
