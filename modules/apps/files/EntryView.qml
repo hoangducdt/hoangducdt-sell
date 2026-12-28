@@ -36,6 +36,14 @@ Item {
     signal picking(int index, string how)
     signal boxed(var indices, bool add, var base)
     signal cleared
+    signal wantThumbs(var list)
+    function askThumbs(): void {
+        const v = view, top = v.contentY + 1, bottom = v.contentY + v.height - 2;
+        wantThumbs(FB.thumbRange(entries, v.indexAt(v.contentX + 1, top), Math.max(v.indexAt(v.contentX + v.width - 2, bottom), v.indexAt(v.contentX + 1, bottom)), thumbs));
+    }
+    Timer { id: thumbTimer; interval: 150; onTriggered: root.askThumbs() }
+    onModeChanged: thumbTimer.restart()
+    onHeightChanged: thumbTimer.restart()
     property var boxBase: FB.NO_PICK
     property bool clicking: false
     property bool covered: false
@@ -58,7 +66,7 @@ Item {
         if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one");
     }
     function follow(): void { currentIndex = FB.follow(entries, curPath, pickState.sel); }
-    onEntriesChanged: Qt.callLater(follow)
+    onEntriesChanged: { Qt.callLater(follow); thumbTimer.restart(); }
     function moveKey(view: var, e: var): bool {
         if (!pickState.sel.length && FB.isMoveKey(e.key) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && view.count > 0) {
             e.accepted = true;
@@ -98,6 +106,7 @@ Item {
     }
     GridView {
         id: gridView
+        onContentYChanged: thumbTimer.restart()
         visible: root.grid
         anchors { fill: parent; margins: Theme.spacing.small }
         model: root.entries
@@ -201,6 +210,7 @@ Item {
 
     ListView {
         id: listView
+        onContentYChanged: thumbTimer.restart()
         visible: !root.grid
         anchors { fill: parent; margins: Theme.spacing.small }
         model: root.entries

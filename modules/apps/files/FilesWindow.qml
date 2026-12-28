@@ -272,7 +272,6 @@ FloatingWindow {
             }
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
             win.freshDir = false;
-            helper.thumbs(list);
         }
         onFailed: (id, code) => {
             if (id === win.waiting) win.problem = code;
@@ -512,6 +511,7 @@ FloatingWindow {
                     entries: win.shown
                     grouped: win.grouping
                     thumbs: win.thumbs
+                    onWantThumbs: list => helper.thumbs(list)
                     onDragging: paths => win.dragged = paths
                     onDropped: (urls, dir) => win.dropIn(urls, dir || win.here)
                     covered: entryMenu.visible || dropDown.visible || win.modal

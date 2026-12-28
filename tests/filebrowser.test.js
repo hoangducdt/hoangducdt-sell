@@ -711,7 +711,8 @@ test("follow: after the list changes the keyboard cursor stays on the same item,
 test("EntryView keeps its cursor on the same item across reloads and picks only when a key or a click moves it", () => {
     const v = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/EntryView.qml"), "utf8");
     assert.match(v, /if \(!clicking && keyMoving && currentIndex >= 0\) picking\(currentIndex, "one"\)/);
-    assert.match(v, /onEntriesChanged: Qt\.callLater\(follow\)/);
+    assert.match(v, /onEntriesChanged: \{ Qt\.callLater\(follow\); thumbTimer\.restart\(\); \}/);
+    assert.equal((v.match(/onEntriesChanged:/g) || []).length, 1);
     assert.ok(!/curPath = currentEntry/.test(v), "currentEntry is a binding that may still hold the old item");
     assert.equal((v.match(/curPath = FB\.pathAt\(entries, currentIndex\)/g) || []).length, 2);
     assert.match(v, /currentIndex = FB\.follow\(entries, curPath, pickState\.sel\)/);
@@ -774,4 +775,22 @@ test("pathAt: the path of an item by index, empty for headers and out of range",
     assert.equal(B.pathAt([{ p: "/a" }, { head: "x" }], 1), "");
     assert.equal(B.pathAt([{ p: "/a" }], 5), "");
     assert.equal(B.pathAt([{ p: "/a" }], -1), "");
+});
+
+test("thumbRange: thumbnails are asked for what is on screen plus a page either side, in the order shown, skipping ones already made", () => {
+    const list = Array.from({ length: 1000 }, (_, i) => ({ p: "/f" + i, m: "image/png" }));
+    list[505] = { head: "x" };
+    list[506] = { p: "/dir", d: true, m: "inode/directory" };
+    const got = B.thumbRange(list, 500, 520, { "/f510": "/c/x.png" });
+    assert.equal(got[0].p, "/f479");
+    assert.equal(got[got.length - 1].p, "/f541");
+    assert.ok(!got.some(e => e.p === "/f510" || e.p === "/dir" || !e.p));
+    assert.equal(B.thumbRange(list, -1, -1, {}).length, 200);
+    assert.equal(B.thumbRange(list, -1, -1, {})[0].p, "/f0");
+    const v = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/EntryView.qml"), "utf8");
+    assert.match(v, /wantThumbs\(FB\.thumbRange\(entries, /);
+    assert.match(v, /onContentYChanged: thumbTimer\.restart\(\)/);
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    assert.match(w, /onWantThumbs: list => helper\.thumbs\(list\)/);
+    assert.ok(!/helper\.thumbs\(list\);/.test(w), "a listing no longer asks for the first 200 by name");
 });
