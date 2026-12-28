@@ -562,3 +562,4 @@
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`
+- [x] `6.179` Sell 的下载管理器：应用 + Go 后台进程 `sell-get`，多段下载，继续前核对（2026-12-29；测试 + 嵌套 niri，未试互联网服务器） → `docs/6.179-download-manager.Zh.md`

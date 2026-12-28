@@ -70,3 +70,6 @@ Gỡ kho clipboard (giữ lịch sử)	Removing the clipboard store (the history
 Kho clipboard: build lại	Clipboard store: rebuilding	剪贴板存储：重新构建
 Cảnh báo: chưa build lại được kho clipboard — %1	Warning: could not rebuild the clipboard store — %1	警告：未能重新构建剪贴板存储 — %1
 Trình đăng nhập của shell vẫn còn. Gỡ nó: chạy %1, khởi động lại máy, rồi chạy %2	The shell's login manager is still here. To remove it: run %1, restart the computer, then run %2	Shell 的登录管理器仍然存在。卸载方法：运行 %1，重启电脑，然后运行 %2
+Gỡ trình tải xuống (giữ danh sách và tệp đã tải)	Removing the download manager (the list and the downloaded files stay)	移除下载管理器（保留列表和已下载的文件）
+Trình tải xuống: build lại	Download manager: rebuilding	下载管理器：重新构建
+Cảnh báo: chưa build lại được trình tải xuống — %1	Warning: the download manager could not be rebuilt — %1	警告：下载管理器未能重新构建 — %1

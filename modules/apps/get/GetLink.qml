@@ -1,0 +1,57 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "../../../lib/downloads.js" as D
+
+Item {
+    id: root
+
+    property var jobs: []
+    property var settings: ({ dir: "", active: 3, parts: 4, limit: 0 })
+    property string failure: ""
+    property bool ready: false
+    property bool started: false
+    property var pending: []
+    property int falls: 0
+    signal refused(string why, string op)
+
+    function send(o: var): void {
+        const line = JSON.stringify(o);
+        if (started) proc.write(line + "\n");
+        else pending = pending.concat([line]);
+    }
+    function restart(): void { failure = ""; falls = 0; proc.running = true; }
+
+    Process {
+        id: proc
+        running: true
+        stdinEnabled: true
+        command: D.helperArgv(Quickshell.shellDir, D.binDir(Quickshell.env("SELL_GET_BINDIR"), Paths.home))
+        stderr: StdioCollector { id: err }
+        stdout: SplitParser {
+            onRead: line => {
+                const m = D.parse(line);
+                if (!m) return;
+                if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.ready = true; root.falls = 0; }
+                else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
+                else if (m.ev === "refused") root.refused(m.why, m.op || "");
+            }
+        }
+        onStarted: {
+            write(JSON.stringify({ op: "set", words: { done: I18n.tr("Đã tải xong"), failed: I18n.tr("Tải không xong") } }) + "\n" + JSON.stringify({ op: "list" }) + "\n");
+            const l = root.pending;
+            root.pending = [];
+            root.started = true;
+            for (const x of l) write(x + "\n");
+        }
+        onExited: code => {
+            root.started = false;
+            root.ready = false;
+            const last = err.text.trim().split("\n").pop();
+            if (code === 0 && root.falls++ < 5) { again.restart(); return; }
+            root.failure = code === 4 ? I18n.tr("Chưa build được chương trình nền (cần Go)") + (last ? ": " + last : "") : I18n.tr("Chương trình nền đã dừng") + (last ? ": " + last : "");
+        }
+    }
+    Timer { id: again; interval: 400; onTriggered: proc.running = true }
+}

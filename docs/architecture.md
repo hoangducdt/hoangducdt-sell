@@ -65,7 +65,7 @@ mindmap
       app – mở một app của Sell · desktop-entries – mục ứng dụng và icon của các app
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-drive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
-      files-build – build sell-files · clip-build – build sell-clip · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung; nhận bản dựng sẵn trong bin/ khi khớp mã nguồn · prebuild: dựng sẵn sell-files, sell-clip, sell-drive cho gói · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
+      files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung; nhận bản dựng sẵn trong bin/ khi khớp mã nguồn · prebuild: dựng sẵn sell-files, sell-clip, sell-get, sell-drive cho gói · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
       ai-* · voice · sddm · plymouth
       packages/polkit helper root
       lint · smoke-headless · smoke-tour – mở mọi phần trong niri headless, CI · codeql – CodeQL như CI, trên máy · quickshell-next – CI tuần · gen-settings-index · gen-emoji – kho emoji · gen-material-icons – tên icon cho trình chọn · icon-index – tra tệp icon · link · install · i18n – thông báo vi/en/zh
@@ -78,6 +78,8 @@ mindmap
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     files/
       sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén qua bsdtar / 7z trong bwrap · mpris: tên MPRIS của trình phát
+    get/
+      sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn
     clip/
       sell-clip – kho clipboard: mỗi mục một tệp, mã hoá AES-256-GCM ngay khi ghi · vault: kho · keyring: khoá trong vòng khoá · shell gọi qua lib/clipstore.js khi bật clipboard.sellStore, không thì cliphist
     login/
@@ -129,6 +131,7 @@ flowchart TD
     APPP["app-play.qml: lib/player.js"] -->|"JSON từng dòng: trạng thái đi, lệnh về"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"thẻ nhạc, phím phương tiện"| MEDIA["services/Media.qml, app khác"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"mở, vẽ trang, chữ, tìm, chép; ảnh BMP ra XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib trong bwrap: chỉ thấy đúng một tệp, không mạng"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → tệp xong, notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"chỉ khi màn mở: top + ps mỗi 3 giây, nvidia-smi pmon hoặc /proc/PID/fdinfo"| PERFT["bảng ứng dụng: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir, pack, extract; tiến độ, hỏi khi trùng tên"| FM

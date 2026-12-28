@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [onedrive, files, clip, login]
+        module: [onedrive, files, clip, get, login]
     container:
       image: archlinux:latest
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined

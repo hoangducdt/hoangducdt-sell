@@ -10,6 +10,7 @@ Item {
     property string title: ""
     property string accept: ""
     property bool ready: true
+    property bool instant: false
     default property alias content: slot.data
     signal accepted()
     signal closed()
@@ -35,7 +36,7 @@ Item {
             Row {
                 anchors.right: parent.right
                 spacing: Theme.spacing.small
-                Chip { text: I18n.tr("Huỷ"); onClicked: root.closed() }
+                Chip { visible: !root.instant; text: I18n.tr("Huỷ"); onClicked: root.closed() }
                 Chip { text: root.accept; selected: true; enabled: root.ready; opacity: enabled ? 1 : 0.5; onClicked: root.accepted() }
             }
         }

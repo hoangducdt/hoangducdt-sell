@@ -103,6 +103,11 @@ if [ "${1:-}" = --inside ]; then
         for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] && break; sleep 0.25; done
         [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] || fail "app pdf: no window"
         settle; kill "$app" 2>/dev/null; settle
+        step "app: downloads"
+        "$repo/scripts/app.sh" get >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.get"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.get"'* ]] || fail "app downloads: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "lock preview"; ipc lock preview >/dev/null; settle; settle; ipc lock preview >/dev/null
         step lock; ipc lock lock >/dev/null; settle; settle
         step end

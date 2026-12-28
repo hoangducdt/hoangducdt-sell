@@ -1,0 +1,427 @@
+package fetch
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"math/rand"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+type origin struct {
+	mu       sync.Mutex
+	data     []byte
+	etag     string
+	modified string
+	ranges   bool
+	name     string
+	status   int
+	cutAfter int
+	asked    []string
+	slow     time.Duration
+	hang     atomic.Bool
+}
+
+func (o *origin) set(f func()) { o.mu.Lock(); f(); o.mu.Unlock() }
+
+func (o *origin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	o.mu.Lock()
+	data, etag, modified, ranges, status, cut, slow := o.data, o.etag, o.modified, o.ranges, o.status, o.cutAfter, o.slow
+	o.asked = append(o.asked, r.Header.Get("Range"))
+	name := o.name
+	o.mu.Unlock()
+	if status != 0 {
+		w.WriteHeader(status)
+		return
+	}
+	if name != "" {
+		w.Header().Set("Content-Disposition", name)
+	}
+	if etag != "" {
+		w.Header().Set("ETag", etag)
+	}
+	if modified != "" {
+		w.Header().Set("Last-Modified", modified)
+	}
+	from, to := 0, len(data)
+	want := r.Header.Get("Range")
+	if ir := r.Header.Get("If-Range"); ir != "" && ir != etag && ir != modified {
+		want = ""
+	}
+	if ranges && want != "" {
+		ab := strings.SplitN(strings.TrimPrefix(want, "bytes="), "-", 2)
+		from, _ = strconv.Atoi(ab[0])
+		if ab[1] != "" {
+			to, _ = strconv.Atoi(ab[1])
+			to = min(to+1, len(data))
+		}
+		if from >= len(data) {
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes */%d", len(data)))
+			w.WriteHeader(416)
+			return
+		}
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, to-1, len(data)))
+		w.Header().Set("Content-Length", strconv.Itoa(to-from))
+		w.WriteHeader(206)
+	} else {
+		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	}
+	body := data[from:to]
+	for sent := 0; len(body) > 0; {
+		n := min(len(body), 32<<10)
+		if cut > 0 && sent+n > cut {
+			w.Write(body[:cut-sent])
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		if _, err := w.Write(body[:n]); err != nil {
+			return
+		}
+		sent += n
+		body = body[n:]
+		if slow > 0 || o.hang.Load() {
+			w.(http.Flusher).Flush()
+			time.Sleep(slow)
+		}
+		for o.hang.Load() && r.Context().Err() == nil {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+}
+
+func random(n int, seed int64) []byte {
+	b := make([]byte, n)
+	rand.New(rand.NewSource(seed)).Read(b)
+	return b
+}
+
+func setup(t *testing.T, o *origin) (string, string) {
+	t.Helper()
+	s := httptest.NewServer(o)
+	t.Cleanup(s.Close)
+	return s.URL + "/tep.bin", t.TempDir()
+}
+
+var quick = Tuning{Parts: 4, SmallPart: 128 << 10, Backoff: time.Millisecond, Tries: 5, Stall: 5 * time.Second}
+
+func task(f File) *Task { return NewTask(f, NewClient(), &Bucket{}, quick, func() {}) }
+
+func left(t *testing.T, dir string) []string {
+	t.Helper()
+	es, _ := os.ReadDir(dir)
+	var out []string
+	for _, e := range es {
+		out = append(out, e.Name())
+	}
+	return out
+}
+
+func code(err error) string {
+	var tr *Trouble
+	if errors.As(err, &tr) {
+		return tr.Code
+	}
+	return fmt.Sprint(err)
+}
+
+func same(t *testing.T, path string, want []byte) {
+	t.Helper()
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("%s: %d bytes, err %v, want %d", path, len(got), err, len(want))
+	}
+}
+
+func TestSeveralPartsMakeTheSameFile(t *testing.T) {
+	o := &origin{data: random(3<<20+17, 1), ranges: true, etag: `"a"`}
+	link, dir := setup(t, o)
+	sum := sha256.Sum256(o.data)
+	k := task(File{URL: link, Dir: dir, Hash: strings.ToUpper(hex.EncodeToString(sum[:]))})
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), o.data)
+	if len(o.asked) != 4 || len(left(t, dir)) != 1 {
+		t.Fatalf("asked %v, left %v", o.asked, left(t, dir))
+	}
+}
+
+func stopMidway(t *testing.T, o *origin, f File) File {
+	t.Helper()
+	o.set(func() { o.slow = 3 * time.Millisecond })
+	ctx, cancel := context.WithCancel(context.Background())
+	k := task(f)
+	done := make(chan error)
+	go func() { done <- k.Run(ctx) }()
+	for end := time.Now().Add(5 * time.Second); k.File().Got() < int64(len(o.data)/4) && time.Now().Before(end); {
+		time.Sleep(time.Millisecond)
+	}
+	saved := k.Durable()
+	time.Sleep(20 * time.Millisecond)
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("stopped with %v", err)
+	}
+	o.set(func() { o.slow = 0; o.asked = nil })
+	if saved.Got() == 0 || saved.Got() >= int64(len(o.data)) {
+		t.Fatalf("stopped at %d", saved.Got())
+	}
+	return saved
+}
+
+func TestStoppedThenResumedFromAnOlderRecord(t *testing.T) {
+	for _, o := range []*origin{{etag: `"a"`}, {modified: "Mon, 28 Dec 2026 10:00:00 GMT"}, {etag: `W/"a"`}, {}} {
+		o.data, o.ranges = random(2<<20, 2), true
+		link, dir := setup(t, o)
+		saved := stopMidway(t, o, File{URL: link, Dir: dir})
+		if err := task(saved).Run(context.Background()); err != nil {
+			t.Fatalf("%q %q: %v", o.etag, o.modified, err)
+		}
+		same(t, filepath.Join(dir, "tep.bin"), o.data)
+		for _, r := range o.asked {
+			if r == "bytes=0-" {
+				t.Fatalf("started over: %v", o.asked)
+			}
+		}
+	}
+}
+
+func TestAFileChangedOnTheServerIsNeverMixed(t *testing.T) {
+	for _, c := range []struct{ before, after [2]string }{
+		{[2]string{`"a"`, ""}, [2]string{`"b"`, ""}}, {[2]string{"", "Mon, 28 Dec 2026 10:00:00 GMT"}, [2]string{"", "Mon, 28 Dec 2026 11:00:00 GMT"}},
+		{[2]string{`W/"a"`, ""}, [2]string{`W/"b"`, ""}}, {[2]string{"", ""}, [2]string{"", ""}},
+	} {
+		o := &origin{data: random(2<<20, 3), ranges: true, etag: c.before[0], modified: c.before[1]}
+		link, dir := setup(t, o)
+		saved := stopMidway(t, o, File{URL: link, Dir: dir})
+		o.set(func() { o.data, o.etag, o.modified = random(2<<20, 4), c.after[0], c.after[1] })
+		if got := code(task(saved).Run(context.Background())); got != Changed {
+			t.Fatalf("%v: %s", c, got)
+		}
+		if l := left(t, dir); len(l) != 1 || l[0] != saved.Temp {
+			t.Fatalf("left %v", l)
+		}
+		o.set(func() { o.data = o.data[:1<<20] })
+		if got := code(task(saved).Run(context.Background())); got != Changed {
+			t.Fatalf("shorter, %v: %s", c, got)
+		}
+	}
+}
+
+func TestAServerWithoutRangesStartsOver(t *testing.T) {
+	o := &origin{data: random(1<<20, 5), etag: `"a"`}
+	link, dir := setup(t, o)
+	saved := stopMidway(t, o, File{URL: link, Dir: dir})
+	if saved.Ranged || len(saved.Parts) != 1 {
+		t.Fatalf("%+v", saved)
+	}
+	if err := task(saved).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), o.data)
+	if l := left(t, dir); len(l) != 1 {
+		t.Fatalf("left %v", l)
+	}
+}
+
+func TestADroppedLineIsTakenUpAgain(t *testing.T) {
+	o := &origin{data: random(2<<20, 6), ranges: true, etag: `"a"`, cutAfter: 100 << 10}
+	link, dir := setup(t, o)
+	if err := task(File{URL: link, Dir: dir}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), o.data)
+
+	whole := &origin{data: random(1<<20, 6), cutAfter: 100 << 10}
+	link, dir = setup(t, whole)
+	if got := code(task(File{URL: link, Dir: dir}).Run(context.Background())); got != Network {
+		t.Fatalf("a server that always cuts: %s", got)
+	}
+}
+
+func TestAQuietServerIsLeft(t *testing.T) {
+	o := &origin{data: random(1<<20, 7), ranges: true, etag: `"a"`}
+	o.hang.Store(true)
+	link, dir := setup(t, o)
+	k := NewTask(File{URL: link, Dir: dir}, NewClient(), &Bucket{}, Tuning{Parts: 1, Stall: 60 * time.Millisecond, Backoff: time.Millisecond, Tries: 3}, func() {})
+	time.AfterFunc(150*time.Millisecond, func() { o.hang.Store(false) })
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), o.data)
+}
+
+func TestAnswersThatAreNotTheFile(t *testing.T) {
+	for status, want := range map[int]string{403: Denied, 401: Denied, 404: Gone, 410: Gone, 418: Status, 503: Network} {
+		o := &origin{status: status}
+		link, dir := setup(t, o)
+		if got := code(task(File{URL: link, Dir: dir}).Run(context.Background())); got != want {
+			t.Fatalf("%d: %s", status, got)
+		}
+		if l := left(t, dir); len(l) != 0 {
+			t.Fatalf("%d left %v", status, l)
+		}
+	}
+}
+
+func TestAnExpiredLinkKeepsWhatWasFetchedAndANewOneGoesOn(t *testing.T) {
+	o := &origin{data: random(2<<20, 8), ranges: true, etag: `"a"`}
+	link, dir := setup(t, o)
+	saved := stopMidway(t, o, File{URL: link, Dir: dir})
+	o.set(func() { o.status = 403 })
+	if got := code(task(saved).Run(context.Background())); got != Denied {
+		t.Fatal(got)
+	}
+	o.set(func() { o.status = 0 })
+	saved.URL = link + "?token=new"
+	if err := task(saved).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), o.data)
+}
+
+func TestAWrongHashIsNotHandedOver(t *testing.T) {
+	o := &origin{data: random(1000, 9), ranges: true}
+	link, dir := setup(t, o)
+	if got := code(task(File{URL: link, Dir: dir, Hash: strings.Repeat("0", 64)}).Run(context.Background())); got != Mismatch {
+		t.Fatal(got)
+	}
+	if l := left(t, dir); len(l) != 1 || l[0] != "tep.bin.sellpart" {
+		t.Fatalf("left %v", l)
+	}
+	if ValidHash("abc") || ValidHash(strings.Repeat("z", 64)) || !ValidHash(strings.Repeat("a", 128)) {
+		t.Fatal("ValidHash")
+	}
+}
+
+func TestEmptyAndUnknownLength(t *testing.T) {
+	o := &origin{data: []byte{}, ranges: true}
+	link, dir := setup(t, o)
+	if err := task(File{URL: link, Dir: dir}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), nil)
+	data := random(300<<10, 10)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(data[:1000])
+		w.(http.Flusher).Flush()
+		w.Write(data[1000:])
+	}))
+	defer s.Close()
+	k := task(File{URL: s.URL + "/luồng", Dir: dir})
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "luồng"), data)
+	if k.File().Size != int64(len(data)) {
+		t.Fatal(k.File().Size)
+	}
+}
+
+func TestAnExistingFileIsNeverOverwritten(t *testing.T) {
+	o := &origin{data: random(5000, 11), ranges: true}
+	link, dir := setup(t, o)
+	outside := filepath.Join(t.TempDir(), "mine")
+	os.WriteFile(outside, []byte("mine"), 0o600)
+	os.WriteFile(filepath.Join(dir, "tep.bin"), []byte("old"), 0o600)
+	os.Symlink(outside, filepath.Join(dir, "tep.bin.sellpart"))
+	os.Symlink(outside, filepath.Join(dir, "tep (1).bin"))
+	k := task(File{URL: link, Dir: dir})
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), []byte("old"))
+	same(t, outside, []byte("mine"))
+	if k.File().Name != "tep (2).bin" {
+		t.Fatal(k.File().Name)
+	}
+	same(t, filepath.Join(dir, "tep (2).bin"), o.data)
+}
+
+func TestAnUnfinishedFileThatWasShortenedOrSwappedIsNotTrusted(t *testing.T) {
+	o := &origin{data: random(2<<20, 12), ranges: true, etag: `"a"`}
+	link, dir := setup(t, o)
+	saved := stopMidway(t, o, File{URL: link, Dir: dir})
+	temp := filepath.Join(dir, saved.Temp)
+	os.Truncate(temp, 10)
+	if got := code(task(saved).Run(context.Background())); got != Lost {
+		t.Fatal(got)
+	}
+	os.Remove(temp)
+	outside := filepath.Join(t.TempDir(), "mine")
+	os.WriteFile(outside, make([]byte, 3<<20), 0o600)
+	os.Symlink(outside, temp)
+	if got := code(task(saved).Run(context.Background())); got != Lost {
+		t.Fatal(got)
+	}
+}
+
+func TestNames(t *testing.T) {
+	for raw, want := range map[string]string{"../../.bashrc": "bashrc", `..\..\a.txt`: "a.txt", "a/b/": "", "..": "", "  tên tệp.zip ": "tên tệp.zip",
+		"a\nb\x00.txt": "ab.txt", "gpj.\u202eexe": "gpj.exe", "\xff\xfe.x": "x"} {
+		if got := CleanName(raw); got != want {
+			t.Errorf("%q: %q", raw, got)
+		}
+	}
+	long := CleanName(strings.Repeat("ế", 200) + ".tar")
+	if len(long) > longestName || !strings.HasSuffix(long, "ế.tar") {
+		t.Errorf("%d %q", len(long), long)
+	}
+	for _, c := range [][3]string{{`attachment; filename="../x.iso"`, "http://h/y", "x.iso"}, {`attachment; filename*=UTF-8''t%C3%AAn%2F..%2Fz.pdf`, "http://h/y", "z.pdf"},
+		{"", "http://h/a%20b.zip?x=1", "a b.zip"}, {"", "http://h/", "download"}, {"garbage;;", "http://h/k", "k"}} {
+		if got := NameFor(c[0], c[1]); got != c[2] {
+			t.Errorf("%v: %q", c, got)
+		}
+	}
+	if numbered("a.tar.gz", 2) != "a (2).tar.gz" {
+		t.Error(numbered("a.tar.gz", 2))
+	}
+}
+
+func TestLinksAndRedirects(t *testing.T) {
+	for link, ok := range map[string]bool{"https://a/b": true, "http://a": true, "file:///etc/passwd": false, "ftp://a/b": false, "https://": false, "a": false, "https://a/" + strings.Repeat("x", 9000): false} {
+		if ValidLink(link) != ok {
+			t.Error(link)
+		}
+	}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "file:///etc/passwd")
+		w.WriteHeader(302)
+	}))
+	defer s.Close()
+	dir := t.TempDir()
+	if got := code(task(File{URL: s.URL, Dir: dir}).Run(context.Background())); got != Unsafe || len(left(t, dir)) != 0 {
+		t.Fatal(got, left(t, dir))
+	}
+	tls := httptest.NewTLSServer(&origin{data: []byte("x")})
+	defer tls.Close()
+	if got := code(task(File{URL: tls.URL, Dir: dir}).Run(context.Background())); got != Unsafe {
+		t.Fatal(got)
+	}
+}
+
+func TestTheSpeedLimitHolds(t *testing.T) {
+	o := &origin{data: random(600<<10, 13), ranges: true}
+	link, dir := setup(t, o)
+	b := &Bucket{}
+	b.SetRate(1 << 20)
+	begun := time.Now()
+	if err := NewTask(File{URL: link, Dir: dir}, NewClient(), b, quick, func() {}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(begun); took < 400*time.Millisecond || took > 3*time.Second {
+		t.Fatal(took)
+	}
+}

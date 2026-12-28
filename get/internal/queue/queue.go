@@ -1,0 +1,552 @@
+package queue
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"sell-get/internal/fetch"
+)
+
+const (
+	Queued  = "queued"
+	Running = "running"
+	Paused  = "paused"
+	Done    = "done"
+	Failed  = "failed"
+	Waiting = "waiting"
+)
+
+type Job struct {
+	ID      int64  `json:"id"`
+	State   string `json:"state"`
+	Trouble string `json:"trouble,omitempty"`
+	Detail  string `json:"detail,omitempty"`
+	Added   int64  `json:"added"`
+	Ended   int64  `json:"ended,omitempty"`
+	Tries   int    `json:"tries,omitempty"`
+	due     time.Time
+	fetch.File
+}
+
+type Settings struct {
+	Dir    string            `json:"dir"`
+	Active int               `json:"active"`
+	Parts  int               `json:"parts"`
+	Limit  int64             `json:"limit"`
+	Words  map[string]string `json:"words,omitempty"`
+}
+
+func (s *Settings) mend() {
+	if s.Active < 1 || s.Active > 10 {
+		s.Active = 3
+	}
+	if s.Parts < 1 || s.Parts > 8 {
+		s.Parts = 4
+	}
+	s.Limit = max(0, s.Limit)
+	if !filepath.IsAbs(s.Dir) {
+		s.Dir = ""
+	}
+}
+
+type saved struct {
+	Next     int64    `json:"next"`
+	Jobs     []Job    `json:"jobs"`
+	Settings Settings `json:"settings"`
+}
+
+type running struct {
+	task  *fetch.Task
+	stop  context.CancelFunc
+	got   int64
+	start int64
+	rate  float64
+}
+
+type Queue struct {
+	mu       sync.Mutex
+	path     string
+	fallback string
+	client   *http.Client
+	bucket   *fetch.Bucket
+	tune     fetch.Tuning
+	next     int64
+	jobs     []*Job
+	live     map[int64]*running
+	settings Settings
+	wg       sync.WaitGroup
+	closing  bool
+	saving   sync.Mutex
+	saves    sync.WaitGroup
+	Again    time.Duration
+	Changed  func()
+	Ended    func(job Job, words map[string]string)
+}
+
+var (
+	ErrLink  = errors.New("link")
+	ErrTwice = errors.New("twice")
+	ErrDir   = errors.New("dir")
+	ErrHash  = errors.New("hash")
+	ErrNone  = errors.New("none")
+)
+
+const (
+	keepEnded = 500
+	mostTries = 60
+)
+
+func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
+	q := &Queue{path: path, fallback: downloads, client: fetch.NewClient(), bucket: &fetch.Bucket{}, tune: tune, live: map[int64]*running{}, Again: time.Minute,
+		Changed: func() {}, Ended: func(Job, map[string]string) {}}
+	var s saved
+	raw, err := os.ReadFile(path)
+	if err == nil {
+		if json.Unmarshal(raw, &s) != nil {
+			if err := os.Rename(path, path+".damaged"); err != nil {
+				return nil, err
+			}
+			s = saved{}
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	q.next, q.settings = s.Next, s.Settings
+	q.settings.mend()
+	for _, j := range s.Jobs {
+		if j.State == Running || j.State == Waiting {
+			j.State = Queued
+		}
+		q.next = max(q.next, j.ID)
+		q.jobs = append(q.jobs, &j)
+	}
+	q.bucket.SetRate(q.settings.Limit)
+	return q, nil
+}
+
+func Usable(dir string) bool {
+	const write, enter = 2, 1
+	return filepath.IsAbs(dir) && os.MkdirAll(dir, 0o755) == nil && syscall.Access(dir, write|enter) == nil
+}
+
+func (q *Queue) dir() string {
+	if q.settings.Dir != "" {
+		return q.settings.Dir
+	}
+	return q.fallback
+}
+
+func (q *Queue) find(id int64) *Job {
+	i := slices.IndexFunc(q.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return q.jobs[i]
+}
+
+func (q *Queue) Start() {
+	q.mu.Lock()
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+}
+
+func (q *Queue) touched() {
+	q.Changed()
+	q.saves.Add(1)
+	go func() {
+		defer q.saves.Done()
+		q.Save()
+	}()
+}
+
+func (q *Queue) fill() {
+	if q.closing {
+		return
+	}
+	for _, j := range q.jobs {
+		if len(q.live) >= q.settings.Active {
+			return
+		}
+		if j.State == Waiting && !time.Now().Before(j.due) {
+			j.State = Queued
+		}
+		if j.State != Queued || q.live[j.ID] != nil {
+			continue
+		}
+		ctx, stop := context.WithCancel(context.Background())
+		tune := q.tune
+		tune.Parts = q.settings.Parts
+		task := fetch.NewTask(j.File, q.client, q.bucket, tune, func() { go q.touched() })
+		j.State, j.Trouble, j.Detail = Running, "", ""
+		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}
+		q.wg.Add(1)
+		go q.run(ctx, j.ID, task)
+	}
+}
+
+func (q *Queue) run(ctx context.Context, id int64, task *fetch.Task) {
+	defer q.wg.Done()
+	err := task.Run(ctx)
+	q.mu.Lock()
+	start := int64(0)
+	if r := q.live[id]; r != nil {
+		start = r.start
+	}
+	delete(q.live, id)
+	j := q.find(id)
+	var told *Job
+	if j != nil {
+		link := j.URL
+		j.File = task.File()
+		if link != "" {
+			j.URL = link
+		}
+		var tr *fetch.Trouble
+		switch {
+		case err == nil:
+			j.State, j.Ended = Done, time.Now().UnixMilli()
+		case errors.As(err, &tr) && tr.Code == fetch.Network && j.State == Running && j.Tries < mostTries:
+			if j.Got() > start {
+				j.Tries = 0
+			}
+			j.Tries++
+			j.State, j.Trouble, j.Detail, j.due = Waiting, tr.Code, tr.Detail, time.Now().Add(q.Again)
+		case errors.As(err, &tr):
+			j.State, j.Trouble, j.Detail, j.Ended = Failed, tr.Code, tr.Detail, time.Now().UnixMilli()
+		case j.State == Running && !q.closing:
+			j.State = Queued
+		}
+		if j.State == Done || j.State == Failed {
+			c := *j
+			told = &c
+		}
+	} else if f := task.File(); f.Temp != "" {
+		os.Remove(filepath.Join(f.Dir, f.Temp))
+	}
+	words := q.settings.Words
+	q.trim()
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+	if told != nil {
+		q.Ended(*told, words)
+	}
+}
+
+func (q *Queue) trim() {
+	ended := 0
+	for i := len(q.jobs) - 1; i >= 0; i-- {
+		if q.jobs[i].State == Done {
+			if ended++; ended > keepEnded {
+				q.jobs = slices.Delete(q.jobs, i, i+1)
+			}
+		}
+	}
+}
+
+func (q *Queue) Add(link, dir, name, hash string) (int64, error) {
+	link, hash = strings.TrimSpace(link), strings.ToLower(strings.TrimSpace(hash))
+	if !fetch.ValidLink(link) {
+		return 0, ErrLink
+	}
+	if hash != "" && !fetch.ValidHash(hash) {
+		return 0, ErrHash
+	}
+	q.mu.Lock()
+	if dir == "" {
+		dir = q.dir()
+	}
+	for _, j := range q.jobs {
+		if j.URL == link && j.State != Done {
+			q.mu.Unlock()
+			return 0, ErrTwice
+		}
+	}
+	if !Usable(dir) {
+		q.mu.Unlock()
+		return 0, ErrDir
+	}
+	q.next++
+	id := q.next
+	shown := fetch.CleanName(name)
+	if shown == "" {
+		shown = fetch.NameFor("", link)
+	}
+	q.jobs = append(q.jobs, &Job{ID: id, State: Queued, Added: time.Now().UnixMilli(),
+		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash}})
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+	return id, nil
+}
+
+func (q *Queue) edit(id int64, f func(*Job)) error {
+	q.mu.Lock()
+	j := q.find(id)
+	if j == nil {
+		q.mu.Unlock()
+		return ErrNone
+	}
+	f(j)
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+	return nil
+}
+
+func (q *Queue) halt(j *Job) {
+	if r := q.live[j.ID]; r != nil {
+		r.stop()
+	}
+}
+
+func (q *Queue) Pause(id int64) error {
+	return q.edit(id, func(j *Job) {
+		if j.State == Queued || j.State == Running || j.State == Waiting {
+			j.State = Paused
+			q.halt(j)
+		}
+	})
+}
+
+func (q *Queue) Resume(id int64) error {
+	return q.edit(id, func(j *Job) {
+		if j.State == Paused || j.State == Failed || j.State == Waiting {
+			j.State, j.Trouble, j.Detail, j.Ended, j.Tries = Queued, "", "", 0, 0
+		}
+	})
+}
+
+func (q *Queue) Restart(id int64) error {
+	return q.edit(id, func(j *Job) {
+		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
+			q.forget(j)
+			j.State, j.Trouble, j.Detail, j.Ended = Queued, "", "", 0
+		}
+	})
+}
+
+func (q *Queue) forget(j *Job) {
+	if j.Temp != "" {
+		os.Remove(filepath.Join(j.Dir, j.Temp))
+	}
+	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash}
+}
+
+func (q *Queue) Relink(id int64, link string) error {
+	link = strings.TrimSpace(link)
+	if !fetch.ValidLink(link) {
+		return ErrLink
+	}
+	return q.edit(id, func(j *Job) {
+		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
+			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
+		}
+	})
+}
+
+func (q *Queue) Remove(id int64) error {
+	q.mu.Lock()
+	i := slices.IndexFunc(q.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		q.mu.Unlock()
+		return ErrNone
+	}
+	j := q.jobs[i]
+	q.jobs = slices.Delete(q.jobs, i, i+1)
+	if q.live[id] != nil {
+		q.halt(j)
+	} else if j.Temp != "" {
+		os.Remove(filepath.Join(j.Dir, j.Temp))
+	}
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+	return nil
+}
+
+func (q *Queue) First(id int64) error {
+	q.mu.Lock()
+	i := slices.IndexFunc(q.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		q.mu.Unlock()
+		return ErrNone
+	}
+	j := q.jobs[i]
+	q.jobs = slices.Insert(slices.Delete(q.jobs, i, i+1), 0, j)
+	q.mu.Unlock()
+	q.touched()
+	return nil
+}
+
+func (q *Queue) Clear() {
+	q.mu.Lock()
+	q.jobs = slices.DeleteFunc(q.jobs, func(j *Job) bool { return j.State == Done })
+	q.mu.Unlock()
+	q.touched()
+}
+
+func (q *Queue) Set(change func(*Settings)) {
+	q.mu.Lock()
+	change(&q.settings)
+	q.settings.mend()
+	q.bucket.SetRate(q.settings.Limit)
+	q.fill()
+	q.mu.Unlock()
+	q.touched()
+}
+
+type View struct {
+	ID      int64  `json:"id"`
+	State   string `json:"state"`
+	Trouble string `json:"trouble,omitempty"`
+	Detail  string `json:"detail,omitempty"`
+	URL     string `json:"url"`
+	Dir     string `json:"dir"`
+	Name    string `json:"name"`
+	Size    int64  `json:"size"`
+	Got     int64  `json:"got"`
+	Rate    int64  `json:"rate"`
+	Ranged  bool   `json:"ranged"`
+	Added   int64  `json:"added"`
+	Ended   int64  `json:"ended,omitempty"`
+}
+
+func (q *Queue) view(j *Job) View {
+	f, rate := j.File, 0.0
+	if r := q.live[j.ID]; r != nil {
+		f, rate = r.task.File(), r.rate
+		f.URL = j.URL
+	}
+	got := f.Got()
+	if j.State == Done {
+		got = f.Size
+	}
+	return View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
+		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended}
+}
+
+func (q *Queue) List() ([]View, Settings) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	out := make([]View, 0, len(q.jobs))
+	for _, j := range q.jobs {
+		out = append(out, q.view(j))
+	}
+	s := q.settings
+	s.Dir = q.dir()
+	s.Words = nil
+	return out, s
+}
+
+func (q *Queue) Tick(passed time.Duration) []View {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	var out []View
+	for _, j := range q.jobs {
+		r := q.live[j.ID]
+		if r == nil {
+			continue
+		}
+		f := r.task.File()
+		got := f.Got()
+		now := max(0, float64(got-r.got)) / passed.Seconds()
+		r.got = got
+		if r.rate == 0 {
+			r.rate = now
+		} else {
+			r.rate += 0.3 * (now - r.rate)
+		}
+		out = append(out, q.view(j))
+	}
+	return out
+}
+
+func (q *Queue) Busy() (moving, waiting bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	due := false
+	for _, j := range q.jobs {
+		if j.State == Waiting {
+			waiting = true
+			due = due || !time.Now().Before(j.due)
+		}
+	}
+	if due {
+		q.fill()
+		q.touched()
+	}
+	return len(q.live) > 0, waiting
+}
+
+func (q *Queue) Save() error {
+	q.saving.Lock()
+	defer q.saving.Unlock()
+	q.mu.Lock()
+	s := saved{Next: q.next, Settings: q.settings, Jobs: make([]Job, 0, len(q.jobs))}
+	tasks := map[int]*fetch.Task{}
+	for i, j := range q.jobs {
+		s.Jobs = append(s.Jobs, *j)
+		if r := q.live[j.ID]; r != nil {
+			tasks[i] = r.task
+		}
+	}
+	q.mu.Unlock()
+	for i, t := range tasks {
+		if f := t.Durable(); f.Dir != "" {
+			f.URL = s.Jobs[i].URL
+			s.Jobs[i].File = f
+		}
+	}
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	return replace(q.path, raw)
+}
+
+func replace(path string, raw []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".jobs-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(raw)
+	if err == nil {
+		err = f.Sync()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), path)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
+}
+
+func (q *Queue) Close() {
+	q.mu.Lock()
+	q.closing = true
+	for _, r := range q.live {
+		r.stop()
+	}
+	q.mu.Unlock()
+	q.wg.Wait()
+	q.saves.Wait()
+	q.Save()
+}

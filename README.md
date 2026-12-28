@@ -167,9 +167,9 @@ Bộ cài không sửa phần cấu hình của bạn: nó chỉ thêm 6 dòng `
 
 ### Chỉ cài shell từ gói AUR (không dùng dot)
 
-Gói `hoangducdt-sell-bin` (theo bản phát hành) mang sẵn `sell-files`, `sell-clip`, `sell-drive` dựng trên GitHub Actions
+Gói `hoangducdt-sell-bin` (theo bản phát hành) mang sẵn `sell-files`, `sell-clip`, `sell-get`, `sell-drive` dựng trên GitHub Actions
 cho x86_64 và aarch64, nên không tải `go`; PKGBUILD của nó đính kèm mỗi bản phát hành trên GitHub. Gói
-`hoangducdt-sell-git` (theo nhánh `main`) dựng ba binary đó trên máy lúc đóng gói (`go` chỉ là `makedepends`, gỡ được
+`hoangducdt-sell-git` (theo nhánh `main`) dựng các binary đó trên máy lúc đóng gói (`go` chỉ là `makedepends`, gỡ được
 sau đó). Cả hai đặt shell vào `/usr/share/hoangducdt-sell`, gói bắt buộc là phụ thuộc, nhóm tuỳ chọn là `optdepends`. PKGBUILD nằm trong repo (`packaging/aur/`, sinh bằng
 `node scripts/gen-aur.js`) — chưa đăng lên AUR thì build tay:
 

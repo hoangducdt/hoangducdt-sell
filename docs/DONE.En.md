@@ -562,3 +562,4 @@
 - [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
 - [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`
 - [x] `6.178` Performance view extended: GPU and VRAM per process, grouping by app, one hour of history, background recording (2026-12-28; tests + measurements + nested niri, AMD / Intel cards not tried) → `docs/6.178-performance-view.En.md`
+- [x] `6.179` Sell's download manager: an app + the Go background process `sell-get`, several parts, checked resuming (2026-12-29; tests + nested niri, no internet servers tried) → `docs/6.179-download-manager.En.md`

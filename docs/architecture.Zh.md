@@ -65,7 +65,7 @@ mindmap
       app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目和图标
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-drive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
-      files-build – 构建 sell-files · clip-build – 构建 sell-clip · go-build: 关闭用户 go 配置的 Go 构建，共用；bin/ 中的预先构建版本与源码一致时直接使用 · prebuild: 为软件包预先构建 sell-files、sell-clip、sell-drive · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
+      files-build – 构建 sell-files · clip-build – 构建 sell-clip · get-build – 构建 sell-get · go-build: 关闭用户 go 配置的 Go 构建，共用；bin/ 中的预先构建版本与源码一致时直接使用 · prebuild: 为软件包预先构建 sell-files、sell-clip、sell-get、sell-drive · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
       ai-* · voice · sddm · plymouth
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
@@ -78,6 +78,8 @@ mindmap
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
       sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压 · mpris: 播放器的 MPRIS 名称
+    get/
+      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制
     clip/
       sell-clip – 剪贴板存储：每个条目一个文件，写入时即用 AES-256-GCM 加密 · vault: 存储 · keyring: 密钥环中的密钥 · clipboard.sellStore 开启时外壳通过 lib/clipstore.js 调用，否则用 cliphist
     login/
@@ -129,6 +131,7 @@ flowchart TD
     APPP["app-play.qml: lib/player.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"打开、绘制页面、文字、查找、复制；BMP 图像输出到 XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: bwrap 中的 poppler-glib：只能看到这一个文件，无网络"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart → 完成的文件，notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"仅在视图打开时：每 3 秒 top + ps，nvidia-smi pmon 或 /proc/PID/fdinfo"| PERFT["应用表：CPU、内存、GPU、显存"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract；进度、重名询问"| FM

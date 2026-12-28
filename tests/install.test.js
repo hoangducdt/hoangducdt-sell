@@ -11,10 +11,11 @@ function sandbox(extra) {
     fs.writeFileSync(path.join(home, ".config/niri/config.kdl"), "// user config\n");
     for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
-    const all = Object.assign({ "file-portal": '[ "$1" = status ] && echo off; exit 0' }, extra || {});
+    const all = Object.assign({ "file-portal": '[ "$1" = status ] && echo off; exit 0', "helper-build": '[ "$1" = --check ] && echo ok; exit 0' }, extra || {});
     for (const [n, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys"), SELL_FILE_PORTAL: path.join(bin, "file-portal") } });
-    return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
+    const builds = Object.fromEntries(["FILES", "CLIP", "GET"].map(t => [`SELL_${t}_BUILD`, path.join(bin, "helper-build")]));
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...builds, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys"), SELL_FILE_PORTAL: path.join(bin, "file-portal") } });
+    return { d, home, log, run, builds, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
 
 test("install.sh: packages lists parse (no comments or blanks), every optional group described", () => {
@@ -287,7 +288,7 @@ function odSandbox(state, buildExit = 0) {
     const s = sandbox();
     const fake = path.join(s.d, "od-build");
     fs.writeFileSync(fake, `#!/bin/sh\necho "od-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...s.builds,
         PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
         SELL_SYSROOT: path.join(s.d, "sys"), SELL_ONEDRIVE_BUILD: fake } });
     return Object.assign(s, { run });
@@ -517,13 +518,13 @@ function helperSandbox(tool, state, buildExit = 0) {
     const s = sandbox();
     const fake = path.join(s.d, tool + "-build");
     fs.writeFileSync(fake, `#!/bin/sh\necho "${tool}-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "build failed: go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...s.builds,
         PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
         SELL_SYSROOT: path.join(s.d, "sys"), [`SELL_${tool.toUpperCase()}_BUILD`]: fake } });
     return Object.assign(s, { run });
 }
 
-for (const tool of ["files", "clip"]) {
+for (const tool of ["files", "clip", "get"]) {
     test(`install.sh: ${tool}: the helper is built on a fresh install and rebuilt when stale (the file chooser and the clipboard store need it), go is required`, () => {
         assert.match(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8"), /^go$/m);
         for (const [state, built] of [["stale", true], ["missing", true], ["ok", false]]) {
@@ -581,7 +582,7 @@ test("install.sh: go is not installed when the package carries the binaries buil
         assert.ok(list("required", none).includes("go"));
         assert.ok(list("onedrive", none).includes("go"));
         const want = s => spawnSync("bash", [path.join(root, "scripts", s), "--want"], { encoding: "utf8" }).stdout;
-        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
+        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
             fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
             assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " without its .version: go is still needed");
             fs.writeFileSync(path.join(d, n + ".version"), "other\n");
