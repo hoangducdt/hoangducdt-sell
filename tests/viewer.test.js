@@ -117,6 +117,32 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("desktop-entries.sh: each app's own icon is installed beside its entry, a file the user made is kept, --remove takes ours", () => {
+    const d = sandbox();
+    try {
+        const env = { ...process.env, HOME: d, XDG_DATA_HOME: path.join(d, "data"), XDG_CONFIG_HOME: path.join(d, "conf") };
+        const run = (...a) => spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh"), ...a], { encoding: "utf8", env });
+        const icons = path.join(d, "data/icons/hicolor/scalable/apps"), apps = path.join(d, "data/applications");
+        fs.mkdirSync(icons, { recursive: true });
+        fs.writeFileSync(path.join(icons, "other.svg"), "x");
+        assert.equal(run().status, 0);
+        const entries = fs.readdirSync(apps);
+        assert.ok(entries.length >= 4);
+        for (const e of entries) {
+            const name = /^Icon=(.*)$/m.exec(fs.readFileSync(path.join(apps, e), "utf8"))[1];
+            assert.equal(name + ".desktop", e);
+            assert.equal(fs.readFileSync(path.join(icons, name + ".svg"), "utf8"), fs.readFileSync(path.join(root, "assets/apps/icons", name + ".svg"), "utf8"));
+        }
+        assert.equal(fs.statSync(path.join(icons, "dev.hoangducdt.sell.view.svg")).mode & 0o777, 0o644);
+        assert.deepEqual(fs.readdirSync(icons).filter(x => x.startsWith(".")), []);
+        fs.writeFileSync(path.join(icons, "dev.hoangducdt.sell.view.svg"), "<svg/>");
+        assert.equal(run().status, 0);
+        assert.equal(run("--remove").status, 0);
+        assert.deepEqual(fs.readdirSync(icons).sort(), ["dev.hoangducdt.sell.view.svg", "other.svg"]);
+        assert.deepEqual(fs.readdirSync(apps), []);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
 test("apps run beside the shell: they start none of its background services", () => {
     const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang"]);
     const names = fs.readdirSync(path.join(root, "services")).map(f => f.replace(/\.qml$/, ""));
