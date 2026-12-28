@@ -283,12 +283,8 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", C.idOnly(entry.line), imageFile(entry)]);
     }
 
-    property bool offAfterInstall: false
-    Connections {
-        target: Software
-        function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; }
-        function onJobChanged(): void { if (Software.job && !Software.job.running && (Software.job.packages ?? []).indexOf("cliphist") >= 0 && Software.job.code !== 0) root.offAfterInstall = false; }
-    }
+    readonly property bool canLeave: CS.canLeave(tools)
+    Connections { target: Software; function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; } }
     Process {
         id: probe
         running: true
@@ -296,7 +292,6 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.tools = Proc.present(text);
-                if (root.offAfterInstall && CS.offPlan(root.tools) === "off") { root.offAfterInstall = false; Config.set("clipboard.sellStore", false); }
             }
         }
     }
@@ -395,9 +390,8 @@ Singleton {
         switchLeft = 0;
         needGo = false;
         if (!on) {
-            if (CS.offPlan(tools) === "off") { Config.set("clipboard.sellStore", false); return; }
-            offAfterInstall = Software.installPackages(["cliphist"]);
-            if (!offAfterInstall) switchError = I18n.tr("Chưa cài %1").arg("cliphist");
+            if (canLeave) Config.set("clipboard.sellStore", false);
+            else switchError = I18n.tr("Chưa cài %1").arg("cliphist");
             return;
         }
         if (switcher.running || !ClipCrypt.ready) return;

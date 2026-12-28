@@ -285,18 +285,18 @@ test("cliphist is optional: the Sell store is the default, cliphist only for an 
     assert.match(read("packages/optional.txt"), /^## cliphist \|[^\n]*\ncliphist\n/m);
 });
 
-test("nothing is recorded before the config is read (it may say paused or encrypted); turning the Sell store off without cliphist installs cliphist first and keeps the Sell store until it is there", () => {
+test("nothing is recorded before the config is read (it may say paused or encrypted); without cliphist the Sell store cannot be turned off (it would leave no history) and nothing is installed for it", () => {
     const decided = { loaded: true, set: false, built: true, encrypt: false, looked: true, auto: false };
     assert.equal(S.storeDecided(decided), true);
     assert.equal(S.storeDecided({ ...decided, loaded: false }), false, "config still loading");
     assert.equal(S.storeDecided({ ...decided, loaded: false, set: true }), false);
-    assert.equal(S.offPlan({ cliphist: true }), "off");
-    assert.equal(S.offPlan({ cliphist: false }), "install");
-    assert.equal(S.offPlan({}), "install");
+    assert.equal(S.canLeave({ cliphist: true }), true);
+    assert.equal(S.canLeave({ cliphist: false }), false);
+    assert.equal(S.canLeave({}), false);
     const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
     const svc = read("services/Clipboard.qml");
     assert.match(svc, /readonly property bool storeDecided: CS\.storeDecided\(\{ loaded: Config\.loadedOk && !Config\.parseError, /);
-    assert.match(svc, /if \(!on\) \{\n\s*if \(CS\.offPlan\(tools\) === "off"\) \{ Config\.set\("clipboard\.sellStore", false\); return; \}\n\s*offAfterInstall = Software\.installPackages\(\["cliphist"\]\);\n\s*if \(!offAfterInstall\) switchError = I18n\.tr\("Chưa cài %1"\)\.arg\("cliphist"\);\n\s*return;\n\s*\}/);
-    assert.match(svc, /if \(root\.offAfterInstall && CS\.offPlan\(root\.tools\) === "off"\) \{ root\.offAfterInstall = false; Config\.set\("clipboard\.sellStore", false\); \}/);
-    assert.match(svc, /function onJobChanged\(\): void \{ if \(Software\.job && !Software\.job\.running && \(Software\.job\.packages \?\? \[\]\)\.indexOf\("cliphist"\) >= 0 && Software\.job\.code !== 0\) root\.offAfterInstall = false; \}/, "a failed or cancelled install keeps the Sell store");
+    assert.match(svc, /if \(!on\) \{\n\s*if \(canLeave\) Config\.set\("clipboard\.sellStore", false\);\n\s*else switchError = I18n\.tr\("Chưa cài %1"\)\.arg\("cliphist"\);\n\s*return;\n\s*\}/);
+    assert.doesNotMatch(svc, /installPackages\(\["cliphist"\]\)/, "no third-party package is installed to leave the Sell store");
+    assert.match(read("modules/settings/pages/LauncherPage.qml"), /enabled: !Clipboard\.switching && \(Clipboard\.sell \? Clipboard\.canLeave : ClipCrypt\.ready\)/);
 });

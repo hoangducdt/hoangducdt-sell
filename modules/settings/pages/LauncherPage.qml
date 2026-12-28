@@ -200,7 +200,7 @@ ColumnLayout {
                     }
                     StyledSwitch {
                         real: Clipboard.sell || Clipboard.switching
-                        enabled: !Clipboard.switching && (Clipboard.sell || ClipCrypt.ready)
+                        enabled: !Clipboard.switching && (Clipboard.sell ? Clipboard.canLeave : ClipCrypt.ready)
                         onToggled: Clipboard.useStore(checked)
                     }
                 }
