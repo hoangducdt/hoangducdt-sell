@@ -188,7 +188,7 @@ func (q *Queue) fill() {
 		ctx, stop := context.WithCancel(context.Background())
 		tune := q.tune
 		tune.Parts = q.settings.Parts
-		task := fetch.NewTask(j.File, q.client, q.bucket, tune, func() { go q.touched() })
+		task := fetch.NewTask(j.File, q.client, q.bucket, tune, func() { q.wg.Go(q.touched) })
 		j.State, j.Trouble, j.Detail = Running, "", ""
 		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}
 		q.wg.Add(1)

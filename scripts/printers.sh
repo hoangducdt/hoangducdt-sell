@@ -19,9 +19,14 @@ queue() { [[ "$1" =~ ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]{0,126}$ ]] || die "bad queue
 title() { [ "${#1}" -ge 1 ] && [ "${#1}" -le 120 ] && ! [[ "$1" =~ [[:cntrl:]] ]] || die "bad title"; }
 running() { [ "$("$BIN/lpstat" -r 2>/dev/null)" = "scheduler is running" ] || die "the print server (CUPS) is not running"; }
 address() {
+    local all
     running
-    "$BIN/lpstat" -v "$1" 2>/dev/null | sed -n "s|^device for $1: ||p"
+    if ! all=$("$BIN/lpstat" -v 2>&1 </dev/null); then
+        [ "$all" = "lpstat: No destinations added." ] || { running; die "the list of printers could not be read: $all"; }
+        all=""
+    fi
     running
+    awk -v n="$1" 'BEGIN { p = tolower("device for " n ": ") } index(tolower($0), p) == 1 { print substr($0, length(p) + 1) }' <<< "$all"
 }
 there() { local uri; uri=$(address "$1") || exit 1; [ -n "$uri" ]; }
 alone() { exec 9<"${BASH_SOURCE[0]}"; flock -w 170 9 || die "another printer is being added"; }

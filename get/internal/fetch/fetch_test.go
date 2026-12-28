@@ -33,6 +33,8 @@ type origin struct {
 	asked    []string
 	slow     time.Duration
 	hang     atomic.Bool
+	limit    atomic.Int64
+	sent     atomic.Int64
 }
 
 func (o *origin) set(f func()) { o.mu.Lock(); f(); o.mu.Unlock() }
@@ -92,11 +94,12 @@ func (o *origin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		sent += n
 		body = body[n:]
+		o.sent.Add(int64(n))
 		if slow > 0 || o.hang.Load() {
 			w.(http.Flusher).Flush()
 			time.Sleep(slow)
 		}
-		for o.hang.Load() && r.Context().Err() == nil {
+		for (o.hang.Load() || o.limit.Load() > 0 && o.sent.Load() >= o.limit.Load()) && r.Context().Err() == nil {
 			time.Sleep(5 * time.Millisecond)
 		}
 	}
@@ -161,11 +164,16 @@ func TestSeveralPartsMakeTheSameFile(t *testing.T) {
 
 func stopMidway(t *testing.T, o *origin, f File) File {
 	t.Helper()
-	return stopAt(t, o, f, int64(len(o.data)/4))
+	saved, _ := stopTwice(t, o, f)
+	return saved
 }
 
-func stopAt(t *testing.T, o *origin, f File, enough int64) File {
+func stopTwice(t *testing.T, o *origin, f File) (before, after File) {
 	t.Helper()
+	enough := int64(len(o.data) / 4)
+	o.sent.Store(0)
+	o.limit.Store(2 * enough)
+	defer o.limit.Store(0)
 	o.set(func() { o.slow = 3 * time.Millisecond })
 	ctx, cancel := context.WithCancel(context.Background())
 	k := task(f)
@@ -184,7 +192,7 @@ func stopAt(t *testing.T, o *origin, f File, enough int64) File {
 	if saved.Got() == 0 || saved.Got() >= int64(len(o.data)) {
 		t.Fatalf("stopped at %d", saved.Got())
 	}
-	return saved
+	return saved, k.File()
 }
 
 func TestStoppedThenResumedFromAnOlderRecord(t *testing.T) {
@@ -457,12 +465,8 @@ func TestAVersionMarkThatWentAwayIsAnotherFile(t *testing.T) {
 func TestAnotherFileInPlaceOfTheUnfinishedOneIsNotWrittenTo(t *testing.T) {
 	o := &origin{data: random(2<<20, 17), ranges: true, etag: `"a"`}
 	link, dir := setup(t, o)
-	ctx, cancel := context.WithCancel(context.Background())
-	k := task(File{URL: link, Dir: dir})
-	o.set(func() { o.slow = 3 * time.Millisecond })
-	time.AfterFunc(40*time.Millisecond, cancel)
-	k.Run(ctx)
-	for _, saved := range []File{k.File(), stopMidway(t, o, File{URL: link, Dir: dir, Wanted: "b"})} {
+	before, after := stopTwice(t, o, File{URL: link, Dir: dir})
+	for _, saved := range []File{after, before} {
 		temp := filepath.Join(dir, saved.Temp)
 		mine := random(3<<20, 18)
 		os.Remove(temp)
@@ -479,7 +483,7 @@ func TestAFinishedFileNeverReplacesOneThatIsThere(t *testing.T) {
 	from, to := filepath.Join(dir, "part"), filepath.Join(dir, "x")
 	os.WriteFile(from, []byte("new"), 0o600)
 	os.WriteFile(to, []byte("old"), 0o600)
-	for _, move := range []func(string, string) error{renameNew, linkNew} {
+	for _, move := range []func(string, string) error{renameNew, linkNew, copyNew} {
 		if err := move(from, to); !errors.Is(err, fs.ErrExist) {
 			t.Fatal(err)
 		}
@@ -492,6 +496,16 @@ func TestAFinishedFileNeverReplacesOneThatIsThere(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, to+"2", []byte("new"))
+	if err := copyNew(to+"2", to+"3"); err != nil {
+		t.Fatal(err)
+	}
+	same(t, to+"3", []byte("new"))
+	if l := left(t, dir); len(l) != 2 {
+		t.Fatal(l)
+	}
+	if err := copyNew(to+"4", to+"5"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal(err)
+	}
 	if l := left(t, dir); len(l) != 2 {
 		t.Fatal(l)
 	}
@@ -566,6 +580,11 @@ func TestOnlyItsOwnUnfinishedFileIsRemoved(t *testing.T) {
 		os.WriteFile(temp, mine, 0o600)
 		saved.Drop()
 		same(t, temp, mine)
+		os.Remove(temp)
+		os.WriteFile(temp, nil, 0o600)
+		saved.Drop()
+		same(t, temp, nil)
+		os.WriteFile(temp, mine, 0o600)
 		if saved.Got() == 0 {
 			if err := task(saved).Run(context.Background()); err != nil {
 				t.Fatal(err)

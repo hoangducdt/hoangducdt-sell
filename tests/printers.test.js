@@ -234,3 +234,22 @@ test("printers.sh: two of the same name at once give one printer, and the second
         assert.equal((s.calls().match(/ -m everywhere/g) || []).length, 1);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("printers.sh: a list that could not be read is not an empty list, and names differ by more than their case", () => {
+    const s = sandbox();
+    try {
+        assert.equal(s.helper("add", "Office", "ipp://absent2/ipp/print", "A").status, 1);
+        fs.appendFileSync(path.join(s.d, "cups"), "printer Office is idle.\n\tDescription: A\ndevice for Office: ipp://absent/ipp/print\n");
+        const before = s.calls();
+        fs.writeFileSync(path.join(s.d, "cups.broken"), "");
+        for (const a of [["add", "Office", "ipp://absent/ipp/print", "A"], ["title", "Office", "B"], ["remove", "Office"]]) {
+            const r = s.helper(...a);
+            assert.equal(r.status, 1, a[0]);
+            assert.match(r.stderr, /Internal server error/, a[0]);
+        }
+        fs.rmSync(path.join(s.d, "cups.broken"));
+        assert.match(s.helper("add", "OFFICE", "ipp://absent/ipp/print", "A").stderr, /already/);
+        assert.equal(s.calls(), before);
+        assert.deepEqual(s.list().map(p => p.name), ["Office"]);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

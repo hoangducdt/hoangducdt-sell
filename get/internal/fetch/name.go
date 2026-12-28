@@ -3,6 +3,7 @@ package fetch
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"mime"
 	"net/url"
@@ -118,23 +119,36 @@ func linkNew(from, to string) error {
 	if errors.Is(err, fs.ErrExist) {
 		return err
 	}
-	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+	return copyNew(from, to)
+}
+
+func copyNew(from, to string) error {
+	in, err := os.OpenFile(from, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
 		return err
 	}
-	held, err := f.Stat()
-	f.Close()
+	defer in.Close()
+	out, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
 	if err != nil {
 		return err
 	}
-	if now, err := os.Lstat(to); err != nil || !os.SameFile(held, now) || now.Size() != 0 {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+	own, err := out.Stat()
+	if err == nil {
+		_, err = io.Copy(out, in)
 	}
-	if err := os.Rename(from, to); err != nil {
-		os.Remove(to)
+	if err == nil {
+		err = out.Sync()
+	}
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		if there, e := os.Lstat(to); e == nil && own != nil && os.SameFile(own, there) {
+			os.Remove(to)
+		}
 		return err
 	}
-	return nil
+	return os.Remove(from)
 }
 
 func place(part, dir, name string) (string, error) {

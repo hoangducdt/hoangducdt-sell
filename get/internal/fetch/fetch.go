@@ -200,7 +200,7 @@ func (f File) owns(out *os.File, st os.FileInfo) bool {
 	if f.Got() > 0 {
 		return intact(out, f.Parts)
 	}
-	return st.Size() == 0 || f.Inode != 0 && f.Inode == inode(st)
+	return f.Inode != 0 && f.Inode == inode(st)
 }
 
 func (f File) Drop() {

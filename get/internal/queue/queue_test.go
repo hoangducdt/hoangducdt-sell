@@ -264,6 +264,7 @@ func TestARecordThatCannotBeWrittenIsToldAndWrittenLater(t *testing.T) {
 	id, _ := q.Add(link+"/a", "", "", "")
 	until(t, "done", func() bool { return state(q, id) == Done })
 	until(t, "known", func() bool { return q.Unsaved() })
+	q.wg.Wait()
 	q.saves.Wait()
 	before := told.Load()
 	q.Save()
