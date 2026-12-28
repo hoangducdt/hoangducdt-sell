@@ -556,3 +556,30 @@ func TestDamagedLockedArchiveStillLosesItsUnsafeLinks(t *testing.T) {
 		return nil
 	})
 }
+
+func TestASourceThatShrinksWhilePackingLeavesNoArchive(t *testing.T) {
+	for _, ext := range []string{".tar", ".zip"} {
+		t.Run(ext, func(t *testing.T) {
+			d, dir := t.TempDir(), t.TempDir()
+			big := filepath.Join(d, "big")
+			put(t, filepath.Join(d, "ok"), "fine")
+			put(t, big, strings.Repeat("x", 4<<20))
+			cut := false
+			r := (&Task{Report: func(p ops.Progress) {
+				if !cut && p.Bytes > 100000 {
+					cut = true
+					_ = os.Truncate(big, 1000)
+				}
+			}}).Create(context.Background(), []string{filepath.Join(d, "ok"), big}, dir, "pack", ext, "")
+			if !cut {
+				t.Skip("no progress came during the copy")
+			}
+			if len(r.Made) != 0 || !strings.Contains(codes(r), "changed") {
+				t.Fatalf("%+v %s", r, codes(r))
+			}
+			if got := names(t, dir); got != "" {
+				t.Fatalf("left %q", got)
+			}
+		})
+	}
+}

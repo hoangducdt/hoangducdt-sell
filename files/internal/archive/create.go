@@ -308,7 +308,7 @@ func (t *Task) send(ctx context.Context, w io.Writer, in *os.File, size int64, s
 		t.report()
 	}
 	if short {
-		return &skipped{Error("changed")}
+		return Error("changed")
 	}
 	return nil
 }
