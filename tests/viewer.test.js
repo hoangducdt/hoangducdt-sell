@@ -135,3 +135,11 @@ test("apps run beside the shell: they start none of its background services", ()
     assert.ok(seen.size > 5);
     assert.deepEqual(bad, []);
 });
+
+test("afterTrash: the viewer moves on from a trashed picture only if it is still showing it", () => {
+    assert.equal(V.afterTrash("/a.png", "/a.png", "/b.png"), "/b.png");
+    assert.equal(V.afterTrash("/c.png", "/a.png", "/b.png"), "/c.png");
+    assert.equal(V.afterTrash("/a.png", "/a.png", ""), "");
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/view/ViewerWindow.qml"), "utf8");
+    assert.match(w, /win\.file = V\.afterTrash\(win\.file, target, next\);/);
+});

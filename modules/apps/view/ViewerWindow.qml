@@ -93,7 +93,7 @@ FloatingWindow {
         onExited: code => {
             if (code !== 0) { win.say(I18n.tr("Không bỏ được vào thùng rác") + ": " + trashErr.text.trim().split("\n").pop()); return; }
             if (!win.wholeFolder) win.list = win.list.filter(p => p !== target);
-            win.file = next;
+            win.file = V.afterTrash(win.file, target, next);
             win.say(I18n.tr("Đã bỏ vào thùng rác"));
         }
     }
