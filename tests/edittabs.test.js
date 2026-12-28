@@ -17,3 +17,17 @@ test("closed files are remembered once, the last one first; names that cannot be
     assert.deepEqual(E.remember(["/a", "/b", "/c"], "/b", 2), ["/b", "/a"]);
     assert.deepEqual(["", "..", "a/b", "a\nb", "x".repeat(256), "ổn.txt"].map(E.badName), [true, true, true, true, true, false]);
 });
+
+test("closing: a tab whose draft is still being read waits, then asks; it is never dropped with its draft", () => {
+    assert.equal(E.closing({ changed: false, kept: false, ready: true }), "drop");
+    assert.equal(E.closing({ changed: true, kept: true, ready: true }), "ask");
+    assert.equal(E.closing({ changed: false, kept: true, ready: false }), "wait");
+    assert.equal(E.closing({ changed: false, kept: true, ready: true }), "drop");
+    assert.equal(E.closing({ changed: false, kept: false, ready: false }), "drop");
+});
+
+test("EditorWindow closes tabs through closing(), and a waiting tab is asked about once its draft is in", () => {
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
+    assert.ok(/B\.closing\(d\)/.test(w), "close() decides with B.closing");
+    assert.ok(!/if \(!d\.changed\) \{ drop\(d\)/.test(w), "the old check that dropped a tab while its draft was loading is gone");
+});

@@ -70,11 +70,12 @@ FloatingWindow {
     }
     function option(name: string, value: var): void { const o = Object.assign({}, options); o[name] = value; options = E.options(o); C.setKeys(options.keys); keep(); }
     function say(text: string): void { note = text; noteTimer.restart(); }
+    property var waitDraft: null
     function make(): var {
         const d = maker.createObject(win);
         d.saved.connect(() => { win.keep(); if (win.toClose !== d) win.say(I18n.tr("Đã lưu")); else if (d.changed) win.close(win.docs.indexOf(d)); else { win.drop(d); win.closeNext(); } });
         d.refused.connect(why => win.refuse(d, why));
-        d.readyChanged.connect(() => Qt.callLater(win.jumpNow));
+        d.readyChanged.connect(() => { Qt.callLater(win.jumpNow); if (d.ready && win.waitDraft === d) { win.waitDraft = null; Qt.callLater(() => win.close(win.docs.indexOf(d))); } });
         d.kepting.connect(() => { win.keep(); win.leave(); });
         return d;
     }
@@ -119,6 +120,7 @@ FloatingWindow {
         const i = docs.indexOf(d);
         if (i < 0) return;
         if (toClose === d) toClose = null;
+        if (waitDraft === d) waitDraft = null;
         closed = B.remember(closed, d.file, 30);
         for (const f of floats) if (f.doc === d) tighten(f);
         const rest = docs.filter(x => x !== d), near = rest[Math.min(i, rest.length - 1)]?.key ?? "";
@@ -135,9 +137,11 @@ FloatingWindow {
     function close(i: int): void {
         const d = docs[i];
         if (!d) return;
-        if (!d.changed) { drop(d); closeNext(); return; }
+        const how = B.closing(d);
+        if (how === "drop") { drop(d); closeNext(); return; }
         pick(i);
         toClose = d;
+        if (how === "wait") { waitDraft = d; return; }
         closer.ask(nameOf(d));
     }
     function closeMany(how: string, at: int): void { queue = B.toClose(docs, at, how).map(d => d.key); closeNext(); }
