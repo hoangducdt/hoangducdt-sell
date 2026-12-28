@@ -616,3 +616,34 @@ func TestStartingOverWithSevenZipForgetsWhatTheFirstPassSaw(t *testing.T) {
 		t.Fatalf("%+v", u)
 	}
 }
+
+func TestSevenZipLooksForRoomBeforeItStarts(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
+	dir, to := t.TempDir(), t.TempDir()
+	d := source(t, dir)
+	file := filepath.Join(dir, "p.7z")
+	if out, err := exec.Command("7z", "a", "-snl", "-psecret", "-mhe=on", file, d).CombinedOutput(); err != nil {
+		t.Fatal(string(out))
+	}
+	r := (&Task{Reserve: 1 << 62}).Extract(context.Background(), file, to, "secret")
+	if len(r.Made) != 0 || !strings.Contains(codes(r), "space") {
+		t.Fatalf("%+v %s", r, codes(r))
+	}
+	if got := names(t, to); got != "" {
+		t.Fatalf("left %q", got)
+	}
+}
+
+func TestTheSevenZipSpareShrinksOnASmallDisk(t *testing.T) {
+	const mib = 1 << 20
+	for _, c := range []struct{ free, reserve, want int64 }{
+		{500 * mib, 128 * mib, 93 * mib},
+		{900 * mib, 128 * mib, 193 * mib},
+		{100 << 30, 128 * mib, sevenSpare},
+		{100 * mib, 128 * mib, 0},
+	} {
+		if got := sevenSpareFor(c.free, c.reserve); got != c.want {
+			t.Errorf("free %d: %d, want %d", c.free/mib, got/mib, c.want/mib)
+		}
+	}
+}

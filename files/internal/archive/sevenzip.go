@@ -19,6 +19,8 @@ const (
 	sevenSpare = 512 << 20
 )
 
+func sevenSpareFor(free, reserve int64) int64 { return max(0, min(sevenSpare, (free-reserve)/4)) }
+
 func (u *unpack) sevenZip(in *os.File, password string) error {
 	if password == "" {
 		return ErrPassword
@@ -29,6 +31,11 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 	if _, err := in.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
+	free, err := room(u.lock, u.Reserve)
+	if err != nil {
+		return err
+	}
+	spare := sevenSpareFor(free, u.Reserve)
 	run, stop := context.WithCancel(u.ctx)
 	defer stop()
 	c, err := boxed(run, []string{"--bind-fd", "4", "/out"}, "7z", "x", "-y", "-bso0", "-bsp0", "-o/out", "/dev/fd/3")
@@ -53,7 +60,7 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 				full <- nil
 				return
 			case <-tick.C:
-				if err := space(u.lock, u.Reserve+sevenSpare); err != nil {
+				if err := space(u.lock, u.Reserve+spare); err != nil {
 					full <- err
 					stop()
 					return
