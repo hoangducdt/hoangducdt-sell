@@ -140,3 +140,21 @@ test("saveFilesTargets: the same name twice gets a free name, never the same pat
     assert.deepEqual(P.saveFilesTargets("/h", ["a%20(2).txt", "a.txt", "a.txt"]), ["/h/a%20(2).txt", "/h/a.txt", "/h/a%20(3).txt"]);
     assert.deepEqual(P.saveFilesTargets("/h", ["a.txt", "a.txt", "a%20(2).txt"]), ["/h/a.txt", "/h/a%20(3).txt", "/h/a%20(2).txt"]);
 });
+
+test("saveFilesTargets: a numbered name never goes past 255 bytes, and multi-byte letters are not split", () => {
+    const bytes = s => Buffer.from(decodeURIComponent(s)).length;
+    const long = "a".repeat(251) + ".txt";
+    const out = P.saveFilesTargets("/h", [long, long]).map(p => p.slice(3));
+    assert.equal(out[0], long);
+    assert.equal(bytes(out[1]), 255);
+    assert.ok(out[1].endsWith("%20(2).txt"));
+    const viet = "%E1%BB%87".repeat(83) + ".md";
+    const v = P.saveFilesTargets("/h", [viet, viet]).map(p => p.slice(3))[1];
+    assert.ok(Buffer.from(decodeURIComponent(v)).length <= 255);
+    assert.match(v, /^(%E1%BB%87)+%20\(2\)\.md$/);
+});
+
+test("saveFilesTargets: names that differ only in case are numbered too, since vfat and exfat see one file", () => {
+    assert.deepEqual(P.saveFilesTargets("/h", ["a.txt", "A.TXT"]), ["/h/a.txt", "/h/A%20(2).TXT"]);
+    assert.deepEqual(P.saveFilesTargets("/h", ["A%20(2).TXT", "a.txt", "A.txt"]), ["/h/A%20(2).TXT", "/h/a.txt", "/h/A%20(3).txt"]);
+});
