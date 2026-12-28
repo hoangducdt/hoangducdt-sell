@@ -39,3 +39,10 @@ test("later: a close asked for while another tab is being asked about waits its 
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
     assert.match(w, /if \(toClose && toClose !== d\) \{ queue = B\.later\(queue, d\.key\); return; \}/);
 });
+
+test("a save that cannot start lets go of the close it was asked for, so later tabs do not wait forever", () => {
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
+    assert.match(w, /function begin\(d: var, path: string, force: bool\): void \{ if \(!d\.save\(path, force\) && !d\.saving\) refuse\(d, "busy"\); \}/);
+    assert.ok(!/[^.]d\.save\((""|p), (force|false)\)/.test(w.replace(/function begin[^\n]*/, "")), "every save goes through begin()");
+    assert.match(w, /busy: I18n\.tr\("Tệp đang được đọc lại, thử lưu sau"\)/);
+});

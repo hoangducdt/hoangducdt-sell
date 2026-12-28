@@ -51,7 +51,7 @@ FloatingWindow {
     readonly property var doc: split && pane === 1 ? rightDoc : leftDoc
     readonly property var view: split && pane === 1 && right.item ? right.item : leftView.item
     readonly property var reasons: ({ changed: I18n.tr("Tệp đã đổi bên ngoài, chưa ghi đè"), binary: I18n.tr("Đây không phải tệp văn bản"), large: I18n.tr("Tệp quá lớn (trên 256 MB)"),
-        denied: I18n.tr("Không có quyền đọc hoặc ghi ở đây"), folder: I18n.tr("Đây không phải một tệp"), letters: I18n.tr("Bảng mã này không hợp với chữ trong tệp"), failed: I18n.tr("Không ghi được"), draft: I18n.tr("Không đọc được bản chưa lưu") })
+        denied: I18n.tr("Không có quyền đọc hoặc ghi ở đây"), folder: I18n.tr("Đây không phải một tệp"), letters: I18n.tr("Bảng mã này không hợp với chữ trong tệp"), failed: I18n.tr("Không ghi được"), draft: I18n.tr("Không đọc được bản chưa lưu"), busy: I18n.tr("Tệp đang được đọc lại, thử lưu sau") })
     signal done()
 
     title: (doc && doc.changed ? "● " : "") + (doc ? nameOf(doc) : "") + " — " + I18n.tr("Trình soạn thảo")
@@ -157,8 +157,9 @@ FloatingWindow {
         d.backup = options.backup;
         if (d.hex) return;
         if (!d.file) { saveAs(d); return; }
-        d.save("", force);
+        begin(d, "", force);
     }
+    function begin(d: var, path: string, force: bool): void { if (!d.save(path, force) && !d.saving) refuse(d, "busy"); }
     function saveAs(d: var): void {
         if (!d || d.hex) return;
         const start = d.file || Paths.home + "/" + nameOf(d) + ".txt";
@@ -166,7 +167,7 @@ FloatingWindow {
             if (!p) { if (win.toClose === d) { win.toClose = null; win.queue = []; } return; }
             if (win.docs.some(x => x !== d && x.file === p)) { win.toClose = null; win.queue = []; win.say(I18n.tr("Tệp này đang mở ở tab khác")); return; }
             d.backup = win.options.backup;
-            d.save(p, false);
+            win.begin(d, p, false);
         });
     }
     function choose(): void {
