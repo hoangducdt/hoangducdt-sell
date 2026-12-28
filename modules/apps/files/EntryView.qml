@@ -54,7 +54,7 @@ Item {
     function keyed(): void { keyMoving = true; Qt.callLater(() => keyMoving = false); }
     property string curPath: ""
     onCurrentIndexChanged: {
-        if (keyMoving) curPath = currentEntry && currentEntry.p || "";
+        if (keyMoving) curPath = FB.pathAt(entries, currentIndex);
         if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one");
     }
     function follow(): void { currentIndex = FB.follow(entries, curPath, pickState.sel); }
@@ -63,7 +63,7 @@ Item {
         if (!pickState.sel.length && FB.isMoveKey(e.key) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && view.count > 0) {
             e.accepted = true;
             view.currentIndex = Math.max(0, view.currentIndex);
-            curPath = currentEntry && currentEntry.p || "";
+            curPath = FB.pathAt(entries, currentIndex);
             picking(view.currentIndex, "one");
             return true;
         }

@@ -712,6 +712,8 @@ test("EntryView keeps its cursor on the same item across reloads and picks only 
     const v = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/EntryView.qml"), "utf8");
     assert.match(v, /if \(!clicking && keyMoving && currentIndex >= 0\) picking\(currentIndex, "one"\)/);
     assert.match(v, /onEntriesChanged: Qt\.callLater\(follow\)/);
+    assert.ok(!/curPath = currentEntry/.test(v), "currentEntry is a binding that may still hold the old item");
+    assert.equal((v.match(/curPath = FB\.pathAt\(entries, currentIndex\)/g) || []).length, 2);
     assert.match(v, /currentIndex = FB\.follow\(entries, curPath, pickState\.sel\)/);
     assert.match(v, /if \(!pickState\.sel\.length && FB\.isMoveKey\(e\.key\)/);
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
@@ -765,4 +767,11 @@ test("the name-clash box takes the keyboard while it is up: Esc stops, Enter ski
     assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => \{ fileJobs\.answer\(how, all\); if \(!fileJobs\.clash\) view\.focusView\(\); \}/);
+});
+
+test("pathAt: the path of an item by index, empty for headers and out of range", () => {
+    assert.equal(B.pathAt([{ p: "/a" }, { head: "x" }], 0), "/a");
+    assert.equal(B.pathAt([{ p: "/a" }, { head: "x" }], 1), "");
+    assert.equal(B.pathAt([{ p: "/a" }], 5), "");
+    assert.equal(B.pathAt([{ p: "/a" }], -1), "");
 });
