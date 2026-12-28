@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -295,5 +296,26 @@ func TestStampsChangeWhenWhatWasMadeChanges(t *testing.T) {
 	_ = os.WriteFile(f, []byte("one"), 0o600)
 	if s := stamps(); s[0] == first[0] {
 		t.Fatal("a file swapped for another with the same bytes kept its stamp")
+	}
+	now := stamps()
+	_ = os.Rename(f, f+"x")
+	_ = os.Rename(f+"x", f)
+	_ = os.WriteFile(filepath.Join(dir, "tmp"), nil, 0o600)
+	_ = os.Remove(filepath.Join(dir, "tmp"))
+	if s := stamps(); !slices.Equal(s, now) {
+		t.Fatal("renaming and back, or a file made and removed again, is not a change to what was made", now, s)
+	}
+}
+
+func TestAStampOfATreeTooBigToReadWholeIsNoStamp(t *testing.T) {
+	d := t.TempDir()
+	for i := range 5 {
+		_ = os.WriteFile(filepath.Join(d, fmt.Sprint(i)), nil, 0o600)
+	}
+	if s := stampUpTo(d, 3); s != "" {
+		t.Fatal("a stamp of part of the tree passed for the whole", s)
+	}
+	if s := stampUpTo(d, 10); s == "" {
+		t.Fatal("a small tree got no stamp")
 	}
 }

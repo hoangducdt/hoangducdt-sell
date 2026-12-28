@@ -307,22 +307,28 @@ func linkKind(p string) string {
 
 const stampMax = 200000
 
-func stampOf(root string) string {
+func stampOf(root string) string { return stampUpTo(root, stampMax) }
+
+func stampUpTo(root string, most int) string {
 	h := sha256.New()
 	n := 0
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
+		if n++; n > most {
+			return errTooBig
+		}
 		var st unix.Stat_t
 		if err := unix.Lstat(p, &st); err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(root, p)
-		fmt.Fprintf(h, "%s\x00%d:%d:%d:%d.%d:%d.%d\n", rel, st.Ino, st.Mode, st.Size, st.Mtim.Sec, st.Mtim.Nsec, st.Ctim.Sec, st.Ctim.Nsec)
-		if n++; n > stampMax {
-			return filepath.SkipAll
+		if st.Mode&unix.S_IFMT == unix.S_IFDIR {
+			fmt.Fprintf(h, "%s\x00%d:%d\n", rel, st.Ino, st.Mode)
+			return nil
 		}
+		fmt.Fprintf(h, "%s\x00%d:%d:%d:%d.%d\n", rel, st.Ino, st.Mode, st.Size, st.Mtim.Sec, st.Mtim.Nsec)
 		return nil
 	})
 	if err != nil {
@@ -330,6 +336,8 @@ func stampOf(root string) string {
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }
+
+var errTooBig = errors.New("too big")
 
 func kinds(list []string) []string {
 	out := make([]string, len(list))

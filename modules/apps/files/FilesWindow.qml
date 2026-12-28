@@ -319,7 +319,7 @@ FloatingWindow {
             else if (ctrl && k === Qt.Key_X) win.write("cut", null);
             else if (ctrl && k === Qt.Key_C) win.write("copyItem", null);
             else if (ctrl && k === Qt.Key_V) win.write("paste", null);
-            else if (ctrl && k === Qt.Key_Z) win.write("undo", null);
+            else if (ctrl && k === Qt.Key_Z) { if (!e.isAutoRepeat) win.write("undo", null); }
             else if (k === Qt.Key_F2) win.write("rename", null);
             else if (k === Qt.Key_Delete) win.write("trash", null);
             else if (ctrl && k === Qt.Key_T) win.openTab(win.here);

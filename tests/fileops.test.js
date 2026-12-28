@@ -397,6 +397,9 @@ test("undo of something made asks again when it changed since: stamps taken when
     assert.equal(O.sameStamps(["a"], ["a", "b"]), false);
     assert.equal(O.sameStamps(null, ["a"]), false);
     assert.equal(O.sameStamps(["", "b"], ["", "b"]), false);
+    assert.equal(O.sameStamps([], []), false, "two stampings that both failed are not a match");
+    const keys = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    assert.match(keys, /else if \(ctrl && k === Qt\.Key_Z\) \{ if \(!e\.isAutoRepeat\) win\.write\("undo", null\); \}/);
     const fs = require("node:fs"), path = require("node:path");
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
     assert.match(w, /if \(step && step\.kind === "trash"\) _stamp\(step, false\);/);
