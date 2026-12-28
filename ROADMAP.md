@@ -38,8 +38,15 @@
 - [ ] `6.169` `MEDIUM` Quản lý Docker trong Sell: thư mục dữ liệu, container / image / volume / mạng, bộ compose, tự động hoá (xong mã + test, còn kiểm trên máy thật) → `docs/6.169-docker-manager.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.171` `MEDIUM` Trình quản lý tệp của Sell: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén (sau `6.170`) → `docs/6.171-file-manager.md`
+- [ ] `6.175` `MEDIUM` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` → `docs/6.175-drop-replaced-packages.md`
+- [ ] `6.176` `MEDIUM` Trình phát video và nhạc của Sell → `docs/6.176-media-player.md`
+- [ ] `6.177` `MEDIUM` Trình xem PDF của Sell → `docs/6.177-pdf-viewer.md`
+- [ ] `6.178` `MEDIUM` Mở rộng màn hiệu năng: GPU theo tiến trình, gom theo ứng dụng, lịch sử dài hơn → `docs/6.178-performance-view.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 - [ ] `6.172` `LOW` Trình đăng nhập riêng của Sell (đã rà bảo mật, chờ thử máy thật; dịch vụ + màn chào Quickshell, chuyển người dùng nhanh), dùng chung mã với màn khoá; không dùng bên thứ ba, xong thì bỏ SDDM → `docs/6.172-greeter.md`
+- [ ] `6.179` `LOW` Trình quản lý tải xuống của Sell → `docs/6.179-download-manager.md`
+- [ ] `6.180` `LOW` Thêm và sửa máy in trong Cài đặt → `docs/6.180-printer-setup.md`
+- [ ] `6.181` `LOW` Ánh sáng đêm không cần `wlsunset` → `docs/6.181-own-night-light.md`
 
 ## 5. Sửa lỗi audit
 

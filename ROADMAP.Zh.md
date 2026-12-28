@@ -38,8 +38,15 @@
 - [ ] `6.169` `MEDIUM` 在 Sell 中管理 Docker：数据文件夹、容器 / 镜像 / 卷 / 网络、compose 项目、自动化（代码 + 测试完成，尚待真机检查） → `docs/6.169-docker-manager.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.171` `MEDIUM` Sell 的文件管理器：浏览文件、云盘、文件选择框、压缩包（在 `6.170` 之后） → `docs/6.171-file-manager.Zh.md`
+- [ ] `6.175` `MEDIUM` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp` → `docs/6.175-drop-replaced-packages.Zh.md`
+- [ ] `6.176` `MEDIUM` Sell 的视频与音乐播放器 → `docs/6.176-media-player.Zh.md`
+- [ ] `6.177` `MEDIUM` Sell 的 PDF 阅读器 → `docs/6.177-pdf-viewer.Zh.md`
+- [ ] `6.178` `MEDIUM` 扩展性能视图：每个进程的 GPU、按应用分组、更长的历史 → `docs/6.178-performance-view.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 - [ ] `6.172` `LOW` Sell 自己的登录管理器（安全审查已完成，等待实体机试验，服务 + Quickshell 欢迎程序，快速切换用户），与锁屏共用代码；不使用第三方，完成后移除 SDDM → `docs/6.172-greeter.Zh.md`
+- [ ] `6.179` `LOW` Sell 的下载管理器 → `docs/6.179-download-manager.Zh.md`
+- [ ] `6.180` `LOW` 在设置中添加和编辑打印机 → `docs/6.180-printer-setup.Zh.md`
+- [ ] `6.181` `LOW` 不依赖 `wlsunset` 的夜间护眼 → `docs/6.181-own-night-light.Zh.md`
 
 ## 5. 审计修复
 
