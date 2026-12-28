@@ -368,16 +368,28 @@ func (c copiedItem) safeToRemove(ctx context.Context) bool {
 		return false
 	}
 	there, err := os.Lstat(c.to)
-	if err != nil || now.Mode().Type() != there.Mode().Type() || !os.SameFile(c.info, now) {
+	if err != nil || now.Mode().Type() != there.Mode().Type() {
 		return false
 	}
 	if now.IsDir() {
 		return true
 	}
-	if c.made != nil && now.Mode()&fs.ModeSymlink == 0 && unchanged(c.info, now) && sameCopy(c.made, there) {
+	if !os.SameFile(c.info, now) {
+		if !renumbers(c.path) || now.Size() != c.info.Size() || !now.ModTime().Equal(c.info.ModTime()) || now.Mode() != c.info.Mode() {
+			return false
+		}
+		return sameBytes(ctx, c.path, c.to, now, there)
+	}
+	if c.made != nil && now.Mode()&fs.ModeSymlink == 0 && unchanged(c.info, now) && sameCtime(c.info, now) && sameCopy(c.made, there) {
 		return true
 	}
 	return sameBytes(ctx, c.path, c.to, now, there)
+}
+
+func sameCtime(a, b fs.FileInfo) bool {
+	x, ok1 := a.Sys().(*syscall.Stat_t)
+	y, ok2 := b.Sys().(*syscall.Stat_t)
+	return ok1 && ok2 && x.Ctim == y.Ctim
 }
 
 func ended(err error) bool {

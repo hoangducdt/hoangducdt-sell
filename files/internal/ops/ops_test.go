@@ -464,6 +464,49 @@ func TestMoveAcrossDisksTrustsTheSameBytesWhenTheCopyIsRenumbered(t *testing.T) 
 	gone(t, filepath.Join(a, "d"))
 }
 
+func TestMoveAcrossDisksTrustsTheSameBytesWhenAUSBSourceIsRenumbered(t *testing.T) {
+	was := renumbers
+	renumbers = func(string) bool { return true }
+	defer func() { renumbers = was }()
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	j := across()
+	done := false
+	j.Report = func(p Progress) {
+		if p.Name == "x2" && !done {
+			done = true
+			renumber(t, filepath.Join(a, "d", "1"))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if len(r.Failed) > 0 || body(t, filepath.Join(b, "d", "1")) != "one" {
+		t.Fatalf("%+v", r)
+	}
+	gone(t, filepath.Join(a, "d"))
+}
+
+func TestMoveAcrossDisksKeepsASourceRewrittenInPlaceWithItsTimeRestored(t *testing.T) {
+	a, b := two(t)
+	f := put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	j := across()
+	done := false
+	j.Report = func(p Progress) {
+		if p.Name == "x2" && !done {
+			done = true
+			fi, err := os.Stat(f)
+			must(t, err)
+			must(t, os.WriteFile(f, []byte("ONE"), 0o644))
+			must(t, os.Chtimes(f, fi.ModTime(), fi.ModTime()))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if body(t, f) != "ONE" || len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+		t.Fatalf("%+v", r)
+	}
+}
+
 func TestMoveAcrossDisksKeepsASourceSwappedForTheSameBytes(t *testing.T) {
 	a, b := two(t)
 	put(t, filepath.Join(a, "d", "1"), "one")

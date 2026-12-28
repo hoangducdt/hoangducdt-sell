@@ -100,8 +100,12 @@ test("decide: Save Files asks before writing over any file it would replace, and
     const many = P.request(ask({ mode: "saveFiles", files: ["a", "b", "c"] }));
     const at = ["/h/a", "/h/b", "/h/c"];
     assert.deepEqual(P.decide(many, at, ["none", "none", "none"], ""), { act: "go" });
-    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], ""), { act: "ask", key: at.join("\n"), names: ["b", "c"] });
-    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], at.join("\n")), { act: "go" });
+    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], ""), { act: "ask", key: "/h/b\n/h/c", names: ["b", "c"] });
+    const asked = P.decide(many, at, ["none", "file", "file"], "");
+    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], asked.key), { act: "go" });
+    const one = P.decide(many, at, ["file", "none", "none"], "");
+    assert.deepEqual(P.decide(many, at, ["file", "file", "none"], one.key), { act: "ask", key: P.decide(many, at, ["file", "file", "none"], "").key, names: ["a", "b"] });
+    assert.notEqual(one.key, P.decide(many, at, ["file", "file", "none"], "").key);
     assert.deepEqual(P.decide(many, at, ["none", "folder", "file"], ""), { act: "refuse", why: "folder", names: ["b"] });
     assert.deepEqual(P.decide(many, at, ["none", "error", "none"], ""), { act: "refuse", why: "error", names: ["b"] });
 });
@@ -119,4 +123,9 @@ test("PickBar takes the disk's word at accept time, not the folder listing", () 
     const bar = fs.readFileSync(require("node:path").join(__dirname, "../modules/apps/files/PickBar.qml"), "utf8");
     assert.equal(P.clash, undefined);
     assert.ok(!/entries/.test(bar), "PickBar still reads the folder listing");
+});
+test("tooSoon: a second press right after the question does not count as the answer", () => {
+    assert.equal(P.tooSoon(1000, 1000 + P.CONFIRM_MS - 1), true);
+    assert.equal(P.tooSoon(1000, 1000 + P.CONFIRM_MS), false);
+    assert.equal(P.tooSoon(0, 5), false);
 });

@@ -16,6 +16,7 @@ Item {
     property string trouble: ""
     property var names: []
     property bool looking: false
+    property real askedAt: 0
     readonly property bool saving: pick !== null && pick.mode === "save"
     readonly property string target: saving ? (P.saveName(nameInput.text, FB.encode) !== "" ? here + "/" + P.saveName(nameInput.text, FB.encode) : "") : ""
     readonly property var paths: !pick ? [] : saving ? (target !== "" ? [target] : []) : pick.mode === "saveFiles" ? P.saveFilesTargets(P.chosen(pick, picked, here)[0] || "", pick.files) : P.chosen(pick, picked, here)
@@ -34,7 +35,7 @@ Item {
             const dir = picked.length === 1 && picked[0].d ? picked[0] : null;
             if (dir) { going(dir.p); return; }
         }
-        if (!ready || looking) return;
+        if (!ready || looking || confirm !== "" && P.tooSoon(askedAt, Date.now())) return;
         if (P.needsLook(pick)) { looking = true; lookUp(paths); return; }
         accepted(P.answer(pick, paths, filter));
     }
@@ -45,14 +46,14 @@ Item {
         names = d.names || [];
         trouble = d.act === "refuse" ? d.why : "";
         if (d.act === "enter") { going(d.path); nameInput.text = ""; }
-        else if (d.act === "ask") confirm = d.key;
+        else if (d.act === "ask") { if (confirm !== d.key) askedAt = Date.now(); confirm = d.key; }
         else if (d.act === "refuse") confirm = "";
         else accepted(P.answer(pick, list, filter));
     }
     function clear(): void { confirm = ""; trouble = ""; names = []; }
 
     onHereChanged: clear()
-    onPathsChanged: { if (confirm !== "" && confirm !== paths.join("\n")) confirm = ""; trouble = ""; }
+    onPathsChanged: clear()
     onPickedChanged: if (saving && picked.length === 1 && !picked[0].d) nameInput.text = picked[0].n
     Component.onCompleted: if (saving) { nameInput.text = pick.name; Qt.callLater(focusName); }
 

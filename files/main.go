@@ -280,6 +280,18 @@ func (s *server) handle(r request) {
 	}
 }
 
+func linkKind(p string) string {
+	fi, err := os.Stat(p)
+	switch {
+	case err == nil && fi.IsDir():
+		return "folder"
+	case err == nil, errors.Is(err, unix.ENOENT), errors.Is(err, unix.ELOOP):
+		return "file"
+	default:
+		return "error"
+	}
+}
+
 func kinds(list []string) []string {
 	out := make([]string, len(list))
 	for i, p := range list {
@@ -291,6 +303,8 @@ func kinds(list []string) []string {
 			out[i] = "error"
 		case fi.IsDir():
 			out[i] = "folder"
+		case fi.Mode()&os.ModeSymlink != 0:
+			out[i] = linkKind(p)
 		default:
 			out[i] = "file"
 		}

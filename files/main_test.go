@@ -218,11 +218,12 @@ func TestLstatSaysAbsentOnlyWhenNothingIsThere(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(d, "f\xff"), nil, 0o600)
 	_ = os.Mkdir(filepath.Join(d, "dir"), 0o700)
 	_ = os.Symlink("none", filepath.Join(d, "dead"))
+	_ = os.Symlink("dir", filepath.Join(d, "todir"))
 	shut := filepath.Join(d, "shut")
 	_ = os.Mkdir(shut, 0o700)
 	_ = os.Chmod(shut, 0)
 	defer os.Chmod(shut, 0o700)
-	want := []string{"file", "folder", "file", "none", "error", "error"}
+	want := []string{"file", "folder", "file", "none", "error", "error", "folder"}
 	if os.Geteuid() == 0 {
 		want[4] = "none"
 	}
@@ -231,6 +232,7 @@ func TestLstatSaysAbsentOnlyWhenNothingIsThere(t *testing.T) {
 	r.ask(map[string]any{"id": 7, "op": "lstat", "src": []string{
 		paths.Encode(filepath.Join(d, "f\xff")), paths.Encode(filepath.Join(d, "dir")), paths.Encode(filepath.Join(d, "dead")),
 		paths.Encode(filepath.Join(d, "new")), paths.Encode(filepath.Join(shut, "x")), paths.Encode(filepath.Join(d, "f\xff", "x")),
+		paths.Encode(filepath.Join(d, "todir")),
 	}})
 	m := r.until("lstat")
 	got := []string{}

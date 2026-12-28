@@ -33,6 +33,11 @@ var machine = sync.OnceValue(func() string {
 	return strings.TrimSpace(string(b))
 })
 
+var renumbers = func(p string) bool {
+	var sf unix.Statfs_t
+	return unix.Statfs(p, &sf) == nil && (sf.Type == unix.MSDOS_SUPER_MAGIC || sf.Type == unix.EXFAT_SUPER_MAGIC)
+}
+
 var lockPart = func(fd int) error { return unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB) }
 
 func markFor(f *os.File) string {
