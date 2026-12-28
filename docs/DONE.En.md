@@ -561,3 +561,4 @@
 - [x] `6.174.8` Text editor with full menus: menu bar, right click, 293 commands, 52 encodings, 75 languages, replace in a folder, own shortcuts (2026-12-28; tests + nested niri) → `docs/6.174.8-text-editor-full.En.md`
 - [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
 - [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`
+- [x] `6.178` Performance view extended: GPU and VRAM per process, grouping by app, one hour of history, background recording (2026-12-28; tests + measurements + nested niri, AMD / Intel cards not tried) → `docs/6.178-performance-view.En.md`

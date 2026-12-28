@@ -278,3 +278,33 @@ test("nvidiaStream: an NVIDIA boot card beside an iGPU streams; a laptop dGPU (b
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/SysInfo.qml"), "utf8");
     assert.match(src, /0x10de\) echo "nvidia \$d \$\(cat "\$d\/boot_vga" 2>\/dev\/null\)";;/);
 });
+
+test("perfView: only known values, grouped by app unless turned off, recording only when asked", () => {
+    assert.deepEqual(S.perfView(undefined), { group: true, sort: "cpu", span: 2, record: false });
+    assert.deepEqual(S.perfView({ group: false, sort: "vram", span: 60, record: true }), { group: false, sort: "vram", span: 60, record: true });
+    assert.deepEqual(S.perfView({ group: 0, sort: "x", span: 7, record: "yes" }), { group: true, sort: "cpu", span: 2, record: false });
+});
+
+test("trail: two minutes in detail, an hour in ten-second averages, and no more than that", () => {
+    const t0 = 1e12, trail = S.newTrail();
+    for (let i = 0; i <= 2 * 1800; i++) S.trailAdd(trail, t0 + i * 2000, { cpu: i % 2, gpu: null });
+    const now = t0 + 2 * 1800 * 2000;
+    assert.ok(trail.fine.length <= 63, String(trail.fine.length));
+    assert.ok(trail.coarse.length <= 362, String(trail.coarse.length));
+    const [fine] = S.trailLines(trail, "cpu", now, 2);
+    assert.ok(fine.length >= 60 && fine[0][0] < 0.02 && fine.at(-1)[0] === 1);
+    const hour = S.trailLines(trail, "cpu", now, 60);
+    assert.equal(hour.length, 1);
+    assert.ok(hour[0].slice(1, -1).every(p => p[1] >= 0.4 && p[1] <= 0.6), "averaged");
+    assert.deepEqual(S.trailLines(trail, "gpu", now, 60), []);
+});
+
+test("trail: time without samples is a gap, not a line; a clock set back does not leave points in the future", () => {
+    const trail = S.newTrail(), t0 = 1e12;
+    for (const s of [0, 5, 10, 70, 75]) S.trailAdd(trail, t0 + s * 1000, { cpu: 0.5 });
+    assert.deepEqual(S.trailLines(trail, "cpu", t0 + 75000, 2).map(l => l.length), [3, 2]);
+    assert.deepEqual(S.trailLines(trail, "cpu", t0 + 75000, 15).map(l => l.length), [2, 1]);
+    S.trailAdd(trail, t0 - 60000, { cpu: 0.1 });
+    assert.equal(trail.fine.length, 1);
+    assert.ok(trail.coarse.every(b => b.t <= t0 - 60000));
+});

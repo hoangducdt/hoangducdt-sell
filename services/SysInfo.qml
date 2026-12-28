@@ -35,6 +35,16 @@ Singleton {
     property var disk: ({ total: 0, used: 0, usage: 0 })
     property var cpuHistory: []
     property var perfHistory: ({})
+    property var trail: Sys.newTrail()
+    property int trailStamp: 0
+    readonly property bool record: Config.get("dashboard.perf.record", false) === true
+    property int recorder: 0
+    function syncRecorder(): void {
+        if (record && !recorder) recorder = acquire(null, true);
+        else if (!record && recorder) { release(recorder); recorder = 0; }
+    }
+    onRecordChanged: syncRecorder()
+    Component.onCompleted: syncRecorder()
     readonly property var net: root.rate("auto")
     readonly property var readings: ({ cpu: root.cpu, cpuTemp: root.cpuTemp, mem: root.mem, gpu: root.gpu, disks: root.disks, net: root.net, hw: root.hw })
     property var hwList: []
@@ -106,6 +116,7 @@ Singleton {
         const t = nextToken++;
         const h = Object.assign({}, holders); h[t] = Sys.needsOf(keys ?? null, !!glance); holders = h;
         if (users === 1) { mountsProc.running = true; tick = 0; }
+        if (needDisk && !(disk.total > 0) && !df.running) df.running = true;
         if (needGpu && !probe && !gpuProbe.running) gpuProbe.running = true;
         return t;
     }
@@ -210,6 +221,8 @@ Singleton {
             const r = root.readings, sample = {};
             for (const k of Sys.RESOURCES.concat(Object.keys(root.disks).map(p => "disk:" + p), root.hwWant)) sample[k] = Sys.resourceRead(k, r).value;
             root.perfHistory = Sys.pushHistory(root.perfHistory, sample, 60);
+            Sys.trailAdd(root.trail, Date.now(), sample);
+            root.trailStamp++;
             root.tick++;
         }
     }
