@@ -293,13 +293,13 @@ function odSandbox(state, buildExit = 0) {
     return Object.assign(s, { run });
 }
 
-test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
+test("install.sh --groups onedrive: go (required) / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
     const s = odSandbox("missing");
     try {
         const r = s.run("--yes", "--groups", "onedrive");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         const calls = s.calls();
-        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python.*xdg-user-dirs/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3.*nautilus-python.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
         assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
@@ -326,7 +326,7 @@ test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive
             const r = s.run("--yes", "--groups", g);
             assert.equal(r.status, 0, r.stderr + r.stdout);
             assert.equal((s.calls().match(/^od-build $/gm) || []).length, 1, g);
-            assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b.*fuse3/);
+            assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3/);
             assert.equal(/enable --now sell-onedrive\.service/.test(s.calls()), one, g);
             assert.equal(/enable --now sell-gdrive\.service/.test(s.calls()), google, g);
             assert.equal(/OneDrive/.test(r.stdout), one, g + ": " + r.stdout);
@@ -524,8 +524,9 @@ function helperSandbox(tool, state, buildExit = 0) {
 }
 
 for (const tool of ["files", "clip"]) {
-    test(`install.sh: ${tool}: the helper is rebuilt only when already installed and stale; never built fresh`, () => {
-        for (const [state, built] of [["stale", true], ["missing", false], ["ok", false]]) {
+    test(`install.sh: ${tool}: the helper is built on a fresh install and rebuilt when stale (the file chooser and the clipboard store need it), go is required`, () => {
+        assert.match(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8"), /^go$/m);
+        for (const [state, built] of [["stale", true], ["missing", true], ["ok", false]]) {
             const s = helperSandbox(tool, state);
             try {
                 const r = s.run("--yes", "--groups", "none", "--no-services");

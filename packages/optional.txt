@@ -17,7 +17,6 @@ sddm
 qt6-virtualkeyboard
 plymouth
 ## loginmanager | Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy
-go
 gcc
 jq
 ## voice | Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)
@@ -44,7 +43,6 @@ bubblewrap
 fprintd
 python-gobject
 ## onedrive | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus
-go
 fuse3
 nautilus-python
 xdg-user-dirs

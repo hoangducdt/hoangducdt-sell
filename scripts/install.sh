@@ -207,9 +207,9 @@ for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
 [ "$OD_DO" = 1 ] && total=$((total + 1))
 FILES_DO=0
-if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$fbuild" --check 2>/dev/null)" = stale ]; then FILES_DO=1; total=$((total + 1)); fi
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$fbuild" --check 2>/dev/null)" != ok ]; then FILES_DO=1; total=$((total + 1)); fi
 CLIP_DO=0
-if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$cbuild" --check 2>/dev/null)" = stale ]; then CLIP_DO=1; total=$((total + 1)); fi
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$cbuild" --check 2>/dev/null)" != ok ]; then CLIP_DO=1; total=$((total + 1)); fi
 
 MISSING=()
 install_pkgs() {
