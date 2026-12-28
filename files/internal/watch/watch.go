@@ -98,12 +98,27 @@ func (w *Watcher) loop() {
 			size := int(binary.NativeEndian.Uint32(b[12:]))
 			name := string(bytes.TrimRight(b[unix.SizeofInotifyEvent:unix.SizeofInotifyEvent+size], "\x00"))
 			b = b[unix.SizeofInotifyEvent+size:]
-			if what&unix.IN_IGNORED != 0 || ops.IsPart(name) {
+			if what&unix.IN_IGNORED != 0 || w.half(wd, name) {
 				continue
 			}
 			w.seen(wd, what&unix.IN_Q_OVERFLOW != 0)
 		}
 	}
+}
+
+func (w *Watcher) half(wd int, name string) bool {
+	if !ops.IsPart(name) {
+		return false
+	}
+	w.mu.Lock()
+	dir := ""
+	for d, x := range w.dirs {
+		if x == wd {
+			dir = d
+		}
+	}
+	w.mu.Unlock()
+	return dir != "" && ops.Half(dir, name)
 }
 
 func (w *Watcher) seen(wd int, all bool) {

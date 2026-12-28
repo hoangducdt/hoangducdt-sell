@@ -79,7 +79,7 @@ func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
 
 func one(dir string, d fs.DirEntry, types *Types, hidden map[string]bool) (Entry, bool) {
 	name := d.Name()
-	if ops.IsPart(name) {
+	if ops.Half(dir, name) {
 		return Entry{}, false
 	}
 	p := filepath.Join(dir, name)

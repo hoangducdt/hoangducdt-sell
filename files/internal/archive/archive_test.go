@@ -338,7 +338,12 @@ func TestCancelAndFullDiskLeaveNothing(t *testing.T) {
 func TestStaleFolderIsSwept(t *testing.T) {
 	need(t, "bwrap", "bsdtar")
 	dir := t.TempDir()
-	old := ops.PartName(dir)
+	left, err := ops.NewPartDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left.Close()
+	old := left.Name()
 	put(t, filepath.Join(old, "x"), "x")
 	busy, err := ops.NewPartDir(t.TempDir())
 	if err != nil {
@@ -449,14 +454,49 @@ func TestPlainTextNamedLikeACompressedFile(t *testing.T) {
 	}
 }
 
-func TestPartNamesInsideAnArchiveAreRefused(t *testing.T) {
-	need(t, "bwrap", "bsdtar")
-	dir := t.TempDir()
+func TestNamesLikeAHalfFileComeOutAndStay(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "gzip")
+	dir, src := t.TempDir(), t.TempDir()
 	file := filepath.Join(dir, "p.tar")
 	evil(t, file, []tar.Header{{Name: ".sell-part-0123456789abcdef/x", Typeflag: tar.TypeReg}, {Name: "ok", Typeflag: tar.TypeReg}})
-	r := (&Task{}).Extract(context.Background(), file, dir, "")
-	if len(r.Made) != 1 || codes(r) != "x:special" {
-		t.Errorf("%+v", r)
+	if r := (&Task{}).Extract(context.Background(), file, dir, ""); len(r.Made) != 1 || len(r.Failed) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	single := filepath.Join(src, ".sell-part-00000000000000aa.gz")
+	put(t, filepath.Join(src, ".sell-part-00000000000000aa"), "packed alone")
+	if out, err := exec.Command("gzip", filepath.Join(src, ".sell-part-00000000000000aa")).CombinedOutput(); err != nil {
+		t.Fatal(string(out))
+	}
+	if r := (&Task{}).Extract(context.Background(), single, dir, ""); len(r.Made) != 1 || len(r.Failed) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	old := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(filepath.Join(dir, "p", ".sell-part-0123456789abcdef"), old, old)
+	if f, err := ops.NewPartDir(filepath.Join(dir, "p")); err == nil {
+		f.Close()
+		_ = os.Remove(f.Name())
+	}
+	put(t, filepath.Join(src, "other"), "o")
+	r := (&ops.Job{}).Copy(context.Background(), []string{filepath.Join(src, "other")}, dir)
+	if len(r.Failed) > 0 {
+		t.Fatalf("%+v", r)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, ".sell-part-00000000000000aa")); string(got) != "packed alone" {
+		t.Error("a file named like a half file was swept after it came out")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "p", ".sell-part-0123456789abcdef", "x")); err != nil {
+		t.Error("a folder named like a half file was swept after it came out")
+	}
+	out := t.TempDir()
+	if r := (&Task{}).Create(context.Background(), []string{dir}, out, "all", ".tar", ""); len(r.Failed) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	back := t.TempDir()
+	if r := (&Task{}).Extract(context.Background(), filepath.Join(out, "all.tar"), back, ""); len(r.Failed) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(back, filepath.Base(dir), ".sell-part-00000000000000aa")); err != nil {
+		t.Error("packing left out a file of the user's named like a half file")
 	}
 }
 

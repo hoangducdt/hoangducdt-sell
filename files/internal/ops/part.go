@@ -6,12 +6,17 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
 
 const partPrefix = ".sell-part-"
+
+const markAttr = "user.sell.part"
 
 func IsPart(name string) bool {
 	s, ok := strings.CutPrefix(name, partPrefix)
@@ -20,6 +25,57 @@ func IsPart(name string) bool {
 	}
 	_, err := hex.DecodeString(s)
 	return err == nil
+}
+
+var machine = sync.OnceValue(func() string {
+	b, _ := os.ReadFile("/etc/machine-id")
+	return strings.TrimSpace(string(b))
+})
+
+func markFor(fi os.FileInfo) string {
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return ""
+	}
+	return machine() + ":" + strconv.FormatUint(st.Ino, 10)
+}
+
+func mark(f *os.File) {
+	if fi, err := f.Stat(); err == nil {
+		_ = unix.Fsetxattr(int(f.Fd()), markAttr, []byte(markFor(fi)), 0)
+	}
+}
+
+func Unmark(f *os.File) error {
+	err := unix.Fremovexattr(int(f.Fd()), markAttr)
+	if err == nil || err == unix.ENODATA || err == unix.ENOTSUP || err == unix.EOPNOTSUPP {
+		return nil
+	}
+	return err
+}
+
+func ownMark(f *os.File) bool {
+	fi, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	want := markFor(fi)
+	buf := make([]byte, len(want)+1)
+	n, err := unix.Fgetxattr(int(f.Fd()), markAttr, buf)
+	return err == nil && want != "" && string(buf[:n]) == want
+}
+
+func Half(dir, name string) bool {
+	return IsPart(name) && Marked(filepath.Join(dir, name))
+}
+
+func Marked(p string) bool {
+	f, err := os.OpenFile(p, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	return ownMark(f)
 }
 
 func partName(dir string) string {
@@ -39,6 +95,7 @@ func newPart(dir string) (*os.File, error) {
 		}
 		_ = unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
 		if _, err := os.Lstat(f.Name()); err == nil {
+			mark(f)
 			return f, nil
 		}
 		f.Close()
@@ -62,7 +119,7 @@ func sweep(dir string) {
 			continue
 		}
 		fi, err := f.Stat()
-		if err == nil && fi.Mode().IsRegular() && unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
+		if err == nil && fi.Mode().IsRegular() && ownMark(f) && unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
 			_ = os.Remove(p)
 		}
 		f.Close()

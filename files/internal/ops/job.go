@@ -416,6 +416,9 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 	if err := j.ctx.Err(); err != nil {
 		return err
 	}
+	if err := Unmark(out); err != nil {
+		return err
+	}
 	if over {
 		err = os.Rename(out.Name(), to)
 	} else {

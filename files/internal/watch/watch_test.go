@@ -3,6 +3,7 @@ package watch
 import (
 	"os"
 	"path/filepath"
+	"sell-files/internal/ops"
 	"testing"
 	"time"
 )
@@ -40,10 +41,21 @@ func TestTellsOncePerBurstAndStopsWhenUnset(t *testing.T) {
 	}
 	w.Set([]string{b})
 	_ = os.WriteFile(filepath.Join(a, "4"), nil, 0o600)
-	_ = os.WriteFile(filepath.Join(b, ".sell-part-0123456789abcdef"), nil, 0o600)
+	half, err := ops.NewPart(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer half.Close()
+	_, _ = half.WriteString("half")
 	select {
 	case d := <-got:
 		t.Fatal("told about ", d)
 	case <-time.After(time.Second):
+	}
+	_ = os.WriteFile(filepath.Join(b, ".sell-part-0123456789abcdef"), nil, 0o600)
+	select {
+	case <-got:
+	case <-time.After(3 * time.Second):
+		t.Fatal("a file of the user's named like a half file went unseen")
 	}
 }

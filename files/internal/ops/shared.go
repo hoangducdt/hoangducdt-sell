@@ -10,8 +10,6 @@ import (
 
 var ErrSpecial = errSpecial
 
-func PartName(dir string) string { return partName(dir) }
-
 func RenameNew(from, to string) error { return renameNew(from, to) }
 
 func Stops(err error) bool { return stops(err) }
@@ -54,6 +52,7 @@ func NewPartDir(dir string) (*os.File, error) {
 			return nil, err
 		}
 		_ = unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB)
+		mark(f)
 		return f, nil
 	}
 }
@@ -73,7 +72,7 @@ func SweepDirs(dir string) {
 			continue
 		}
 		fi, err := f.Stat()
-		if err == nil && time.Since(fi.ModTime()) > time.Minute && unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
+		if err == nil && time.Since(fi.ModTime()) > time.Minute && ownMark(f) && unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB) == nil {
 			_ = os.RemoveAll(p)
 		}
 		f.Close()

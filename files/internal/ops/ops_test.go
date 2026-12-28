@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -391,6 +392,77 @@ func TestMoveAcrossDisksKeepsTheSourceWhenItsCopyWentAwayOrChanged(t *testing.T)
 	}
 }
 
+func leftover(t *testing.T, dir string) string {
+	t.Helper()
+	f, err := newPart(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := unix.Fgetxattr(int(f.Fd()), markAttr, make([]byte, 256)); err != nil {
+		t.Skip("no user xattrs here: ", err)
+	}
+	return f.Name()
+}
+
+func TestSweepTakesOnlyItsOwnLeftovers(t *testing.T) {
+	a, b := two(t)
+	stale := leftover(t, b)
+	alike := put(t, filepath.Join(b, partPrefix+"0123456789abcdef"), "mine")
+	copied := put(t, filepath.Join(b, partPrefix+"fedcba9876543210"), "copy")
+	buf := make([]byte, 256)
+	n, err := unix.Lgetxattr(stale, markAttr, buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Lsetxattr(copied, markAttr, buf[:n], 0); err != nil {
+		t.Fatal(err)
+	}
+	foreign := put(t, filepath.Join(b, partPrefix+"00000000000000ff"), "other machine")
+	fi, _ := os.Lstat(foreign)
+	ino := fi.Sys().(*syscall.Stat_t).Ino
+	if err := unix.Lsetxattr(foreign, markAttr, []byte("not-this-machine:"+strconv.FormatUint(ino, 10)), 0); err != nil {
+		t.Fatal(err)
+	}
+	r := (&Job{}).Copy(t.Context(), []string{put(t, filepath.Join(a, "f"), "f")}, b)
+	if len(r.Failed) > 0 {
+		t.Fatalf("%+v", r)
+	}
+	gone(t, stale)
+	for _, p := range []string{alike, copied, foreign} {
+		if _, err := os.Lstat(p); err != nil {
+			t.Errorf("a file that only looks like a leftover went away: %s", filepath.Base(p))
+		}
+	}
+	if _, err := unix.Lgetxattr(filepath.Join(b, "f"), markAttr, buf); err != unix.ENODATA {
+		t.Errorf("the copy still carries the mark: %v", err)
+	}
+}
+
+func TestSweepDirsTakesOnlyItsOwnLeftovers(t *testing.T) {
+	_, b := two(t)
+	leftover(t, b)
+	old := time.Now().Add(-time.Hour)
+	alike := filepath.Join(b, partPrefix+"0123456789abcdef")
+	put(t, filepath.Join(alike, "data"), "keep me")
+	_ = os.Chtimes(alike, old, old)
+	stale, err := NewPartDir(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale.Close()
+	_ = os.Chtimes(stale.Name(), old, old)
+	fresh, err := NewPartDir(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.Close()
+	gone(t, stale.Name())
+	if body(t, filepath.Join(alike, "data")) != "keep me" {
+		t.Error("a folder that only looks like a leftover lost its data")
+	}
+}
+
 func TestCancelLeavesTheSourceAndNoHalfFile(t *testing.T) {
 	for _, move := range []bool{false, true} {
 		a, b := two(t)
@@ -511,7 +583,7 @@ func TestSweepKeepsAPartInUseAndOtherFiles(t *testing.T) {
 	}
 	defer f.Close()
 	put(t, filepath.Join(b, partPrefix+"mine"), "1")
-	stale := put(t, filepath.Join(b, partPrefix+"0123456789abcdef"), "1")
+	stale := leftover(t, b)
 	sweep(b)
 	gone(t, stale)
 	body(t, f.Name())

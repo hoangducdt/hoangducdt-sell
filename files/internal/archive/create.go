@@ -135,6 +135,9 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if err := ops.Unmark(part); err != nil {
+		return err
+	}
 	to, err := ops.Place(part.Name(), filepath.Join(dir, name+ext))
 	if err != nil {
 		return err
@@ -174,7 +177,7 @@ func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, part *os.F
 				t.fail(p, err)
 				return nil
 			}
-			if ops.IsPart(d.Name()) {
+			if ops.Half(filepath.Dir(p), d.Name()) {
 				if d.IsDir() {
 					return filepath.SkipDir
 				}

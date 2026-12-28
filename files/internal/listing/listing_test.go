@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sell-files/internal/ops"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +20,11 @@ func TestReadSortsNaturallyAndMarksOddOnes(t *testing.T) {
 	}
 	_ = os.WriteFile(filepath.Join(d, ".hidden"), []byte("giau\n"), 0o600)
 	_ = os.WriteFile(filepath.Join(d, ".sell-part-0123456789abcdef"), nil, 0o600)
+	half, err := ops.NewPart(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer half.Close()
 	_ = os.Mkdir(filepath.Join(d, "real"), 0o700)
 	_ = os.Symlink("real", filepath.Join(d, "to"))
 	_ = os.Symlink("none", filepath.Join(d, "dead"))
@@ -52,8 +58,11 @@ func TestReadSortsNaturallyAndMarksOddOnes(t *testing.T) {
 	if by["tệp 10.PNG"].Mime != "image/png" || by["e.txt"].Mime != "text/plain" || by["e.txt"].Size != 3 {
 		t.Errorf("%+v", by["e.txt"])
 	}
-	if _, ok := by[".sell-part-0123456789abcdef"]; ok {
+	if _, ok := by[filepath.Base(half.Name())]; ok {
 		t.Error("a half file is listed")
+	}
+	if _, ok := by[".sell-part-0123456789abcdef"]; !ok {
+		t.Error("a file of the user's that only looks like a half file is hidden")
 	}
 }
 

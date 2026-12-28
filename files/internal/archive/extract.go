@@ -170,6 +170,9 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	} else if err := lock.Chmod(0o777 &^ umask()); err != nil {
 		return err
 	}
+	if err := ops.Unmark(lock); err != nil {
+		return err
+	}
 	if err := ops.SettleAll(lock); err != nil {
 		return err
 	}
@@ -258,6 +261,9 @@ func (t *Task) single(ctx context.Context, in *os.File, src, to string) error {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := ops.Unmark(part); err != nil {
 		return err
 	}
 	at, err := ops.Place(part.Name(), to)
@@ -374,9 +380,6 @@ func clean(name string) (string, error) {
 		}
 	}
 	name = path.Clean(strings.TrimLeft(name, "/"))
-	if top, _, _ := strings.Cut(name, "/"); ops.IsPart(top) {
-		return "", ops.ErrSpecial
-	}
 	return name, nil
 }
 
