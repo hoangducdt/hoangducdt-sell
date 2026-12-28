@@ -344,20 +344,16 @@ func TestMoveAcrossDisksKeepsAFileThatChangedMeanwhile(t *testing.T) {
 
 func TestMoveAcrossDisksKeepsTheSourceWhenItsCopyWentAwayOrChanged(t *testing.T) {
 	spoil := map[string]func(t *testing.T, copy string){
-		"removed": func(t *testing.T, copy string) { _ = os.Remove(copy) },
+		"removed": func(t *testing.T, copy string) { must(t, os.Remove(copy)) },
 		"rewritten in place, same size and time": func(t *testing.T, copy string) {
 			fi, err := os.Stat(copy)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(copy, []byte("ONE"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			_ = os.Chtimes(copy, fi.ModTime(), fi.ModTime())
+			must(t, err)
+			must(t, os.WriteFile(copy, []byte("ONE"), 0o644))
+			must(t, os.Chtimes(copy, fi.ModTime(), fi.ModTime()))
 		},
 		"link replaced": func(t *testing.T, copy string) {
-			_ = os.Remove(copy)
-			_ = os.Symlink("elsewhere", copy)
+			must(t, os.Remove(copy))
+			must(t, os.Symlink("elsewhere", copy))
 		},
 	}
 	for what, do := range spoil {
@@ -388,6 +384,89 @@ func TestMoveAcrossDisksKeepsTheSourceWhenItsCopyWentAwayOrChanged(t *testing.T)
 			if len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
 				t.Fatalf("%+v", r)
 			}
+		})
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func renumber(t *testing.T, p string) {
+	t.Helper()
+	fi, err := os.Stat(p)
+	must(t, err)
+	b, err := os.ReadFile(p)
+	must(t, err)
+	twin := p + ".twin"
+	must(t, os.WriteFile(twin, b, fi.Mode()))
+	must(t, os.Chtimes(twin, fi.ModTime(), fi.ModTime()))
+	must(t, os.Rename(twin, p))
+}
+
+func TestMoveAcrossDisksKeepsTheSourceWhenTheCopyIsSwappedRightAfterItLands(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "1"), "one")
+	put(t, filepath.Join(a, "d", "2"), "two")
+	j := across()
+	j.landed = func(to string) {
+		if filepath.Base(to) == "1" {
+			must(t, os.Remove(to))
+			must(t, os.WriteFile(to, []byte("xyz"), 0o644))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if body(t, filepath.Join(a, "d", "1")) != "one" || len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMoveAcrossDisksKeepsAnEmptyFolderWhoseCopyWentAway(t *testing.T) {
+	a, b := two(t)
+	must(t, os.MkdirAll(filepath.Join(a, "d", "e"), 0o755))
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	j := across()
+	j.Report = func(p Progress) {
+		if p.Name == "x2" {
+			_ = os.Remove(filepath.Join(b, "d", "e"))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if fi, err := os.Stat(filepath.Join(a, "d", "e")); err != nil || !fi.IsDir() {
+		t.Fatalf("the empty folder was lost: %v %+v", err, r)
+	}
+	if len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestMoveAcrossDisksTrustsTheSameBytesWhenInodesAreRenumbered(t *testing.T) {
+	for _, side := range []string{"copy", "source"} {
+		t.Run(side, func(t *testing.T) {
+			a, b := two(t)
+			put(t, filepath.Join(a, "d", "1"), "one")
+			put(t, filepath.Join(a, "d", "x2"), "two")
+			must(t, os.Symlink("x2", filepath.Join(a, "d", "l")))
+			j := across()
+			done := false
+			j.Report = func(p Progress) {
+				if p.Name == "x2" && !done {
+					done = true
+					if side == "copy" {
+						renumber(t, filepath.Join(b, "d", "1"))
+					} else {
+						renumber(t, filepath.Join(a, "d", "1"))
+					}
+				}
+			}
+			r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+			if len(r.Failed) > 0 || body(t, filepath.Join(b, "d", "1")) != "one" {
+				t.Fatalf("%+v", r)
+			}
+			gone(t, filepath.Join(a, "d"))
 		})
 	}
 }

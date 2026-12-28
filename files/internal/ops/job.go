@@ -1,8 +1,10 @@
 package ops
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -66,6 +68,7 @@ type Job struct {
 	durable bool
 	copied  []copiedItem
 	crossed func(from, to string) error
+	landed  func(to string)
 }
 
 type copiedItem struct {
@@ -314,7 +317,7 @@ func (j *Job) copyDir(src, to string, fi fs.FileInfo, over bool) error {
 		if err := settleDir(filepath.Dir(to)); err != nil {
 			return err
 		}
-		j.copied = append(j.copied, copiedItem{path: src, info: fi})
+		j.copied = append(j.copied, copiedItem{path: src, info: fi, to: to})
 	}
 	return nil
 }
@@ -341,18 +344,74 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 	_ = unix.UtimesNanoAt(unix.AT_FDCWD, to, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
 	j.now.Files++
 	if j.durable {
-		return j.remember(src, fi, to)
+		made, err := os.Lstat(to)
+		if err != nil {
+			return err
+		}
+		j.land(to)
+		j.copied = append(j.copied, copiedItem{src, fi, to, made})
 	}
 	return nil
 }
 
-func (j *Job) remember(src string, fi fs.FileInfo, to string) error {
-	made, err := os.Lstat(to)
-	if err != nil {
-		return err
+func (j *Job) land(to string) {
+	if j.landed != nil {
+		j.landed(to)
 	}
-	j.copied = append(j.copied, copiedItem{src, fi, to, made})
-	return nil
+}
+
+func (c copiedItem) safeToRemove() bool {
+	now, err := os.Lstat(c.path)
+	if err != nil {
+		return false
+	}
+	there, err := os.Lstat(c.to)
+	if err != nil || now.Mode().Type() != there.Mode().Type() {
+		return false
+	}
+	if now.IsDir() {
+		return true
+	}
+	if c.made != nil && unchanged(c.info, now) && sameCopy(c.made, there) {
+		return true
+	}
+	return sameBytes(c.path, c.to, now, there)
+}
+
+func ended(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
+}
+
+func sameBytes(a, b string, x, y fs.FileInfo) bool {
+	if x.Mode()&fs.ModeSymlink != 0 {
+		p, err1 := os.Readlink(a)
+		q, err2 := os.Readlink(b)
+		return err1 == nil && err2 == nil && p == q
+	}
+	if !x.Mode().IsRegular() || x.Size() != y.Size() {
+		return false
+	}
+	f, err := os.OpenFile(a, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	g, err := os.OpenFile(b, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return false
+	}
+	defer g.Close()
+	p, q := make([]byte, 1<<16), make([]byte, 1<<16)
+	for {
+		n, err1 := io.ReadFull(f, p)
+		m, err2 := io.ReadFull(g, q)
+		if n != m || !bytes.Equal(p[:n], q[:m]) {
+			return false
+		}
+		if err1 != nil || err2 != nil {
+			return ended(err1) && ended(err2)
+		}
+	}
 }
 
 func sameCopy(a, b fs.FileInfo) bool {
@@ -428,12 +487,15 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		return err
 	}
 	if j.durable {
+		made, err := out.Stat()
+		if err != nil {
+			return err
+		}
+		j.land(to)
 		if err := settleDir(dir); err != nil {
 			return err
 		}
-		if err := j.remember(src, fi, to); err != nil {
-			return err
-		}
+		j.copied = append(j.copied, copiedItem{src, fi, to, made})
 	}
 	j.now.Files++
 	j.now.Bytes = base + fi.Size()
@@ -524,16 +586,16 @@ func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
 	}
 	kept := false
 	for _, c := range j.copied {
-		if !c.info.IsDir() {
-			now, err := os.Lstat(c.path)
-			there, err2 := os.Lstat(c.to)
-			if err != nil || err2 != nil || !unchanged(c.info, now) || !sameCopy(c.made, there) || os.Remove(c.path) != nil {
-				kept = true
-			}
+		if !c.info.IsDir() && (!c.safeToRemove() || os.Remove(c.path) != nil) {
+			kept = true
 		}
 	}
 	for _, c := range j.copied {
 		if !c.info.IsDir() {
+			continue
+		}
+		if !c.safeToRemove() {
+			kept = true
 			continue
 		}
 		if err := unix.Rmdir(c.path); err != nil && err != unix.ENOTEMPTY && err != unix.EEXIST {
