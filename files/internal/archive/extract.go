@@ -138,7 +138,7 @@ func (t *Task) extract(ctx context.Context, src, dir, password string) error {
 	u := &unpack{Task: t, ctx: ctx, root: root, lock: lock, from: src}
 	broken := u.stream(in, password)
 	if broken == ErrLocked {
-		t.now.Files, t.res.Failed = 0, nil
+		u.restart()
 		broken = u.sevenZip(in, password)
 	}
 	if broken != nil && broken != ErrBroken {
@@ -295,6 +295,11 @@ func signed(in *os.File, src string) error {
 		}
 	}
 	return ErrFormat
+}
+
+func (u *unpack) restart() {
+	u.now.Files, u.res.Failed = 0, nil
+	u.wide, u.dirs, u.links = false, nil, nil
 }
 
 func (u *unpack) stream(in *os.File, password string) error {

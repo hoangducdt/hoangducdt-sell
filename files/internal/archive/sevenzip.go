@@ -14,6 +14,11 @@ import (
 	"sell-files/internal/ops"
 )
 
+const (
+	sevenTick  = 50 * time.Millisecond
+	sevenSpare = 512 << 20
+)
+
 func (u *unpack) sevenZip(in *os.File, password string) error {
 	if password == "" {
 		return ErrPassword
@@ -40,7 +45,7 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 	}
 	full := make(chan error, 1)
 	go func() {
-		tick := time.NewTicker(500 * time.Millisecond)
+		tick := time.NewTicker(sevenTick)
 		defer tick.Stop()
 		for {
 			select {
@@ -48,7 +53,7 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 				full <- nil
 				return
 			case <-tick.C:
-				if err := space(u.lock, u.Reserve); err != nil {
+				if err := space(u.lock, u.Reserve+sevenSpare); err != nil {
 					full <- err
 					stop()
 					return

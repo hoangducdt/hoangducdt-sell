@@ -138,7 +138,7 @@ func secret(password string) io.Reader {
 func space(at *os.File, reserve int64) error {
 	var fs unix.Statfs_t
 	if err := unix.Fstatfs(int(at.Fd()), &fs); err != nil {
-		return nil
+		return err
 	}
 	if int64(fs.Bavail)*fs.Bsize < reserve || fs.Files > 0 && fs.Ffree < spareNodes {
 		return unix.ENOSPC

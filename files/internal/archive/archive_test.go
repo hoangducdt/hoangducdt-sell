@@ -583,3 +583,36 @@ func TestASourceThatShrinksWhilePackingLeavesNoArchive(t *testing.T) {
 		})
 	}
 }
+
+func TestSpaceThatCannotBeReadStopsTheJob(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := space(f, 0); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if err := space(f, 0); err == nil {
+		t.Fatal("a free space that could not be read let the job go on")
+	}
+}
+
+func TestSevenZipChecksSpaceOftenWithRoomForAFastDisk(t *testing.T) {
+	if sevenTick > 50*time.Millisecond {
+		t.Fatal(sevenTick)
+	}
+	if fast := int64(7<<30) * int64(sevenTick) / int64(time.Second); sevenSpare < fast {
+		t.Fatalf("a 7 GB/s disk writes %d bytes between two checks, more than the %d kept spare", fast, sevenSpare)
+	}
+}
+
+func TestStartingOverWithSevenZipForgetsWhatTheFirstPassSaw(t *testing.T) {
+	u := &unpack{Task: &Task{}, wide: true, dirs: []stamped{{name: "d"}}, links: []link{{name: "l", target: "/etc"}}}
+	u.now.Files = 3
+	u.res.Failed = []ops.Failure{{Path: "x", Code: "broken"}}
+	u.restart()
+	if u.wide || u.dirs != nil || u.links != nil || u.now.Files != 0 || u.res.Failed != nil {
+		t.Fatalf("%+v", u)
+	}
+}
