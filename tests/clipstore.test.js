@@ -269,18 +269,34 @@ test("autoStore: a new install uses the Sell store by itself, only when it is bu
     assert.match(svc, /readonly property bool autoStore: CS\.autoStore\(\{ loaded: Config\.loadedOk && !Config\.parseError, set: Config\.isSet\("clipboard\.sellStore"\), built: ClipCrypt\.built, looked: oldLooked, old: oldHistory, encrypt: ClipCrypt\.on \}\)/);
     assert.match(svc, /onAutoStoreChanged: if \(autoStore\) Qt\.callLater\(\(\) => \{ if \(autoStore\) Config\.set\("clipboard\.sellStore", true\); \}\)/);
     assert.match(svc, /Component\.onCompleted: \{ applySkip\(\); lookOld\(\); \}/);
-    const decided = { set: false, built: true, encrypt: false, looked: false, auto: false };
+    const decided = { loaded: true, set: false, built: true, encrypt: false, looked: false, auto: false };
     assert.equal(S.storeDecided(decided), false, "nothing is recorded into cliphist before the old history is looked at: its first copy would look like old history");
     assert.equal(S.storeDecided({ ...decided, looked: true }), true);
     assert.equal(S.storeDecided({ ...decided, looked: true, auto: true }), false, "not while switching to the Sell store");
     for (const k of ["set", "encrypt"]) assert.equal(S.storeDecided({ ...decided, [k]: true }), true, k);
     assert.equal(S.storeDecided({ ...decided, built: false }), true);
     assert.match(svc, /readonly property bool recording: C\.recording\(available, paused\) && ClipCrypt\.ready && storeDecided\n/);
-    assert.match(svc, /readonly property bool storeDecided: CS\.storeDecided\(\{ set: Config\.isSet\("clipboard\.sellStore"\), built: ClipCrypt\.built, encrypt: ClipCrypt\.on, looked: oldLooked, auto: autoStore \}\)/);
+    assert.match(svc, /readonly property bool storeDecided: CS\.storeDecided\(\{ loaded: Config\.loadedOk && !Config\.parseError, set: Config\.isSet\("clipboard\.sellStore"\), built: ClipCrypt\.built, encrypt: ClipCrypt\.on, looked: oldLooked, auto: autoStore \}\)/);
 });
 
 test("cliphist is optional: the Sell store is the default, cliphist only for an old history kept as it was", () => {
     const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
     assert.doesNotMatch(read("packages/required.txt"), /^cliphist\b/m);
     assert.match(read("packages/optional.txt"), /^## cliphist \|[^\n]*\ncliphist\n/m);
+});
+
+test("nothing is recorded before the config is read (it may say paused or encrypted); turning the Sell store off without cliphist installs cliphist first and keeps the Sell store until it is there", () => {
+    const decided = { loaded: true, set: false, built: true, encrypt: false, looked: true, auto: false };
+    assert.equal(S.storeDecided(decided), true);
+    assert.equal(S.storeDecided({ ...decided, loaded: false }), false, "config still loading");
+    assert.equal(S.storeDecided({ ...decided, loaded: false, set: true }), false);
+    assert.equal(S.offPlan({ cliphist: true }), "off");
+    assert.equal(S.offPlan({ cliphist: false }), "install");
+    assert.equal(S.offPlan({}), "install");
+    const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+    const svc = read("services/Clipboard.qml");
+    assert.match(svc, /readonly property bool storeDecided: CS\.storeDecided\(\{ loaded: Config\.loadedOk && !Config\.parseError, /);
+    assert.match(svc, /if \(!on\) \{\n\s*if \(CS\.offPlan\(tools\) === "off"\) \{ Config\.set\("clipboard\.sellStore", false\); return; \}\n\s*offAfterInstall = Software\.installPackages\(\["cliphist"\]\);\n\s*if \(!offAfterInstall\) switchError = I18n\.tr\("Chưa cài %1"\)\.arg\("cliphist"\);\n\s*return;\n\s*\}/);
+    assert.match(svc, /if \(root\.offAfterInstall && CS\.offPlan\(root\.tools\) === "off"\) \{ root\.offAfterInstall = false; Config\.set\("clipboard\.sellStore", false\); \}/);
+    assert.match(svc, /function onJobChanged\(\): void \{ if \(Software\.job && !Software\.job\.running && \(Software\.job\.packages \?\? \[\]\)\.indexOf\("cliphist"\) >= 0 && Software\.job\.code !== 0\) root\.offAfterInstall = false; \}/, "a failed or cancelled install keeps the Sell store");
 });

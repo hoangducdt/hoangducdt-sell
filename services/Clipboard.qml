@@ -29,7 +29,7 @@ Singleton {
     onSellChanged: { entries = []; decoded = ({}); damaged = 0; if (viewing) refresh(); }
     readonly property bool paused: Config.get("clipboard.paused", false)
     readonly property bool recording: C.recording(available, paused) && ClipCrypt.ready && storeDecided
-    readonly property bool storeDecided: CS.storeDecided({ set: Config.isSet("clipboard.sellStore"), built: ClipCrypt.built, encrypt: ClipCrypt.on, looked: oldLooked, auto: autoStore })
+    readonly property bool storeDecided: CS.storeDecided({ loaded: Config.loadedOk && !Config.parseError, set: Config.isSet("clipboard.sellStore"), built: ClipCrypt.built, encrypt: ClipCrypt.on, looked: oldLooked, auto: autoStore })
     function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
 
     readonly property string skipFile: Paths.runtimeDir + "/" + Paths.appName + "-clip-skip"
@@ -283,7 +283,12 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")"; test -s "$2" || { printf "%s" "$1" | cliphist decode > "$2.tmp.$$" && mv -f "$2.tmp.$$" "$2"; rm -f "$2.tmp.$$"; }', "sh", C.idOnly(entry.line), imageFile(entry)]);
     }
 
-    Connections { target: Software; function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; } }
+    property bool offAfterInstall: false
+    Connections {
+        target: Software
+        function onPackagesInstalled(names: var): void { if (names.indexOf("cliphist") >= 0) probe.running = true; }
+        function onJobChanged(): void { if (Software.job && !Software.job.running && (Software.job.packages ?? []).indexOf("cliphist") >= 0 && Software.job.code !== 0) root.offAfterInstall = false; }
+    }
     Process {
         id: probe
         running: true
@@ -291,6 +296,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.tools = Proc.present(text);
+                if (root.offAfterInstall && CS.offPlan(root.tools) === "off") { root.offAfterInstall = false; Config.set("clipboard.sellStore", false); }
             }
         }
     }
@@ -388,7 +394,12 @@ Singleton {
         switchError = "";
         switchLeft = 0;
         needGo = false;
-        if (!on) { Config.set("clipboard.sellStore", false); return; }
+        if (!on) {
+            if (CS.offPlan(tools) === "off") { Config.set("clipboard.sellStore", false); return; }
+            offAfterInstall = Software.installPackages(["cliphist"]);
+            if (!offAfterInstall) switchError = I18n.tr("Chưa cài %1").arg("cliphist");
+            return;
+        }
         if (switcher.running || !ClipCrypt.ready) return;
         switcher.command = CS.switchCmd(bin, Quickshell.shellDir + "/scripts/clip-build.sh", ClipCrypt.on, pinsFile, tagsFile, leftFile);
         switcher.running = true;
