@@ -30,7 +30,8 @@ Scope {
         broken = {};
         restart();
     }
-    function endPaper(): void { if (!busy) return; busy = false; heard({ ev: "failed", op: "paper" }); }
+    function endPaper(): void { if (!busy) return; busy = false; watch(); heard({ ev: "failed", op: "paper" }); }
+    function watch(): void { if (busy || now) slow.restart(); else slow.stop(); }
     function restart(): void {
         endPaper();
         live = false;
@@ -78,14 +79,14 @@ Scope {
         else if (m.ev === "bad") { slow.stop(); refusedOnce = true; refused(m.why); }
         else if (m.ev === "image" || (m.ev === "failed" && now && m.id === now.id)) {
             const job = now && now.id === m.id ? now : null;
-            if (job) { now = null; slow.stop(); }
+            if (job) { now = null; watch(); }
             if (job && job.who) { if (m.file) job.who.got(folder + "/" + m.file, m.id); else job.who.failed(); }
             else if (m.file) drop(m.id);
             pump();
         }
-        else if (m.ev === "step") slow.restart();
+        else if (m.ev === "step") watch();
         else if (m.ev === "failed") { if (m.op === "paper") endPaper(); }
-        else { if (m.ev === "paper") { busy = false; slow.stop(); } heard(m); }
+        else { if (m.ev === "paper") { busy = false; watch(); } heard(m); }
     }
 
     Timer { id: slow; interval: 30000; onTriggered: { proc.signal(15); hard.restart(); } }
@@ -102,6 +103,7 @@ Scope {
             if (root.wanted) { root.launch(); return; }
             const opening = !root.live;
             root.endPaper();
+            slow.stop();
             root.live = false;
             if (root.refusedOnce) { root.stopped(); return; }
             if (root.now) root.broken = Object.assign({}, root.broken, { [root.now.page]: true });

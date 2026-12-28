@@ -259,5 +259,36 @@ test("PdfWindow: one printout at a time, freed when the reader fails", () => {
     assert.match(r, /function restart\(\): void \{\s*endPaper\(\);/);
     assert.match(r, /function paper\(\): void \{ busy = true; slow\.restart\(\);/);
     assert.match(r, /id: slow; interval: 30000; onTriggered: \{ proc\.signal\(15\); hard\.restart\(\); \}/);
-    assert.match(r, /function endPaper\(\): void \{ if \(!busy\) return; busy = false; heard\(\{ ev: "failed", op: "paper" \}\); \}/);
+    assert.match(r, /function endPaper\(\): void \{ if \(!busy\) return; busy = false; watch\(\); heard\(\{ ev: "failed", op: "paper" \}\); \}/);
+});
+
+test("PdfReader: drawing and printing share one deadline, neither stops it for the other", () => {
+    const qml = fs.readFileSync(path.join(root, "modules/apps/pdf/PdfReader.qml"), "utf8");
+    const code = qml.match(/^ {4}function [^\n]*(?:\}$|\n[\s\S]*?\n {4}\}$)/gm).join("\n")
+        .replace(/^ *(function \w+)\(([^)]*)\): \w+/gm, (_, name, args) => name + "(" + args.replace(/: \w+/g, "") + ")");
+    const fresh = () => {
+        const c = { live: true, busy: false, now: null, queue: [], broken: {}, serial: 0, folder: "", on: false, proc: { running: true, write() {} }, heard() {}, opened() {}, refused() {}, console };
+        c.slow = { restart() { c.on = true; }, stop() { c.on = false; } };
+        require("node:vm").runInNewContext(code, c);
+        return c;
+    };
+    const who = { got() {}, failed() {} };
+    let c = fresh();
+    c.ask(who, { page: 0, rank: 0 });
+    c.paper();
+    c.answer({ ev: "image", id: 1, file: "1.bmp" });
+    assert.equal(c.on, true, "a page is done, the printout still has a deadline");
+    c.answer({ ev: "paper", file: "print.pdf" });
+    assert.equal(c.on, false);
+    c = fresh();
+    c.paper();
+    c.ask(who, { page: 0, rank: 0 });
+    c.answer({ ev: "paper", file: "print.pdf" });
+    assert.equal(c.on, true, "the printout is done, the page still has a deadline");
+    c.answer({ ev: "image", id: 1, file: "1.bmp" });
+    assert.equal(c.on, false);
+    c = fresh();
+    c.paper();
+    c.answer({ ev: "failed", op: "paper" });
+    assert.equal(c.on, false, "a failed printout leaves no deadline on a healthy reader");
 });
