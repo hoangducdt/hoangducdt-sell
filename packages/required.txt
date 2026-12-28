@@ -15,7 +15,6 @@ grim
 slurp
 cava                      # sóng nhạc
 ffmpeg
-ffmpegthumbnailer
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager

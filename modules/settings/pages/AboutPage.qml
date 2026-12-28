@@ -20,7 +20,7 @@ ColumnLayout {
 
     readonly property var tools: [
         { cmd: "quickshell", why: I18n.tr("Chạy shell") }, { cmd: "niri", why: "Compositor" }, { cmd: "matugen", why: I18n.tr("Màu theo hình nền") },
-        { cmd: "mpvpaper", why: I18n.tr("Hình nền video") }, { cmd: "ffmpegthumbnailer", why: "Thumbnail video" }, { cmd: "cliphist", why: I18n.tr("Lịch sử clipboard") },
+        { cmd: "mpvpaper", why: I18n.tr("Hình nền video") }, { cmd: "ffmpeg", why: "Thumbnail video" }, { cmd: "cliphist", why: I18n.tr("Lịch sử clipboard") },
         { cmd: "wl-copy", why: "Clipboard" }, { cmd: "qalc", why: I18n.tr("Máy tính") }, { cmd: "cava", why: "Visualiser" },
         { cmd: "ddcutil", why: I18n.tr("Độ sáng màn hình ngoài") }, { cmd: "wlsunset", why: I18n.tr("Ánh sáng đêm") }, { cmd: "nmcli", why: I18n.tr("Mạng") },
         { cmd: "powerprofilesctl", why: I18n.tr("Chế độ năng lượng") }, { cmd: "nvidia-smi", why: I18n.tr("Thông tin GPU NVIDIA") },

@@ -22,7 +22,6 @@ pkgbase = hoangducdt-sell-git
 	depends = slurp
 	depends = cava
 	depends = ffmpeg
-	depends = ffmpegthumbnailer
 	depends = libqalculate
 	depends = networkmanager
 	depends = iw

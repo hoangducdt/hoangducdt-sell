@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -70,5 +71,34 @@ func TestSplitExec(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("%q", got)
 		}
+	}
+}
+
+func TestAVideoWithoutAThumbnailerUsesFfmpeg(t *testing.T) {
+	d := t.TempDir()
+	bin := filepath.Join(d, "bin")
+	_ = os.MkdirAll(bin, 0o700)
+	pic, _ := base64.StdEncoding.DecodeString(blank)
+	_ = os.WriteFile(filepath.Join(d, "pic"), pic, 0o600)
+	_ = os.WriteFile(filepath.Join(bin, "ffmpeg"), []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > '"+d+"/args'\nfor a; do o=$a; done\ncp '"+d+"/pic' \"$o\"\n"), 0o700)
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	v := filepath.Join(d, "phim $(x).mkv")
+	_ = os.WriteFile(v, []byte("data"), 0o600)
+	old := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(v, old, old)
+	m := New(filepath.Join(d, "cache"), []string{filepath.Join(d, "none")}, func(string, string) {})
+	m.box = ""
+	if file := m.One(Item{v, "video/x-matroska"}); file == "" {
+		t.Fatal("no picture for a video when only ffmpeg is installed")
+	}
+	args, _ := os.ReadFile(filepath.Join(d, "args"))
+	if !strings.Contains(string(args), v+"\n") || !strings.Contains(string(args), "256") {
+		t.Fatalf("ffmpeg args: %q", args)
+	}
+	txt := filepath.Join(d, "a.txt")
+	_ = os.WriteFile(txt, []byte("data"), 0o600)
+	_ = os.Chtimes(txt, old, old)
+	if m.One(Item{txt, "text/plain"}) != "" {
+		t.Fatal("only videos go to ffmpeg")
 	}
 }

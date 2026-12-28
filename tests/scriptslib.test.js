@@ -21,19 +21,31 @@ test("sell_atomic_put: whole file in place, readable (0644 — mktemp's 0600 use
     fs.rmSync(d, { recursive: true });
 });
 
-test("sell_frame_of: a frame of a video, through ffmpeg when ffmpegthumbnailer is missing", { skip: !have("ffmpeg") && "no ffmpeg" }, () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-lib-")), v = path.join(d, "v.mp4"), out = path.join(d, "f.jpg");
-    const mk = spawnSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=2", "-pix_fmt", "yuv420p", v]);
-    assert.equal(mk.status, 0, String(mk.stderr));
-    const bin = path.join(d, "bin");
-    fs.mkdirSync(bin);
-    for (const c of ["ffmpeg", "bash", "sh", "dirname", "mktemp", "rm", "cat"]) {
-        const w = spawnSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim();
-        if (w) fs.symlinkSync(w, path.join(bin, c));
-    }
-    const r = spawnSync("bin/bash", ["-c", '. "$LIB"; sell_frame_of "$1" "$2" 64; echo rc=$?', "bash", "v.mp4", "f.jpg"],
-        { cwd: d, env: { PATH: bin, LIB: lib }, encoding: "utf8" });
-    assert.match(r.stdout, /rc=0/, r.stderr);
-    assert.ok(fs.statSync(out).size > 0);
-    fs.rmSync(d, { recursive: true });
+test("sell_frame_of: a frame of a video through ffmpeg alone (no ffmpegthumbnailer), fitted in the box, a clip shorter than the seek still gives one", { skip: !have("ffmpeg") && "no ffmpeg" }, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-lib-"));
+    try {
+        const bin = path.join(d, "bin");
+        fs.mkdirSync(bin);
+        for (const c of ["ffmpeg", "bash", "sh", "dirname", "mktemp", "rm", "cat"]) {
+            const w = spawnSync("sh", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim();
+            if (w) fs.symlinkSync(w, path.join(bin, c));
+        }
+        fs.writeFileSync(path.join(bin, "ffmpegthumbnailer"), "#!/bin/sh\ntouch \"$TOUCHED\"; exit 1\n", { mode: 0o755 });
+        for (const [name, src, w, h] of [["tall.mp4", "color=c=red:s=90x160:d=2", 36, 64], ["short.mp4", "color=c=blue:s=160x90:d=0.4", 64, 36]]) {
+            const v = path.join(d, name), out = path.join(d, name + ".jpg");
+            const mk = spawnSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", src, "-pix_fmt", "yuv420p", v]);
+            assert.equal(mk.status, 0, String(mk.stderr));
+            const r = spawnSync("bin/bash", ["-c", '. "$LIB"; sell_frame_of "$1" "$2" 64; echo rc=$?', "bash", name, name + ".jpg"],
+                { cwd: d, env: { PATH: bin, LIB: lib, TOUCHED: path.join(d, "touched") }, encoding: "utf8" });
+            assert.match(r.stdout, /rc=0/, name + ": " + r.stderr);
+            const p = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", out], { encoding: "utf8" });
+            if (p.status === 0) assert.equal(p.stdout.trim(), w + "," + h, name);
+            else assert.ok(fs.statSync(out).size > 0);
+        }
+        assert.ok(!fs.existsSync(path.join(d, "touched")), "ffmpegthumbnailer is not needed any more");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const thumbs = fs.readFileSync(path.join(__dirname, "..", "services", "Thumbs.qml"), "utf8");
+    assert.doesNotMatch(thumbs, /ffmpegthumbnailer/);
+    assert.match(thumbs, /sell_frame_of "\$1" "\$2" 480/);
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "packages", "required.txt"), "utf8"), /^ffmpegthumbnailer$/m);
 });

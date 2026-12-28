@@ -35,6 +35,7 @@ type Item struct{ Path, Mime string }
 type Maker struct {
 	cache  string
 	makers map[string][]string
+	video  []string
 	box    string
 	done   func(path, file string)
 
@@ -47,6 +48,9 @@ type Maker struct {
 func New(cache string, dirs []string, done func(path, file string)) *Maker {
 	m := &Maker{cache: filepath.Join(cache, "thumbnails"), makers: loadMakers(dirs), done: done, busy: map[string]bool{}}
 	m.wake = sync.NewCond(&m.mu)
+	if f, err := exec.LookPath("ffmpeg"); err == nil {
+		m.video = videoArgv(f)
+	}
 	if b, err := exec.LookPath("bwrap"); err == nil && exec.Command(b, append(boxArgs(), "--", "/usr/bin/true")...).Run() == nil {
 		m.box = b
 	}
@@ -101,6 +105,9 @@ func (m *Maker) One(it Item) string {
 		return file
 	}
 	argv := m.makers[it.Mime]
+	if argv == nil && strings.HasPrefix(it.Mime, "video/") {
+		argv = m.video
+	}
 	if argv == nil || fresh(fail, uri, mtime) || time.Since(fi.ModTime()) < young && time.Since(fi.ModTime()) > -young || online(it.Path) {
 		return ""
 	}
@@ -117,6 +124,18 @@ func (m *Maker) One(it Item) string {
 		}
 	}
 	return ""
+}
+
+const videoSh = `fit="scale=w=$4:h=$4:force_original_aspect_ratio=decrease"; ` +
+	`"$1" -nostdin -loglevel error -y -ss 1 -i "$2" -frames:v 1 -update 1 -vf "$fit" "$3" && [ -s "$3" ] && exit 0; ` +
+	`"$1" -nostdin -loglevel error -y -i "$2" -frames:v 1 -update 1 -vf "$fit" "$3" && [ -s "$3" ]`
+
+func videoArgv(ffmpeg string) []string {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		return nil
+	}
+	return []string{sh, "-c", videoSh, "sh", ffmpeg, "%i", "%o", "%s"}
 }
 
 func fresh(file, uri, mtime string) bool {

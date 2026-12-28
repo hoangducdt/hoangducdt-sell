@@ -50,4 +50,11 @@ func TestRealMakersWhenAsked(t *testing.T) {
 		tg, err := tags(file)
 		t.Logf("%s: %v %v %v", filepath.Base(it.Path), time.Since(at).Round(time.Millisecond), tg["Thumb::MTime"] != "", err)
 	}
+	alone := New(filepath.Join(d, "cache-ffmpeg"), nil, func(string, string) {})
+	video := items[len(items)-1]
+	at := time.Now()
+	if alone.One(video) == "" {
+		t.Errorf("%s: no picture from ffmpeg alone", filepath.Base(video.Path))
+	}
+	t.Logf("%s with ffmpeg alone: %v", filepath.Base(video.Path), time.Since(at).Round(time.Millisecond))
 }

@@ -22,7 +22,6 @@ depends=(
     'slurp'
     'cava'
     'ffmpeg'
-    'ffmpegthumbnailer'
     'libqalculate'
     'networkmanager'
     'iw'
