@@ -129,3 +129,14 @@ test("tooSoon: a second press right after the question does not count as the ans
     assert.equal(P.tooSoon(1000, 1000 + P.CONFIRM_MS), false);
     assert.equal(P.tooSoon(0, 5), false);
 });
+
+test("request: Save Files keeps names that are not UTF-8, as the Go side sends them, and drops bad pieces", () => {
+    const r = P.request(ask({ mode: "saveFiles", files: ["a.txt", "b%FF", "%2E%2E", "c%2Fd", "%", "x%00"] }));
+    assert.deepEqual(r.files, ["a.txt", "b%FF"]);
+});
+
+test("saveFilesTargets: the same name twice gets a free name, never the same path", () => {
+    assert.deepEqual(P.saveFilesTargets("/h", ["a.txt", "a.txt", "b", "a.txt", "b"]), ["/h/a.txt", "/h/a%20(2).txt", "/h/b", "/h/a%20(3).txt", "/h/b%20(2)"]);
+    assert.deepEqual(P.saveFilesTargets("/h", ["a%20(2).txt", "a.txt", "a.txt"]), ["/h/a%20(2).txt", "/h/a.txt", "/h/a%20(3).txt"]);
+    assert.deepEqual(P.saveFilesTargets("/h", ["a.txt", "a.txt", "a%20(2).txt"]), ["/h/a.txt", "/h/a%20(3).txt", "/h/a%20(2).txt"]);
+});
