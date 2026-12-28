@@ -717,3 +717,41 @@ test("EntryView keeps its cursor on the same item across reloads and picks only 
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
     assert.match(w, /onShownChanged:[^\n]*FB\.keepShown\(pickState, lastShown, shown\)/);
 });
+
+test("helper bookkeeping: a request waits until its last event, and a dead helper fails every waiting request instead of replaying it", () => {
+    let w = B.waiting([], JSON.stringify({ id: 4, op: "copy" }));
+    w = B.waiting(w, JSON.stringify({ op: "watch", dirs: [] }));
+    w = B.waiting(w, JSON.stringify({ id: 5, op: "lstat" }));
+    assert.deepEqual(w, [4, 5]);
+    assert.equal(B.lineId(JSON.stringify({ id: 7, op: "list" })), 7);
+    assert.equal(B.lineId(JSON.stringify({ op: "watch" })), undefined);
+    assert.equal(B.lineId("not json"), undefined);
+    assert.deepEqual(B.settled(w, { ev: "progress", id: 4 }), [4, 5]);
+    assert.deepEqual(B.settled(w, { ev: "clash", id: 4 }), [4, 5]);
+    assert.deepEqual(B.settled(w, { ev: "done", id: 4 }), [5]);
+    for (const ev of ["list", "error", "link", "lstat"]) assert.deepEqual(B.settled([5], { ev, id: 5 }), []);
+    const O = require("../lib/fileops.js");
+    assert.notEqual(O.errorKey("dead"), O.errorKey("other"));
+    const h = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesHelper.qml"), "utf8");
+    assert.match(h, /const id = FB\.lineId\(line\);\n\s*if \(dead && id !== undefined\) \{ Qt\.callLater\(\(\) => failed\(id, "dead"\)\); return; \}/);
+    assert.match(h, /for \(const id of gone\) root\.failed\(id, "dead"\);/);
+});
+
+test("helperArgv: a build that went fine says nothing on stderr, so a later crash message is not 'ok'; a failed build still explains itself", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "helper-"));
+    fs.mkdirSync(path.join(d, "scripts"));
+    const run = build => {
+        fs.writeFileSync(path.join(d, "scripts/files-build.sh"), build);
+        const a = B.helperArgv(d, d);
+        return cp.spawnSync(a[0], a.slice(1), { encoding: "utf8" });
+    };
+    fs.writeFileSync(path.join(d, "sell-files"), "#!/bin/sh\necho crashed >&2\nexit 2\n", { mode: 0o755 });
+    let r = run("echo ok\n");
+    assert.equal(r.stderr, "crashed\n");
+    fs.rmSync(path.join(d, "sell-files"));
+    r = run("echo 'go: not found'\nexit 3\n");
+    assert.equal(r.status, 4);
+    assert.equal(r.stderr, "go: not found\n");
+    fs.rmSync(d, { recursive: true });
+});

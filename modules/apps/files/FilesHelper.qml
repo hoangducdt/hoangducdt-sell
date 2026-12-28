@@ -23,7 +23,12 @@ Item {
     signal statted(int id, var kinds)
 
     property var queue: []
+    property var pending: []
+    property bool dead: false
     function send(line: string): void {
+        const id = FB.lineId(line);
+        if (dead && id !== undefined) { Qt.callLater(() => failed(id, "dead")); return; }
+        pending = FB.waiting(pending, line);
         if (proc.started) proc.write(line + "\n");
         else queue = queue.concat([line]).slice(-50);
     }
@@ -31,11 +36,12 @@ Item {
     function watch(dirs: var): void { send(FB.watchLine(dirs)); }
     function lstat(paths: var): int { const id = nextId++; send(JSON.stringify({ id, op: "lstat", src: paths })); return id; }
     function thumbs(entries: var): void { send(FB.thumbsLine(entries)); }
-    function restart(): void { failure = ""; proc.running = true; }
+    function restart(): void { failure = ""; dead = false; proc.running = true; }
 
     function handle(line: string): void {
         const m = FB.parse(line);
         if (!m) return;
+        pending = FB.settled(pending, m);
         if (m.ev === "list") listed(m.id, m.dir, m.entries || []);
         else if (m.ev === "error") failed(m.id ?? 0, String(m.code || ""));
         else if (m.ev === "thumb") thumbMade(m.path, m.file || "");
@@ -64,6 +70,11 @@ Item {
         }
         onExited: code => {
             started = false;
+            root.dead = true;
+            root.queue = root.queue.filter(l => FB.lineId(l) === undefined);
+            const gone = root.pending;
+            root.pending = [];
+            for (const id of gone) root.failed(id, "dead");
             const last = err.text.trim().split("\n").pop();
             root.failure = code === 4 ? I18n.tr("Chưa build được chương trình nền (cần Go)") + (last ? ": " + last : "") : I18n.tr("Chương trình nền đã dừng") + (last ? ": " + last : "");
         }
