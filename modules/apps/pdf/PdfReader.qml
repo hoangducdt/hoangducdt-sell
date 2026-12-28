@@ -30,11 +30,12 @@ Scope {
         broken = {};
         restart();
     }
+    function endPaper(): void { if (!busy) return; busy = false; heard({ ev: "failed", op: "paper" }); }
     function restart(): void {
+        endPaper();
         live = false;
         now = null;
         queue = [];
-        busy = false;
         refusedOnce = false;
         wanted = true;
         if (proc.running) proc.running = false;
@@ -82,7 +83,8 @@ Scope {
             else if (m.file) drop(m.id);
             pump();
         }
-        else { if (m.ev === "paper" || m.ev === "failed") busy = false; heard(m); }
+        else if (m.ev === "failed") { if (m.op === "paper") endPaper(); }
+        else { if (m.ev === "paper") busy = false; heard(m); }
     }
 
     Timer { id: slow; interval: 30000; onTriggered: if (root.busy) restart(); else proc.signal(9) }
@@ -96,6 +98,7 @@ Scope {
             slow.stop();
             if (root.wanted) { root.launch(); return; }
             const opening = !root.live;
+            root.endPaper();
             root.live = false;
             if (root.refusedOnce) { root.stopped(); return; }
             if (root.now) root.broken = Object.assign({}, root.broken, { [root.now.page]: true });

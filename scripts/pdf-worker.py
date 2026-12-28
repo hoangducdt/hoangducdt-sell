@@ -220,6 +220,14 @@ class Doc:
         say(ev="grab", text="\n".join(out))
 
     def paper(self, m):
+        try:
+            self.unlocked()
+        except BaseException:
+            self.drop({"paper": True})
+            raise
+        say(ev="paper", file="print.pdf")
+
+    def unlocked(self):
         with cairo.PDFSurface(os.path.join(self.out, "print.pdf"), 595, 842) as surface:
             c = cairo.Context(surface)
             for i in range(self.doc.get_n_pages()):
@@ -228,7 +236,6 @@ class Doc:
                     surface.set_size(*page.get_size())
                     page.render_for_printing(c)
                 c.show_page()
-        say(ev="paper", file="print.pdf")
 
     def do(self, m):
         op = m.get("op")
@@ -244,12 +251,12 @@ def main():
     doc = Doc(sys.argv[1], sys.argv[2])
     buffer = b""
 
-    def guarded(work, ref):
+    def guarded(work, ref, op):
         try:
             work()
         except (ValueError, KeyError, TypeError, IndexError, OSError, cairo.Error, GLib.Error, MemoryError) as e:
             print(type(e).__name__, e, file=sys.stderr)
-            say(ev="failed", id=ref)
+            say(ev="failed", id=ref, op=op)
 
     while True:
         while b"\n" in buffer:
@@ -259,9 +266,9 @@ def main():
             except ValueError:
                 continue
             if isinstance(m, dict):
-                guarded(lambda m=m: doc.do(m), m.get("id"))
+                guarded(lambda m=m: doc.do(m), m.get("id"), m.get("op"))
         if doc.search and not select.select([0], [], [], 0)[0]:
-            guarded(doc.find_more, doc.search["id"])
+            guarded(doc.find_more, doc.search["id"], "find")
             continue
         chunk = os.read(0, 65536)
         if not chunk:

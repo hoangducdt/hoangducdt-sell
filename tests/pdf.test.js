@@ -122,16 +122,16 @@ test("state: a round trip, a hostile file gives the defaults, the oldest place g
 });
 
 const python = spawnSync("python3", ["-I", "-c", 'import gi, cairo; gi.require_version("Poppler", "0.18"); from gi.repository import Poppler']).status === 0;
-const worker = async (bytes, asks, linger = 0) => {
+const worker = async (bytes, asks, until = "") => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-pdf-t-"));
     try {
         fs.writeFileSync(path.join(d, "a #é.pdf"), bytes);
         fs.mkdirSync(path.join(d, "out"));
         const p = spawn("python3", ["-I", path.join(root, "scripts/pdf-worker.py"), path.join(d, "a #é.pdf"), path.join(d, "out")], { stdio: ["pipe", "pipe", "ignore"], timeout: 30000 });
         let text = "";
-        p.stdout.setEncoding("utf8").on("data", t => { text += t; });
+        p.stdout.setEncoding("utf8").on("data", t => { text += t; if (until && text.includes(until)) p.stdin.end(); });
         p.stdin.write(asks.map(a => (typeof a === "string" ? a : JSON.stringify(a)) + "\n").join(""));
-        setTimeout(() => p.stdin.end(), linger);
+        if (!until) p.stdin.end();
         const status = await new Promise(done => p.on("close", done));
         const out = text.trim().split("\n").map(P.message);
         const images = Object.fromEntries(fs.readdirSync(path.join(d, "out")).map(f => [f, fs.readFileSync(path.join(d, "out", f))]));
@@ -154,7 +154,7 @@ test("worker: pages, outline, links and text come out right", { skip: !python &&
 });
 
 test("worker: a search without marks finds every spelling, one with marks only its own, Chinese and line breaks too", { skip: !python && "no poppler-glib" }, async () => {
-    const find = async text => { const r = await worker(make(TEXT), [{ op: "open" }, { op: "find", id: 5, text }], 800); return [r.of("hits").map(h => [h.page, h.hits.length]), r.of("found")[0]?.total]; };
+    const find = async text => { const r = await worker(make(TEXT), [{ op: "open" }, { op: "find", id: 5, text }], text.trim() && '"ev":"found"'); return [r.of("hits").map(h => [h.page, h.hits.length]), r.of("found")[0]?.total]; };
     assert.deepEqual(await find("nguyen hue"), [[[0, 1], [2, 1]], 2]);
     assert.deepEqual(await find("Nguyễn"), [[[0, 1]], 1]);
     assert.deepEqual(await find("duong"), [[[2, 1]], 1]);
@@ -165,7 +165,7 @@ test("worker: a search without marks finds every spelling, one with marks only i
 });
 
 test("worker: a search goes on while pages are drawn; a new one replaces it", { skip: !python && "no poppler-glib" }, async () => {
-    const r = await worker(make(TEXT), [{ op: "open" }, { op: "find", id: 1, text: "nguyen" }, { op: "render", id: 2, page: 0, scale: 1 }, { op: "find", id: 3, text: "trang" }], 800);
+    const r = await worker(make(TEXT), [{ op: "open" }, { op: "find", id: 1, text: "nguyen" }, { op: "render", id: 2, page: 0, scale: 1 }, { op: "find", id: 3, text: "trang" }], '"ev":"found"');
     assert.deepEqual(r.of("found").map(f => f.id), [3]);
     assert.equal(r.of("image").length, 1);
 });
@@ -197,27 +197,65 @@ test("worker: a locked file asks for its password, a broken one says so", { skip
     assert.equal((await worker(make(TEXT).subarray(0, 400), [{ op: "open" }])).out[0].why, "broken");
 });
 
-test("pdf-open.sh: refuses strange arguments, clears folders left by dead windows", async () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-pdfo-")), sh = path.join(root, "scripts/pdf-open.sh");
+test("worker: a printout that fails halfway leaves no unlocked file", { skip: !python && "no poppler-glib" }, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-pdfp-"));
     try {
-        const run = (...a) => spawnSync("bash", [sh, ...a], { encoding: "utf8", input: "" });
-        assert.equal(run("/x.pdf", d + "/other").status, 2);
-        assert.equal(run("x.pdf", d + "/sell-pdf-1").status, 2);
-        assert.deepEqual([run(d + "/none.pdf", d + "/sell-pdf-1").stdout], ['{"ev":"bad","why":"missing"}\n']);
-        fs.writeFileSync(path.join(d, "a.pdf"), "x");
-        fs.mkdirSync(path.join(d, "sell-pdf-999999999"));
-        fs.mkdirSync(path.join(d, "sell-pdf-" + process.pid));
-        fs.mkdirSync(path.join(d, "sell-pdf-x"));
-        fs.writeFileSync(path.join(d, "bwrap"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-        spawnSync("bash", [sh, d + "/a.pdf", d + "/sell-pdf-77"], { env: { ...process.env, PATH: d + ":" + process.env.PATH }, input: "" });
-        assert.deepEqual(fs.readdirSync(d).filter(f => f.startsWith("sell-pdf")).sort(), ["sell-pdf-" + process.pid, "sell-pdf-x"].sort());
-        fs.writeFileSync(path.join(d, "bwrap"), "#!/bin/sh\nexec sleep 1\n", { mode: 0o755 });
-        const p = spawn("bash", [sh, d + "/a.pdf", d + "/sell-pdf-78"], { env: { ...process.env, PATH: d + ":" + process.env.PATH }, stdio: "ignore" });
+        const src = `import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("w", sys.argv[1])
+w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
+class Page:
+    def get_size(self): return 100, 100
+    def render_for_printing(self, c): raise w.cairo.Error("stop")
+class File:
+    def get_n_pages(self): return 2
+    def get_page(self, i): return Page()
+doc = w.Doc("", sys.argv[2]); doc.doc = File()
+try: doc.do({"op": "paper"})
+except w.cairo.Error: print("failed", os.listdir(sys.argv[2]))`;
+        const r = spawnSync("python3", ["-I", "-B", "-c", src, path.join(root, "scripts/pdf-worker.py"), d], { encoding: "utf8" });
+        assert.equal(r.stdout, "failed []\n", r.stderr);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("pdf-open.sh: only its own runtime folder, only its own files, clears what dead windows left", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-pdfo-")), sh = path.join(root, "scripts/pdf-open.sh"), run = d + "/run";
+    const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: run };
+    try {
+        const go = (file, out) => spawnSync("bash", [sh, file, out], { encoding: "utf8", input: "", env });
+        fs.mkdirSync(run);
+        fs.writeFileSync(d + "/a.pdf", "x");
+        fs.writeFileSync(d + "/bwrap", "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        for (const out of [run + "/other", run + "/sell-pdf-test-99999999", run + "/sell-pdf-", run + "/x/sell-pdf-1", d + "/sell-pdf-1", run + "/../sell-pdf-1", run + "/sell-pdf-1/"]) assert.equal(go(d + "/a.pdf", out).status, 2, out);
+        assert.equal(go("a.pdf", run + "/sell-pdf-1").status, 2);
+        assert.equal(go(d + "/none.pdf", run + "/sell-pdf-1").stdout, '{"ev":"bad","why":"missing"}\n');
+        fs.mkdirSync(d + "/mine", { mode: 0o755 });
+        fs.symlinkSync(d + "/mine", run + "/sell-pdf-5");
+        assert.equal(go(d + "/a.pdf", run + "/sell-pdf-5").stdout, '{"ev":"bad","why":"tools"}\n');
+        assert.equal(fs.statSync(d + "/mine").mode & 0o777, 0o755);
+        const put = (name, ...files) => { fs.mkdirSync(run + "/" + name); for (const f of files) fs.writeFileSync(run + "/" + name + "/" + f, "x"); };
+        put("sell-pdf-999999999", "1.bmp", "print.pdf");
+        put("sell-pdf-999999998", "1.bmp", "thesis.odt");
+        put("sell-pdf-" + process.pid, "1.bmp");
+        put("sell-pdf-notes-999999999", "1.bmp");
+        go(d + "/a.pdf", run + "/sell-pdf-77");
+        assert.deepEqual(fs.readdirSync(run).sort(), ["sell-pdf-5", "sell-pdf-" + process.pid, "sell-pdf-999999998", "sell-pdf-notes-999999999"].sort());
+        assert.deepEqual(fs.readdirSync(run + "/sell-pdf-999999998"), ["thesis.odt"]);
+        fs.writeFileSync(d + "/bwrap", "#!/bin/sh\nexec sleep 1\n", { mode: 0o755 });
+        const p = spawn("bash", [sh, d + "/a.pdf", run + "/sell-pdf-78"], { env, stdio: "ignore" });
         const gone = new Promise(done => p.on("exit", done));
-        for (let i = 0; i < 100 && !fs.existsSync(d + "/sell-pdf-78"); i++) await new Promise(done => setTimeout(done, 20));
-        await new Promise(done => setTimeout(done, 200));
+        for (let i = 0; i < 100 && !fs.existsSync(run + "/sell-pdf-78"); i++) await new Promise(done => setTimeout(done, 20));
+        fs.writeFileSync(run + "/sell-pdf-78/print.pdf", "x");
+        await new Promise(done => setTimeout(done, 300));
         p.kill("SIGTERM");
         await gone;
-        assert.equal(fs.existsSync(d + "/sell-pdf-78"), false, "a stopped window leaves no pages behind");
+        assert.equal(fs.existsSync(run + "/sell-pdf-78"), false, "a stopped window leaves no pages behind");
     } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("PdfWindow: one printout at a time, freed when the reader fails", () => {
+    const w = fs.readFileSync(path.join(root, "modules/apps/pdf/PdfWindow.qml"), "utf8"), r = fs.readFileSync(path.join(root, "modules/apps/pdf/PdfReader.qml"), "utf8");
+    assert.match(w, /readonly property bool printing: printJob !== null \|\| sender\.running/);
+    assert.match(w, /function printOut\(\): void \{\s*if \(printing\) \{ say\([^\n]*return; \}/);
+    assert.match(r, /function restart\(\): void \{\s*endPaper\(\);/);
+    assert.match(r, /function endPaper\(\): void \{ if \(!busy\) return; busy = false; heard\(\{ ev: "failed", op: "paper" \}\); \}/);
 });

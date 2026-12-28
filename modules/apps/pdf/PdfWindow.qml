@@ -40,6 +40,7 @@ FloatingWindow {
     property int findId: 0
     property int findTotal: -1
     property var printJob: null
+    readonly property bool printing: printJob !== null || sender.running
 
     title: file ? (docTitle ? docTitle + " — " : "") + V.nameOf(file) : I18n.tr("Trình xem PDF")
     implicitWidth: 1000
@@ -158,7 +159,10 @@ FloatingWindow {
         FilePicker.pick({ title: I18n.tr("Chọn tệp PDF"), start: file ? V.dirOf(file) + "/" : "", filters: ["PDF | *.pdf *.PDF"] }, p => { if (p) show(p); });
     }
     function openWith(): void { menuOn = false; pickerOn = !pickerOn; if (pickerOn) { probe.command = V.infoArgv(file); probe.rerun(); } }
-    function printOut(): void { if (desk.pages.length) { closeAll(); printer.begin(); } }
+    function printOut(): void {
+        if (printing) { say(I18n.tr("Đang gửi bản in trước, chờ một chút")); return; }
+        if (desk.pages.length) { closeAll(); printer.begin(); }
+    }
     function sendPrint(path: string): void {
         const j = printJob;
         printJob = null;
