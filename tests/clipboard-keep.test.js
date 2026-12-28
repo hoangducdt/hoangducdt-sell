@@ -62,8 +62,13 @@ test("keepCmd: emptied after a stored copy → the newest entry is copied again;
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("deleteKey: what a second Delete must hit (6.88 confirm) — a pin by its text, an entry by its id", () => {
+test("deleteKey: what a second Delete must hit (6.88 confirm) — a pin by its id (by its text only when it has none), an entry by its id", () => {
     assert.equal(C.deleteKey({ pin: { text: "a" } }), "pin:a");
+    const long = "x".repeat(20000);
+    assert.equal(C.deleteKey({ pin: { id: "p1", text: long } }), "pin:p1");
+    assert.notEqual(C.deleteKey({ pin: { id: "p1", text: long } }), C.deleteKey({ pin: { id: "p2", text: long } }), "two pins with the same text are two different deletes");
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    assert.ok(!/"pin:" \+ \(p\.id \|\| p\.text\)/.test(w), "the launcher asks deleteKey instead of building its own key");
     assert.equal(C.deleteKey({ clip: { id: "12" } }), "clip:12");
     assert.equal(C.deleteKey({ title: "x" }), "");
     assert.equal(C.deleteKey(null), "");
