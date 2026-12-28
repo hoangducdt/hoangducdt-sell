@@ -340,6 +340,9 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 			return err
 		}
 	}
+	if j.durable {
+		j.land(to)
+	}
 	ts := unix.NsecToTimespec(fi.ModTime().UnixNano())
 	_ = unix.UtimesNanoAt(unix.AT_FDCWD, to, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
 	j.now.Files++
@@ -348,7 +351,6 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 		if err != nil {
 			return err
 		}
-		j.land(to)
 		j.copied = append(j.copied, copiedItem{src, fi, to, made})
 	}
 	return nil
@@ -360,7 +362,7 @@ func (j *Job) land(to string) {
 	}
 }
 
-func (c copiedItem) safeToRemove() bool {
+func (c copiedItem) safeToRemove(ctx context.Context) bool {
 	now, err := os.Lstat(c.path)
 	if err != nil {
 		return false
@@ -372,17 +374,17 @@ func (c copiedItem) safeToRemove() bool {
 	if now.IsDir() {
 		return true
 	}
-	if c.made != nil && unchanged(c.info, now) && sameCopy(c.made, there) {
+	if c.made != nil && now.Mode()&fs.ModeSymlink == 0 && unchanged(c.info, now) && sameCopy(c.made, there) {
 		return true
 	}
-	return sameBytes(c.path, c.to, now, there)
+	return sameBytes(ctx, c.path, c.to, now, there)
 }
 
 func ended(err error) bool {
 	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
 }
 
-func sameBytes(a, b string, x, y fs.FileInfo) bool {
+func sameBytes(ctx context.Context, a, b string, x, y fs.FileInfo) bool {
 	if x.Mode()&fs.ModeSymlink != 0 {
 		p, err1 := os.Readlink(a)
 		q, err2 := os.Readlink(b)
@@ -403,6 +405,9 @@ func sameBytes(a, b string, x, y fs.FileInfo) bool {
 	defer g.Close()
 	p, q := make([]byte, 1<<16), make([]byte, 1<<16)
 	for {
+		if ctx.Err() != nil {
+			return false
+		}
 		n, err1 := io.ReadFull(f, p)
 		m, err2 := io.ReadFull(g, q)
 		if n != m || !bytes.Equal(p[:n], q[:m]) {
@@ -586,7 +591,7 @@ func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
 	}
 	kept := false
 	for _, c := range j.copied {
-		if !c.info.IsDir() && (!c.safeToRemove() || os.Remove(c.path) != nil) {
+		if !c.info.IsDir() && (!c.safeToRemove(j.ctx) || os.Remove(c.path) != nil) {
 			kept = true
 		}
 	}
@@ -594,7 +599,7 @@ func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
 		if !c.info.IsDir() {
 			continue
 		}
-		if !c.safeToRemove() {
+		if !c.safeToRemove(j.ctx) {
 			kept = true
 			continue
 		}

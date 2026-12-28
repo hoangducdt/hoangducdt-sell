@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -34,23 +35,26 @@ var machine = sync.OnceValue(func() string {
 
 var lockPart = func(fd int) error { return unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB) }
 
-func markFor(fi os.FileInfo) string {
-	st, ok := fi.Sys().(*syscall.Stat_t)
-	id := machine()
-	if !ok || id == "" {
+func markFor(f *os.File) string {
+	fi, err := f.Stat()
+	if err != nil {
 		return ""
 	}
-	return id + ":" + strconv.FormatUint(st.Dev, 10) + ":" + strconv.FormatUint(st.Ino, 10)
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	var sf unix.Statfs_t
+	id := machine()
+	if !ok || id == "" || unix.Fstatfs(int(f.Fd()), &sf) != nil || sf.Fsid.Val == [2]int32{} {
+		return ""
+	}
+	return id + ":" + fmt.Sprintf("%08x%08x", uint32(sf.Fsid.Val[0]), uint32(sf.Fsid.Val[1])) + ":" + strconv.FormatUint(st.Ino, 10)
 }
 
 func lockAndMark(f *os.File) {
 	if lockPart(int(f.Fd())) != nil {
 		return
 	}
-	if fi, err := f.Stat(); err == nil {
-		if m := markFor(fi); m != "" {
-			_ = unix.Fsetxattr(int(f.Fd()), markAttr, []byte(m), 0)
-		}
+	if m := markFor(f); m != "" {
+		_ = unix.Fsetxattr(int(f.Fd()), markAttr, []byte(m), 0)
 	}
 }
 
@@ -63,11 +67,7 @@ func Unmark(f *os.File) error {
 }
 
 func ownMark(f *os.File) bool {
-	fi, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	want := markFor(fi)
+	want := markFor(f)
 	buf := make([]byte, len(want)+1)
 	n, err := unix.Fgetxattr(int(f.Fd()), markAttr, buf)
 	return err == nil && want != "" && string(buf[:n]) == want

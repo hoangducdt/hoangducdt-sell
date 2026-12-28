@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -535,21 +536,56 @@ func TestNoMarkWithoutAMachineID(t *testing.T) {
 	noMark(t, f.Name())
 }
 
-func TestAMarkFromAnotherDeviceIsNotOurs(t *testing.T) {
+func TestAMarkFromAnotherFilesystemIsNotOurs(t *testing.T) {
 	p := leftover(t, t.TempDir())
 	fi, err := os.Lstat(p)
 	must(t, err)
-	st := fi.Sys().(*syscall.Stat_t)
+	var sf unix.Statfs_t
+	must(t, unix.Statfs(p, &sf))
+	ino := strconv.FormatUint(fi.Sys().(*syscall.Stat_t).Ino, 10)
+	fsid := fmt.Sprintf("%08x%08x", uint32(sf.Fsid.Val[0]), uint32(sf.Fsid.Val[1]))
 	buf := make([]byte, 256)
 	n, err := unix.Lgetxattr(p, markAttr, buf)
 	must(t, err)
-	if want := machine() + ":" + strconv.FormatUint(st.Dev, 10) + ":" + strconv.FormatUint(st.Ino, 10); string(buf[:n]) != want {
+	if want := machine() + ":" + fsid + ":" + ino; string(buf[:n]) != want {
 		t.Fatalf("mark %q, want %q", buf[:n], want)
 	}
-	other := machine() + ":" + strconv.FormatUint(st.Dev+1, 10) + ":" + strconv.FormatUint(st.Ino, 10)
-	must(t, unix.Lsetxattr(p, markAttr, []byte(other), 0))
+	must(t, unix.Lsetxattr(p, markAttr, []byte(machine()+":0123456789abcdef:"+ino), 0))
 	if Marked(p) {
-		t.Error("a mark made on another device was taken as ours")
+		t.Error("a mark made on another filesystem was taken as ours")
+	}
+}
+
+func TestMoveAcrossDisksKeepsALinkWhoseCopyIsSwappedRightAfterItLands(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "x2"), "two")
+	must(t, os.Symlink("x2", filepath.Join(a, "d", "l")))
+	j := across()
+	j.landed = func(to string) {
+		if filepath.Base(to) == "l" {
+			must(t, os.Remove(to))
+			must(t, os.Symlink("elsewhere", to))
+		}
+	}
+	r := j.Move(t.Context(), []string{filepath.Join(a, "d")}, b)
+	if got, err := os.Readlink(filepath.Join(a, "d", "l")); err != nil || got != "x2" || len(r.Failed) != 1 || r.Failed[0].Code != "kept" {
+		t.Fatalf("%v %+v", err, r)
+	}
+}
+
+func TestSameBytesStopsWhenCancelled(t *testing.T) {
+	d := t.TempDir()
+	x := put(t, filepath.Join(d, "x"), "same")
+	y := put(t, filepath.Join(d, "y"), "same")
+	fx, _ := os.Lstat(x)
+	fy, _ := os.Lstat(y)
+	if !sameBytes(t.Context(), x, y, fx, fy) {
+		t.Fatal("equal files told apart")
+	}
+	done, stop := context.WithCancel(t.Context())
+	stop()
+	if sameBytes(done, x, y, fx, fy) {
+		t.Error("a stopped job still compared")
 	}
 }
 
