@@ -48,7 +48,7 @@ PanelWindow {
         textBox.text = "";
         keys.forceActiveFocus();
     }
-    function save(): void { if (!namer.running) { namer.command = ["sh", "-c", A.FREE_SH, "sh", A.outName(win.file)]; namer.running = true; } }
+    function save(): void { if (!namer.running) { namer.command = ["sh", "-c", A.SAVE_SH, "sh", A.outName(win.file), Paths.runtimeDir]; namer.running = true; } }
     function copy(): void {
         const tmp = Paths.runtimeDir + "/" + Paths.appName + "-annotate.png";
         win.grab(tmp, () => {

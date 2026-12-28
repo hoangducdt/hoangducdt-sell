@@ -57,17 +57,28 @@ Singleton {
     readonly property var pins: sell ? storePins : pinList
     readonly property string pinsFile: Paths.stateDir + "/clip-pins.json"
 
-    property var imageTools: []
+    property var imageHave: ({})
+    readonly property var imageTools: CI.tools(imageHave, Config.get("screenshot.editor", "builtin"))
     function openImage(entry: var, tool: string): void {
         if (!entry?.isImage) return;
         const to = CI.fileName(Paths.runtimeDir, Paths.appName, entry), t = CI.openArgv(tool, imageFile(entry), to);
         const a = sell ? CS.openCmd(bin, entry.id, to, CI.toolArgv(tool, to)) : t;
-        if (a.length) Quickshell.execDetached(a);
+        if (!a.length) return;
+        if (tool !== "annotate") { Quickshell.execDetached(a); return; }
+        if (imgWriter.running) return;
+        imgWriter.target = to;
+        imgWriter.command = a;
+        imgWriter.running = true;
+    }
+    Process {
+        id: imgWriter
+        property string target: ""
+        onExited: code => { if (code === 0 && imgWriter.target) Screenshot.annotate(imgWriter.target); }
     }
     Process {
         running: true
         command: Proc.haveArgv(CI.NAMES)
-        stdout: StdioCollector { onStreamFinished: root.imageTools = CI.tools(Proc.present(text)) }
+        stdout: StdioCollector { onStreamFinished: root.imageHave = Proc.present(text) }
     }
     function copyText(text: string): void { Quickshell.execDetached(C.copyTextCmd(text)); }
     function copySecret(text: string): void {
