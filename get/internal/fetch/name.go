@@ -122,6 +122,13 @@ func linkNew(from, to string) error {
 	return copyNew(from, to)
 }
 
+func still(path string, own os.FileInfo) bool {
+	there, err := os.Lstat(path)
+	return err == nil && own != nil && os.SameFile(own, there)
+}
+
+var pour = io.Copy
+
 func copyNew(from, to string) error {
 	in, err := os.OpenFile(from, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
@@ -134,7 +141,7 @@ func copyNew(from, to string) error {
 	}
 	own, err := out.Stat()
 	if err == nil {
-		_, err = io.Copy(out, in)
+		_, err = pour(out, in)
 	}
 	if err == nil {
 		err = out.Sync()
@@ -143,12 +150,18 @@ func copyNew(from, to string) error {
 		err = e
 	}
 	if err != nil {
-		if there, e := os.Lstat(to); e == nil && own != nil && os.SameFile(own, there) {
+		if still(to, own) {
 			os.Remove(to)
 		}
 		return err
 	}
-	return os.Remove(from)
+	if !still(to, own) {
+		return &os.LinkError{Op: "copy", Old: from, New: to, Err: fs.ErrExist}
+	}
+	if source, err := in.Stat(); err == nil && still(from, source) {
+		return os.Remove(from)
+	}
+	return nil
 }
 
 func place(part, dir, name string) (string, error) {

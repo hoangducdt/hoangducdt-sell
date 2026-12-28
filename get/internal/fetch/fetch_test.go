@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"math/rand"
 	"net/http"
@@ -601,6 +602,35 @@ func TestOnlyItsOwnUnfinishedFileIsRemoved(t *testing.T) {
 		saved.Drop()
 		if _, err := os.Lstat(temp); err == nil {
 			t.Fatal("left its own file behind")
+		}
+	}
+}
+
+func TestCopyingLeavesWhatWasPutInPlaceMeanwhile(t *testing.T) {
+	defer func() { pour = io.Copy }()
+	for _, swapped := range []string{"from", "to"} {
+		dir := t.TempDir()
+		from, to := filepath.Join(dir, "from"), filepath.Join(dir, "to")
+		os.WriteFile(from, []byte("new"), 0o600)
+		pour = func(w io.Writer, r io.Reader) (int64, error) {
+			n, err := io.Copy(w, r)
+			path := filepath.Join(dir, swapped)
+			os.Rename(path, path+".moved")
+			os.WriteFile(path, []byte("theirs"), 0o600)
+			return n, err
+		}
+		err := copyNew(from, to)
+		same(t, filepath.Join(dir, swapped), []byte("theirs"))
+		if swapped == "from" {
+			if err != nil {
+				t.Fatal(err)
+			}
+			same(t, to, []byte("new"))
+		} else {
+			if !errors.Is(err, fs.ErrExist) {
+				t.Fatal(err)
+			}
+			same(t, from, []byte("new"))
 		}
 	}
 }
