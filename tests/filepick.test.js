@@ -86,9 +86,37 @@ test("answer: the result line for the portal — URIs, the filter in use; Save p
     assert.equal(P.answer(open, ["rel"], 0), "");
 });
 
-test("clash: Save asks before writing over an existing file, never over a folder", () => {
-    const list = [{ n: "a.txt", p: "/h/a.txt" }, { n: "d", p: "/h/d", d: true }];
-    assert.equal(P.clash(list, "/h/a.txt"), "file");
-    assert.equal(P.clash(list, "/h/d"), "folder");
-    assert.equal(P.clash(list, "/h/new.txt"), "");
+test("decide: Save goes on only when the disk said nothing is there", () => {
+    const save = P.request(ask({ mode: "save" }));
+    assert.deepEqual(P.decide(save, ["/h/new.txt"], ["none"], ""), { act: "go" });
+    assert.deepEqual(P.decide(save, ["/h/d"], ["folder"], ""), { act: "enter", path: "/h/d" });
+    assert.deepEqual(P.decide(save, ["/h/a.txt"], ["file"], ""), { act: "ask", key: "/h/a.txt", names: ["a.txt"] });
+    assert.deepEqual(P.decide(save, ["/h/a.txt"], ["file"], "/h/a.txt"), { act: "go" });
+    assert.deepEqual(P.decide(save, ["/h/a.txt"], ["error"], ""), { act: "refuse", why: "error", names: ["a.txt"] });
+    assert.deepEqual(P.decide(save, ["/h/a.txt"], [], ""), { act: "refuse", why: "error", names: [] });
+});
+
+test("decide: Save Files asks before writing over any file it would replace, and never over a folder", () => {
+    const many = P.request(ask({ mode: "saveFiles", files: ["a", "b", "c"] }));
+    const at = ["/h/a", "/h/b", "/h/c"];
+    assert.deepEqual(P.decide(many, at, ["none", "none", "none"], ""), { act: "go" });
+    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], ""), { act: "ask", key: at.join("\n"), names: ["b", "c"] });
+    assert.deepEqual(P.decide(many, at, ["none", "file", "file"], at.join("\n")), { act: "go" });
+    assert.deepEqual(P.decide(many, at, ["none", "folder", "file"], ""), { act: "refuse", why: "folder", names: ["b"] });
+    assert.deepEqual(P.decide(many, at, ["none", "error", "none"], ""), { act: "refuse", why: "error", names: ["b"] });
+});
+
+test("decide: Open never asks the disk", () => {
+    const open = P.request(ask({}));
+    assert.deepEqual(P.decide(open, ["/h/a"], [], ""), { act: "go" });
+    assert.equal(P.needsLook(open), false);
+    assert.equal(P.needsLook(P.request(ask({ mode: "save" }))), true);
+    assert.equal(P.needsLook(P.request(ask({ mode: "saveFiles", files: ["a"] }))), true);
+});
+
+test("PickBar takes the disk's word at accept time, not the folder listing", () => {
+    const fs = require("node:fs");
+    const bar = fs.readFileSync(require("node:path").join(__dirname, "../modules/apps/files/PickBar.qml"), "utf8");
+    assert.equal(P.clash, undefined);
+    assert.ok(!/entries/.test(bar), "PickBar still reads the folder listing");
 });

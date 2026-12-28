@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"golang.org/x/sys/unix"
 	"io"
 	"os"
 	"os/signal"
@@ -255,6 +256,8 @@ func (s *server) handle(r request) {
 		} else {
 			s.start(r, unpack(r, src, dir), bad)
 		}
+	case "lstat":
+		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()
 	case "cloud":
 		s.cloud(r, src, path, bad)
 	case "answer", "cancel":
@@ -275,6 +278,24 @@ func (s *server) handle(r request) {
 	default:
 		bad("op")
 	}
+}
+
+func kinds(list []string) []string {
+	out := make([]string, len(list))
+	for i, p := range list {
+		fi, err := os.Lstat(p)
+		switch {
+		case errors.Is(err, unix.ENOENT):
+			out[i] = "none"
+		case err != nil:
+			out[i] = "error"
+		case fi.IsDir():
+			out[i] = "folder"
+		default:
+			out[i] = "file"
+		}
+	}
+	return out
 }
 
 func transfer(s *server, r request, src []string, dir string) work {

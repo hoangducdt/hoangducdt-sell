@@ -10,10 +10,12 @@ Item {
 
     required property var pick
     required property string here
-    required property var entries
     required property var picked
     property int filter: pick ? pick.filter : -1
     property string confirm: ""
+    property string trouble: ""
+    property var names: []
+    property bool looking: false
     readonly property bool saving: pick !== null && pick.mode === "save"
     readonly property string target: saving ? (P.saveName(nameInput.text, FB.encode) !== "" ? here + "/" + P.saveName(nameInput.text, FB.encode) : "") : ""
     readonly property var paths: !pick ? [] : saving ? (target !== "" ? [target] : []) : pick.mode === "saveFiles" ? P.saveFilesTargets(P.chosen(pick, picked, here)[0] || "", pick.files) : P.chosen(pick, picked, here)
@@ -23,6 +25,7 @@ Item {
     signal accepted(string line)
     signal cancelled()
     signal filtering(var button)
+    signal lookUp(var paths)
 
     function focusName(): void { if (saving) { nameInput.forceActiveFocus(); const dot = nameInput.text.lastIndexOf("."); nameInput.select(0, dot > 0 ? dot : nameInput.text.length); } }
     function accept(): void {
@@ -31,16 +34,25 @@ Item {
             const dir = picked.length === 1 && picked[0].d ? picked[0] : null;
             if (dir) { going(dir.p); return; }
         }
-        if (!ready) return;
-        if (saving) {
-            const c = P.clash(entries, target);
-            if (c === "folder") { going(target); nameInput.text = ""; return; }
-            if (c === "file" && confirm !== target) { confirm = target; return; }
-        }
+        if (!ready || looking) return;
+        if (P.needsLook(pick)) { looking = true; lookUp(paths); return; }
         accepted(P.answer(pick, paths, filter));
     }
+    function looked(list: var, kinds: var): void {
+        looking = false;
+        if (!pick || JSON.stringify(list) !== JSON.stringify(paths)) return;
+        const d = P.decide(pick, list, kinds, confirm);
+        names = d.names || [];
+        trouble = d.act === "refuse" ? d.why : "";
+        if (d.act === "enter") { going(d.path); nameInput.text = ""; }
+        else if (d.act === "ask") confirm = d.key;
+        else if (d.act === "refuse") confirm = "";
+        else accepted(P.answer(pick, list, filter));
+    }
+    function clear(): void { confirm = ""; trouble = ""; names = []; }
 
-    onHereChanged: confirm = ""
+    onHereChanged: clear()
+    onPathsChanged: { if (confirm !== "" && confirm !== paths.join("\n")) confirm = ""; trouble = ""; }
     onPickedChanged: if (saving && picked.length === 1 && !picked[0].d) nameInput.text = picked[0].n
     Component.onCompleted: if (saving) { nameInput.text = pick.name; Qt.callLater(focusName); }
 
@@ -61,8 +73,8 @@ Item {
             height: 36
             radius: Theme.rounding.small
             color: Theme.colors.m3surfaceContainerHighest
-            border.width: root.confirm !== "" || (nameInput.text !== "" && root.target === "") ? 2 : 1
-            border.color: root.confirm !== "" || (nameInput.text !== "" && root.target === "") ? Theme.colors.m3error : Theme.colors.m3outline
+            border.width: root.confirm !== "" || root.trouble !== "" || (nameInput.text !== "" && root.target === "") ? 2 : 1
+            border.color: root.confirm !== "" || root.trouble !== "" || (nameInput.text !== "" && root.target === "") ? Theme.colors.m3error : Theme.colors.m3outline
             TextInput {
                 id: nameInput
                 anchors { fill: parent; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
@@ -74,14 +86,14 @@ Item {
                 font.pixelSize: Theme.fontSize.normal
                 clip: true
                 selectByMouse: true
-                onTextChanged: root.confirm = ""
+                onTextChanged: root.clear()
                 Keys.onReturnPressed: e => { if (!e.isAutoRepeat) root.accept(); }
                 Keys.onEnterPressed: e => { if (!e.isAutoRepeat) root.accept(); }
                 Keys.onEscapePressed: root.cancelled()
             }
         }
         StyledText {
-            visible: !root.saving
+            visible: !root.saving && root.confirm === "" && root.trouble === ""
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - actions.width - 40)
             elide: Text.ElideMiddle
@@ -97,10 +109,13 @@ Item {
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         spacing: Theme.spacing.small
         StyledText {
-            visible: root.confirm !== ""
+            visible: root.confirm !== "" || root.trouble !== ""
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, Math.max(120, root.width - 560))
-            text: I18n.tr("Đã có tệp này — bấm lần nữa để thay")
+            width: Math.min(implicitWidth, Math.max(120, root.width - (root.saving ? 560 : 240)))
+            text: root.trouble === "folder" ? I18n.tr("Đã có thư mục cùng tên: %1").arg(root.names.map(n => FB.shown(n)).join(", "))
+                : root.trouble !== "" ? I18n.tr("Không kiểm được nơi lưu: %1").arg(root.names.map(n => FB.shown(n)).join(", "))
+                : root.names.length > 1 ? I18n.tr("Đã có %1 tệp cùng tên — bấm lần nữa để thay").arg(root.names.length)
+                : I18n.tr("Đã có tệp này — bấm lần nữa để thay")
             elide: Text.ElideRight
             marquee: false
             size: "small"
@@ -117,7 +132,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.confirm !== "" ? I18n.tr("Thay") : root.pick ? (root.pick.label ? P.acceptLabel(root.pick) : I18n.tr(P.acceptLabel(root.pick))) : ""
             selected: true
-            enabled: root.ready || (root.pick !== null && root.pick.mode === "open" && root.picked.length === 1 && root.picked[0].d)
+            enabled: !root.looking && root.ready || (root.pick !== null && root.pick.mode === "open" && root.picked.length === 1 && root.picked[0].d)
             opacity: enabled ? 1 : 0.5
             onClicked: root.accept()
         }

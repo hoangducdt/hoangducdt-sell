@@ -20,6 +20,7 @@ Item {
     signal jobClash(var m)
     signal jobLink(var m)
     signal cloudState(var m)
+    signal statted(int id, var kinds)
 
     property var queue: []
     function send(line: string): void {
@@ -28,6 +29,7 @@ Item {
     }
     function list(dir: string): int { const id = nextId++; send(FB.listLine(id, dir)); return id; }
     function watch(dirs: var): void { send(FB.watchLine(dirs)); }
+    function lstat(paths: var): int { const id = nextId++; send(JSON.stringify({ id, op: "lstat", src: paths })); return id; }
     function thumbs(entries: var): void { send(FB.thumbsLine(entries)); }
     function restart(): void { failure = ""; proc.running = true; }
 
@@ -43,6 +45,7 @@ Item {
         else if (m.ev === "clash") jobClash(m);
         else if (m.ev === "link") jobLink(m);
         else if (m.ev === "cloudstate") cloudState(m);
+        else if (m.ev === "lstat") statted(m.id, m.kinds || []);
     }
 
     Process {

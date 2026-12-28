@@ -212,3 +212,32 @@ func TestPortalNeedsTheChooserScript(t *testing.T) {
 		t.Fatal("the chooser script must be an absolute path", code)
 	}
 }
+
+func TestLstatSaysAbsentOnlyWhenNothingIsThere(t *testing.T) {
+	d := t.TempDir()
+	_ = os.WriteFile(filepath.Join(d, "f\xff"), nil, 0o600)
+	_ = os.Mkdir(filepath.Join(d, "dir"), 0o700)
+	_ = os.Symlink("none", filepath.Join(d, "dead"))
+	shut := filepath.Join(d, "shut")
+	_ = os.Mkdir(shut, 0o700)
+	_ = os.Chmod(shut, 0)
+	defer os.Chmod(shut, 0o700)
+	want := []string{"file", "folder", "file", "none", "error", "error"}
+	if os.Geteuid() == 0 {
+		want[4] = "none"
+	}
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 7, "op": "lstat", "src": []string{
+		paths.Encode(filepath.Join(d, "f\xff")), paths.Encode(filepath.Join(d, "dir")), paths.Encode(filepath.Join(d, "dead")),
+		paths.Encode(filepath.Join(d, "new")), paths.Encode(filepath.Join(shut, "x")), paths.Encode(filepath.Join(d, "f\xff", "x")),
+	}})
+	m := r.until("lstat")
+	got := []string{}
+	for _, k := range m["kinds"].([]any) {
+		got = append(got, k.(string))
+	}
+	if m["id"] != 7.0 || !slices.Equal(got, want) {
+		t.Fatalf("%v, want %v", m, want)
+	}
+}

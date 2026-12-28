@@ -26,6 +26,8 @@ FloatingWindow {
     readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
     readonly property bool pickFolders: pick !== null && (pick.directory || pick.mode === "saveFiles")
     property bool freshDir: true
+    property int lookId: -1
+    property var lookPaths: []
     property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
@@ -269,7 +271,11 @@ FloatingWindow {
             win.freshDir = false;
             helper.thumbs(list);
         }
-        onFailed: (id, code) => { if (id === win.waiting) win.problem = code; }
+        onFailed: (id, code) => {
+            if (id === win.waiting) win.problem = code;
+            if (id === win.lookId) { win.lookId = -1; pickBar.looked(win.lookPaths, []); }
+        }
+        onStatted: (id, kinds) => { if (id === win.lookId) { win.lookId = -1; pickBar.looked(win.lookPaths, kinds); } }
         onThumbMade: (path, file) => {
             if (!file) return;
             const t = Object.assign({}, win.thumbs);
@@ -408,9 +414,9 @@ FloatingWindow {
                 height: visible ? implicitHeight : 0
                 pick: win.pick
                 here: win.here
-                entries: win.entries
                 picked: win.entries.filter(e => win.pickState.sel.indexOf(e.p) >= 0)
                 onGoing: path => win.go(path, false)
+                onLookUp: paths => { win.lookPaths = paths; win.lookId = helper.lstat(paths); }
                 onAccepted: line => win.answered(line)
                 onCancelled: Qt.quit()
                 onFiltering: button => win.dropMenu(win.pick.filters.map((f, i) => ({ key: "filter:" + i, text: f.name, check: i === pickBar.filter, radio: true })), button)
