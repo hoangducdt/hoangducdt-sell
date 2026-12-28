@@ -688,18 +688,32 @@ test("an entry's n is already the shown name: the Files app never decodes it aga
     assert.equal(B.shown("%2541 ph%E1%BA%A7n.txt"), "%41 phần.txt");
 });
 
-test("keepShown: what is picked is cut down to what is on screen; nothing hidden stays picked", () => {
-    const st = { sel: ["/a", "/b", "/c"], anchor: 1 };
-    const shown = [{ p: "/b" }, { p: "/d" }];
-    assert.deepEqual(B.keepShown(st, shown), { sel: ["/b"], anchor: -1 });
-    assert.deepEqual(B.keepShown(st, []), { sel: [], anchor: -1 });
-    assert.equal(B.keepShown(st, [{ p: "/a" }, { p: "/b" }, { p: "/c" }]), st);
-    assert.deepEqual(B.keepShown(st, [{ head: "x" }, { p: "/c" }]), { sel: ["/c"], anchor: -1 });
+test("keepShown: what is picked is cut down to what is on screen, and the Shift anchor follows its item by path", () => {
+    const old = [{ p: "/a" }, { p: "/xb" }, { p: "/xc" }, { p: "/xd" }];
+    const now = [{ p: "/xb" }, { p: "/xc" }, { p: "/xd" }];
+    assert.deepEqual(B.keepShown({ sel: ["/xc"], anchor: 2 }, old, now), { sel: ["/xc"], anchor: 1 });
+    assert.deepEqual(B.pick(B.keepShown({ sel: ["/xc"], anchor: 2 }, old, now), now, 2, "range").sel, ["/xc", "/xd"]);
+    assert.deepEqual(B.keepShown({ sel: ["/a", "/xc"], anchor: 0 }, old, now), { sel: ["/xc"], anchor: -1 });
+    assert.deepEqual(B.keepShown({ sel: ["/a"], anchor: 0 }, old, []), { sel: [], anchor: -1 });
+    const st = { sel: ["/xb"], anchor: 1 };
+    assert.equal(B.keepShown(st, old, old), st);
+    assert.deepEqual(B.keepShown({ sel: ["/c"], anchor: 1 }, [{ head: "x" }, { p: "/c" }], [{ p: "/c" }]), { sel: ["/c"], anchor: 0 });
 });
 
-test("EntryView picks on a moved current item only when a key moved it, never when the list reloads", () => {
+test("follow: after the list changes the keyboard cursor stays on the same item, else the first picked one, else nowhere", () => {
+    const now = [{ p: "/aaa" }, { p: "/bbb" }, { p: "/ccc" }, { p: "/ddd" }];
+    assert.equal(B.follow(now, "/ddd", []), 3);
+    assert.equal(B.follow(now, "/gone", ["/zzz", "/ccc", "/bbb"]), 1);
+    assert.equal(B.follow(now, "", []), -1);
+    assert.equal(B.follow([{ head: "x" }, { p: "/a" }], "/a", []), 1);
+});
+
+test("EntryView keeps its cursor on the same item across reloads and picks only when a key or a click moves it", () => {
     const v = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/EntryView.qml"), "utf8");
-    assert.match(v, /onCurrentIndexChanged: if \(!clicking && keyMoving && currentIndex >= 0\)/);
+    assert.match(v, /if \(!clicking && keyMoving && currentIndex >= 0\) picking\(currentIndex, "one"\)/);
+    assert.match(v, /onEntriesChanged: Qt\.callLater\(follow\)/);
+    assert.match(v, /currentIndex = FB\.follow\(entries, curPath, pickState\.sel\)/);
+    assert.match(v, /if \(!pickState\.sel\.length && FB\.isMoveKey\(e\.key\)/);
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
-    assert.match(w, /onShownChanged:[^\n]*FB\.keepShown\(/);
+    assert.match(w, /onShownChanged:[^\n]*FB\.keepShown\(pickState, lastShown, shown\)/);
 });

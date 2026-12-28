@@ -45,13 +45,34 @@ Item {
         const ctrl = m.modifiers & Qt.ControlModifier, shift = m.modifiers & Qt.ShiftModifier;
         clicking = true;
         currentIndex = i;
+        curPath = entries[i] && entries[i].p || "";
         clicking = false;
         if (m.button === Qt.RightButton && pickedSet[entries[i].p]) return;
         picking(i, ctrl && shift ? "addrange" : shift ? "range" : ctrl ? "toggle" : "one");
     }
     property bool keyMoving: false
     function keyed(): void { keyMoving = true; Qt.callLater(() => keyMoving = false); }
-    onCurrentIndexChanged: if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one")
+    property string curPath: ""
+    onCurrentIndexChanged: {
+        if (keyMoving) curPath = currentEntry && currentEntry.p || "";
+        if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one");
+    }
+    function follow(): void { currentIndex = FB.follow(entries, curPath, pickState.sel); }
+    onEntriesChanged: Qt.callLater(follow)
+    function moveKey(view: var, e: var): bool {
+        if (!pickState.sel.length && FB.isMoveKey(e.key) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && view.count > 0) {
+            e.accepted = true;
+            view.currentIndex = Math.max(0, view.currentIndex);
+            curPath = currentEntry && currentEntry.p || "";
+            picking(view.currentIndex, "one");
+            return true;
+        }
+        return false;
+    }
+    function openKey(): void {
+        const one = pickState.sel.length === 1 ? entries.findIndex(e => e && e.p === pickState.sel[0]) : -1;
+        open(one >= 0 ? one : currentIndex, false);
+    }
 
     readonly property var jumpKeys: ({ [Qt.Key_Home]: "home", [Qt.Key_End]: "end", [Qt.Key_PageUp]: "pageup", [Qt.Key_PageDown]: "pagedown" })
     function jumpKey(view: var, e: var, page: int): void {
@@ -88,9 +109,9 @@ Item {
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: 400
-        Keys.onReturnPressed: root.open(currentIndex, false)
-        Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => { root.keyed(); root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth))); }
+        Keys.onReturnPressed: root.openKey()
+        Keys.onEnterPressed: root.openKey()
+        Keys.onPressed: e => { root.keyed(); if (!root.moveKey(gridView, e)) root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth))); }
         BoxSelect {
             id: gridBox
             view: gridView
@@ -189,9 +210,9 @@ Item {
         focus: !root.grid
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
-        Keys.onReturnPressed: root.open(currentIndex, false)
-        Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => { root.keyed(); root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH)); }
+        Keys.onReturnPressed: root.openKey()
+        Keys.onEnterPressed: root.openKey()
+        Keys.onPressed: e => { root.keyed(); if (!root.moveKey(listView, e)) root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH)); }
         BoxSelect {
             id: listBox
             view: listView
