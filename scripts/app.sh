@@ -24,10 +24,14 @@ if [ "$app" = edit ]; then
 fi
 if [ "$app" = play ] && [ "$n" -gt 0 ]; then
     call() { timeout 5 qs ipc --pid "$pid" call player "$@" 2>/dev/null; }
-    for pid in $(timeout 5 qs list -j -p "$repo/app-play.qml" 2>/dev/null | jq -r '.[].pid' 2>/dev/null); do
+    for pid in $(timeout 5 qs list -j -p "$repo/app-play.qml" 2>/dev/null | sed -n 's/^ *"pid": *\([0-9][0-9]*\),*$/\1/p'); do
         [ "$(call take "$SELL_APP_ARG0")" = ok ] || continue
-        for ((i = 1; i < n; i++)); do v="SELL_APP_ARG$i"; call add "${!v}" >/dev/null || true; done
-        exit 0
+        for ((i = 1; i < n; i++)); do v="SELL_APP_ARG$i"; [ "$(call add "${!v}")" = ok ] || break; done
+        [ "$i" -lt "$n" ] || exit 0
+        left=0
+        for ((; i < n; i++)); do v="SELL_APP_ARG$i"; export "SELL_APP_ARG$left=${!v}"; left=$((left + 1)); done
+        export SELL_APP_ARGC="$left"
+        break
     done
 fi
 exec "$repo/scripts/run.sh" -p "$repo/app-$app.qml"

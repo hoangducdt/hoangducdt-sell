@@ -14,8 +14,9 @@ const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"]
 const VIEWER_CMDS = ["infoArgv"];
 const FILEOPS_CMDS = ["clipReadArgv", "templatesArgv"];
 const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv", "subdirsArgv", "imageMetaArgv"];
+const PLAYER_CMDS = ["subsArgv", "coverArgv"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
-                        "S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\()");
+                        "P\\.(" + PLAYER_CMDS.join("|") + ")\\(|S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\()");
 
 test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
     const S = require("../lib/onedrivesell.js");
@@ -25,6 +26,11 @@ test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
 test("lib/viewer.js: the commands taken as safe start with sh", () => {
     const V = require("../lib/viewer.js");
     for (const f of VIEWER_CMDS) assert.equal(V[f]("/x")[0], "sh", f);
+});
+
+test("lib/player.js: the commands taken as safe start with sh", () => {
+    const L = require("../lib/player.js");
+    for (const f of PLAYER_CMDS) assert.equal(L[f]("/x", "vi")[0], "sh", f);
 });
 
 test("lib/filebrowser.js: the commands taken as safe start with sh", () => {

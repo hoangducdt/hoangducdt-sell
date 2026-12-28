@@ -16,6 +16,7 @@ import "../../../lib/filebrowser.js" as FB
 import "../../../lib/opener.js" as Opener
 import "../../../lib/mimeapps.js" as M
 import "../../../lib/datefmt.js" as Df
+import "../../../lib/proc.js" as Proc
 
 FloatingWindow {
     id: win
@@ -217,7 +218,7 @@ FloatingWindow {
         trasher.command = V.trashArgv(file);
         trasher.running = true;
     }
-    function stop(): void { player.pause(); seek(0); }
+    function stop(): void { player.stop(); bus.moved(); wake(); }
     function obey(m: var): void {
         if (m.do === "play") { if (!player.playing) toggle(); }
         else if (m.do === "pause") player.pause();
@@ -264,7 +265,7 @@ FloatingWindow {
         id: bus
         wanted: win.file !== ""
         position: () => player.position
-        info: ({ playing: player.playing, loaded: win.file !== "" && !win.trouble, uri: V.uriOf(win.file), title: win.songTitle, artist: win.artist, album: win.album, art: V.uriOf(win.cover), length: win.length, rate: player.playbackRate, volume: win.muted ? 0 : win.volume, loop: win.loop, next: win.hasNext, prev: win.hasPrev, seekable: player.seekable })
+        info: ({ playing: player.playing, loaded: win.file !== "" && !win.trouble, stopped: player.playbackState === MediaPlayer.StoppedState, uri: V.uriOf(win.file), title: win.songTitle, artist: win.artist, album: win.album, art: V.uriOf(win.cover), length: win.length, rate: player.playbackRate, volume: win.muted ? 0 : win.volume, loop: win.loop, next: win.hasNext, prev: win.hasPrev, seekable: player.seekable })
         onAsked: m => win.obey(m)
     }
 
@@ -349,7 +350,7 @@ FloatingWindow {
     }
     Process {
         id: raiser
-        command: ["niri", "msg", "--json", "windows"]
+        command: Proc.run(["niri", "msg", "--json", "windows"])
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -368,7 +369,8 @@ FloatingWindow {
             return "ok";
         }
         function add(path: string): string {
-            if (win.leaving || path[0] !== "/" || !P.kindOf(path)) return "no";
+            if (win.leaving || path[0] !== "/") return "no";
+            if (!P.kindOf(path)) return "ok";
             win.chosen = win.chosen.concat(win.chosen.length ? [path] : [win.file, path]);
             return "ok";
         }

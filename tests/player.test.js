@@ -110,6 +110,21 @@ test("subsArgv: UTF-8, UTF-16 and an old code page all come out as UTF-8", () =>
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("subsArgv: a device, a pipe or a huge file named like a subtitle is refused at once", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-subs-"));
+    try {
+        fs.symlinkSync("/dev/zero", path.join(d, "zero.srt"));
+        spawnSync("mkfifo", [path.join(d, "pipe.srt")]);
+        spawnSync("truncate", ["-s", "3G", path.join(d, "huge.srt")]);
+        for (const f of ["zero.srt", "pipe.srt", "huge.srt"]) {
+            const a = P.subsArgv(path.join(d, f), "vi"), r = spawnSync(a[0], a.slice(1), { timeout: 3000 });
+            assert.equal(r.signal, null, f);
+            assert.notEqual(r.status, 0, f);
+            assert.equal(r.stdout.length, 0, f);
+        }
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
 test("coverArgv: a picture inside the song, else cover.jpg beside it, else nothing", t => {
     if (spawnSync("sh", ["-c", "command -v ffmpeg"]).status !== 0) return t.skip("no ffmpeg");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-cover-"));
@@ -169,19 +184,20 @@ test("app.sh play: songs go to the window already playing music, whichever it is
     try {
         fs.writeFileSync(path.join(d, "qs"), `#!/bin/sh
 case "$1" in
-    list) echo '[{"pid":11},{"pid":22}]' ;;
-    ipc) printf "%s %s %s|" "$3" "$6" "$7" >> "$LOG"; [ "$3" = "$MUSIC" ] && echo ok || echo no ;;
-    *) printf "new|" >> "$LOG" ;;
+    list) printf '[\\n    {\\n        "id": "a",\\n        "pid": 11,\\n        "shell_id": "b"\\n    },\\n    {\\n        "pid": 22\\n    }\\n]\\n' ;;
+    ipc) [ "$7" = "$GONE" ] && exit 1; printf "%s %s %s|" "$3" "$6" "$7" >> "$LOG"; [ "$3" = "$MUSIC" ] && echo ok || echo no ;;
+    *) printf "new %s %s %s|" "$SELL_APP_ARGC" "$SELL_APP_ARG0" "$SELL_APP_ARG1" >> "$LOG" ;;
 esac
 `, { mode: 0o755 });
         const run = (music, ...a) => {
             const log = path.join(d, "log");
             fs.writeFileSync(log, "");
-            spawnSync("bash", [path.join(root, "scripts/app.sh"), "play", ...a], { env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log, MUSIC: music } });
+            spawnSync("bash", [path.join(root, "scripts/app.sh"), "play", ...a], { env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log, MUSIC: music, GONE: "/gone.mp3" } });
             return fs.readFileSync(log, "utf8");
         };
         assert.equal(run("22", "/a b.mp3", "/c.mp3"), "11 take /a b.mp3|22 take /a b.mp3|22 add /c.mp3|");
-        assert.equal(run("", "/a.mp3", "/c.mp3"), "11 take /a.mp3|22 take /a.mp3|new|");
-        assert.equal(run("22"), "new|");
+        assert.equal(run("", "/a.mp3", "/c.mp3"), "11 take /a.mp3|22 take /a.mp3|new 2 /a.mp3 /c.mp3|");
+        assert.equal(run("22"), "new 0  |");
+        assert.equal(run("22", "/a.mp3", "/b.mp3", "/gone.mp3", "/d.mp3"), "11 take /a.mp3|22 take /a.mp3|22 add /b.mp3|new 2 /gone.mp3 /d.mp3|");
     } finally { fs.rmSync(d, { recursive: true }); }
 });

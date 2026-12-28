@@ -203,6 +203,29 @@ func TestCallsReachThePlayer(t *testing.T) {
 	}
 }
 
+func TestStoppedIsNotPaused(t *testing.T) {
+	r := start(t)
+	is := func(want string) {
+		t.Helper()
+		r.eventually(t, func() bool { return r.get(t, "PlaybackStatus") == want })
+	}
+	r.tell(t, playing)
+	is("Playing")
+	r.obj.Go(playIface+".Stop", dbus.FlagNoReplyExpected, nil)
+	if r.said(t)["do"] != "stop" {
+		t.Fatal("Stop")
+	}
+	r.tell(t, `{"loaded":true,"stopped":true,"uri":"file:///a.mp3","length":60000,"rate":1,"seekable":true}`)
+	is("Stopped")
+	if r.get(t, "CanPlay") != true || r.get(t, "Position") != int64(0) {
+		t.Fatal("a stopped song can be played again from the start")
+	}
+	r.tell(t, `{"loaded":true,"uri":"file:///a.mp3","length":60000,"rate":1,"seekable":true}`)
+	is("Paused")
+	r.tell(t, playing)
+	is("Playing")
+}
+
 func TestItEndsWithItsInput(t *testing.T) {
 	r := start(t)
 	_ = r.in.Close()

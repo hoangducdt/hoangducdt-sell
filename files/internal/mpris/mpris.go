@@ -26,6 +26,7 @@ const (
 type State struct {
 	Playing  bool    `json:"playing"`
 	Loaded   bool    `json:"loaded"`
+	Stopped  bool    `json:"stopped"`
 	URI      string  `json:"uri"`
 	Title    string  `json:"title"`
 	Artist   string  `json:"artist"`
@@ -112,7 +113,7 @@ func (p *Player) metadata() map[string]dbus.Variant {
 
 func (p *Player) status() string {
 	switch {
-	case !p.s.Loaded:
+	case !p.s.Loaded, p.s.Stopped:
 		return "Stopped"
 	case p.s.Playing:
 		return "Playing"
