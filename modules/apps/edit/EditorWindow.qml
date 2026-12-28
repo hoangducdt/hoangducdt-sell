@@ -137,6 +137,7 @@ FloatingWindow {
     function close(i: int): void {
         const d = docs[i];
         if (!d) return;
+        if (toClose && toClose !== d) { queue = B.later(queue, d.key); return; }
         const how = B.closing(d);
         if (how === "drop") { drop(d); closeNext(); return; }
         pick(i);

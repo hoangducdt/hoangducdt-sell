@@ -31,3 +31,11 @@ test("EditorWindow closes tabs through closing(), and a waiting tab is asked abo
     assert.ok(/B\.closing\(d\)/.test(w), "close() decides with B.closing");
     assert.ok(!/if \(!d\.changed\) \{ drop\(d\)/.test(w), "the old check that dropped a tab while its draft was loading is gone");
 });
+
+test("later: a close asked for while another tab is being asked about waits its turn, once", () => {
+    assert.deepEqual(E.later([], "b"), ["b"]);
+    assert.deepEqual(E.later(["a"], "b"), ["a", "b"]);
+    assert.deepEqual(E.later(["b"], "b"), ["b"]);
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/edit/EditorWindow.qml"), "utf8");
+    assert.match(w, /if \(toClose && toClose !== d\) \{ queue = B\.later\(queue, d\.key\); return; \}/);
+});
