@@ -15,7 +15,8 @@ Item {
     property var undos: []
     property var jobs: ({})
     property var progress: null
-    property var clash: null
+    property var clashes: []
+    readonly property var clash: clashes.length ? clashes[0] : null
     property var locks: []
     readonly property var locked: locks.length ? locks[0] : null
     readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running
@@ -40,7 +41,7 @@ Item {
         delete next[id];
         jobs = next;
         if (progress && progress.id === id) progress = null;
-        if (clash && clash.id === id) clash = null;
+        clashes = O.askDone(clashes, id);
         return job;
     }
     function _remember(step: var): void { if (step) undos = undos.concat([step]).slice(-30); }
@@ -102,7 +103,7 @@ Item {
         rotator.command = O.rotateArgv(Quickshell.shellDir, how, real);
         rotator.running = true;
     }
-    function answer(how: string, all: bool): void { if (clash) backend.send(O.answerLine(clash.id, how, all)); clash = null; }
+    function answer(how: string, all: bool): void { if (clash) { backend.send(O.answerLine(clash.id, how, all)); clashes = O.askDone(clashes, clash.id); } }
     function cancel(): void { for (const id in jobs) backend.send(O.cancelLine(Number(id))); }
     function undo(): void {
         if (!undos.length || busy) return;
@@ -125,7 +126,7 @@ Item {
     Connections {
         target: root.backend
         function onJobProgress(m: var): void { if (root.jobs[m.id]) root.progress = { id: m.id, share: O.progressShare(m), name: m.name || "" }; }
-        function onJobClash(m: var): void { if (root.jobs[m.id]) root.clash = m; }
+        function onJobClash(m: var): void { if (root.jobs[m.id]) root.clashes = O.askLater(root.clashes, m); }
         function onJobLink(m: var): void {
             const job = root._end(m.id);
             if (!job) return;

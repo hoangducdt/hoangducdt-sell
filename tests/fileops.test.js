@@ -321,3 +321,15 @@ test("statusLine: ask the cloud drive that holds this folder how syncing goes", 
     assert.deepEqual(JSON.parse(O.statusLine(9, "/o/a")), { id: 9, op: "cloud", do: "status", path: "/o/a" });
     assert.equal(O.statusLine(9, "rel"), "");
 });
+
+test("clash questions from two jobs wait in line: each job gets its own answer, a finished job's question goes away", () => {
+    let q = O.askLater([], { id: 1, name: "a" });
+    q = O.askLater(q, { id: 2, name: "b" });
+    assert.deepEqual(q.map(c => c.id), [1, 2]);
+    q = O.askLater(q, { id: 1, name: "c" });
+    assert.deepEqual(q.map(c => c.name), ["c", "b"]);
+    assert.deepEqual(O.askDone(q, 1).map(c => c.id), [2]);
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /readonly property var clash: clashes\.length \? clashes\[0\] : null/);
+    assert.match(w, /function answer\(how: string, all: bool\): void \{ if \(clash\) \{ backend\.send\(O\.answerLine\(clash\.id, how, all\)\); clashes = O\.askDone\(clashes, clash\.id\); \} \}/);
+});
