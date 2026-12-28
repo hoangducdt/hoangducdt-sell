@@ -259,7 +259,7 @@ func (s *Screen) Heard(line string) Do {
 	kind, rest, _ := strings.Cut(line, " ")
 	switch kind {
 	case "secret", "ask":
-		if s.kept != nil {
+		if kind == "secret" && s.kept != nil {
 			answer := s.kept
 			s.kept = nil
 			return Do{Send: [][]byte{answer}}

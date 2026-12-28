@@ -77,3 +77,21 @@ test("the layout keeps only what needs no signed-in user", () => {
     assert.deepEqual(G.layoutFor(l, LL.SDDM_TYPES).widgets.map(w => w.type), ["clock", "card"]);
     assert.deepEqual(G.layoutFor(null, LL.SDDM_TYPES), { widgets: [] });
 });
+
+test("a question that shows what is typed waits for the user; the password typed up front only answers a hidden question", () => {
+    let r = G.submit(G.START, "u", "niri", "pw");
+    assert.deepEqual(r.send, ["u", "niri"]);
+    let st = r.st;
+    r = G.line(st, "ask Token code:");
+    assert.deepEqual(r.send, []);
+    assert.equal(r.st.phase, "prompt");
+    assert.equal(r.st.hidden, false);
+    assert.equal(r.st.prompt, "Token code:");
+    r = G.submit(r.st, "u", "niri", "123456");
+    assert.deepEqual(r.send, ["123456"]);
+    r = G.line(r.st, "secret Password:");
+    assert.deepEqual(r.send, ["pw"]);
+    r = G.line(r.st, "secret Password again:");
+    assert.deepEqual(r.send, []);
+    assert.equal(r.st.phase, "prompt");
+});

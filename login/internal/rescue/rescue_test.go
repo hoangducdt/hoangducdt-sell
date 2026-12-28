@@ -190,3 +190,22 @@ func FuzzPress(f *testing.F) {
 		}
 	})
 }
+
+func TestAQuestionThatShowsTypingWaitsForTheUser(t *testing.T) {
+	s := screen(t, two...)
+	if d := press(s, "mật khẩu\r"); !d.Open {
+		t.Fatal(d)
+	}
+	if d := s.Heard("ask Token code:"); d.Send != nil || s.hidden || s.prompt != "Token code:" {
+		t.Fatal("the password went to a question that shows typing", sent(d), s.hidden, s.prompt)
+	}
+	if got := sent(press(s, "123\r")); got != "123\n" {
+		t.Fatalf("%q", got)
+	}
+	if got := sent(s.Heard("secret Password:")); got != "mật khẩu\n" {
+		t.Fatalf("%q", got)
+	}
+	if s.kept != nil {
+		t.Fatal("the password is still here")
+	}
+}
