@@ -365,7 +365,8 @@ Singleton {
     property string switchError: ""
     property bool needGo: false
     readonly property bool switching: switcher.running
-    readonly property var oldPlaces: ({ cacheDir: ClipCrypt.cacheDir, runDir: ClipCrypt.runDir, file: ClipCrypt.file, pins: pinsFile, tags: tagsFile, undo: Paths.stateDir + "/undo" })
+    readonly property var oldPlaces: ({ cacheDir: ClipCrypt.cacheDir, runDir: ClipCrypt.runDir, file: ClipCrypt.file, pins: pinsFile, tags: tagsFile, undo: Paths.stateDir + "/undo", left: leftFile })
+    readonly property string leftFile: Paths.stateDir + "/clip-left.json"
     property bool oldHistory: false
     property int switchLeft: 0
     function useStore(on: bool): void {
@@ -374,7 +375,7 @@ Singleton {
         needGo = false;
         if (!on) { Config.set("clipboard.sellStore", false); return; }
         if (switcher.running || !ClipCrypt.ready) return;
-        switcher.command = CS.switchCmd(bin, Quickshell.shellDir + "/scripts/clip-build.sh", ClipCrypt.on, pinsFile, tagsFile);
+        switcher.command = CS.switchCmd(bin, Quickshell.shellDir + "/scripts/clip-build.sh", ClipCrypt.on, pinsFile, tagsFile, leftFile);
         switcher.running = true;
     }
     function dropOld(): void {
@@ -405,9 +406,11 @@ Singleton {
     Process {
         id: oldProc
         property bool dropping: false
+        stdout: StdioCollector { id: oldOut }
         onExited: code => {
             root.oldHistory = !dropping && code === 0;
-            if (dropping) { root.pinList = []; root.tags = ({}); root.switchLeft = 0; }
+            root.switchLeft = !dropping && code === 0 ? CS.switchLeft(oldOut.text) : 0;
+            if (dropping) { root.pinList = []; root.tags = ({}); }
         }
     }
     Process {

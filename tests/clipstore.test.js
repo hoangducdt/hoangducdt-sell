@@ -184,3 +184,31 @@ test("switchLeft: how many old entries did not come across, read from the import
     const s = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/LauncherPage.qml"), "utf8");
     assert.match(s, /Clipboard\.switchLeft > 0 \? I18n\.tr\("%1 mục cũ không chuyển sang được \(quá lớn hoặc vượt giới hạn lịch sử\); xoá lịch sử cũ sẽ mất chúng"\)\.arg\(Clipboard\.switchLeft\)/);
 });
+
+test("what did not come across is kept on disk, so the warning by 'drop the old history' is still there after the shell restarts, and goes with the old history", () => {
+    const s = rig();
+    try {
+        const p = n => path.join(s.d, n);
+        s.put("build", "#!/bin/sh\nexit 0\n");
+        s.put("cliphist", "#!/bin/sh\n");
+        s.put("sell-clip", FAKE.replace("thumb)", 'import-cliphist) echo \'{"count":5,"tooBig":1,"dropped":2}\' ;;\nthumb)'));
+        const left = p("st/clip-left.json");
+        fs.mkdirSync(p("st"), { recursive: true });
+        const r = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left));
+        assert.equal(r.status, 0);
+        assert.equal(S.switchLeft(r.stdout), 3);
+        const o = { cacheDir: p("cache/cliphist"), runDir: p("run/ch"), file: p("st/clipboard.gpg"), pins: p("st/clip-pins.json"), tags: p("st/clip-tags.json"), undo: p("st/undo"), left };
+        fs.mkdirSync(p("cache/cliphist"), { recursive: true });
+        fs.writeFileSync(p("cache/cliphist/db"), "x");
+        const look = s.run(S.oldCmd(false, o));
+        assert.equal(look.status, 0);
+        assert.equal(S.switchLeft(look.stdout), 3, "a fresh shell reads the count back");
+        assert.equal(s.run(S.oldCmd(true, o)).status, 0);
+        assert.ok(!fs.existsSync(left));
+        s.put("fail-import-cliphist", "7");
+        assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 7);
+        assert.ok(!fs.existsSync(left), "a failed import leaves no count behind");
+    } finally { s.done(); }
+    const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
+    assert.match(c, /root\.switchLeft = !dropping && code === 0 \? CS\.switchLeft\(oldOut\.text\) : 0;/);
+});
