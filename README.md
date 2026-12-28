@@ -108,7 +108,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 
 | Nhóm | Nội dung |
 | --- | --- |
-| `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | quay màn hình, quay một vùng (slurp), chỉnh ảnh chụp bằng công cụ ngoài (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
@@ -122,6 +122,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
 | `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: như OneDrive (cùng chương trình và gói), Docs / Sheets / Slides mở trong trình duyệt; đăng nhập trong Cài đặt |
+| `cliphist` | lịch sử clipboard kiểu cũ: chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho clipboard của Sell |
 
 Tuỳ chọn của `scripts/install.sh`:
 

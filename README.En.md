@@ -116,7 +116,7 @@ Optional groups (`scripts/install.sh --list groups`):
 
 | Group | Contents |
 | --- | --- |
-| `record` | screen recording, screenshot editing (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | screen recording, recording a region (slurp), editing screenshots with an outside tool (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
@@ -130,6 +130,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
+| `cliphist` | the old clipboard history: only needed to keep an old history not yet moved to the Sell clipboard store |
 
 Options of `scripts/install.sh`:
 

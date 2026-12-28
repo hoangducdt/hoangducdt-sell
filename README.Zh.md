@@ -97,7 +97,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 
 | 组 | 内容 |
 | --- | --- |
-| `record` | 录屏、截图编辑（wf-recorder、gpu-screen-recorder、swappy） |
+| `record` | 录屏、录制区域（slurp）、用外部工具编辑截图（wf-recorder、gpu-screen-recorder、swappy） |
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
@@ -111,6 +111,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 | `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
+| `cliphist` | 旧式剪贴板历史：只在保留尚未迁移到 Sell 剪贴板存储的旧历史时需要 |
 
 `scripts/install.sh` 的选项：
 
