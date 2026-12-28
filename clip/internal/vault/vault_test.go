@@ -637,3 +637,36 @@ func TestShrinkKeepsColoursNextToClearPixels(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestAnUndeletedEntryNeverTakesTheNumberOfANewerOne(t *testing.T) {
+	both(t, func(t *testing.T, sealed bool) {
+		v, _ := fresh(t, sealed, Limits{})
+		at := time.Now()
+		v.Now = func() time.Time { return at }
+		_, err := v.Import(incoming(Incoming{Body: []byte("A")}, Incoming{Body: []byte("B")}))
+		must(t, err)
+		l := list(t, v)
+		must(t, v.Delete(l[len(l)-1].ID, false))
+		_, err = v.Import(incoming(Incoming{Body: []byte("C")}))
+		must(t, err)
+		if err := v.Undelete(l[len(l)-1].ID); err != nil && !errors.Is(err, ErrTaken) {
+			t.Fatal(err)
+		}
+		if got := texts(t, v); !slices.Contains(got, "B") || !slices.Contains(got, "C") {
+			t.Fatalf("got %q", got)
+		}
+
+		w, _ := fresh(t, sealed, Limits{})
+		w.Now = func() time.Time { return at }
+		add(t, w, "X")
+		y := add(t, w, "Y")
+		must(t, w.Delete(y, false))
+		add(t, w, "Z")
+		if err := w.Undelete(y); err != nil && !errors.Is(err, ErrTaken) {
+			t.Fatal(err)
+		}
+		if got := texts(t, w); !slices.Contains(got, "Y") || !slices.Contains(got, "Z") {
+			t.Fatalf("got %q", got)
+		}
+	})
+}

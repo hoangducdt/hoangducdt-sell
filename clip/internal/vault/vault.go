@@ -40,6 +40,7 @@ const (
 var (
 	ErrTooBig   = errors.New("the entry is too big")
 	ErrNotFound = errors.New("no such entry")
+	ErrTaken    = errors.New("the number is taken")
 	ErrEmpty    = errors.New("nothing to keep")
 )
 
@@ -346,9 +347,14 @@ func (v *Vault) put(body io.Reader, old int64) (int64, error) {
 		drop(f)
 		return 0, err
 	}
+	_, hi, err := v.span()
+	if err != nil {
+		drop(f)
+		return 0, err
+	}
 	id := v.Now().UnixMilli()
-	if len(items) > 0 {
-		id = max(id, items[0].ID+1)
+	if hi > 0 {
+		id = max(id, hi+1)
 	}
 	was := m
 	var same []int64
@@ -520,11 +526,32 @@ func (v *Vault) Undelete(id int64) error {
 		return err
 	}
 	defer unlock()
-	err = os.Rename(v.path(id, gone), v.path(id, live))
-	if errors.Is(err, fs.ErrNotExist) {
+	err = os.Link(v.path(id, gone), v.path(id, live))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return ErrNotFound
+	case errors.Is(err, fs.ErrExist):
+		return ErrTaken
+	case err != nil:
+		return err
 	}
-	return err
+	return os.Remove(v.path(id, gone))
+}
+
+func (v *Vault) span() (lo, hi int64, err error) {
+	for _, ext := range []string{live, gone} {
+		list, err := v.ids(ext)
+		if err != nil {
+			return 0, 0, err
+		}
+		for _, id := range list {
+			if lo == 0 || id < lo {
+				lo = id
+			}
+			hi = max(hi, id)
+		}
+	}
+	return lo, hi, nil
 }
 
 func (v *Vault) Mark(id int64, change func(*Meta)) error {
@@ -583,10 +610,16 @@ func (v *Vault) Import(newestFirst iter.Seq2[Incoming, error]) (added int, err e
 	if err != nil {
 		return 0, err
 	}
+	lo, _, err := v.span()
+	if err != nil {
+		return 0, err
+	}
 	next := v.Now().UnixMilli()
+	if lo > 0 {
+		next = min(next, lo)
+	}
 	have := map[string]Item{}
 	for _, it := range items {
-		next = min(next, it.ID)
 		have[it.Hash] = it
 	}
 	for in, err := range newestFirst {
