@@ -135,12 +135,18 @@ func TestGoogleDriveMount(t *testing.T) {
 		}
 		until(n, func() bool { f := srv.Named(n); return len(f) == 1 && string(f[0].Data) == n })
 	}
+	if code := do("ctl", "pause"); code != 0 {
+		t.Fatal(stderr.String())
+	}
 	if err := os.WriteFile(filepath.Join(mnt, ".new"), []byte("saved"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	old := srv.Named("hello.txt")[0].ID
 	if err := os.Rename(filepath.Join(mnt, ".new"), filepath.Join(mnt, "hello.txt")); err != nil {
 		t.Fatal(err)
+	}
+	if code := do("ctl", "resume"); code != 0 {
+		t.Fatal(stderr.String())
 	}
 	until("the safe-save", func() bool { return string(srv.File(old).Data) == "saved" })
 	if err := os.Rename(filepath.Join(mnt, "CON"), page); !errors.Is(err, syscall.EACCES) {
