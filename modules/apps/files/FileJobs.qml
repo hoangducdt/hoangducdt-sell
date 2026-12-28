@@ -70,8 +70,7 @@ Item {
         checking = false;
         if (O.sameStamps(ask.step.stamps, stamps) || root.armed === ask.step.key) {
             armed = 0;
-            trash(ask.step.paths, false);
-            said(I18n.tr("Đã hoàn tác"));
+            trash(ask.step.paths, false, true);
             return;
         }
         armed = ask.step.key;
@@ -118,11 +117,20 @@ Item {
     }
     function mkdir(dir: string, name: string): void { _start("mkdir", O.mkdirLine(backend.nextId++, dir, name), { undo: true, select: true }); }
     function rename(path: string, name: string): void { _start("rename", O.renameLine(backend.nextId++, path, name), { undo: true, select: true }); }
-    function trash(paths: var, keep: bool): void {
+    property var trashLater: []
+    function _trashNext(): void {
+        if (trasher.running || !trashLater.length) return;
+        const t = trashLater[0];
+        trashLater = trashLater.slice(1);
+        trash(t.paths, t.keep, t.undoing);
+    }
+    function trash(paths: var, keep: bool, undoing: bool): void {
         const real = paths.map(p => FB.realPath(p)).filter(p => p !== "");
-        if (!real.length || trasher.running) return;
+        if (!real.length) return;
+        if (trasher.running) { trashLater = trashLater.concat([{ paths: real, keep: keep !== false, undoing: undoing === true }]); return; }
         trasher.paths = real;
         trasher.keep = keep !== false;
+        trasher.undoing = undoing === true;
         trasher.restoring = false;
         trasher.command = O.trashArgv(real);
         trasher.running = true;
@@ -144,8 +152,8 @@ Item {
         undos = undos.slice(0, -1);
         if (step.kind === "trash") { _stamp(step, true); return; }
         if (step.kind === "rotate") rotate(step.paths, step.how, false);
-        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
-        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), {});
+        else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true, undone: true });
+        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), { undone: true });
         else if (step.kind === "restore" && !trasher.running) {
             trasher.paths = step.paths;
             trasher.restoring = true;
@@ -153,7 +161,6 @@ Item {
             trasher.command = O.restoreArgv(Quickshell.shellDir, step.paths);
             trasher.running = true;
         }
-        said(I18n.tr("Đã hoàn tác"));
     }
 
     Connections {
@@ -179,6 +186,7 @@ Item {
             const failed = job.op === "extract" ? ask.rest : m.failed || [];
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
+            if (job.undone && !failed.length && !m.cancelled) root.said(I18n.tr("Đã hoàn tác"));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
             if (job.cloud) root.touched();
         }
@@ -192,6 +200,7 @@ Item {
             root.touched();
             if (code !== 0 && code !== 3) { root.said(I18n.tr(O.errorKey("other"))); return; }
             if (keep) root._remember({ kind: "rotate", how: O.opposite(how), paths: paths });
+            if (!keep && code === 0) root.said(I18n.tr("Đã hoàn tác"));
             if (code === 3) root.said(I18n.tr("Có ảnh không xoay được mà giữ nguyên chất lượng nên đã để nguyên"));
         }
     }
@@ -215,12 +224,14 @@ Item {
         property var paths: []
         property bool restoring: false
         property bool keep: true
+        property bool undoing: false
         stdout: StdioCollector { id: out }
         onExited: code => {
+            Qt.callLater(root._trashNext);
             if (restoring) { root.said(code !== 0 ? I18n.tr("Không khôi phục được từ thùng rác") : I18n.tr("Đã khôi phục %1 mục").arg(paths.length)); return; }
             const r = O.trashed(paths, out.text);
             if (keep && r.gone.length) root._remember(O.undoFor({ op: "trash", paths: r.gone }));
-            if (!r.left.length) { root.said(I18n.tr("Đã đưa %1 mục vào thùng rác").arg(r.gone.length)); return; }
+            if (!r.left.length) { root.said(undoing ? I18n.tr("Đã hoàn tác") : I18n.tr("Đã đưa %1 mục vào thùng rác").arg(r.gone.length)); return; }
             const name = r.left[0].slice(r.left[0].lastIndexOf("/") + 1);
             root.said(I18n.tr("Không đưa được vào thùng rác") + ": " + name + (r.left.length > 1 ? " (+" + (r.left.length - 1) + ")" : ""));
         }

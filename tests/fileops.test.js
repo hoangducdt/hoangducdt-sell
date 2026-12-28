@@ -367,7 +367,7 @@ test("undoFor move: each item goes back under the name it had, in one move, so n
     assert.equal(O.copyLine(3, "move", ["/b/x", "/b/y"], "/a", ["x"]), "");
     assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/b/x"], "/a")), { id: 3, op: "copy", src: ["/b/x"], dir: "/a" });
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
-    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{\}\)/);
+    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{ undone: true \}\)/);
     assert.ok(!/renamesAfter|job\.then/.test(w));
 });
 
@@ -404,4 +404,14 @@ test("undo of something made asks again when it changed since: stamps taken when
     const h = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesHelper.qml"), "utf8");
     assert.match(h, /else if \(m\.ev === "stamps"\) stamped\(m\.id, m\.stamps \|\| \[\]\);/);
     assert.deepEqual(require("../lib/filebrowser.js").settled([3], { ev: "stamps", id: 3 }), []);
+});
+
+test("a trash asked for while another runs waits its turn, and 'Undone' is said only once the undo really finished", () => {
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /if \(trasher\.running\) \{ trashLater = trashLater\.concat\(\[\{ paths: real, keep: keep !== false, undoing: undoing === true \}\]\); return; \}/);
+    assert.match(w, /Qt\.callLater\(root\._trashNext\)/);
+    const undo = w.slice(w.indexOf("function undo(): void {"), w.indexOf("Connections {"));
+    assert.ok(!/said\(I18n\.tr\("Đã hoàn tác"\)\)/.test(undo), "undo() no longer says it is done before it is");
+    assert.match(w, /if \(job\.undone && !failed\.length && !m\.cancelled\) root\.said\(I18n\.tr\("Đã hoàn tác"\)\);/);
+    assert.match(w, /if \(!keep && code === 0\) root\.said\(I18n\.tr\("Đã hoàn tác"\)\);/);
 });
