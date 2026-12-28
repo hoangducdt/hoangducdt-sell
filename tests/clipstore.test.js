@@ -163,3 +163,12 @@ test("the old history: found, and dropped with its pins, tags, encrypted copy an
         assert.match(s.read("ring"), /kind clipboard-key$/m);
     } finally { s.done(); }
 });
+
+test("pins are handled by their id, so two pins that share their first 20 000 letters are never mixed up", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
+    assert.match(c, /function pinOf\(p: var\): var \{ return p && p\.id \? storePins\.find\(x => x\.id === p\.id\) \?\? null : null; \}/);
+    for (const f of ["unpin(p: var)", "pinTags(p: var)", "setPinTags(p: var, list: var)", "savePinEdit(p: var, text: string)"]) assert.ok(c.includes("function " + f), f);
+    const l = fs.readFileSync(path.join(__dirname, "../modules/launcher/Launcher.qml"), "utf8");
+    assert.ok(!/Clipboard\.(unpin|pinTags|setPinTags|savePinEdit)\((r\.pin|p|r\?\.pin)\.text/.test(l), "the launcher passes the pin, not its text");
+});

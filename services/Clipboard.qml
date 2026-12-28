@@ -81,12 +81,12 @@ Singleton {
         pinDecoder.line = C.idOnly(entry.line);
         pinDecoder.running = true;
     }
-    function pinOf(text: string): var { return storePins.find(p => p.text === text) ?? null; }
+    function pinOf(p: var): var { return p && p.id ? storePins.find(x => x.id === p.id) ?? null : null; }
     function copyPin(p: var): void {
         if (sell && p.id) Quickshell.execDetached(CS.copyCmd(bin, p.id));
         else copyText(p.text);
     }
-    function unpin(text: string): void { if (sell) { const p = pinOf(text); if (p) clean([bin, "unpin", p.id]); } else savePins(C.removePin(pins, text)); }
+    function unpin(p: var): void { if (sell) { const s = pinOf(p); if (s) clean([bin, "unpin", s.id]); } else if (p) savePins(C.removePin(pins, p.text)); }
     function savePins(list: var): void {
         pinList = list;
         pinWriter.pending = C.serializePins(list);
@@ -102,19 +102,19 @@ Singleton {
         editSaver.environment = job.environment;
         editSaver.running = true;
     }
-    function savePinEdit(oldText: string, text: string): void {
-        if (!C.editable(text)) return;
-        if (sell) { const p = pinOf(oldText); if (p) saveEdit(p, text); return; }
-        savePins(C.replacePin(pins, oldText, text));
-        saveTags(Tg.move(tags, Tg.keyOfText(oldText), Tg.keyOfText(text)));
+    function savePinEdit(p: var, text: string): void {
+        if (!p || !C.editable(text)) return;
+        if (sell) { const s = pinOf(p); if (s) saveEdit(s, text); return; }
+        savePins(C.replacePin(pins, p.text, text));
+        saveTags(Tg.move(tags, Tg.keyOfText(p.text), Tg.keyOfText(text)));
     }
     property var tags: ({})
     property bool tagsLoaded: false
     readonly property string tagsFile: Paths.stateDir + "/clip-tags.json"
     function entryTags(entry: var): var { return sell ? entry.tags ?? [] : tags[Tg.key(entry.preview)] ?? []; }
-    function pinTags(text: string): var { return sell ? pinOf(text)?.tags ?? [] : tags[Tg.keyOfText(text)] ?? []; }
+    function pinTags(p: var): var { return !p ? [] : sell ? pinOf(p)?.tags ?? [] : tags[Tg.keyOfText(p.text)] ?? []; }
     function setEntryTags(entry: var, list: var): void { if (sell) clean([bin, "tag", entry.id].concat(list)); else saveTags(Tg.set(tags, Tg.key(entry.preview), list)); }
-    function setPinTags(text: string, list: var): void { if (sell) { const p = pinOf(text); if (p) setEntryTags(p, list); } else saveTags(Tg.set(tags, Tg.keyOfText(text), list)); }
+    function setPinTags(p: var, list: var): void { if (!p) return; if (sell) { const s = pinOf(p); if (s) setEntryTags(s, list); } else saveTags(Tg.set(tags, Tg.keyOfText(p.text), list)); }
     function saveTags(map: var): void {
         if (JSON.stringify(map) === JSON.stringify(tags)) return;
         tags = map;

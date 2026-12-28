@@ -473,9 +473,9 @@ DrawerWindow {
             if (ClipCrypt.locked)
                 return paused.concat([{ title: I18n.tr("Lịch sử clipboard đang khoá, chưa ghi mục mới"), subtitle: I18n.tr(ClipCrypt.error) + " · " + I18n.tr("Enter để mở khoá"), icon: "lock", keep: true, run: () => ClipCrypt.unlock() }]);
             const tq = Tg.query(term), tagged = t => Tg.matches(t, tq.tags), withTags = (s, t) => t.length ? s + "  · " + Tg.format(t) : s;
-            const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p.text))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
-                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p.text)),
-                icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyPin(p) }));
+            const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
+                title: p.text, subtitle: win.delArm.armed === "pin:" + (p.id || p.text) ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p)),
+                icon: win.delArm.armed === "pin:" + (p.id || p.text) ? "warning" : "push_pin", pin: p, key: "pin:" + (p.id || p.text), run: () => Clipboard.copyPin(p) }));
             return paused.concat(pinned).concat(Fz.rank(tq.text, Clipboard.entries.filter(e => tagged(Clipboard.entryTags(e))), e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, icon: "content_paste",
@@ -572,7 +572,7 @@ DrawerWindow {
             editNote = "";
             editKind = kind;
             editRow = r;
-            editArea.text = (r.pin ? Clipboard.pinTags(r.pin.text) : Clipboard.entryTags(r.clip)).join(" ");
+            editArea.text = (r.pin ? Clipboard.pinTags(r.pin) : Clipboard.entryTags(r.clip)).join(" ");
         } else {
             if (!Cb.editable(selText)) {
                 editNote = selText === "" ? I18n.tr("Đang đọc nội dung, thử lại") : I18n.tr("Mục quá dài để sửa ở đây");
@@ -591,10 +591,10 @@ DrawerWindow {
         const r = editRow;
         if (save && r && editKind === "tags") {
             const t = Tg.parseTags(editArea.text);
-            if (r.pin) Clipboard.setPinTags(r.pin.text, t);
+            if (r.pin) Clipboard.setPinTags(r.pin, t);
             else Clipboard.setEntryTags(r.clip, t);
         } else if (save && r && editArea.text !== selTextOf(r)) {
-            if (r.pin) Clipboard.savePinEdit(r.pin.text, editArea.text);
+            if (r.pin) Clipboard.savePinEdit(r.pin, editArea.text);
             else Clipboard.saveEdit(r.clip, editArea.text);
         }
         editRow = null;
@@ -810,7 +810,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (win.confirmed(Cb.deleteKey(r), e.isAutoRepeat)) {
-                            if (r?.pin) Clipboard.unpin(r.pin.text);
+                            if (r?.pin) Clipboard.unpin(r.pin);
                             else if (r?.clip) Clipboard.remove(r.clip);
                         }
                         e.accepted = true;
@@ -840,7 +840,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_T && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") { win.startEdit("tags"); e.accepted = true; }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
-                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        if (r?.pin) Clipboard.unpin(r.pin);
                         else if (r?.clip) Clipboard.pin(r.clip);
                         e.accepted = true;
                     }
