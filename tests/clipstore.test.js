@@ -205,10 +205,18 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
         assert.equal(S.switchLeft(look.stdout), 3, "a fresh shell reads the count back");
         assert.equal(s.run(S.oldCmd(true, o)).status, 0);
         assert.ok(!fs.existsSync(left));
+        assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 0);
         s.put("fail-import-cliphist", "7");
         assert.equal(s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", left)).status, 7);
-        assert.ok(!fs.existsSync(left), "a failed import leaves no count behind");
+        assert.equal(S.switchLeft(fs.readFileSync(left, "utf8")), 3, "a failed import keeps the count from before");
+        fs.rmSync(p("fail-import-cliphist"));
+        const nowhere = s.run(S.switchCmd(s.bin, p("build"), false, "/p", "/t", p("no/such/dir/left.json")));
+        assert.equal(nowhere.status, 0, "the store is in use even when the count could not be written");
+        assert.equal(S.switchLeft(nowhere.stdout), 3, "the count still reaches this shell");
+        assert.deepEqual(fs.readdirSync(p("st")).filter(n => n.includes("left")), ["clip-left.json"], "no half-written file left over");
     } finally { s.done(); }
+    assert.equal(S.switchLeft("", 4), 4, "nothing to read keeps what is known");
+    assert.equal(S.switchLeft('{"count":1,"tooBig":0,"dropped":0}', 4), 0);
     const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
-    assert.match(c, /root\.switchLeft = !dropping && code === 0 \? CS\.switchLeft\(oldOut\.text\) : 0;/);
+    assert.match(c, /root\.switchLeft = dropping \|\| code !== 0 \? 0 : CS\.switchLeft\(oldOut\.text, root\.switchLeft\);/);
 });

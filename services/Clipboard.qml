@@ -409,7 +409,7 @@ Singleton {
         stdout: StdioCollector { id: oldOut }
         onExited: code => {
             root.oldHistory = !dropping && code === 0;
-            root.switchLeft = !dropping && code === 0 ? CS.switchLeft(oldOut.text) : 0;
+            root.switchLeft = dropping || code !== 0 ? 0 : CS.switchLeft(oldOut.text, root.switchLeft);
             if (dropping) { root.pinList = []; root.tags = ({}); }
         }
     }
