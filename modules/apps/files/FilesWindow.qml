@@ -134,6 +134,7 @@ FloatingWindow {
         const list = FB.visible(pick ? entries.filter(e => P.shows(e, pick.filters[pickBar.filter] || null, pick)) : entries, nav.query, hidden, Fz.fold, sort);
         return grouping ? FB.grouped(list, group, { fold: Fz.fold, kinds, desc: sort.key === group ? sort.desc : undefined }) : list;
     }
+    onShownChanged: { const k = FB.keepShown(pickState, shown); if (k !== pickState) pickState = k; }
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 

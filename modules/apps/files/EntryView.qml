@@ -49,7 +49,9 @@ Item {
         if (m.button === Qt.RightButton && pickedSet[entries[i].p]) return;
         picking(i, ctrl && shift ? "addrange" : shift ? "range" : ctrl ? "toggle" : "one");
     }
-    onCurrentIndexChanged: if (!clicking && currentIndex >= 0) picking(currentIndex, "one")
+    property bool keyMoving: false
+    function keyed(): void { keyMoving = true; Qt.callLater(() => keyMoving = false); }
+    onCurrentIndexChanged: if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one")
 
     readonly property var jumpKeys: ({ [Qt.Key_Home]: "home", [Qt.Key_End]: "end", [Qt.Key_PageUp]: "pageup", [Qt.Key_PageDown]: "pagedown" })
     function jumpKey(view: var, e: var, page: int): void {
@@ -88,7 +90,7 @@ Item {
         cacheBuffer: 400
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth)))
+        Keys.onPressed: e => { root.keyed(); root.jumpKey(gridView, e, Math.max(1, Math.floor(height / cellHeight)) * Math.max(1, Math.floor(width / cellWidth))); }
         BoxSelect {
             id: gridBox
             view: gridView
@@ -189,7 +191,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         Keys.onReturnPressed: root.open(currentIndex, false)
         Keys.onEnterPressed: root.open(currentIndex, false)
-        Keys.onPressed: e => root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH))
+        Keys.onPressed: e => { root.keyed(); root.jumpKey(listView, e, Math.floor((height - 32) / root.rowH)); }
         BoxSelect {
             id: listBox
             view: listView

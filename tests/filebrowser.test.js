@@ -687,3 +687,19 @@ test("an entry's n is already the shown name: the Files app never decodes it aga
     assert.deepEqual(twice, []);
     assert.equal(B.shown("%2541 ph%E1%BA%A7n.txt"), "%41 phần.txt");
 });
+
+test("keepShown: what is picked is cut down to what is on screen; nothing hidden stays picked", () => {
+    const st = { sel: ["/a", "/b", "/c"], anchor: 1 };
+    const shown = [{ p: "/b" }, { p: "/d" }];
+    assert.deepEqual(B.keepShown(st, shown), { sel: ["/b"], anchor: -1 });
+    assert.deepEqual(B.keepShown(st, []), { sel: [], anchor: -1 });
+    assert.equal(B.keepShown(st, [{ p: "/a" }, { p: "/b" }, { p: "/c" }]), st);
+    assert.deepEqual(B.keepShown(st, [{ head: "x" }, { p: "/c" }]), { sel: ["/c"], anchor: -1 });
+});
+
+test("EntryView picks on a moved current item only when a key moved it, never when the list reloads", () => {
+    const v = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/EntryView.qml"), "utf8");
+    assert.match(v, /onCurrentIndexChanged: if \(!clicking && keyMoving && currentIndex >= 0\)/);
+    const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    assert.match(w, /onShownChanged:[^\n]*FB\.keepShown\(/);
+});
