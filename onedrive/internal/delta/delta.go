@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 const MeScope = "me"

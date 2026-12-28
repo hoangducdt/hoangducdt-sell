@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestTouchedShrinks(t *testing.T) {

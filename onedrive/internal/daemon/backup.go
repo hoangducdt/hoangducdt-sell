@@ -10,8 +10,8 @@ import (
 	"strings"
 	"syscall"
 
-	"sell-onedrive/internal/backup"
-	"sell-onedrive/internal/fusefs"
+	"sell-drive/internal/backup"
+	"sell-drive/internal/fusefs"
 )
 
 func (d *Daemon) userDirs() map[string]string {

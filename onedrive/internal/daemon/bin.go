@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var ErrGoneFromBin = errors.New("no longer in the recycle bin")

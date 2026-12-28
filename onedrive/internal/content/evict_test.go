@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 type gated struct {

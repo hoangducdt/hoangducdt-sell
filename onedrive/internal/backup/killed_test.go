@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"testing"
 
-	"sell-onedrive/internal/names"
+	"sell-drive/internal/names"
 	"time"
 )
 

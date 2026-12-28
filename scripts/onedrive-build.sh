@@ -7,8 +7,10 @@ src=$here/../onedrive
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 bindir=${SELL_ONEDRIVE_BINDIR:-$HOME/.local/bin}
-bin=$bindir/sell-onedrive
-ext=$data/nautilus-python/extensions/sell_onedrive.py
+bin=$bindir/sell-drive
+old_bin=$bindir/sell-onedrive
+ext=$data/nautilus-python/extensions/sell_drive.py
+old_ext=$data/nautilus-python/extensions/sell_onedrive.py
 emblems=$data/icons/hicolor/scalable/emblems
 units=$config/systemd/user
 accounts=(onedrive gdrive)
@@ -42,23 +44,25 @@ want() {
 
 if [ "$mode" = check ]; then
     have=0 want_n=$((1 + ${#accounts[@]}))
-    [ -x "$bin" ] && have=$((have + 1))
+    { [ -x "$bin" ] || [ -x "$old_bin" ]; } && have=$((have + 1))
     for a in "${accounts[@]}"; do [ -f "$units/sell-$a.service" ] && have=$((have + 1)); done
     [ "$have" -gt 0 ] || { echo missing; exit 2; }
-    if [ "$have" -lt "$want_n" ] || [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
+    if [ "$have" -lt "$want_n" ] || [ ! -x "$bin" ] || [ "$(cat "$version" 2>/dev/null)" != "$(want)" ]; then echo stale; exit 1; fi
     echo ok; exit 0
 fi
 
 if [ "$mode" = uninstall ]; then
     for a in "${accounts[@]}"; do
         systemctl --user disable --now "sell-$a.service" >/dev/null 2>&1 || true
-        if [ -x "$bin" ] && ! "$bin" --account "$a" unbackup >/dev/null 2>&1 \
-            && ! { [ "$a" = onedrive ] && "$bin" unbackup >/dev/null 2>&1; }; then
-            echo "onedrive-build: $a: các thư mục đã sao lưu chưa trỏ lại chỗ cũ (sell-onedrive unbackup lỗi)" >&2
+        b=$bin
+        [ -x "$b" ] || b=$old_bin
+        if [ -x "$b" ] && ! "$b" --account "$a" unbackup >/dev/null 2>&1 \
+            && ! { [ "$a" = onedrive ] && "$b" unbackup >/dev/null 2>&1; }; then
+            echo "onedrive-build: $a: các thư mục đã sao lưu chưa trỏ lại chỗ cũ (sell-drive unbackup lỗi)" >&2
         fi
         rm -f "$units/sell-$a.service"
     done
-    rm -f "$bin" "$ext" "$version" "$builderr" "$emblems"/sell-onedrive-*.svg
+    rm -f "$bin" "$old_bin" "$ext" "$old_ext" "$version" "$builderr" "$emblems"/sell-drive-*.svg "$emblems"/sell-onedrive-*.svg
     chmod -R u+w "$gocache" 2>/dev/null || true
     rm -rf "$gocache"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
@@ -77,16 +81,19 @@ for p in "${parts[@]}"; do [[ "$p" =~ ^(https://[A-Za-z0-9._~:/@%+-]+|direct|off
 { [ "$ok" = 1 ] && [ "${#parts[@]}" -gt 0 ] && [[ "$proxy" != *$'\n'* ]]; } || proxy=""
 if ! (cd "$src" && env GOENV=off GOFLAGS= GOPROXY="$proxy" GOTOOLCHAIN=local GOSUMDB=sum.golang.org GOPRIVATE= GOINSECURE= GONOSUMDB= \
         GOMODCACHE="$gocache/mod" GOCACHE="$gocache/build" GOPATH="$gocache/path" \
-        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-onedrive" ./cmd/sell-onedrive) 2>"$tmp/err"; then
+        CGO_ENABLED=0 "$go" build -modcacherw -trimpath -o "$tmp/sell-drive" ./cmd/sell-drive) 2>"$tmp/err"; then
     failed "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')" 5
 fi
 rm -f "$builderr"
-install -m 0755 "$tmp/sell-onedrive" "$bindir/.sell-onedrive.new"
-mv -f "$bindir/.sell-onedrive.new" "$bin"
+install -m 0755 "$tmp/sell-drive" "$bindir/.sell-drive.new"
+mv -f "$bindir/.sell-drive.new" "$bin"
+ln -sfn sell-drive "$bindir/.sell-onedrive.new"
+mv -fT "$bindir/.sell-onedrive.new" "$old_bin"
 
-install -Dm 0644 "$src/integrations/nautilus/sell_onedrive.py" "$ext"
+install -Dm 0644 "$src/integrations/nautilus/sell_drive.py" "$ext"
+rm -f "$old_ext" "$emblems"/sell-onedrive-*.svg
 mkdir -p "$emblems"
-for f in "$src"/integrations/emblems/sell-onedrive-*.svg; do install -m 0644 "$f" "$emblems/"; done
+for f in "$src"/integrations/emblems/sell-drive-*.svg; do install -m 0644 "$f" "$emblems/"; done
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$data/icons/hicolor" 2>/dev/null || true
 
 mkdir -p "$units"

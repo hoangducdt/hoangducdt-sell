@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 )
 
 type NetError = remote.NetError

@@ -915,3 +915,27 @@ test("Google Drive: the privacy notice opens the policy page in the interface's 
     assert.match(ui, /visible: odSection\.privacyUrl !== ""/);
     assert.match(ui, /openUrlExternally\(odSection\.privacyUrl\)/);
 });
+
+test("the drive binary is found as sell-drive, and as sell-onedrive on a machine not yet rebuilt since the rename; ~/.local/bin is looked in when it is not on PATH", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    for (const name of ["sell-drive", "sell-onedrive"]) {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "od-name-"));
+        try {
+            const log = path.join(d, "log"), bin = path.join(d, ".local/bin"), tools = path.join(d, "tools");
+            fs.mkdirSync(bin, { recursive: true });
+            fs.mkdirSync(tools);
+            fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${log}"\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(tools, "systemctl"), "#!/bin/sh\n", { mode: 0o755 });
+            const env = { PATH: tools + ":/usr/bin:/bin", HOME: d, XDG_CONFIG_HOME: path.join(d, "cfg") };
+            const sh = c => spawnSync(c[0], c.slice(1), { encoding: "utf8", env });
+            assert.equal(sh(S.disableCommand("sell-onedrive.service", "onedrive")).status, 0, name);
+            assert.equal(fs.readFileSync(log, "utf8"), `${name} --account onedrive unbackup\n`, name);
+            assert.equal(sh(["sh", "-c", S.ACCOUNTS.onedrive.installed]).status, 0, name);
+            fs.writeFileSync(log, "");
+            fs.writeFileSync(path.join(d, "build.sh"), "exit 0\n");
+            assert.equal(sh(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", path.join(d, "p"), "/d/G")).status, 0, name);
+            assert.equal(fs.readFileSync(log, "utf8"), `${name} --account gdrive folder /d/G\n`, name);
+        } finally { fs.rmSync(d, { recursive: true }); }
+    }
+});

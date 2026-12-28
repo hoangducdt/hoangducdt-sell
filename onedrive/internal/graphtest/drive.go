@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/quickxor"
+	"sell-drive/internal/quickxor"
 )
 
 type Drive struct {

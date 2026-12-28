@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/store"
 )
 
 func TestLogoutStopsUploads(t *testing.T) {

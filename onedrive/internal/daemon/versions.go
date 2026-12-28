@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 )
 
 var versionID = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$`)

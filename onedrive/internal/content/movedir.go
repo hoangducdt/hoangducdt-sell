@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"sell-onedrive/internal/place"
+	"sell-drive/internal/place"
 )
 
 var renameDir = os.Rename

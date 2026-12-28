@@ -5,9 +5,9 @@ import (
 	"io"
 	"net/http"
 
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/gdrive"
-	"sell-onedrive/internal/graph"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/gdrive"
+	"sell-drive/internal/graph"
 )
 
 type google struct {

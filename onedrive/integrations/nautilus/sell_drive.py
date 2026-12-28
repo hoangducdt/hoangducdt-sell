@@ -61,15 +61,15 @@ def language(config_path=None):
 
 def emblem(state, is_dir):
     if state == "conflict":
-        return "sell-onedrive-conflict"
+        return "sell-drive-conflict"
     if state in ("dirty", "local"):
-        return "sell-onedrive-syncing"
+        return "sell-drive-syncing"
     if state == "pinned":
-        return "sell-onedrive-pinned"
+        return "sell-drive-pinned"
     if state == "available":
-        return "sell-onedrive-available"
+        return "sell-drive-available"
     if state in ("online", "partial"):
-        return "sell-onedrive-online"
+        return "sell-drive-online"
     return ""
 
 

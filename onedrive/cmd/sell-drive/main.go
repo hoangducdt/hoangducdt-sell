@@ -19,23 +19,23 @@ import (
 	"time"
 
 	"github.com/hanwen/go-fuse/v2/fs"
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/config"
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/daemon"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/fusefs"
-	"sell-onedrive/internal/gdrive"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/place"
-	"sell-onedrive/internal/queue"
-	"sell-onedrive/internal/quickxor"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/config"
+	"sell-drive/internal/content"
+	"sell-drive/internal/daemon"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/fusefs"
+	"sell-drive/internal/gdrive"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/place"
+	"sell-drive/internal/queue"
+	"sell-drive/internal/quickxor"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
-const usage = `usage: sell-onedrive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | unmount-stale | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
+const usage = `usage: sell-drive [--account onedrive|gdrive] login | status | sync | mount [DIR] | folder DIR | confirm-deletes | unbackup | unmount-stale | pin|unpin|free PATH | ctl CMD [PATH] | logout | quickxor FILE | client-check FILE
 config (optional): ~/.config/hoangducdt/onedrive.json {"http11": false, "ipv4Only": false, "cacheLimitGB": 20, "keepDeletedDays": 7, "mountDir": "~/OneDrive", "clientId": "<own app registration>"}
   Google Drive: gdrive.json (no clientId); the project's OAuth client, or one's own in gdrive-client.json beside it
 `
@@ -121,7 +121,7 @@ func run(ctx context.Context, args []string, e env) int {
 			attr, val = fusefs.XattrState, "online"
 		}
 		if _, err := syscall.Getxattr(args[1], fusefs.XattrState, make([]byte, 64)); err != nil {
-			fmt.Fprintf(e.stderr, "%s is not on a sell-onedrive mount (%v)\n", args[1], err)
+			fmt.Fprintf(e.stderr, "%s is not on a sell-drive mount (%v)\n", args[1], err)
 			return 1
 		}
 		if err := syscall.Setxattr(args[1], attr, []byte(val), 0); err != nil {
@@ -364,7 +364,7 @@ func lock(paths config.Paths) (*os.File, error) {
 	}
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		f.Close()
-		return nil, errors.New("another sell-onedrive (sync or mount) is running for this account")
+		return nil, errors.New("another sell-drive (sync or mount) is running for this account")
 	}
 	return f, nil
 }

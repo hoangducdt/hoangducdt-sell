@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/remote"
 )
 
 type clock struct {

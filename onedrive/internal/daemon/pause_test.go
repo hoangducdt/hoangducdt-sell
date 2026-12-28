@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/store"
 )
 
 func TestPauseFor(t *testing.T) {

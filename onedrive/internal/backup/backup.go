@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"sell-onedrive/internal/place"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/place"
+	"sell-drive/internal/remote"
 )
 
 var Folders = []struct{ Key, Name string }{

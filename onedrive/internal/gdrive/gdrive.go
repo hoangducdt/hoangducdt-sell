@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/limit"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/limit"
+	"sell-drive/internal/remote"
 )
 
 const (

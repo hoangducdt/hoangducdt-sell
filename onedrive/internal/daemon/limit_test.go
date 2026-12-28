@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/ipc"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/ipc"
 )
 
 func TestLimitTakenLive(t *testing.T) {

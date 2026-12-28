@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/limit"
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/limit"
+	"sell-drive/internal/names"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 type memDrive struct {

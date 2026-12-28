@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/store"
 )
 
 type signedOut struct{}

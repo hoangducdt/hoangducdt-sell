@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/gdrive"
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/place"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/gdrive"
+	"sell-drive/internal/names"
+	"sell-drive/internal/place"
+	"sell-drive/internal/remote"
 )
 
 func write(t *testing.T, p, s string) {

@@ -3,14 +3,14 @@ package daemon
 import (
 	"os"
 	"path/filepath"
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/names"
+	"sell-drive/internal/remote"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/ipc"
+	"sell-drive/internal/ipc"
 )
 
 func TestFolderBackup(t *testing.T) {

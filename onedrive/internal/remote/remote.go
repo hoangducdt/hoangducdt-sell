@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/limit"
+	"sell-drive/internal/limit"
 )
 
 type Ref struct{ DriveID, ID string }

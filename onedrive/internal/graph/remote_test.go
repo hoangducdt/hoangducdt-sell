@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 )
 
 func TestStatusesByMeaning(t *testing.T) {

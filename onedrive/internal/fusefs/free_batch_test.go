@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestFreeBatchesCommits(t *testing.T) {

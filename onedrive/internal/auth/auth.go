@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/remote"
 )
 
 const DefaultAuthority = "https://login.microsoftonline.com/consumers"

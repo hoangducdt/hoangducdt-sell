@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var ctx = context.Background()

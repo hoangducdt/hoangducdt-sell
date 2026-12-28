@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/remote"
 )
 
 func TestExtrasOnlyWhereTheDriveHasThem(t *testing.T) {

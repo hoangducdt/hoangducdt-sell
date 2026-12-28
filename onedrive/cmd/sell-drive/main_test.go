@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/config"
-	"sell-onedrive/internal/daemon"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/place"
-	"sell-onedrive/internal/quickxor"
+	"sell-drive/internal/config"
+	"sell-drive/internal/daemon"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/place"
+	"sell-drive/internal/quickxor"
 )
 
 type harness struct {
@@ -234,7 +234,7 @@ func TestMount(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if code := h.run("sync"); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+	if code := h.run("sync"); code != 1 || !strings.Contains(h.stderr.String(), "another sell-drive") {
 		t.Fatalf("second daemon: %d %s", code, h.stderr.String())
 	}
 	cancel()
@@ -417,7 +417,7 @@ func TestSecondMountDoesNotOverwriteStartError(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(mnt, "a.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "another sell-onedrive") {
+	if code := h.run("mount", mnt); code != 1 || !strings.Contains(h.stderr.String(), "another sell-drive") {
 		t.Fatalf("%d %s", code, h.stderr.String())
 	}
 	if _, err := os.Stat(filepath.Join(state, startErrorFile)); !errors.Is(err, os.ErrNotExist) {

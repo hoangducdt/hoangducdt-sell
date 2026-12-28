@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const MOD = path.join(__dirname, "..", "onedrive", "integrations", "nautilus", "sell_onedrive.py");
+const MOD = path.join(__dirname, "..", "onedrive", "integrations", "nautilus", "sell_drive.py");
 const hasPython = spawnSync("python3", ["-c", "1"]).status === 0;
 
 function py(code) {
@@ -27,9 +27,9 @@ test("emblem: conflict / syncing / always kept first; then on this device or in 
     const out = py(`print(json.dumps([m.emblem(s, d) for s, d in [("conflict", False), ("dirty", True), ("local", False), ("pinned", True),
         ("pinned", False), ("online", True), ("available", False), ("online", False), ("partial", False), ("weird", False),
         ("available", True), ("conflict", True)]]))`);
-    assert.deepEqual(out, ["sell-onedrive-conflict", "sell-onedrive-syncing", "sell-onedrive-syncing", "sell-onedrive-pinned",
-        "sell-onedrive-pinned", "sell-onedrive-online", "sell-onedrive-available", "sell-onedrive-online", "sell-onedrive-online", "",
-        "sell-onedrive-available", "sell-onedrive-conflict"]);
+    assert.deepEqual(out, ["sell-drive-conflict", "sell-drive-syncing", "sell-drive-syncing", "sell-drive-pinned",
+        "sell-drive-pinned", "sell-drive-online", "sell-drive-available", "sell-drive-online", "sell-drive-online", "",
+        "sell-drive-available", "sell-drive-conflict"]);
 });
 
 test("menu: pin unless all are kept (then unpin); free unless all are only in the cloud; share / web for one item; nothing off the mount", { skip: !hasPython }, () => {

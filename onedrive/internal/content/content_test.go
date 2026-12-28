@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/store"
 )
 
 var ctx = context.Background()

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/gdrivetest"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/gdrivetest"
 )
 
 type noKeyring struct{}

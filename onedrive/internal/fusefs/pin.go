@@ -6,8 +6,8 @@ import (
 
 	"github.com/hanwen/go-fuse/v2/fs"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/store"
 )
 
 var _ fs.NodeSetxattrer = (*node)(nil)
