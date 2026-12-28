@@ -16,7 +16,6 @@ depends=(
     'diffutils'
     'kitty'
     'matugen'
-    'cliphist'
     'wl-clipboard'
     'grim'
     'cava'
@@ -93,6 +92,7 @@ optdepends=(
     'python-gobject: Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)'
     'fuse3: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
     'nautilus-python: OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus'
+    'cliphist: Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell'
 )
 makedepends=('git')
 provides=('hoangducdt-sell')

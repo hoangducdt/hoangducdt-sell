@@ -28,14 +28,15 @@ Singleton {
     }
     onSellChanged: { entries = []; decoded = ({}); damaged = 0; if (viewing) refresh(); }
     readonly property bool paused: Config.get("clipboard.paused", false)
-    readonly property bool recording: C.recording(available, paused) && ClipCrypt.ready
+    readonly property bool recording: C.recording(available, paused) && ClipCrypt.ready && storeDecided
+    readonly property bool storeDecided: CS.storeDecided({ set: Config.isSet("clipboard.sellStore"), built: ClipCrypt.built, encrypt: ClipCrypt.on, looked: oldLooked, auto: autoStore })
     function setPaused(on: bool): void { Config.set("clipboard.paused", on); }
 
     readonly property string skipFile: Paths.runtimeDir + "/" + Paths.appName + "-clip-skip"
     readonly property bool skipping: C.excluded(Niri.focusedWindow?.app_id ?? "", Config.get("clipboard.excludeApps", C.DEFAULT_EXCLUDE), G.matchApp)
     property int skipApplied: -1
     onSkippingChanged: applySkip()
-    Component.onCompleted: applySkip()
+    Component.onCompleted: { applySkip(); lookOld(); }
     function applySkip(): void {
         if (skipProc.running) return;
         const want = skipping ? 1 : 0;
@@ -379,6 +380,9 @@ Singleton {
     readonly property var oldPlaces: ({ cacheDir: ClipCrypt.cacheDir, runDir: ClipCrypt.runDir, file: ClipCrypt.file, pins: pinsFile, tags: tagsFile, undo: Paths.stateDir + "/undo", left: leftFile })
     readonly property string leftFile: Paths.stateDir + "/clip-left.json"
     property bool oldHistory: false
+    property bool oldLooked: false
+    readonly property bool autoStore: CS.autoStore({ loaded: Config.loadedOk && !Config.parseError, set: Config.isSet("clipboard.sellStore"), built: ClipCrypt.built, looked: oldLooked, old: oldHistory, encrypt: ClipCrypt.on })
+    onAutoStoreChanged: if (autoStore) Qt.callLater(() => { if (autoStore) Config.set("clipboard.sellStore", true); })
     property int switchLeft: 0
     function useStore(on: bool): void {
         switchError = "";
@@ -420,6 +424,7 @@ Singleton {
         stdout: StdioCollector { id: oldOut }
         onExited: code => {
             root.oldHistory = !dropping && code === 0;
+            if (!dropping) root.oldLooked = true;
             root.switchLeft = dropping || code !== 0 ? 0 : CS.switchLeft(oldOut.text, root.switchLeft);
             if (dropping) { root.pinList = []; root.tags = ({}); }
         }

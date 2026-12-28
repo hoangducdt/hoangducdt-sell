@@ -164,6 +164,23 @@ test("the old history: found, and dropped with its pins, tags, encrypted copy an
     } finally { s.done(); }
 });
 
+test("the old history: an empty cliphist db (cliphist makes one as soon as it watches) is not history; one with an entry is; one cliphist cannot read still counts", { skip: spawnSync("sh", ["-c", "command -v cliphist"]).status !== 0 && "no cliphist" }, () => {
+    const s = rig();
+    try {
+        const p = n => path.join(s.d, n);
+        fs.mkdirSync(p("cache/cliphist"), { recursive: true });
+        const o = { cacheDir: p("cache/cliphist"), runDir: p("run/ch"), file: p("st/clipboard.gpg"), pins: p("st/clip-pins.json"), tags: p("st/clip-tags.json"), undo: p("st/undo") };
+        const db = p("cache/cliphist/db");
+        assert.equal(spawnSync("cliphist", ["-db-path", db, "store"], { input: "old text" }).status, 0);
+        assert.equal(s.run(S.oldCmd(false, o)).status, 0, "an entry is old history");
+        assert.equal(spawnSync("cliphist", ["-db-path", db, "wipe"]).status, 0);
+        assert.ok(fs.readdirSync(p("cache/cliphist")).includes("db"));
+        assert.notEqual(s.run(S.oldCmd(false, o)).status, 0, "an empty db is a new install");
+        fs.writeFileSync(db, "not a db");
+        assert.equal(s.run(S.oldCmd(false, o)).status, 0, "unreadable: kept as history, never dropped by a guess");
+    } finally { s.done(); }
+});
+
 test("pins are handled by their id, so two pins that share their first 20 000 letters are never mixed up", () => {
     const fs = require("node:fs"), path = require("node:path");
     const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
@@ -190,7 +207,7 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
     try {
         const p = n => path.join(s.d, n);
         s.put("build", "#!/bin/sh\nexit 0\n");
-        s.put("cliphist", "#!/bin/sh\n");
+        s.put("cliphist", "#!/bin/sh\necho '1\told'\n");
         s.put("sell-clip", FAKE.replace("thumb)", 'import-cliphist) echo \'{"count":5,"tooBig":1,"dropped":2}\' ;;\nthumb)'));
         const left = p("st/clip-left.json");
         fs.mkdirSync(p("st"), { recursive: true });
@@ -238,4 +255,32 @@ test("what did not come across is kept on disk, so the warning by 'drop the old 
     assert.match(page, /Clipboard\.sell && Clipboard\.oldHistory && Clipboard\.switchLeft < 0 \? I18n\.tr\("Chưa xác minh được mục nào không chuyển sang kho; xoá lịch sử cũ có thể mất dữ liệu"\)/);
     const c = fs.readFileSync(path.join(__dirname, "../services/Clipboard.qml"), "utf8");
     assert.match(c, /root\.switchLeft = dropping \|\| code !== 0 \? 0 : CS\.switchLeft\(oldOut\.text, root\.switchLeft\);/);
+});
+
+test("autoStore: a new install uses the Sell store by itself, only when it is built, no old history (cliphist db, clipboard.gpg, pins, tags) and no encryption, and never over the user's own choice", () => {
+    const base = { loaded: true, set: false, built: true, looked: true, old: false, encrypt: false };
+    assert.equal(S.autoStore(base), true);
+    for (const [k, v] of [["loaded", false], ["set", true], ["built", false], ["looked", false], ["old", true], ["encrypt", true]])
+        assert.equal(S.autoStore({ ...base, [k]: v }), false, k);
+    assert.equal(S.autoStore(null), false);
+    const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+    assert.match(read("config/Config.qml"), /function isSet\(path: string\): bool \{ return Merge\.getPath\(user, path, undefined\) !== undefined; \}/);
+    const svc = read("services/Clipboard.qml");
+    assert.match(svc, /readonly property bool autoStore: CS\.autoStore\(\{ loaded: Config\.loadedOk && !Config\.parseError, set: Config\.isSet\("clipboard\.sellStore"\), built: ClipCrypt\.built, looked: oldLooked, old: oldHistory, encrypt: ClipCrypt\.on \}\)/);
+    assert.match(svc, /onAutoStoreChanged: if \(autoStore\) Qt\.callLater\(\(\) => \{ if \(autoStore\) Config\.set\("clipboard\.sellStore", true\); \}\)/);
+    assert.match(svc, /Component\.onCompleted: \{ applySkip\(\); lookOld\(\); \}/);
+    const decided = { set: false, built: true, encrypt: false, looked: false, auto: false };
+    assert.equal(S.storeDecided(decided), false, "nothing is recorded into cliphist before the old history is looked at: its first copy would look like old history");
+    assert.equal(S.storeDecided({ ...decided, looked: true }), true);
+    assert.equal(S.storeDecided({ ...decided, looked: true, auto: true }), false, "not while switching to the Sell store");
+    for (const k of ["set", "encrypt"]) assert.equal(S.storeDecided({ ...decided, [k]: true }), true, k);
+    assert.equal(S.storeDecided({ ...decided, built: false }), true);
+    assert.match(svc, /readonly property bool recording: C\.recording\(available, paused\) && ClipCrypt\.ready && storeDecided\n/);
+    assert.match(svc, /readonly property bool storeDecided: CS\.storeDecided\(\{ set: Config\.isSet\("clipboard\.sellStore"\), built: ClipCrypt\.built, encrypt: ClipCrypt\.on, looked: oldLooked, auto: autoStore \}\)/);
+});
+
+test("cliphist is optional: the Sell store is the default, cliphist only for an old history kept as it was", () => {
+    const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+    assert.doesNotMatch(read("packages/required.txt"), /^cliphist\b/m);
+    assert.match(read("packages/optional.txt"), /^## cliphist \|[^\n]*\ncliphist\n/m);
 });

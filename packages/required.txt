@@ -9,7 +9,6 @@ pacman-contrib          # checkupdates: the pending-updates count (services/Upda
 diffutils                 # cmp: scripts/install.sh so trợ giúp root với bản trong repo
 kitty                     # terminal duy nhất (TERMINAL=kitty)
 matugen                   # màu theo hình nền
-cliphist
 wl-clipboard
 grim
 cava                      # sóng nhạc
