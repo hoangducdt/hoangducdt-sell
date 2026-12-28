@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -17,14 +18,52 @@ type rule struct {
 type Types struct {
 	suffix map[string]rule
 	whole  map[string]rule
+	parent map[string][]string
 }
 
 func LoadTypes(dirs []string) *Types {
-	t := &Types{suffix: map[string]rule{}, whole: map[string]rule{}}
+	t := &Types{suffix: map[string]rule{}, whole: map[string]rule{}, parent: map[string][]string{}}
 	for i := len(dirs) - 1; i >= 0; i-- {
 		t.read(filepath.Join(dirs[i], "mime", "globs2"))
+		t.readParents(filepath.Join(dirs[i], "mime", "subclasses"))
 	}
 	return t
+}
+
+func (t *Types) readParents(file string) {
+	f, err := os.Open(file)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	for sc := bufio.NewScanner(f); sc.Scan(); {
+		part := strings.Fields(sc.Text())
+		if len(part) != 2 || strings.HasPrefix(part[0], "#") || slices.Contains(t.parent[part[0]], part[1]) {
+			continue
+		}
+		t.parent[part[0]] = append(t.parent[part[0]], part[1])
+	}
+}
+
+func (t *Types) Up(mime string) []string {
+	var out []string
+	seen := map[string]bool{mime: true}
+	next := []string{mime}
+	for len(next) > 0 {
+		m := next[0]
+		next = next[1:]
+		for _, p := range t.parent[m] {
+			if !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+				next = append(next, p)
+			}
+		}
+	}
+	if strings.HasPrefix(mime, "text/") && mime != "text/plain" && !seen["text/plain"] {
+		out = append(out, "text/plain")
+	}
+	return out
 }
 
 func (t *Types) read(file string) {

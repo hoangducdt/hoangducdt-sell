@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sell-files/internal/ops"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -115,5 +116,36 @@ func TestCloudStateOnlyWhenAsked(t *testing.T) {
 	list, _ := ReadWith(d, LoadTypes(nil), true)
 	if list[0].Cloud != "pinned" || !list[0].Kept || list[1].Cloud != "" {
 		t.Fatal(list)
+	}
+}
+
+func TestEntriesCarryTheTypesTheirTypeIsAKindOf(t *testing.T) {
+	d := t.TempDir()
+	for _, n := range []string{"a.md", "b.py", "c.png", "d.txt", "e.svg"} {
+		_ = os.WriteFile(filepath.Join(d, n), []byte("x"), 0o600)
+	}
+	share := filepath.Join(d, "share")
+	_ = os.MkdirAll(filepath.Join(share, "mime"), 0o700)
+	_ = os.WriteFile(filepath.Join(share, "mime", "globs2"), []byte("50:text/markdown:*.md\n50:text/x-python3:*.py\n50:image/png:*.png\n50:text/plain:*.txt\n50:image/svg+xml:*.svg\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(share, "mime", "subclasses"), []byte("text/x-python3 text/x-python\ntext/x-python application/x-executable\nimage/svg+xml application/xml\napplication/xml text/plain\n"), 0o600)
+	list, err := Read(d, LoadTypes([]string{share}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string][]string{}
+	for _, e := range list {
+		by[e.Name] = e.Up
+	}
+	want := map[string][]string{
+		"a.md":  {"text/plain"},
+		"b.py":  {"text/x-python", "application/x-executable", "text/plain"},
+		"c.png": nil,
+		"d.txt": nil,
+		"e.svg": {"application/xml", "text/plain"},
+	}
+	for n, w := range want {
+		if !slices.Equal(by[n], w) {
+			t.Errorf("%s: %v, want %v", n, by[n], w)
+		}
 	}
 }

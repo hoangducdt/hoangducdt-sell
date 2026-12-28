@@ -163,3 +163,10 @@ test("saveFilesTargets: names that differ only in case are numbered too, since v
     assert.deepEqual(P.saveFilesTargets("/h", [e + ".txt", E + "%20(2).txt", E + ".txt"]), ["/h/" + e + ".txt", "/h/" + E + "%20(2).txt", "/h/" + E + "%20(3).txt"]);
     assert.deepEqual(P.saveFilesTargets("/h", ["%C4.txt", "%c4.txt", "%E4.txt"]), ["/h/%C4.txt", "/h/%c4%20(2).txt", "/h/%E4.txt"]);
 });
+
+test("shows: a type filter also takes files whose type is a kind of it, as the helper lists their parent types", () => {
+    const f = { rules: [[1, "text/plain"]] };
+    assert.equal(P.shows({ n: "a.md", m: "text/markdown", u: ["text/plain"] }, f, {}), true);
+    assert.equal(P.shows({ n: "a.png", m: "image/png" }, f, {}), false);
+    assert.equal(P.shows({ n: "a.svg", m: "image/svg+xml", u: ["application/xml", "text/plain"] }, { rules: [[1, "application/*"]] }, {}), true);
+});

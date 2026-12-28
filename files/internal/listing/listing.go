@@ -17,18 +17,19 @@ import (
 )
 
 type Entry struct {
-	Path   string `json:"p"`
-	Name   string `json:"n"`
-	Dir    bool   `json:"d,omitempty"`
-	Link   bool   `json:"l,omitempty"`
-	Broken bool   `json:"b,omitempty"`
-	Hidden bool   `json:"h,omitempty"`
-	Size   int64  `json:"s"`
-	Time   int64  `json:"t"`
-	Mime   string `json:"m"`
-	Order  int    `json:"o"`
-	Cloud  string `json:"c,omitempty"`
-	Kept   bool   `json:"k,omitempty"`
+	Path   string   `json:"p"`
+	Name   string   `json:"n"`
+	Dir    bool     `json:"d,omitempty"`
+	Link   bool     `json:"l,omitempty"`
+	Broken bool     `json:"b,omitempty"`
+	Hidden bool     `json:"h,omitempty"`
+	Size   int64    `json:"s"`
+	Time   int64    `json:"t"`
+	Mime   string   `json:"m"`
+	Up     []string `json:"u,omitempty"`
+	Order  int      `json:"o"`
+	Cloud  string   `json:"c,omitempty"`
+	Kept   bool     `json:"k,omitempty"`
 }
 
 const statters = 16
@@ -107,6 +108,7 @@ func one(dir string, d fs.DirEntry, types *Types, hidden map[string]bool) (Entry
 	}
 	e.Time = fi.ModTime().UnixMilli()
 	e.Mime = types.Of(name, fi.Mode())
+	e.Up = types.Up(e.Mime)
 	return e, true
 }
 
