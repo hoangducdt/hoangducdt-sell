@@ -168,7 +168,7 @@ FloatingWindow {
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
         if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
         const dir = FB.realPath(here);
-        if (key === "terminal") { if (dir) Quickshell.execDetached(FB.inDirArgv(dir, [L.terminalOf(userConfig)])); return; }
+        if (key === "terminal") { if (dir) Quickshell.execDetached(FB.unpicked(FB.inDirArgv(dir, [L.terminalOf(userConfig)]))); return; }
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
         viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
@@ -185,7 +185,7 @@ FloatingWindow {
     function opened(e: var, newTab: bool): void {
         if (e.d) go(e.p, newTab);
         else if (pick) { pickState = { sel: [e.p], anchor: -1 }; Qt.callLater(pick.mode === "save" ? pickBar.focusName : pickBar.accept); }
-        else if (!e.b) Quickshell.execDetached(["gio", "open", FB.uri(e.p)]);
+        else if (!e.b) Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(e.p)]));
     }
     onHereChanged: { entries = []; pickState = FB.NO_PICK; freshDir = true; }
     Component.onCompleted: {

@@ -808,3 +808,16 @@ test("thumbRange: thumbnails are asked for what is on screen plus a page either 
     assert.match(w, /onWantThumbs: list => helper\.thumbs\(list\)/);
     assert.ok(!/helper\.thumbs\(list\);/.test(w), "a listing no longer asks for the first 200 by name");
 });
+
+test("unpicked: what the chooser starts (a terminal, an app, gio open) does not inherit the chooser's request, so a file manager opened from it is a file manager", () => {
+    const a = B.unpicked(["sh", "-c", 'echo "${SELL_PICK-none} ${SELL_PICK_OUT-none}"']);
+    const r = require("node:child_process").spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, SELL_PICK: "{}", SELL_PICK_OUT: "/x" } });
+    assert.equal(r.stdout, "none none\n");
+    assert.equal(B.unpicked(null), null);
+    const fs = require("node:fs"), path = require("node:path");
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    assert.match(w, /Quickshell\.execDetached\(FB\.unpicked\(FB\.inDirArgv\(dir, \[L\.terminalOf\(userConfig\)\]\)\)\)/);
+    assert.match(w, /Quickshell\.execDetached\(FB\.unpicked\(\["gio", "open", FB\.uri\(e\.p\)\]\)\)/);
+    const m = fs.readFileSync(path.join(__dirname, "../modules/apps/files/EntryMenu.qml"), "utf8");
+    assert.match(m, /if \(a\) Quickshell\.execDetached\(FB\.unpicked\(a\)\);/);
+});

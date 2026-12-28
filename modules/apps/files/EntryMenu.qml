@@ -104,7 +104,7 @@ Item {
         onPicked: id => {
             const a = V.launchArgv(id, FB.realPath(root.entry.p));
             root.hide();
-            if (a) Quickshell.execDetached(a);
+            if (a) Quickshell.execDetached(FB.unpicked(a));
         }
         MouseArea { anchors.fill: parent; z: -1 }
     }
