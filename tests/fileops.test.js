@@ -390,3 +390,18 @@ test("trash: each item goes on its own and says so, so the ones that made it are
     assert.match(w, /const r = O\.trashed\(paths, out\.text\);/);
     assert.match(w, /if \(keep && r\.gone\.length\) root\._remember\(O\.undoFor\(\{ op: "trash", paths: r\.gone \}\)\);/);
 });
+
+test("undo of something made asks again when it changed since: stamps taken when it was made must match the ones taken now", () => {
+    assert.equal(O.sameStamps(["a", "b"], ["a", "b"]), true);
+    assert.equal(O.sameStamps(["a", "b"], ["a", "c"]), false);
+    assert.equal(O.sameStamps(["a"], ["a", "b"]), false);
+    assert.equal(O.sameStamps(null, ["a"]), false);
+    assert.equal(O.sameStamps(["", "b"], ["", "b"]), false);
+    const fs = require("node:fs"), path = require("node:path");
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(w, /if \(step && step\.kind === "trash"\) _stamp\(step, false\);/);
+    assert.match(w, /if \(O\.sameStamps\(ask\.step\.stamps, stamps\) \|\| root\.armed === ask\.step\.key\)/);
+    const h = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesHelper.qml"), "utf8");
+    assert.match(h, /else if \(m\.ev === "stamps"\) stamped\(m\.id, m\.stamps \|\| \[\]\);/);
+    assert.deepEqual(require("../lib/filebrowser.js").settled([3], { ev: "stamps", id: 3 }), []);
+});

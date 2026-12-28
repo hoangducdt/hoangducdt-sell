@@ -267,3 +267,33 @@ func TestMoveTakesANameForEachItem(t *testing.T) {
 		}
 	}
 }
+
+func TestStampsChangeWhenWhatWasMadeChanges(t *testing.T) {
+	d := t.TempDir()
+	f, dir := filepath.Join(d, "f"), filepath.Join(d, "dir")
+	_ = os.WriteFile(f, []byte("one"), 0o600)
+	_ = os.MkdirAll(filepath.Join(dir, "deep"), 0o700)
+	_ = os.WriteFile(filepath.Join(dir, "deep", "x"), []byte("x"), 0o600)
+	r := start(t)
+	defer r.in.Close()
+	stamps := func() []any {
+		r.ask(map[string]any{"id": 1, "op": "stamps", "src": []string{paths.Encode(f), paths.Encode(dir), paths.Encode(filepath.Join(d, "none"))}})
+		return r.until("stamps")["stamps"].([]any)
+	}
+	first := stamps()
+	if first[0] == "" || first[1] == "" || first[2] != "" {
+		t.Fatal(first)
+	}
+	if again := stamps(); !slices.Equal(first, again) {
+		t.Fatal("stamps moved by themselves", first, again)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "deep", "new"), []byte("n"), 0o600)
+	if s := stamps(); s[1] == first[1] || s[0] != first[0] {
+		t.Fatal("a file added deep inside did not change the folder's stamp")
+	}
+	_ = os.Remove(f)
+	_ = os.WriteFile(f, []byte("one"), 0o600)
+	if s := stamps(); s[0] == first[0] {
+		t.Fatal("a file swapped for another with the same bytes kept its stamp")
+	}
+}

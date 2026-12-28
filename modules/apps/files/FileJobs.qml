@@ -19,7 +19,11 @@ Item {
     readonly property var clash: clashes.length ? clashes[0] : null
     property var locks: []
     readonly property var locked: locks.length ? locks[0] : null
-    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running
+    readonly property bool busy: Object.keys(jobs).length > 0 || trasher.running || rotator.running || checking
+    property var asks: ({})
+    property int armed: 0
+    property int nextKey: 1
+    property bool checking: false
     readonly property bool canPaste: true
 
     signal said(string text)
@@ -44,7 +48,36 @@ Item {
         clashes = O.askDone(clashes, id);
         return job;
     }
-    function _remember(step: var): void { if (step) undos = undos.concat([step]).slice(-30); }
+    function _remember(step: var): void {
+        if (!step) return;
+        step.key = nextKey++;
+        undos = undos.concat([step]).slice(-30);
+        if (step && step.kind === "trash") _stamp(step, false);
+    }
+    function _stamp(step: var, check: bool): void {
+        const id = backend.stamps(step.paths), next = Object.assign({}, asks);
+        next[id] = { step, check };
+        asks = next;
+        if (check) checking = true;
+    }
+    function _stamped(id: int, stamps: var): void {
+        const ask = asks[id];
+        if (!ask) return;
+        const next = Object.assign({}, asks);
+        delete next[id];
+        asks = next;
+        if (!ask.check) { undos = undos.map(s => s.key === ask.step.key ? Object.assign({}, s, { stamps }) : s); return; }
+        checking = false;
+        if (O.sameStamps(ask.step.stamps, stamps) || root.armed === ask.step.key) {
+            armed = 0;
+            trash(ask.step.paths, false);
+            said(I18n.tr("Đã hoàn tác"));
+            return;
+        }
+        armed = ask.step.key;
+        undos = undos.concat([ask.step]);
+        said(I18n.tr("Đã thay đổi sau khi tạo; hoàn tác lần nữa để vẫn bỏ vào thùng rác"));
+    }
 
     function _share(): void { const a = O.clipWriteArgv(board.paths); if (a) Quickshell.execDetached(a); }
     function cut(paths: var): void { board = O.clip("cut", paths); _share(); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
@@ -109,8 +142,8 @@ Item {
         if (!undos.length || busy) return;
         const step = undos[undos.length - 1];
         undos = undos.slice(0, -1);
-        if (step.kind === "trash") trash(step.paths, false);
-        else if (step.kind === "rotate") rotate(step.paths, step.how, false);
+        if (step.kind === "trash") { _stamp(step, true); return; }
+        if (step.kind === "rotate") rotate(step.paths, step.how, false);
         else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
         else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), {});
         else if (step.kind === "restore" && !trasher.running) {
@@ -135,7 +168,8 @@ Item {
             Quickshell.execDetached({ command: c.command, environment: c.environment });
             root.said(job.link === "linkEdit" ? I18n.tr("Đã chép liên kết: ai có liên kết đều xem và sửa được") : I18n.tr("Đã chép liên kết: ai có liên kết đều xem được"));
         }
-        function onFailed(id: int, code: string): void { if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
+        function onFailed(id: int, code: string): void { if (root.asks[id]) root._stamped(id, []); else if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
+        function onStamped(id: int, stamps: var): void { root._stamped(id, stamps); }
         function onJobDone(m: var): void {
             const job = root._end(m.id);
             if (!job) return;

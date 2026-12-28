@@ -3,12 +3,15 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"golang.org/x/sys/unix"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -260,6 +263,14 @@ func (s *server) handle(r request) {
 		}
 	case "lstat":
 		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()
+	case "stamps":
+		go func() {
+			out := make([]string, len(src))
+			for i, p := range src {
+				out[i] = stampOf(p)
+			}
+			s.send(reply{"ev": "stamps", "id": r.ID, "stamps": out})
+		}()
 	case "cloud":
 		s.cloud(r, src, path, bad)
 	case "answer", "cancel":
@@ -292,6 +303,32 @@ func linkKind(p string) string {
 	default:
 		return "error"
 	}
+}
+
+const stampMax = 200000
+
+func stampOf(root string) string {
+	h := sha256.New()
+	n := 0
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		var st unix.Stat_t
+		if err := unix.Lstat(p, &st); err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(root, p)
+		fmt.Fprintf(h, "%s\x00%d:%d:%d:%d.%d:%d.%d\n", rel, st.Ino, st.Mode, st.Size, st.Mtim.Sec, st.Mtim.Nsec, st.Ctim.Sec, st.Ctim.Nsec)
+		if n++; n > stampMax {
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	if err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func kinds(list []string) []string {

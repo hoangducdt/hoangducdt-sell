@@ -21,6 +21,7 @@ Item {
     signal jobLink(var m)
     signal cloudState(var m)
     signal statted(int id, var kinds)
+    signal stamped(int id, var stamps)
 
     property var queue: []
     property var pending: []
@@ -35,6 +36,7 @@ Item {
     function list(dir: string): int { const id = nextId++; send(FB.listLine(id, dir)); return id; }
     function watch(dirs: var): void { send(FB.watchLine(dirs)); }
     function lstat(paths: var): int { const id = nextId++; send(JSON.stringify({ id, op: "lstat", src: paths })); return id; }
+    function stamps(paths: var): int { const id = nextId++; send(JSON.stringify({ id, op: "stamps", src: paths })); return id; }
     function thumbs(entries: var): void { send(FB.thumbsLine(entries)); }
     function restart(): void { failure = ""; dead = false; proc.running = true; }
 
@@ -52,6 +54,7 @@ Item {
         else if (m.ev === "link") jobLink(m);
         else if (m.ev === "cloudstate") cloudState(m);
         else if (m.ev === "lstat") statted(m.id, m.kinds || []);
+        else if (m.ev === "stamps") stamped(m.id, m.stamps || []);
     }
 
     Process {
