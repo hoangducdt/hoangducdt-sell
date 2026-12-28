@@ -61,6 +61,7 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
     "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "scripts/docker-dir.sh:$SYSROOT/usr/lib/hoangducdt/docker-dir:755"
+    "scripts/printers.sh:$SYSROOT/usr/lib/hoangducdt/printers:755"
     "scripts/login-ctl.sh:$SYSROOT/usr/lib/hoangducdt/login-ctl:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
@@ -166,7 +167,7 @@ if [ "$MODE" = uninstall ]; then
             for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
         fi
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/docker-dir" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/docker-dir" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     [ -n "${loginctl_left:-}" ] || helpers+=("$sys/usr/lib/hoangducdt/login-ctl")
     if [ -e "$LEDRULE" ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"

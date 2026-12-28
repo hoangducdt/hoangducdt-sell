@@ -131,6 +131,8 @@ flowchart TD
     APPP["app-play.qml: lib/player.js"] -->|"line-by-line JSON: state out, commands back"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"media card, media keys"| MEDIA["services/Media.qml, other apps"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"open, draw pages, text, find, copy; BMP images out to XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib inside bwrap: sees only that one file, no network"]
+    PRN["services/Printers.qml: lib/printers.js"] -->|"finding: ippfind; own options: lpoptions"| CUPS["CUPS"]
+    PRN -->|"add, rename, remove: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → finished file, notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"only while the view is open: top + ps every 3 s, nvidia-smi pmon or /proc/PID/fdinfo"| PERFT["app table: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]

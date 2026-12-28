@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+one() { IPPFIND_SERVICE_URI=$1 IPPFIND_SERVICE_NAME=$2 IPPFIND_TXT_TY=$3 IPPFIND_TXT_NOTE=$4 IPPFIND_TXT_UUID=$5 IPPFIND_TXT_PDL=$6 sh -c "$each"; }
+while [ $# -gt 0 ]; do [ "$1" = -x ] && each=$4; shift; done
+sleep 2
+one ipps://laser.local:631/ipp/print 'Máy in $(id) phòng khách' "Acme Laser 9" "Tầng 2" u1 image/urf,application/pdf
+one ipp://laser.local:631/ipp/print 'Máy in $(id) phòng khách' "Acme Laser 9" "Tầng 2" u1 image/urf,application/pdf
+one ipp://absent.local:631/ipp/print "Máy đã tắt" "Acme Ink 2" "" u2 image/pwg-raster
+one ipp://old.local:631/ipp "Máy cũ" "Acme Dot 1" "" u3 application/postscript

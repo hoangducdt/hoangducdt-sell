@@ -131,6 +131,8 @@ flowchart TD
     APPP["app-play.qml: lib/player.js"] -->|"JSON từng dòng: trạng thái đi, lệnh về"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"thẻ nhạc, phím phương tiện"| MEDIA["services/Media.qml, app khác"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"mở, vẽ trang, chữ, tìm, chép; ảnh BMP ra XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib trong bwrap: chỉ thấy đúng một tệp, không mạng"]
+    PRN["services/Printers.qml: lib/printers.js"] -->|"tìm: ippfind; tuỳ chọn riêng: lpoptions"| CUPS["CUPS"]
+    PRN -->|"thêm, đổi tên, bỏ: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → tệp xong, notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"chỉ khi màn mở: top + ps mỗi 3 giây, nvidia-smi pmon hoặc /proc/PID/fdinfo"| PERFT["bảng ứng dụng: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]

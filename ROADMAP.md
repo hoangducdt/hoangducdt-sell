@@ -41,7 +41,6 @@
 - [ ] `6.175` `MEDIUM` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` → `docs/6.175-drop-replaced-packages.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 - [ ] `6.172` `LOW` Trình đăng nhập riêng của Sell (đã rà bảo mật, chờ thử máy thật; dịch vụ + màn chào Quickshell, chuyển người dùng nhanh), dùng chung mã với màn khoá; không dùng bên thứ ba, xong thì bỏ SDDM → `docs/6.172-greeter.md`
-- [ ] `6.180` `LOW` Thêm và sửa máy in trong Cài đặt → `docs/6.180-printer-setup.md`
 - [ ] `6.181` `LOW` Ánh sáng đêm không cần `wlsunset` → `docs/6.181-own-night-light.md`
 
 ## 5. Sửa lỗi audit

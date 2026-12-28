@@ -17,13 +17,15 @@ const PICK_CMDS = ["pickerArgv"];
 const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv", "subdirsArgv", "imageMetaArgv"];
 const PROCESS_CMDS = ["sampleArgv"];
 const DOWNLOAD_CMDS = ["helperArgv"];
+const PRINTER_CMDS = ["findArgv"];
 const PLAYER_CMDS = ["subsArgv", "coverArgv"];
 const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
-                        "P\\.(" + PLAYER_CMDS.concat(PICK_CMDS).join("|") + ")\\(|S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\(|Ps\\.(" + PROCESS_CMDS.join("|") + ")\\(|D\\.(" + DOWNLOAD_CMDS.join("|") + ")\\()");
+                        "P\\.(" + PLAYER_CMDS.concat(PICK_CMDS, PRINTER_CMDS).join("|") + ")\\(|S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\(|Ps\\.(" + PROCESS_CMDS.join("|") + ")\\(|D\\.(" + DOWNLOAD_CMDS.join("|") + ")\\()");
 
 test("lib/processes.js, lib/downloads.js: the commands taken as safe start with sh", () => {
     for (const f of PROCESS_CMDS) assert.equal(require("../lib/processes.js")[f]("me", "")[0], "sh", f);
     for (const f of DOWNLOAD_CMDS) assert.equal(require("../lib/downloads.js")[f]("/r", "/b")[0], "sh", f);
+    for (const f of PRINTER_CMDS) assert.equal(require("../lib/printers.js")[f]()[0], "sh", f);
 });
 
 test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {

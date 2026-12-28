@@ -131,6 +131,8 @@ flowchart TD
     APPP["app-play.qml: lib/player.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"打开、绘制页面、文字、查找、复制；BMP 图像输出到 XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: bwrap 中的 poppler-glib：只能看到这一个文件，无网络"]
+    PRN["services/Printers.qml: lib/printers.js"] -->|"查找：ippfind；个人选项：lpoptions"| CUPS["CUPS"]
+    PRN -->|"添加、重命名、移除：pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart → 完成的文件，notify-send"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"仅在视图打开时：每 3 秒 top + ps，nvidia-smi pmon 或 /proc/PID/fdinfo"| PERFT["应用表：CPU、内存、GPU、显存"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]

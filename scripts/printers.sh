@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C.UTF-8
+usage() {
+    cat <<'EOF'
+Print queues, from Settings → Hệ thống → Máy in (6.180; lib/printers.js).
+  printers.sh add <queue> <uri> <title>   (root, via pkexec) a new driverless queue (IPP Everywhere); one that
+      could not be set up is taken away again, one that exists already is left alone
+  printers.sh title <queue> <title>       (root) the name people see
+  printers.sh remove <queue>              (root)
+PRINTERS_BIN: tests only (pkexec drops the environment).
+EOF
+}
+
+BIN=${PRINTERS_BIN:-/usr/bin}
+die() { echo "printers: $*" >&2; exit 1; }
+queue() { [[ "$1" =~ ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]{0,126}$ ]] || die "bad queue name"; }
+title() { [ "${#1}" -ge 1 ] && [ "${#1}" -le 120 ] && ! [[ "$1" =~ [[:cntrl:]] ]] || die "bad title"; }
+exists() { "$BIN/lpstat" -v "$1" >/dev/null 2>&1; }
+
+case "${1:-}" in
+add)
+    [ $# -eq 4 ] || die "add <queue> <uri> <title>"
+    queue "$2"
+    [ "${#3}" -le 1000 ] && [[ "$3" =~ ^ipps?://(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)(:[0-9]{1,5})?/[][A-Za-z0-9._~%/:?=\&+-]*$ ]] || die "bad address"
+    title "$4"
+    ! exists "$2" || die "there is a printer called $2 already"
+    if ! why=$(timeout 150 "$BIN/lpadmin" -p "$2" -v "$3" -m everywhere -D "$4" -o printer-is-shared=false -E 2>&1 </dev/null); then
+        "$BIN/lpadmin" -x "$2" >/dev/null 2>&1 || true
+        die "${why:-the printer did not answer}"
+    fi
+    ;;
+title)
+    [ $# -eq 3 ] || die "title <queue> <title>"
+    queue "$2"
+    title "$3"
+    exists "$2" || die "no printer called $2"
+    "$BIN/lpadmin" -p "$2" -D "$3" </dev/null
+    ;;
+remove)
+    [ $# -eq 2 ] || die "remove <queue>"
+    queue "$2"
+    exists "$2" || die "no printer called $2"
+    "$BIN/lpadmin" -x "$2" </dev/null
+    ;;
+*) usage; exit 2 ;;
+esac

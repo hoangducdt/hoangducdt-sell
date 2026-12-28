@@ -1,3 +1,4 @@
 #!/bin/sh
 [ -n "$FAKE_CUPS" ] && [ -f "$FAKE_CUPS" ] || { echo "lpstat: Scheduler is not running." >&2; exit 1; }
+if [ "$1" = "-v" ] && [ -n "$2" ]; then grep -- "^device for $2:" "$FAKE_CUPS" || { echo "lpstat: Invalid destination name in list \"$2\"." >&2; exit 1; }; exit 0; fi
 cat -- "$FAKE_CUPS"

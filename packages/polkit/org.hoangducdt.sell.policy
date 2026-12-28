@@ -77,6 +77,14 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/docker-dir</annotate>
   </action>
+  <action id="org.hoangducdt.sell.printers">
+    <description>Add, rename or remove a printer</description>
+    <description xml:lang="vi">Thêm, đổi tên hoặc bỏ máy in</description>
+    <message>Authentication is required to change the printers of this computer</message>
+    <message xml:lang="vi">Cần xác thực để đổi máy in của máy này</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/hoangducdt/printers</annotate>
+  </action>
   <action id="org.hoangducdt.sell.login">
     <description>Install, turn on or remove Sell's login manager</description>
     <description xml:lang="vi">Cài, bật hoặc gỡ trình đăng nhập của Sell</description>
