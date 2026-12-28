@@ -157,4 +157,7 @@ test("saveFilesTargets: a numbered name never goes past 255 bytes, and multi-byt
 test("saveFilesTargets: names that differ only in case are numbered too, since vfat and exfat see one file", () => {
     assert.deepEqual(P.saveFilesTargets("/h", ["a.txt", "A.TXT"]), ["/h/a.txt", "/h/A%20(2).TXT"]);
     assert.deepEqual(P.saveFilesTargets("/h", ["A%20(2).TXT", "a.txt", "A.txt"]), ["/h/A%20(2).TXT", "/h/a.txt", "/h/A%20(3).txt"]);
+    const up = encodeURIComponent("Ệ") + ".txt", low = encodeURIComponent("ệ") + ".txt";
+    assert.deepEqual(P.saveFilesTargets("/h", [up, low]), ["/h/" + up, "/h/" + encodeURIComponent("ệ") + "%20(2).txt"]);
+    assert.deepEqual(P.saveFilesTargets("/h", ["%C4.txt", "%c4.txt", "%E4.txt"]), ["/h/%C4.txt", "/h/%c4%20(2).txt", "/h/%E4.txt"]);
 });
