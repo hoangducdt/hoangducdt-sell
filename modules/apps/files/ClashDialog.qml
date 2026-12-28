@@ -13,7 +13,12 @@ Item {
     visible: clash !== null
     anchors.fill: parent
     z: 50
-    onClashChanged: if (clash) all = false
+    onClashChanged: if (clash) { all = false; forceActiveFocus(); }
+    Keys.onPressed: e => {
+        e.accepted = true;
+        if (e.key === Qt.Key_Escape) answered("stop", false);
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered("skip", all);
+    }
 
     Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.32 }
     MouseArea { anchors.fill: parent }

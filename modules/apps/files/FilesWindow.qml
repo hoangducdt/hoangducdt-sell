@@ -129,6 +129,7 @@ FloatingWindow {
         if (!p || job.running) return;
         if (key === "wallpaper") { job.ok = I18n.tr("Đã đặt làm hình nền"); job.command = V.shellArgv(Quickshell.shellDir, ["wallpaper", "set", p]); job.running = true; }
     }
+    readonly property bool modal: shareDialog.visible || packDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(pick ? entries.filter(e => P.shows(e, pick.filters[pickBar.filter] || null, pick)) : entries, nav.query, hidden, Fz.fold, sort);
@@ -310,6 +311,7 @@ FloatingWindow {
         anchors.fill: parent
         focus: true
         Keys.onPressed: e => {
+            if (win.modal) return;
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
             if (ctrl && shift && k === Qt.Key_N) win.newFolder();
             else if (ctrl && k === Qt.Key_X) win.write("cut", null);
@@ -512,7 +514,7 @@ FloatingWindow {
                     thumbs: win.thumbs
                     onDragging: paths => win.dragged = paths
                     onDropped: (urls, dir) => win.dropIn(urls, dir || win.here)
-                    covered: entryMenu.visible || dropDown.visible || shareDialog.visible || packDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
+                    covered: entryMenu.visible || dropDown.visible || win.modal
                     mode: win.viewMode
                     ext: win.ext
                     compact: win.compact
@@ -595,7 +597,7 @@ FloatingWindow {
     }
     ClashDialog {
         clash: fileJobs.clash
-        onAnswered: (how, all) => { fileJobs.answer(how, all); view.focusView(); }
+        onAnswered: (how, all) => { fileJobs.answer(how, all); if (!fileJobs.clash) view.focusView(); }
     }
     DropMenu {
         id: dropDown
