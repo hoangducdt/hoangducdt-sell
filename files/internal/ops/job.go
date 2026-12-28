@@ -59,6 +59,7 @@ type Result struct {
 type Job struct {
 	Ask    func(context.Context, Clash) Choice
 	Report func(Progress)
+	Names  map[string]string
 
 	ctx     context.Context
 	now     Progress
@@ -120,7 +121,11 @@ func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 func (j *Job) each(src, dir string, do func(to string) error) bool {
 	err := inside(src, dir)
 	if err == nil {
-		err = do(filepath.Join(dir, filepath.Base(src)))
+		name := filepath.Base(src)
+		if n, ok := j.Names[src]; ok {
+			name = n
+		}
+		err = do(filepath.Join(dir, name))
 	}
 	return j.note(src, err)
 }

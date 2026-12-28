@@ -34,6 +34,7 @@ type request struct {
 	Dir    string   `json:"dir"`
 	Dirs   []string `json:"dirs"`
 	Src    []string `json:"src"`
+	Names  []string `json:"names"`
 	Mimes  []string `json:"mimes"`
 	Path   string   `json:"path"`
 	Name   string   `json:"name"`
@@ -241,11 +242,12 @@ func (s *server) handle(r request) {
 			s.send(reply{"ev": "done", "id": r.ID, "op": r.Op, "made": []reply{{"from": r.Path, "to": paths.Encode(to)}}})
 		}()
 	case "copy", "move":
-		if dir == "" || len(src) == 0 {
+		names, ok := itemNames(src, r.Names)
+		if dir == "" || len(src) == 0 || !ok {
 			bad("name")
 			return
 		}
-		s.start(r, transfer(s, r, src, dir), bad)
+		s.start(r, transfer(s, r, src, dir, names), bad)
 	case "pack", "extract":
 		if dir == "" || len(src) == 0 {
 			bad("name")
@@ -312,9 +314,28 @@ func kinds(list []string) []string {
 	return out
 }
 
-func transfer(s *server, r request, src []string, dir string) work {
+func itemNames(src, names []string) (map[string]string, bool) {
+	if names == nil {
+		return nil, true
+	}
+	if len(names) != len(src) {
+		return nil, false
+	}
+	out := make(map[string]string, len(names))
+	for i, n := range names {
+		p, err := paths.Decode("/" + n)
+		if err != nil || n == "" || strings.Count(p, "/") != 1 || p == "/" || p == "/." || p == "/.." || p[1:] != filepath.Base(p) || strings.Contains(n, "%2F") || strings.Contains(n, "%2f") {
+			return nil, false
+		}
+		out[src[i]] = p[1:]
+	}
+	return out, true
+}
+
+func transfer(s *server, r request, src []string, dir string, names map[string]string) work {
 	return func(ctx context.Context, j *job, report func(ops.Progress)) ops.Result {
 		run := &ops.Job{
+			Names: names,
 			Ask: func(ctx context.Context, c ops.Clash) ops.Choice {
 				select {
 				case <-j.answer:

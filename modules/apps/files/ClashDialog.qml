@@ -9,13 +9,15 @@ Item {
     property var clash: null
     property bool all: false
     signal answered(string how, bool all)
+    signal done()
 
     visible: clash !== null
     anchors.fill: parent
     z: 50
-    onClashChanged: if (clash) { all = false; forceActiveFocus(); }
+    onClashChanged: if (clash) { all = false; forceActiveFocus(); } else done()
     Keys.onPressed: e => {
         e.accepted = true;
+        if (e.isAutoRepeat) return;
         if (e.key === Qt.Key_Escape) answered("stop", false);
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered("skip", all);
     }

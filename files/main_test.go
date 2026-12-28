@@ -243,3 +243,27 @@ func TestLstatSaysAbsentOnlyWhenNothingIsThere(t *testing.T) {
 		t.Fatalf("%v, want %v", m, want)
 	}
 }
+
+func TestMoveTakesANameForEachItem(t *testing.T) {
+	d := t.TempDir()
+	a, b := filepath.Join(d, "a"), filepath.Join(d, "b")
+	_ = os.Mkdir(a, 0o700)
+	_ = os.Mkdir(b, 0o700)
+	src := filepath.Join(a, "x (2)")
+	_ = os.WriteFile(src, []byte("mine"), 0o600)
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 1, "op": "move", "src": []string{paths.Encode(src)}, "names": []string{"x%FF"}, "dir": paths.Encode(b)})
+	if e := r.until("done"); len(e["failed"].([]any)) != 0 {
+		t.Fatal(e)
+	}
+	if got, _ := os.ReadFile(filepath.Join(b, "x\xff")); string(got) != "mine" {
+		t.Fatal("not moved under its own name")
+	}
+	for _, names := range [][]string{{"a%2Fb"}, {".."}, {""}, {"x", "y"}, {"%"}} {
+		r.ask(map[string]any{"id": 2, "op": "move", "src": []string{paths.Encode(filepath.Join(b, "x\xff"))}, "names": names, "dir": paths.Encode(a)})
+		if m := <-r.out; m["ev"] != "error" || m["code"] != "name" {
+			t.Errorf("%v: %v", names, m)
+		}
+	}
+}

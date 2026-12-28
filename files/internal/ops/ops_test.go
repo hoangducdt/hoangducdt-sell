@@ -862,3 +862,25 @@ func TestFullDisk(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMoveCanGiveEachItemItsOwnName(t *testing.T) {
+	a, b := t.TempDir(), t.TempDir()
+	src := filepath.Join(a, "x (2).txt")
+	must(t, os.WriteFile(src, []byte("mine"), 0o600))
+	must(t, os.WriteFile(filepath.Join(b, "x (2).txt"), []byte("other"), 0o600))
+	r := (&Job{Names: map[string]string{src: "x.txt"}}).Move(t.Context(), []string{src}, b)
+	if len(r.Failed) > 0 || len(r.Made) != 1 || r.Made[0].To != filepath.Join(b, "x.txt") {
+		t.Fatalf("%+v", r)
+	}
+	if body(t, filepath.Join(b, "x.txt")) != "mine" || body(t, filepath.Join(b, "x (2).txt")) != "other" {
+		t.Fatal("the other file was touched")
+	}
+	src = filepath.Join(a, "y (2).txt")
+	must(t, os.WriteFile(src, []byte("mine"), 0o600))
+	must(t, os.WriteFile(filepath.Join(b, "y.txt"), []byte("taken"), 0o600))
+	var asked int
+	r = (&Job{Names: map[string]string{src: "y.txt"}, Ask: picks(Choice{Do: Both}, &asked)}).Move(t.Context(), []string{src}, b)
+	if asked != 1 || len(r.Made) != 1 || body(t, filepath.Join(b, "y.txt")) != "taken" || body(t, r.Made[0].To) != "mine" {
+		t.Fatalf("%+v asked %d", r, asked)
+	}
+}

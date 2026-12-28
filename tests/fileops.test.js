@@ -52,7 +52,7 @@ test("undoFor: copy and mkdir go to the trash, move goes back folder by folder, 
     assert.deepEqual(O.undoFor({ op: "copy", made: [{ from: "/a/x", to: "/b/x" }, { from: "/a/y", to: "/b/y (2)" }] }), { kind: "trash", paths: ["/b/x", "/b/y (2)"] });
     assert.deepEqual(O.undoFor({ op: "mkdir", made: [{ from: "", to: "/b/New" }] }), { kind: "trash", paths: ["/b/New"] });
     assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x" }, { from: "/c/y", to: "/b/y" }, { from: "/a/z", to: "/b/z" }] }),
-        { kind: "move", groups: [{ dir: "/a", src: ["/b/x", "/b/z"] }, { dir: "/c", src: ["/b/y"] }] });
+        { kind: "move", groups: [{ dir: "/a", src: ["/b/x", "/b/z"], names: ["x", "z"] }, { dir: "/c", src: ["/b/y"], names: ["y"] }] });
     assert.deepEqual(O.undoFor({ op: "rename", made: [{ from: "/a/x%20y", to: "/a/z" }] }), { kind: "rename", path: "/a/z", name: "x y" });
     assert.deepEqual(O.undoFor({ op: "trash", paths: ["/a/x"] }), { kind: "restore", paths: ["/a/x"] });
     assert.equal(O.undoFor({ op: "copy", made: [] }), null);
@@ -360,16 +360,15 @@ test("clash questions from two jobs wait in line: each job gets its own answer, 
     assert.match(w, /function answer\(how: string, all: bool\): void \{ if \(clash\) \{ backend\.send\(O\.answerLine\(clash\.id, how, all\)\); clashes = O\.askDone\(clashes, clash\.id\); \} \}/);
 });
 
-test("undoFor move: an item that landed under a new name goes back and takes its own name again", () => {
-    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x%20(2)" }, { from: "/a/y", to: "/b/y" }] }),
-        { kind: "move", groups: [{ dir: "/a", src: ["/b/x%20(2)", "/b/y"], then: [{ from: "/b/x%20(2)", name: "x" }] }] });
-    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x" }] }), { kind: "move", groups: [{ dir: "/a", src: ["/b/x"] }] });
+test("undoFor move: each item goes back under the name it had, in one move, so nothing depends on how the way back went", () => {
+    assert.deepEqual(O.undoFor({ op: "move", made: [{ from: "/a/x", to: "/b/x%20(2)" }, { from: "/a/y%FF", to: "/b/y%FF" }] }),
+        { kind: "move", groups: [{ dir: "/a", src: ["/b/x%20(2)", "/b/y%FF"], names: ["x", "y%FF"] }] });
+    assert.deepEqual(JSON.parse(O.copyLine(3, "move", ["/b/x%20(2)"], "/a", ["x"])), { id: 3, op: "move", src: ["/b/x%20(2)"], dir: "/a", names: ["x"] });
+    assert.equal(O.copyLine(3, "move", ["/b/x", "/b/y"], "/a", ["x"]), "");
+    assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/b/x"], "/a")), { id: 3, op: "copy", src: ["/b/x"], dir: "/a" });
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
-    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir\), \{ then: g\.then \|\| \[\] \}\)/);
-    assert.match(w, /for \(const r of O\.renamesAfter\(job\.then, m\.made\)\) root\._start\("rename", O\.renameLine\(root\.backend\.nextId\+\+, r\.path, r\.name\), \{\}\);/);
-    const then = [{ from: "/b/x%20(2)", name: "x" }, { from: "/b/y%20(2)", name: "y" }];
-    assert.deepEqual(O.renamesAfter(then, [{ from: "/b/x%20(2)", to: "/a/x%20(3)" }]), [{ path: "/a/x%20(3)", name: "x" }]);
-    assert.deepEqual(O.renamesAfter(undefined, [{ from: "/b/x", to: "/a/x" }]), []);
+    assert.match(w, /_start\("move", O\.copyLine\(backend\.nextId\+\+, "move", g\.src, g\.dir, g\.names\), \{\}\)/);
+    assert.ok(!/renamesAfter|job\.then/.test(w));
 });
 
 test("trash: each item goes on its own and says so, so the ones that made it are remembered for undo even when one fails", () => {

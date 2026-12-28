@@ -112,7 +112,7 @@ Item {
         if (step.kind === "trash") trash(step.paths, false);
         else if (step.kind === "rotate") rotate(step.paths, step.how, false);
         else if (step.kind === "rename") _start("rename", O.renameLine(backend.nextId++, step.path, step.name), { select: true });
-        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir), { then: g.then || [] });
+        else if (step.kind === "move") for (const g of step.groups) _start("move", O.copyLine(backend.nextId++, "move", g.src, g.dir, g.names), {});
         else if (step.kind === "restore" && !trasher.running) {
             trasher.paths = step.paths;
             trasher.restoring = true;
@@ -140,7 +140,6 @@ Item {
             const job = root._end(m.id);
             if (!job) return;
             if (job.undo) root._remember(O.undoFor(m));
-            for (const r of O.renamesAfter(job.then, m.made)) root._start("rename", O.renameLine(root.backend.nextId++, r.path, r.name), {});
             const ask = A.wantSecret(m.failed);
             if (job.op === "extract" && ask.locked.length) root.locks = root.locks.concat(ask.locked.map(l => Object.assign(l, { dir: job.dir, wrong: job.tried })));
             const failed = job.op === "extract" ? ask.rest : m.failed || [];

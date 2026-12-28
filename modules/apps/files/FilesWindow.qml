@@ -597,7 +597,8 @@ FloatingWindow {
     }
     ClashDialog {
         clash: fileJobs.clash
-        onAnswered: (how, all) => { fileJobs.answer(how, all); if (!fileJobs.clash) view.focusView(); }
+        onAnswered: (how, all) => fileJobs.answer(how, all)
+        onDone: view.focusView()
     }
     DropMenu {
         id: dropDown

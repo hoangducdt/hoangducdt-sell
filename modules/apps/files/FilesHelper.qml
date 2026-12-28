@@ -30,7 +30,7 @@ Item {
         if (dead && id !== undefined) { Qt.callLater(() => failed(id, "dead")); return; }
         pending = FB.waiting(pending, line);
         if (proc.started) proc.write(line + "\n");
-        else queue = queue.concat([line]).slice(-50);
+        else queue = FB.enqueue(queue, line, 50);
     }
     function list(dir: string): int { const id = nextId++; send(FB.listLine(id, dir)); return id; }
     function watch(dirs: var): void { send(FB.watchLine(dirs)); }

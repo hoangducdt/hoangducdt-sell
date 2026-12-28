@@ -732,12 +732,24 @@ test("helper bookkeeping: a request waits until its last event, and a dead helpe
     assert.deepEqual(B.settled(w, { ev: "progress", id: 4 }), [4, 5]);
     assert.deepEqual(B.settled(w, { ev: "clash", id: 4 }), [4, 5]);
     assert.deepEqual(B.settled(w, { ev: "done", id: 4 }), [5]);
-    for (const ev of ["list", "error", "link", "lstat"]) assert.deepEqual(B.settled([5], { ev, id: 5 }), []);
+    for (const ev of ["list", "error", "link", "lstat", "cloudstate"]) assert.deepEqual(B.settled([5], { ev, id: 5 }), []);
+    let many = [];
+    for (let i = 1; i <= 720; i++) { many = B.waiting(many, JSON.stringify({ id: i, op: "cloud", do: "state" })); many = B.settled(many, { ev: "cloudstate", id: i }); }
+    assert.deepEqual(many, []);
+    assert.deepEqual(B.waiting([], JSON.stringify({ id: 4, op: "answer", do: "skip" })), []);
+    assert.deepEqual(B.waiting([], JSON.stringify({ id: 4, op: "cancel" })), []);
+    let q = [];
+    for (let i = 0; i < 60; i++) q = B.enqueue(q, JSON.stringify({ op: "thumbs", src: [String(i)] }), 50);
+    q = B.enqueue(q, JSON.stringify({ id: 9, op: "list" }), 50);
+    for (let i = 0; i < 60; i++) q = B.enqueue(q, JSON.stringify({ op: "watch", dirs: [String(i)] }), 50);
+    assert.equal(q.length, 51);
+    assert.ok(q.some(l => JSON.parse(l).id === 9), "a request someone waits for is never dropped");
     const O = require("../lib/fileops.js");
     assert.notEqual(O.errorKey("dead"), O.errorKey("other"));
     const h = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesHelper.qml"), "utf8");
     assert.match(h, /const id = FB\.lineId\(line\);\n\s*if \(dead && id !== undefined\) \{ Qt\.callLater\(\(\) => failed\(id, "dead"\)\); return; \}/);
     assert.match(h, /for \(const id of gone\) root\.failed\(id, "dead"\);/);
+    assert.match(h, /else queue = FB\.enqueue\(queue, line, 50\);/);
 });
 
 test("helperArgv: a build that went fine says nothing on stderr, so a later crash message is not 'ok'; a failed build still explains itself", () => {
@@ -762,12 +774,14 @@ test("helperArgv: a build that went fine says nothing on stderr, so a later cras
 test("the name-clash box takes the keyboard while it is up: Esc stops, Enter skips, nothing reaches the files behind it", () => {
     const fs = require("node:fs"), path = require("node:path");
     const c = fs.readFileSync(path.join(__dirname, "../modules/apps/files/ClashDialog.qml"), "utf8");
-    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; forceActiveFocus\(\); \}/);
-    assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\("skip", all\);/);
+    assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\("skip", all\);/);
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
     assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
-    assert.match(w, /onAnswered: \(how, all\) => \{ fileJobs\.answer\(how, all\); if \(!fileJobs\.clash\) view\.focusView\(\); \}/);
+    assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
+    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; forceActiveFocus\(\); \} else done\(\)/);
+    assert.match(w, /onDone: view\.focusView\(\)/);
+    assert.match(c, /e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;/);
 });
 
 test("pathAt: the path of an item by index, empty for headers and out of range", () => {
