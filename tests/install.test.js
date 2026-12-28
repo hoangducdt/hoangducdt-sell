@@ -580,7 +580,14 @@ test("install.sh: go is not installed when the package carries the binaries buil
         const none = path.join(d, "none");
         assert.ok(list("required", none).includes("go"));
         assert.ok(list("onedrive", none).includes("go"));
-        for (const n of ["sell-files", "sell-clip", "sell-drive"]) fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
+        const want = s => spawnSync("bash", [path.join(root, "scripts", s), "--want"], { encoding: "utf8" }).stdout;
+        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
+            fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
+            assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " without its .version: go is still needed");
+            fs.writeFileSync(path.join(d, n + ".version"), "other\n");
+            assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " built from other sources: go is still needed");
+            fs.writeFileSync(path.join(d, n + ".version"), want(s));
+        }
         assert.ok(!list("required", d).includes("go"));
         assert.ok(list("required", d).includes("quickshell"));
         assert.ok(!list("onedrive", d).includes("go"));

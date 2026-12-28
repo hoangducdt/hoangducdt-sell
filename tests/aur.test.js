@@ -91,7 +91,17 @@ test("release workflow: a published release gets the binaries for both arches an
     assert.match(w, /node scripts\/gen-aur\.js --bin /);
     assert.match(w, /gh release upload /);
     assert.match(w, /^ {6}contents: write$/m);
-    assert.match(w, /if: \$\{\{ env\.AUR_SSH_KEY != '' && env\.AUR_KNOWN_HOSTS != '' \}\}/);
+    const step = w.slice(w.indexOf("- name: Push to the AUR"));
+    assert.match(step, /^ {10}AUR_SSH_KEY: \$\{\{ secrets\.AUR_SSH_KEY \}\}$/m);
+    assert.match(step, /^ {10}AUR_KNOWN_HOSTS: \$\{\{ secrets\.AUR_KNOWN_HOSTS \}\}$/m);
+    assert.equal((w.match(/secrets\.AUR_/g) || []).length, 2, "the AUR secrets reach only the push step");
+    assert.doesNotMatch(step, /GH_TOKEN/, "the push step does not see the GitHub token");
+    assert.equal((w.match(/^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/mg) || []).length, 2, "the token only on the two steps that call gh");
+    assert.match(step, /\[ -n "\$AUR_SSH_KEY" \] && \[ -n "\$AUR_KNOWN_HOSTS" \] \|\| \{ echo [^}]*; exit 0; \}/);
+    assert.match(w, /-o UserKnownHostsFile=\$HOME\/\.ssh\/known_hosts/);
+    assert.equal((w.match(/persist-credentials: false/g) || []).length, (w.match(/uses: actions\/checkout@/g) || []).length, "no checkout keeps the token in .git");
+    assert.match(w, /\[\[ "\$TAG" =~ \^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$ \]\]/, "the tag is checked as gen-aur.js checks it, before anything is built");
+    assert.match(w, /^defaults:\n {2}run:\n {4}shell: bash$/m);
     assert.match(w, /StrictHostKeyChecking=yes/, "the AUR's host key is the one the owner checked, never taken on first sight");
     assert.doesNotMatch(w, /ssh-keyscan/);
     assert.match(w, /TAG: \$\{\{ github\.event\.release\.tag_name \}\}/);

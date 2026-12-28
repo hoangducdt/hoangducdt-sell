@@ -41,14 +41,15 @@ while [ $# -gt 0 ]; do
 done
 
 prebuilt="${SELL_PREBUILT:-$repo/bin}"
-no_go_if() { local n; for n in "$@"; do [ -x "$prebuilt/$n" ] || { cat; return; }; done; grep -vx go; }
-pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}' | no_go_if sell-files sell-clip; }
+prebuilt_ok() { local n=${1%%:*} want; want=$(bash "$repo/scripts/${1#*:}" --want 2>/dev/null) && [ -n "$want" ] && [ -x "$prebuilt/$n" ] && [ "$(cat "$prebuilt/$n.version" 2>/dev/null)" = "$want" ]; }
+no_go_if() { local p; for p in "$@"; do prebuilt_ok "$p" || { cat; return; }; done; grep -vx go; }
+pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}' | no_go_if sell-files:files-build.sh sell-clip:clip-build.sh; }
 groups() {
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
          END { for (i=1;i<=k;i++) { n=order[i]; c=cnt[n]; if (n=="gdrive") c=cnt["onedrive"]
                    printf "%s\t%d\t%s\n", n, c, desc[n] } }' "$repo/packages/optional.txt"; }
-group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt" | if [ "$g" = onedrive ]; then no_go_if sell-drive; else cat; fi; }
+group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt" | if [ "$g" = onedrive ]; then no_go_if sell-drive:onedrive-build.sh; else cat; fi; }
 
 SYSROOT="${SELL_SYSROOT:-}"
 HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
