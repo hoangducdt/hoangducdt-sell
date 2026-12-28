@@ -24,7 +24,7 @@ mindmap
       launcher – dịch nhanh qua AI, bảng lệnh: hành động niri + mục Cài đặt · switcher · quickactions – hẹn giờ + Pomodoro + bấm giờ + báo thức + giờ nguồn, ghi chú có ô tick, mã QR
       notifications · undo – thanh Hoàn tác · osd · dictation – viên báo đang nghe · osk – bàn phím ảo · tray · outside – bấm màn khác → đóng
       couch – chế độ sofa: menu toàn màn hình cho tay cầm · gamehud – Game HUD: bảng thông số game trên lớp Overlay, xuyên chuột · crosshair – tâm ngắm phủ màn: mã 0;P;…
-      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh · files – trình quản lý tệp: tab kiểu Windows 11, nói chuyện với sell-files · edit – trình soạn thảo: chữ trong lib/textbuf.js, tự vẽ dòng đang hiện, mọi lệnh ở lib/editcmds.js, đọc / ghi qua scripts/edit-io.sh · play – trình phát video và nhạc: QtMultimedia, logic ở lib/player.js, MPRIS qua sell-files mpris
+      apps/ – app có cửa sổ riêng, tiến trình riêng, gốc ở app-tên.qml: view – trình xem ảnh · files – trình quản lý tệp: tab kiểu Windows 11, nói chuyện với sell-files · edit – trình soạn thảo: chữ trong lib/textbuf.js, tự vẽ dòng đang hiện, mọi lệnh ở lib/editcmds.js, đọc / ghi qua scripts/edit-io.sh · play – trình phát video và nhạc: QtMultimedia, logic ở lib/player.js, MPRIS qua sell-files mpris · pdf – trình xem PDF: logic ở lib/pdf.js, tệp do scripts/pdf-worker.py đọc trong hộp cát
       lock – mật khẩu + vân tay · session · polkit
       desktop · widgets – EditSurface: một trình chỉnh cho desktop + màn khoá · wallpaper · background
       settings/pages
@@ -128,6 +128,7 @@ flowchart TD
     SVC["systemd người dùng: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount thư mục của từng ổ"| OD
     APPP["app-play.qml: lib/player.js"] -->|"JSON từng dòng: trạng thái đi, lệnh về"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"thẻ nhạc, phím phương tiện"| MEDIA["services/Media.qml, app khác"]
+    APPD["app-pdf.qml: lib/pdf.js"] -->|"mở, vẽ trang, chữ, tìm, chép; ảnh BMP ra XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib trong bwrap: chỉ thấy đúng một tệp, không mạng"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir, pack, extract; tiến độ, hỏi khi trùng tên"| FM
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]

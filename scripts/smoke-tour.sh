@@ -97,6 +97,12 @@ if [ "${1:-}" = --inside ]; then
         for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.play"'* ]] && break; sleep 0.25; done
         [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.play"'* ]] || fail "app player: no window"
         settle; kill "$app" 2>/dev/null; settle
+        step "app: pdf"
+        printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$SMOKE_T/a.pdf"
+        "$repo/scripts/app.sh" pdf "$SMOKE_T/a.pdf" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] || fail "app pdf: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "lock preview"; ipc lock preview >/dev/null; settle; settle; ipc lock preview >/dev/null
         step lock; ipc lock lock >/dev/null; settle; settle
         step end

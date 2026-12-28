@@ -24,7 +24,7 @@ mindmap
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · dictation – the listening pill · osk – on-screen keyboard · tray · outside – click another monitor → close
       couch – couch mode: full-screen menu for the gamepad · gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
-      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files · edit – text editor: text in lib/textbuf.js, draws the visible lines, every command in lib/editcmds.js, reads / writes through scripts/edit-io.sh · play – video and music player: QtMultimedia, logic in lib/player.js, MPRIS through sell-files mpris
+      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files · edit – text editor: text in lib/textbuf.js, draws the visible lines, every command in lib/editcmds.js, reads / writes through scripts/edit-io.sh · play – video and music player: QtMultimedia, logic in lib/player.js, MPRIS through sell-files mpris · pdf – PDF viewer: logic in lib/pdf.js, the file is read by scripts/pdf-worker.py in a sandbox
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
       settings/pages
@@ -128,6 +128,7 @@ flowchart TD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
     APPP["app-play.qml: lib/player.js"] -->|"line-by-line JSON: state out, commands back"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"media card, media keys"| MEDIA["services/Media.qml, other apps"]
+    APPD["app-pdf.qml: lib/pdf.js"] -->|"open, draw pages, text, find, copy; BMP images out to XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib inside bwrap: sees only that one file, no network"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir, pack, extract; progress, name clash questions"| FM
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]

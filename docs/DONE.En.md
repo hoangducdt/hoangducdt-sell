@@ -560,3 +560,4 @@
 - [x] `6.174` Sell's text editor, the large tools: 18 encodings, find / replace in files and folders, line / column edits, highlighting, folding, macros, comparing, hex (2026-12-28; tests + nested niri) → `docs/6.174-text-editor.En.md`, `docs/6.174.3-text-editor-tools.En.md`
 - [x] `6.174.8` Text editor with full menus: menu bar, right click, 293 commands, 52 encodings, 75 languages, replace in a folder, own shortcuts (2026-12-28; tests + nested niri) → `docs/6.174.8-text-editor-full.En.md`
 - [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
+- [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`

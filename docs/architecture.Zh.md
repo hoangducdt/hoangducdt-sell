@@ -24,7 +24,7 @@ mindmap
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · undo – 撤销提示条 · osd · dictation – 聆听提示条 · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       couch – 沙发模式：手柄用全屏菜单 · gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
-      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：QtMultimedia，逻辑在 lib/player.js 中，MPRIS 经 sell-files mpris
+      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：QtMultimedia，逻辑在 lib/player.js 中，MPRIS 经 sell-files mpris · pdf – PDF 阅读器：逻辑在 lib/pdf.js 中，文件由 scripts/pdf-worker.py 在沙箱中读取
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages
@@ -128,6 +128,7 @@ flowchart TD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
     APPP["app-play.qml: lib/player.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
+    APPD["app-pdf.qml: lib/pdf.js"] -->|"打开、绘制页面、文字、查找、复制；BMP 图像输出到 XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: bwrap 中的 poppler-glib：只能看到这一个文件，无网络"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract；进度、重名询问"| FM
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]

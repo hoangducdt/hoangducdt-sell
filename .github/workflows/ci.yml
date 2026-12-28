@@ -13,7 +13,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate poppler-glib python-gobject python-cairo
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
