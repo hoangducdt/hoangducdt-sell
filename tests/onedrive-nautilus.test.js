@@ -10,6 +10,11 @@ const hasPython = spawnSync("python3", ["-c", "1"]).status === 0;
 
 function py(code) {
     const src = `import importlib.util, json, sys
+try:
+    import gi
+    gi.require_version("Gtk", "4.0")
+except (ImportError, ValueError):
+    sys.modules["gi"] = None
 spec = importlib.util.spec_from_file_location("m", ${JSON.stringify(MOD)})
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 ${code}`;
