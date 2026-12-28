@@ -496,3 +496,92 @@ func TestAFinishedFileNeverReplacesOneThatIsThere(t *testing.T) {
 		t.Fatal(l)
 	}
 }
+
+func TestAWeakMarkIsNotEnoughToSplitOrJoin(t *testing.T) {
+	o := &origin{data: random(2<<20, 21), ranges: true, etag: `W/"a"`}
+	link, dir := setup(t, o)
+	if err := task(File{URL: link, Dir: dir}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(o.asked) != 1 {
+		t.Fatalf("pieces of what could be two versions: %v", o.asked)
+	}
+	saved := stopMidway(t, o, File{URL: link, Dir: dir, Wanted: "b"})
+	o.set(func() { o.data = random(2<<20, 22) })
+	if got := code(task(saved).Run(context.Background())); got != Changed {
+		t.Fatal(got)
+	}
+	o.set(func() { o.modified, o.asked = "Mon, 28 Dec 2026 10:00:00 GMT", nil })
+	saved = stopMidway(t, o, File{URL: link, Dir: dir, Wanted: "c"})
+	o.set(func() { o.data, o.modified = random(2<<20, 23), "Mon, 28 Dec 2026 11:00:00 GMT" })
+	if got := code(task(saved).Run(context.Background())); got != Changed {
+		t.Fatal(got)
+	}
+}
+
+func TestAStrongMarkThatWentAwayIsAnotherFileWhateverItsDate(t *testing.T) {
+	when := "Mon, 28 Dec 2026 10:00:00 GMT"
+	res := func(status int, tag, date string) *http.Response {
+		return &http.Response{StatusCode: status, Header: http.Header{"Etag": {tag}, "Last-Modified": {date}}}
+	}
+	for _, c := range []struct {
+		tag, now, date string
+		same           bool
+	}{{`"a"`, "", when, false}, {`"a"`, `"a"`, when, true}, {`"a"`, `W/"a"`, when, false}, {`W/"a"`, "", when, true}, {`W/"a"`, `W/"b"`, when, false}, {`W/"a"`, `W/"a"`, "x", false}, {"", "", "", true}} {
+		if got := sameFile(File{ETag: c.tag, Modified: when}, res(206, c.now, c.date)); got != c.same {
+			t.Errorf("%+v: %v", c, got)
+		}
+	}
+	if sameFile(File{ETag: `W/"a"`}, res(206, "", "")) {
+		t.Error("a mark that went away, and no date")
+	}
+}
+
+func TestOnlyItsOwnUnfinishedFileIsRemoved(t *testing.T) {
+	o := &origin{data: random(2<<20, 24), ranges: true, etag: `"a"`}
+	link, dir := setup(t, o)
+	begun := File{URL: link, Dir: dir, Wanted: "z"}
+	{
+		o.hang.Store(true)
+		ctx, cancel := context.WithCancel(context.Background())
+		k := task(begun)
+		done := make(chan error)
+		go func() { done <- k.Run(ctx) }()
+		for k.File().Temp == "" {
+			time.Sleep(time.Millisecond)
+		}
+		begun = k.Durable()
+		cancel()
+		<-done
+		o.hang.Store(false)
+		for i := range begun.Parts {
+			begun.Parts[i] = Part{From: begun.Parts[i].From, To: begun.Parts[i].To, At: begun.Parts[i].From}
+		}
+	}
+	for _, saved := range []File{begun, stopMidway(t, o, File{URL: link, Dir: dir, Wanted: "b"})} {
+		temp := filepath.Join(dir, saved.Temp)
+		keep := filepath.Join(dir, "keep")
+		os.Rename(temp, keep)
+		mine := random(3<<20, 25)
+		os.WriteFile(temp, mine, 0o600)
+		saved.Drop()
+		same(t, temp, mine)
+		if saved.Got() == 0 {
+			if err := task(saved).Run(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			same(t, temp, mine)
+		}
+		os.Remove(temp)
+		os.Symlink(keep, temp)
+		saved.Drop()
+		if _, err := os.Lstat(temp); err != nil {
+			t.Fatal(err)
+		}
+		os.Rename(keep, temp)
+		saved.Drop()
+		if _, err := os.Lstat(temp); err == nil {
+			t.Fatal("left its own file behind")
+		}
+	}
+}

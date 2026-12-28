@@ -122,7 +122,14 @@ func linkNew(from, to string) error {
 	if err != nil {
 		return err
 	}
+	held, err := f.Stat()
 	f.Close()
+	if err != nil {
+		return err
+	}
+	if now, err := os.Lstat(to); err != nil || !os.SameFile(held, now) || now.Size() != 0 {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+	}
 	if err := os.Rename(from, to); err != nil {
 		os.Remove(to)
 		return err

@@ -232,8 +232,8 @@ func (q *Queue) run(ctx context.Context, id int64, task *fetch.Task) {
 			c := *j
 			told = &c
 		}
-	} else if f := task.File(); f.Temp != "" {
-		os.Remove(filepath.Join(f.Dir, f.Temp))
+	} else {
+		task.File().Drop()
 	}
 	words := q.settings.Words
 	q.trim()
@@ -339,9 +339,7 @@ func (q *Queue) Restart(id int64) error {
 }
 
 func (q *Queue) forget(j *Job) {
-	if j.Temp != "" {
-		os.Remove(filepath.Join(j.Dir, j.Temp))
-	}
+	j.File.Drop()
 	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash}
 }
 
@@ -368,8 +366,8 @@ func (q *Queue) Remove(id int64) error {
 	q.jobs = slices.Delete(q.jobs, i, i+1)
 	if q.live[id] != nil {
 		q.halt(j)
-	} else if j.Temp != "" {
-		os.Remove(filepath.Join(j.Dir, j.Temp))
+	} else {
+		j.File.Drop()
 	}
 	q.fill()
 	q.mu.Unlock()

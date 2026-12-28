@@ -64,6 +64,7 @@ type File struct {
 	Wanted   string `json:"wanted,omitempty"`
 	Name     string `json:"name"`
 	Temp     string `json:"temp,omitempty"`
+	Inode    uint64 `json:"inode,omitempty"`
 	Size     int64  `json:"size"`
 	Ranged   bool   `json:"ranged,omitempty"`
 	ETag     string `json:"etag,omitempty"`
@@ -185,6 +186,42 @@ func intact(out *os.File, parts []Part) bool {
 	return true
 }
 
+func inode(st os.FileInfo) uint64 {
+	if s, ok := st.Sys().(*syscall.Stat_t); ok {
+		return s.Ino
+	}
+	return 0
+}
+
+func (f File) owns(out *os.File, st os.FileInfo) bool {
+	if !st.Mode().IsRegular() {
+		return false
+	}
+	if f.Got() > 0 {
+		return intact(out, f.Parts)
+	}
+	return st.Size() == 0 || f.Inode != 0 && f.Inode == inode(st)
+}
+
+func (f File) Drop() {
+	if f.Temp == "" {
+		return
+	}
+	path := filepath.Join(f.Dir, f.Temp)
+	out, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return
+	}
+	defer out.Close()
+	st, err := out.Stat()
+	if err != nil || !f.owns(out, st) {
+		return
+	}
+	if there, err := os.Lstat(path); err == nil && os.SameFile(there, st) {
+		os.Remove(path)
+	}
+}
+
 func NewClient() *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.DisableCompression = true
@@ -226,9 +263,9 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 		r.Header.Set("Range", span)
 	}
 	if resume {
-		if f.ETag != "" && !strings.HasPrefix(f.ETag, "W/") {
+		if strong(f.ETag) {
 			r.Header.Set("If-Range", f.ETag)
-		} else if f.ETag == "" && f.Modified != "" {
+		} else if f.Modified != "" {
 			r.Header.Set("If-Range", f.Modified)
 		}
 	}
@@ -354,9 +391,7 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 		t.mu.Unlock()
 		return nil, nil
 	}
-	if f.Temp != "" {
-		os.Remove(filepath.Join(f.Dir, f.Temp))
-	}
+	f.Drop()
 	var res *http.Response
 	err := t.persist(ctx, func() (bool, error) {
 		var err error
@@ -400,11 +435,16 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 		res.Body.Close()
 		return nil, writeFault(err)
 	}
+	var own uint64
+	if st, err := out.Stat(); err == nil {
+		own = inode(st)
+	}
 	t.mu.Lock()
 	t.out = out
+	t.f.Inode = own
 	t.f.Name, t.f.Temp, t.f.Size, t.f.Ranged = name, filepath.Base(out.Name()), size, ranged
 	t.f.ETag, t.f.Modified = res.Header.Get("ETag"), res.Header.Get("Last-Modified")
-	t.f.Parts = split(size, ranged && (t.f.ETag != "" || t.f.Modified != ""), t.tune)
+	t.f.Parts = split(size, ranged && proven(t.f), t.tune)
 	t.mu.Unlock()
 	t.moved()
 	return res, nil
@@ -524,7 +564,7 @@ const overlap = 64 << 10
 func (t *Task) resume(ctx context.Context, i int, p Part) (bool, error) {
 	f := t.File()
 	back := int64(0)
-	if f.ETag == "" && f.Modified == "" {
+	if !proven(f) {
 		back = min(overlap, p.At-p.From)
 	}
 	res, err := t.ask(ctx, p.At-back, p.To, true)
@@ -548,13 +588,17 @@ func (t *Task) resume(ctx context.Context, i int, p Part) (bool, error) {
 	return t.drain(ctx, i, res, back)
 }
 
+func strong(tag string) bool { return tag != "" && !strings.HasPrefix(tag, "W/") }
+
+func proven(f File) bool { return strong(f.ETag) || f.Modified != "" }
+
 func sameFile(f File, res *http.Response) bool {
 	tag, when := res.Header.Get("ETag"), res.Header.Get("Last-Modified")
-	if f.ETag != "" && tag != "" {
+	if strong(f.ETag) {
 		return tag == f.ETag
 	}
-	if f.ETag != "" {
-		return f.Modified != "" && when == f.Modified
+	if f.ETag != "" && tag != f.ETag && (tag != "" || f.Modified == "") {
+		return false
 	}
 	return f.Modified == "" || when == f.Modified || when == "" && res.StatusCode == http.StatusPartialContent
 }
@@ -691,7 +735,7 @@ func (t *Task) finish(ctx context.Context) error {
 		return writeFault(err)
 	}
 	t.mu.Lock()
-	t.f.Name, t.f.Temp, t.f.Parts = name, "", nil
+	t.f.Name, t.f.Temp, t.f.Inode, t.f.Parts = name, "", 0, nil
 	t.mu.Unlock()
 	return nil
 }

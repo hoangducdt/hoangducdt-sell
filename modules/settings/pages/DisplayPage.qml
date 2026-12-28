@@ -333,9 +333,9 @@ ColumnLayout {
     }
     SettingRow {
         visible: NightLight.mode === "schedule"
-        icon: "wb_twilight"; title: I18n.tr("Lịch"); description: I18n.tr("Giờ tối → giờ sáng (HH:MM)")
-        TextBox { boxWidth: 90; text: Config.get("nightLight.sunset", "19:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("nightLight.sunset", t); } }
+        icon: "wb_twilight"; title: I18n.tr("Lịch"); description: evening.hint || morning.hint || I18n.tr("Giờ tối → giờ sáng (HH:MM)")
+        TimeBox { id: evening; value: Config.get("nightLight.sunset", "19:00"); onPicked: t => Config.set("nightLight.sunset", t) }
         StyledText { text: "→"; }
-        TextBox { boxWidth: 90; text: Config.get("nightLight.sunrise", "06:30"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("nightLight.sunrise", t); } }
+        TimeBox { id: morning; value: Config.get("nightLight.sunrise", "06:30"); onPicked: t => Config.set("nightLight.sunrise", t) }
     }
 }

@@ -41,11 +41,11 @@ test("parse keeps the state (T = stopped) and the nice value", () => {
   assert.equal(out[0].state, "T");
   assert.equal(out[0].nice, 10);
 });
-const guard = (cmd, ...marks) => ["sh", "-c", P.GUARD_SH, "sh", cmd].concat(marks);
+const guard = (cmd, ...marks) => ["sh", "-c", 'exec python3 -I -c "$@"', "sh", P.GUARD_PY, cmd].concat(marks);
 test("signalArgv: STOP / CONT only, same guards as kill (the list's own, never the session or the shell)", () => {
   const list = [{ pid: 50, name: "foot", start: 7 }, { pid: 60, name: "niri", start: 8 }, { pid: 70, name: "late" }];
-  assert.deepEqual(P.signalArgv(50, "STOP", list, 99), guard("kill -STOP", "50:7"));
-  assert.deepEqual(P.signalArgv(50, "CONT", list, 99), guard("kill -CONT", "50:7"));
+  assert.deepEqual(P.signalArgv(50, "STOP", list, 99), guard("STOP", "50:7"));
+  assert.deepEqual(P.signalArgv(50, "CONT", list, 99), guard("CONT", "50:7"));
   assert.equal(P.signalArgv(50, "KILL", list, 99), null);
   assert.equal(P.signalArgv(60, "STOP", list, 99), null);
   assert.equal(P.signalArgv(99, "STOP", list.concat([{ pid: 99, name: "qs", start: 1 }]), 99), null);
@@ -57,7 +57,7 @@ test("renice: only to a higher nice than now (no root)", () => {
   assert.deepEqual(P.niceChoices(10), [10, 19]);
   assert.deepEqual(P.niceChoices(-5), [-5, 0, 5, 10, 19]);
   const list = [{ pid: 50, name: "foot", nice: 0, start: 7 }, { pid: 60, name: "niri", nice: 0, start: 8 }];
-  assert.deepEqual(P.reniceArgv(50, 10, list, 99), guard("renice -n 10 -p", "50:7"));
+  assert.deepEqual(P.reniceArgv(50, 10, list, 99), guard("10", "50:7"));
   assert.equal(P.reniceArgv(50, -1, list, 99), null);
   assert.equal(P.reniceArgv(50, 20, list, 99), null);
   assert.equal(P.reniceArgv(60, 10, list, 99), null);
@@ -144,9 +144,9 @@ test("killTargets: by name (name or command line, case-insensitive), by :port th
 
 test("killAllArgv: TERM or KILL to the pids of the list just read only (6.81)", () => {
     const ps = P.parsePs(PS);
-    assert.deepEqual(P.killAllArgv([4242, 4243], false, ps, 0), guard("kill -TERM", "4242:42420", "4243:42430"));
-    assert.deepEqual(P.killAllArgv([5000], true, ps, 0), guard("kill -KILL", "5000:50000"));
-    assert.deepEqual(P.killAllArgv([5000, 777], false, ps, 0), guard("kill -TERM", "5000:50000"));
+    assert.deepEqual(P.killAllArgv([4242, 4243], false, ps, 0), guard("TERM", "4242:42420", "4243:42430"));
+    assert.deepEqual(P.killAllArgv([5000], true, ps, 0), guard("KILL", "5000:50000"));
+    assert.deepEqual(P.killAllArgv([5000, 777], false, ps, 0), guard("TERM", "5000:50000"));
     assert.equal(P.killAllArgv([], false, ps, 0), null);
     assert.equal(P.killAllArgv([0, -1, 1516], false, ps, 0), null);
     assert.equal(P.killAllArgv([5000], false, ps, 5000), null);
@@ -167,8 +167,8 @@ const PARENT = { 10: 1, 20: 10, 30: 10, 31: 30, 32: 31, 40: 10, 41: 40, 42: 41, 
 test("byApp: two programs that only share a name are two rows, and stopping one leaves the other", () => {
     const l = [proc(111, "python", 1, 10, 0), proc(222, "python", 2, 10, 0), proc(223, "python", 0, 10, 0)], apps = P.byApp(l, { 111: 1, 222: 1, 223: 222 });
     assert.deepEqual(apps.map(a => [a.key, a.twin, a.members.length]), [["app:111", true, 1], ["app:222", true, 2]]);
-    assert.deepEqual(P.stopArgv(apps[1], false, l, 0), guard("kill -TERM", "222:2220"));
-    assert.deepEqual(P.stopArgv(apps[1], true, l, 0), guard("kill -KILL", "222:2220", "223:2230"));
+    assert.deepEqual(P.stopArgv(apps[1], false, l, 0), guard("TERM", "222:2220"));
+    assert.deepEqual(P.stopArgv(apps[1], true, l, 0), guard("KILL", "222:2220", "223:2230"));
     assert.deepEqual(apps[1].marks, ["222:2220"]);
     assert.equal(P.byApp([proc(5, "a", 0, 1, 0)], {})[0].twin, false);
 });
@@ -200,8 +200,8 @@ test("byApp: GPU numbers add up, and stay unknown when no process has one", () =
 
 test("stopArgv: an app is asked through its main process, forced through all of them, never the shell or the session", () => {
     const apps = Object.fromEntries(P.byApp(LIST, PARENT).map(a => [a.name, a]));
-    assert.deepEqual(P.stopArgv(apps.firefox, false, LIST, 60), guard("kill -TERM", "30:300"));
-    assert.deepEqual(P.stopArgv(apps.firefox, true, LIST, 60), guard("kill -KILL", "30:300", "31:310", "32:320"));
+    assert.deepEqual(P.stopArgv(apps.firefox, false, LIST, 60), guard("TERM", "30:300"));
+    assert.deepEqual(P.stopArgv(apps.firefox, true, LIST, 60), guard("KILL", "30:300", "31:310", "32:320"));
     assert.equal(P.stopArgv(apps.qs, true, LIST, 60), null);
     assert.equal(P.stopArgv(apps.niri, true, LIST, 60), null);
     assert.equal(P.stoppable(apps.qs, 60), false);
@@ -224,6 +224,6 @@ test("stopArgv: a row handed over by a QML list, whose arrays are not JavaScript
     const like = a => Object.assign(Object.create({ map: Array.prototype.map, every: Array.prototype.every }), { length: a.length }, a);
     const row = Object.assign({}, app, { roots: like(app.roots) });
     assert.equal(Array.isArray(row.roots), false);
-    assert.deepEqual(P.stopArgv(row, false, LIST, 60), guard("kill -TERM", "30:300"));
-    assert.deepEqual(P.stopArgv(Object.assign({}, app, { members: like(app.members) }), true, LIST, 60), guard("kill -KILL", "30:300", "31:310"));
+    assert.deepEqual(P.stopArgv(row, false, LIST, 60), guard("TERM", "30:300"));
+    assert.deepEqual(P.stopArgv(Object.assign({}, app, { members: like(app.members) }), true, LIST, 60), guard("KILL", "30:300", "31:310"));
 });

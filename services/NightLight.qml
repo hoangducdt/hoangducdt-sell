@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.config
 import "../lib/proc.js" as Proc
 import "../lib/nightlight.js" as N
+import "../lib/clocktext.js" as T
 
 Singleton {
     id: root
@@ -12,7 +13,7 @@ Singleton {
     readonly property bool enabled: Config.get("nightLight.enabled", false)
     readonly property string mode: Config.get("nightLight.mode", "schedule")
     readonly property int temperature: Math.max(1000, Math.min(6400, Config.get("nightLight.temperature", 4000)))
-    readonly property string order: N.order({ temperature, mode, sunset: Config.get("nightLight.sunset", "19:00"), sunrise: Config.get("nightLight.sunrise", "06:30") })
+    readonly property string order: N.order({ temperature, mode, sunset: T.clock(Config.get("nightLight.sunset"), "19:00"), sunrise: T.clock(Config.get("nightLight.sunrise"), "06:30") })
     readonly property string note: !enabled ? "" : failure !== "" ? failure : N.blocked(lamp) ? I18n.tr("Có màn hình không cho chỉnh màu, hoặc một chương trình khác đang chỉnh") : ""
     property var lamp: null
     property string failure: ""

@@ -279,3 +279,32 @@ func TestARecordThatCannotBeWrittenIsToldAndWrittenLater(t *testing.T) {
 		t.Error("not written")
 	}
 }
+
+func TestAFilePutInPlaceOfTheUnfinishedOneIsNeverRemoved(t *testing.T) {
+	s, link, _, q := setup(t)
+	_, set := q.List()
+	for what, do := range map[string]func(int64) error{"remove": q.Remove, "restart": q.Restart} {
+		s.hold.Store(true)
+		id, _ := q.Add(link+"/"+what, "", "", "")
+		temp := filepath.Join(set.Dir, what+".sellpart")
+		until(t, "started", func() bool { _, err := os.Stat(temp); return err == nil })
+		until(t, "written", func() bool {
+			q.mu.Lock()
+			defer q.mu.Unlock()
+			r := q.live[id]
+			return r != nil && r.task.File().Got() > 0
+		})
+		q.Pause(id)
+		until(t, "stopped", func() bool { q.mu.Lock(); defer q.mu.Unlock(); return len(q.live) == 0 })
+		os.Remove(temp)
+		os.WriteFile(temp, []byte("somebody else's"), 0o600)
+		s.hold.Store(false)
+		if err := do(id); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(50 * time.Millisecond)
+		if got, _ := os.ReadFile(temp); string(got) != "somebody else's" {
+			t.Errorf("%s: %q", what, got)
+		}
+	}
+}

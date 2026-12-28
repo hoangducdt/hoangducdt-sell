@@ -127,7 +127,7 @@ function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-print-")), f = path.join(d, "cups"), log = path.join(d, "log");
     fs.writeFileSync(f, "");
     const env = { ...process.env, PATH: path.join(root, "dev/fake-cups") + ":" + process.env.PATH, FAKE_CUPS: f, FAKE_CUPS_LOG: log, FAKE_CUPS_WAIT: "0", PRINTERS_BIN: path.join(root, "dev/fake-cups") };
-    return { d, log, helper: (...a) => spawnSync("bash", [path.join(root, "scripts/printers.sh"), ...a], { encoding: "utf8", env }), run: a => spawnSync(a[0], a.slice(1), { encoding: "utf8", env }),
+    return { d, log, env, helper2: (bin, ...a) => spawnSync("bash", [path.join(root, "scripts/printers.sh"), ...a], { encoding: "utf8", env: { ...env, PRINTERS_BIN: bin } }), helper: (...a) => spawnSync("bash", [path.join(root, "scripts/printers.sh"), ...a], { encoding: "utf8", env }), run: a => spawnSync(a[0], a.slice(1), { encoding: "utf8", env }),
              list: () => P.parse(spawnSync(path.join(root, "dev/fake-cups/lpstat"), { encoding: "utf8", env }).stdout).printers, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
 
@@ -190,5 +190,47 @@ test("options: paper and sides are read back after they are set, for this person
         assert.equal(P.paperArgv("A", "a b"), null);
         assert.equal(P.sidesArgv("A", "x"), null);
         assert.equal(P.optionsArgv("-l"), null);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("printers.sh: a print server that does not answer is not a printer that is not there (real lpstat says the same for both)", () => {
+    const s = sandbox();
+    try {
+        assert.equal(s.helper("add", "A", "ipp://h/ipp/print", "A").status, 0);
+        const before = s.calls();
+        fs.writeFileSync(path.join(s.d, "cups.down"), "");
+        for (const a of [["add", "A", "ipp://absent/ipp/print", "B"], ["title", "A", "B"], ["remove", "A"]]) {
+            const r = s.helper(...a);
+            assert.equal(r.status, 1, a[0]);
+            assert.match(r.stderr, /print server/, a[0]);
+        }
+        assert.equal(s.calls(), before);
+        fs.rmSync(path.join(s.d, "cups.down"));
+        assert.deepEqual(s.list().map(p => p.name), ["A"]);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("printers.sh: a queue of that name made meanwhile by another program is not taken away", () => {
+    const s = sandbox();
+    try {
+        const bin = path.join(s.d, "bin");
+        fs.mkdirSync(bin);
+        fs.symlinkSync(path.join(root, "dev/fake-cups/lpstat"), path.join(bin, "lpstat"));
+        fs.writeFileSync(path.join(bin, "lpadmin"), `#!/bin/sh\ncase "$1" in -x) exec ${path.join(root, "dev/fake-cups/lpadmin")} "$@" ;; esac\n${path.join(root, "dev/fake-cups/lpadmin")} -p A -v ipp://theirs/ipp/print -D Theirs\necho busy >&2; exit 1\n`, { mode: 0o755 });
+        const r = s.helper2(bin, "add", "A", "ipp://absent/ipp/print", "Mine");
+        assert.equal(r.status, 1);
+        assert.deepEqual(s.list().map(p => p.uri), ["ipp://theirs/ipp/print"]);
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
+test("printers.sh: two of the same name at once give one printer, and the second is told", async () => {
+    const s = sandbox();
+    try {
+        const { spawn } = require("node:child_process");
+        const add = uri => new Promise(done => spawn("bash", [path.join(root, "scripts/printers.sh"), "add", "A", uri, "A"], { env: { ...s.env, FAKE_CUPS_WAIT: "0.4" }, stdio: "ignore" }).on("exit", done));
+        const codes = await Promise.all([add("ipp://one/ipp/print"), add("ipp://two/ipp/print")]);
+        assert.deepEqual(codes.sort(), [0, 1]);
+        assert.equal(s.list().length, 1);
+        assert.equal((s.calls().match(/ -m everywhere/g) || []).length, 1);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
