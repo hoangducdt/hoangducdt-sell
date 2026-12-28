@@ -36,6 +36,7 @@ FloatingWindow {
     property int waiting: 0
     property string problem: ""
     property var thumbs: ({})
+    property var made: ({})
     property bool hidden: false
     property string viewMode: "large"
     property bool ext: true
@@ -280,6 +281,8 @@ FloatingWindow {
         onStatted: (id, kinds) => { if (id === win.lookId) { win.lookId = -1; pickBar.looked(win.lookPaths, kinds); } }
         onThumbMade: (path, file) => {
             if (!file) return;
+            const e = win.entries.find(x => x.p === path);
+            if (e) { const made = Object.assign({}, win.made); made[path] = FB.thumbStamp(e); win.made = made; }
             const t = Object.assign({}, win.thumbs);
             t[path] = file + "#" + (++win.thumbRound);
             win.thumbs = t;
@@ -511,6 +514,7 @@ FloatingWindow {
                     entries: win.shown
                     grouped: win.grouping
                     thumbs: win.thumbs
+                    made: win.made
                     onWantThumbs: list => helper.thumbs(list)
                     onDragging: paths => win.dragged = paths
                     onDropped: (urls, dir) => win.dropIn(urls, dir || win.here)

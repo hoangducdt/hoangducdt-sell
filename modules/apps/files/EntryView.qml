@@ -11,6 +11,7 @@ Item {
 
     property var entries: []
     property var thumbs: ({})
+    property var made: ({})
     property string mode: "large"
     property bool ext: true
     property bool compact: false
@@ -39,7 +40,7 @@ Item {
     signal wantThumbs(var list)
     function askThumbs(): void {
         const v = view, top = v.contentY + 1, bottom = v.contentY + v.height - 2;
-        wantThumbs(FB.thumbRange(entries, v.indexAt(v.contentX + 1, top), Math.max(v.indexAt(v.contentX + v.width - 2, bottom), v.indexAt(v.contentX + 1, bottom)), thumbs));
+        wantThumbs(FB.thumbRange(entries, v.indexAt(v.contentX + 1, top), Math.max(v.indexAt(v.contentX + v.width - 2, bottom), v.indexAt(v.contentX + 1, bottom)), made));
     }
     Timer { id: thumbTimer; interval: 150; onTriggered: root.askThumbs() }
     onModeChanged: thumbTimer.restart()
@@ -89,6 +90,7 @@ Item {
         e.accepted = true;
         view.currentIndex = FB.jump(view.currentIndex, view.count, how, page);
         view.positionViewAtIndex(view.currentIndex, GridView.Contain);
+        if (!pickState.sel.length && view.currentIndex >= 0) { curPath = FB.pathAt(entries, view.currentIndex); picking(view.currentIndex, "one"); }
     }
 
     function open(i: int, newTab: bool): void { if (i >= 0 && i < entries.length) opened(entries[i], newTab); }
