@@ -78,23 +78,33 @@ function openItems(list, names) {
     })).filter(i => i.waiting.length);
 }
 
-const AUDIO = { wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac", m4a: "audio/mp4" };
-const AUDIO_NAME = new RegExp(`^[a-z0-9][\\w-]*\\.(${Object.keys(AUDIO).join("|")})$`, "i");
+const MEDIA = {
+    wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac", m4a: "audio/mp4",
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm",
+};
+const MEDIA_DIRS = ["media", "am-thanh"];
+const MEDIA_NAME = new RegExp(`^[a-z0-9][\\w-]*\\.(${Object.keys(MEDIA).join("|")})$`, "i");
 
 function attach(dir, spec) {
     const cut = spec.indexOf("="), label = spec.slice(0, cut).replace(/[[\]\s]+/g, " ").trim(), file = spec.slice(cut + 1), type = path.extname(file).slice(1).toLowerCase();
-    if (cut < 1 || !label || !AUDIO[type]) throw new Error(`--listen cần dạng "Tên bản=tệp.${Object.keys(AUDIO).join("|")}": ${spec}`);
+    if (cut < 1 || !label || !MEDIA[type]) throw new Error(`--media cần dạng "Tên bản=tệp.${Object.keys(MEDIA).join("|")}": ${spec}`);
     const data = fs.readFileSync(file), name = `${crypto.createHash("sha256").update(data).digest("hex").slice(0, 16)}.${type}`;
-    fs.mkdirSync(path.join(dir, "am-thanh"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "am-thanh", name), data);
-    return `![${label}](am-thanh/${name})`;
+    fs.mkdirSync(path.join(dir, "media"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "media", name), data);
+    return `![${label}](media/${name})`;
 }
 
-function audio(dir, name) {
-    if (!AUDIO_NAME.test(name)) return null;
-    let fd;
-    try { fd = fs.openSync(path.join(dir, "am-thanh", name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { return null; }
-    try { return fs.fstatSync(fd).isFile() ? { type: AUDIO[path.extname(name).slice(1).toLowerCase()], data: fs.readFileSync(fd) } : null; } finally { fs.closeSync(fd); }
+function openMedia(dir, name) {
+    for (const box of MEDIA_DIRS) {
+        try { return fs.openSync(path.join(dir, box, name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { }
+    }
+    return null;
+}
+
+function media(dir, name) {
+    const fd = MEDIA_NAME.test(name) ? openMedia(dir, name) : null;
+    if (fd === null) return null;
+    try { return fs.fstatSync(fd).isFile() ? { type: MEDIA[path.extname(name).slice(1).toLowerCase()], data: fs.readFileSync(fd) } : null; } finally { fs.closeSync(fd); }
 }
 
 const doing = (dir, who) => path.join(dir, "phien", `${who}.viec.json`);
@@ -109,4 +119,4 @@ function setActivity(dir, who, text) {
     fs.renameSync(`${doing(dir, who)}.tmp`, doing(dir, who));
 }
 
-module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, audio };
+module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media };
