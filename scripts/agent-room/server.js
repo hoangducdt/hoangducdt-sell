@@ -1,6 +1,6 @@
 "use strict";
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
-const { USER, NAME, config, messages, post, openItems, box, audio } = require("./room.js");
+const { USER, NAME, config, messages, post, openItems, box, media } = require("./room.js");
 const { Waker } = require("./agents.js");
 const { stats, usageCache } = require("./stats.js");
 
@@ -84,7 +84,7 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         const parts = new URL(req.url, "http://localhost").pathname.split("/").filter(Boolean).map(decodeURIComponent);
         if (!parts.length && req.method === "GET") {
             res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'" });
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; media-src blob:; img-src blob:; base-uri 'none'; form-action 'none'" });
             return res.end(fs.readFileSync(path.join(__dirname, "index.html")));
         }
         if (parts[0] !== "api") return json(res, 404, { error: "Không có trang này" });
@@ -107,11 +107,11 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
             return json(res, 200, { file });
         }
         if (req.method === "GET" && parts.length === 4 && parts[3] === "stats") return json(res, 200, await stats({ ...r, viewers: r.clients.size }, usage));
-        if (req.method === "GET" && parts.length === 5 && parts[3] === "audio") {
-            const sound = audio(r.dir, parts[4]);
-            if (!sound) return json(res, 404, { error: "Không có tệp âm thanh này" });
-            res.writeHead(200, { "Content-Type": sound.type, "Content-Length": sound.data.length, "Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
-            return res.end(sound.data);
+        if (req.method === "GET" && parts.length === 5 && parts[3] === "media") {
+            const file = media(r.dir, parts[4]);
+            if (!file) return json(res, 404, { error: "Không có tệp này" });
+            res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.data.length, "Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+            return res.end(file.data);
         }
         if (req.method !== "GET" || parts.length !== 4 || parts[3] !== "events") return json(res, 404, { error: "Không có" });
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });

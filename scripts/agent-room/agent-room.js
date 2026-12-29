@@ -4,10 +4,10 @@ const fs = require("node:fs"), path = require("node:path");
 const { NAME, config, messages, post, wakes, openItems, setActivity, attach } = require("./room.js");
 const { createServer, rooms, key } = require("./server.js");
 
-const USAGE = `agent-room.js — phòng thảo luận nhiều bên (docs/arch/agent-room.md)
+const USAGE = `agent-room.js — phòng thảo luận nhiều bên (docs/4.41-agent-room.md)
   new <phòng> --topic <tệp.md> [--parties codex,agy,claude,<tên>:external] [--cwd <thư mục>]
   say <phòng> <bên> < tin.md          đăng một tin
-      [--listen "Bản gốc=a.wav"]…      kèm đoạn nghe, lặp lại cờ để đặt nhiều bản cạnh nhau
+      [--media "Bản gốc=a.wav"]…       kèm âm thanh, ảnh, video cho tab Media; lặp lại cờ để đặt nhiều bản cạnh nhau
   wait <phòng> <bên> [--timeout giây] chờ tới khi có tin cần bên đó, in tin ra rồi thoát (3: hết giờ)
   status <phòng>                      việc còn chờ ai
   doing <phòng> <bên> [việc]          bên external báo đang làm gì cho cột Các bên; bỏ trống là đã xong
@@ -20,7 +20,7 @@ function options(argv) {
         if (!argv[i].startsWith("--")) rest.push(argv[i]);
         else if (argv[i] === "--no-wake") o.wake = false;
         else if (argv[i + 1] === undefined) throw new Error(`${argv[i]} thiếu giá trị`);
-        else if (argv[i] === "--listen") (o.listen ??= []).push(argv[++i]);
+        else if (["--media", "--listen"].includes(argv[i])) (o.media ??= []).push(argv[++i]);
         else o[argv[i].slice(2)] = argv[++i];
     }
     return { rest, o };
@@ -86,7 +86,7 @@ async function main(argv) {
         setActivity(dir, who, more.join(" "));
         return 0;
     }
-    console.log(path.join(dir, "y-kien", post(dir, who, [fs.readFileSync(0, "utf8").trimEnd(), ...(o.listen ?? []).map(f => attach(dir, f))].join("\n\n"))));
+    console.log(path.join(dir, "y-kien", post(dir, who, [fs.readFileSync(0, "utf8").trimEnd(), ...(o.media ?? []).map(f => attach(dir, f))].join("\n\n"))));
     return 0;
 }
 
