@@ -166,6 +166,9 @@ hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/h
 hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 fuse3、nautilus-python；sell-drive 已随软件包提供
 ```
 
+`-bin` 软件包上架 AUR 之前：从 GitHub 发布页下载 `PKGBUILD-hoangducdt-sell-bin`，在空文件夹中保存为
+`PKGBUILD`，然后在该处运行 `makepkg -si`（不需要 `go`）。
+
 随系统更新（软件包上架 AUR 后用 `paru -Syu`，或再次 `makepkg -si`）。从软件包安装的版本没有 git，
 所以 设置 → 关于 中的“新功能”不显示。
 

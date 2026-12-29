@@ -180,6 +180,9 @@ hoangducdt-sell-setup       # mỗi người dùng một lần: liên kết ~/.c
 hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài fuse3, nautilus-python; sell-drive có sẵn trong gói
 ```
 
+Gói `-bin` khi chưa lên AUR: tải `PKGBUILD-hoangducdt-sell-bin` ở trang bản phát hành trên GitHub, lưu thành
+`PKGBUILD` trong một thư mục trống rồi chạy `makepkg -si` ở đó (không cần `go`).
+
 Cập nhật cùng hệ thống (`paru -Syu` khi gói đã lên AUR, hoặc `makepkg -si` lại). Bản cài từ gói không có git
 nên "Có gì mới" ở Cài đặt → Giới thiệu không hiện.
 

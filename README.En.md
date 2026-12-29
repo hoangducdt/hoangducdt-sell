@@ -192,6 +192,9 @@ hoangducdt-sell-setup       # once per user: links ~/.config/quickshell/hoangduc
 hoangducdt-sell-setup --groups onedrive   # (optional) OneDrive: installs fuse3, nautilus-python; sell-drive comes with the package
 ```
 
+The `-bin` package before it is on the AUR: download `PKGBUILD-hoangducdt-sell-bin` from the GitHub release page, save it as
+`PKGBUILD` in an empty folder and run `makepkg -si` there (no `go` needed).
+
 It is updated with the system (`paru -Syu` once the package is on the AUR, or `makepkg -si` again). An install from the package has no git,
 so "What's new" in Settings → About does not show.
 
