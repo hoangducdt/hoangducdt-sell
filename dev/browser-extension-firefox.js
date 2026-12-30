@@ -90,7 +90,7 @@ async function until(what, ok, ms = 10000) {
     } catch (e) {
         code = 1;
         console.error("not ok  " + String(e.message).replace(/[\r\n]+/g, " "));
-        for (const line of asked) console.error(String(line).replace(/[\r\n]+/g, " "));
+        for (const line of asked) console.error(String(line).replace(/\n|\r/g, ""));
     } finally {
         if (browser) { try { process.kill(-browser.pid, "SIGKILL"); } catch { code = 1; } }
         site.close();
