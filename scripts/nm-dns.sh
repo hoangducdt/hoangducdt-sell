@@ -46,7 +46,7 @@ reload() {
     systemctl try-reload-or-restart systemd-resolved.service || true
 }
 
-V4='([0-9]{1,3}\.){3}[0-9]{1,3}'
+V4='(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}'
 NAME='[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?'
 valid_v4() {
     local o
