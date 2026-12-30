@@ -119,7 +119,7 @@ test("torrents: magnets and local .torrent files are taken with links, a dropped
 
 test("torrents: a seeding one says so, offers only what fits, and its files are picked before it starts", () => {
     const seeding = { state: "running", torrent: true, seeding: true, size: 10, got: 10, up: 2048, sent: 4096, peers: 3 };
-    assert.deepEqual(D.actions(seeding), ["files", "folder", "pause", "remove"]);
+    assert.deepEqual(D.actions(seeding), ["files", "folder", "pause", "remove", "erase"]);
     assert.ok(!D.actions({ state: "failed", trouble: "network", torrent: true }).includes("relink"));
     assert.ok(D.actions({ state: "paused", torrent: true }).includes("files"));
     assert.equal(D.part(seeding), 1);
@@ -179,4 +179,30 @@ test("recognizes eD2k files and Bilibili video pages", () => {
     assert.deepEqual(D.links("ed2k://|server|example|80|/"), []);
     assert.ok(D.looksVideo("https://www.bilibili.com/video/BV1xx"));
     assert.ok(!D.looksVideo("https://www.bilibili.com.example/video/BV1xx"));
+});
+
+test("shown: a search by name or address, without accents or case", () => {
+    const l = [{ id: 1, state: "queued", name: "Đường về.mkv", url: "https://a.b/1" }, { id: 2, state: "done", name: "x.iso", url: "https://cachyos.org/x.iso" }];
+    assert.deepEqual(D.shown(l, "all", "duong MKV").map(j => j.id), [1]);
+    assert.deepEqual(D.shown(l, "all", "cachy").map(j => j.id), [2]);
+    assert.deepEqual(D.shown(l, "active", "cachy"), []);
+    assert.equal(D.shown(l, "all", "  ").length, 2);
+});
+
+test("copied: only text that is nothing but links to files", () => {
+    assert.deepEqual(D.copied(" https://a.b/x.iso\nhttps://a.b/y.zip?k=1 "), ["https://a.b/x.iso", "https://a.b/y.zip?k=1"]);
+    for (const s of ["https://a.b/x.iso rất hay", "https://a.b/", "https://a.b", "https://a.b/page.html", "https://a.b/read/me", "", null]) assert.deepEqual(D.copied(s), [], String(s));
+    assert.equal(D.copied("magnet:?xt=urn:btih:" + "a".repeat(40)).length, 1);
+});
+
+test("headers: known ones by name, the rest as typed, a broken line is told", () => {
+    assert.deepEqual(D.headers("cookie: a=b; c=d\nReferer: https://a.b/\n\nX-Key:  1 "), { cookie: "a=b; c=d", page: "https://a.b/", more: "X-Key: 1" });
+    assert.deepEqual(D.headers(""), {});
+    for (const s of ["no colon", "a b: c", "x:"]) assert.equal(D.headers(s), null, s);
+});
+
+test("what all of them can do together", () => {
+    assert.ok(D.anyToPause([{ state: "queued" }]) && !D.anyToPause([{ state: "running", seeding: true }, { state: "done" }]));
+    assert.ok(D.anyToResume([{ state: "failed", trouble: "network" }]) && !D.anyToResume([{ state: "failed", trouble: "hash" }, { state: "running" }]));
+    assert.ok(D.actions({ state: "done" }).includes("erase") && !D.actions({ state: "queued" }).includes("erase"));
 });

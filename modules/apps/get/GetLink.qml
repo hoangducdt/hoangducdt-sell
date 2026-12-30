@@ -13,6 +13,8 @@ Item {
     property string failure: ""
     property bool ready: false
     property bool unsaved: false
+    property string after: ""
+    property int leaving: 0
     property bool started: false
     property var pending: []
     property int falls: 0
@@ -39,7 +41,7 @@ Item {
             onRead: line => {
                 const m = D.parse(line);
                 if (!m) return;
-                if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.ready = true; root.falls = 0; }
+                if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.after = m.after || ""; root.leaving = m.leaving || 0; root.ready = true; root.falls = 0; }
                 else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
                 else if (m.ev === "added" && m.external === "aMule") root.sentToAmule();
                 else if (m.ev === "looked") root.looked(m);

@@ -17,7 +17,9 @@ FloatingWindow {
 
     readonly property var given: D.given(k => Quickshell.env(k))
     property string view: "all"
-    readonly property var rows: D.shown(link.jobs, view)
+    readonly property var rows: D.shown(link.jobs, view, seeking ? seek.text : "")
+    property bool seeking: false
+    property string lastCopied: ""
     property int chosen: 0
     property string note: ""
     property string sheet: ""
@@ -73,16 +75,18 @@ FloatingWindow {
             for (const url of picked) link.send({ op: "add", url: url, dir: dir, media: how });
             return picked.length;
         }
-        for (const url of l) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: dir, pick: true } : one ? { op: "add", url: url, dir: dir, media: how } : { op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
+        const plain = sheet === "add" && !video && extras.visible ? { name: l.length === 1 ? rename.text.trim() : "", visit: D.headers(headers.text) || {}, login: login } : {};
+        for (const url of l) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: dir, pick: true } : one ? { op: "add", url: url, dir: dir, media: how, name: rename.text.trim() } : Object.assign({ op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir }, plain));
         return l.length;
     }
-    function begin(text: string): void { sheet = "add"; video = false; address.text = text; into = ""; sum.text = ""; focusAddress(); }
+    function begin(text: string): void { sheet = "add"; video = false; address.text = text; into = ""; sum.text = ""; rename.text = ""; headers.text = ""; login = ""; more = false; focusAddress(); }
     function beginPaste(): void { const l = D.links(Quickshell.clipboardText); begin(l.join("\n")); if (!l.length) say(I18n.tr("Clipboard không có liên kết")); }
     function finish(): void {
         if (sheet === "add") {
             const f = D.addForm(address.text, sum.text);
             if (video && (!found || (D.listed(found) && !picked.length))) return;
             if (f.badHash && !video && !torrentTyped) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
+            if (extras.visible && !video && !D.headers(headers.text)) { say(I18n.tr("Mỗi dòng header có dạng Tên: giá trị")); return; }
             if (!add(address.text, f.hash, into)) return;
         }
         else if (sheet === "relink") {
@@ -112,6 +116,30 @@ FloatingWindow {
     function pickDir(then: var): void { FilePicker.pick({ title: I18n.tr("Chọn thư mục tải về"), folder: true, start: (into || link.settings.dir) + "/" }, p => { if (p) then(p); }); }
 
     Component.onCompleted: { for (const url of given) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: "", pick: true } : { op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
+    function seekNow(): void { seeking = true; seek.field.forceActiveFocus(); seek.field.selectAll(); }
+    function leaveSeek(): void { seeking = false; seek.text = ""; keys.forceActiveFocus(); }
+    function noticeCopy(text: string): void {
+        const l = D.copied(text), joined = l.join("\n");
+        if (!l.length || joined === lastCopied || detail.open || (sheet && sheet !== "add") || (sheet === "add" && address.text)) return;
+        lastCopied = joined;
+        begin(joined);
+        raiser.running = true;
+    }
+    Process {
+        id: copies
+        property bool primed: false
+        running: link.settings.watch === true
+        command: Proc.run(["wl-paste", "--type", "text", "--watch", "sh", "-c", "head -c 65536; printf '\\036'"])
+        onRunningChanged: primed = false
+        stdout: SplitParser {
+            splitMarker: "\u001e"
+            onRead: text => { if (copies.primed) win.noticeCopy(text); else { win.lastCopied = D.copied(text).join("\n"); copies.primed = true; } }
+        }
+    }
+    readonly property bool closing: link.after === "close" && link.leaving > 0 && link.leaving <= 1
+    onClosingChanged: if (closing) closeSoon.start()
+    Timer { id: closeSoon; interval: 900; onTriggered: Qt.quit() }
+    function afterText(how: string): string { return ({ close: I18n.tr("Đóng cửa sổ"), sleep: I18n.tr("Ngủ"), off: I18n.tr("Tắt máy") })[how] || I18n.tr("Không làm gì"); }
     function offerPick(): void {
         if (sheet || detail.open) return;
         const j = link.jobs.find(x => D.phase(x) === "pick" && shownPicks.indexOf(x.id) < 0);
@@ -153,7 +181,12 @@ FloatingWindow {
         function files(id: int): string { const j = link.jobs.find(x => x.id === id); if (!j || !j.torrent) return "no"; detail.show(j); return "ok"; }
         function pickFiles(bits: string): string { if (!detail.open || !/^[01]+$/.test(bits)) return "no"; detail.want = bits.split("").map(c => c === "1"); detail.accept(); return "ok"; }
         function torrentTab(tab: string): string { detail.tab = tab; detail.ask(); return "ok"; }
-        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, picked: win.picked, whole: win.whole, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view,
+        function all(what: string): string { link.send({ op: what === "pause" ? "pauseAll" : "resumeAll" }); return "ok"; }
+        function after(how: string): string { link.send({ op: "after", name: how }); return "ok"; }
+        function find(text: string): string { win.seekNow(); seek.text = text; return "ok"; }
+        function extra(name: string, lines: string): string { win.more = true; rename.text = name; headers.text = lines; return "ok"; }
+        function sheet(name: string): string { win.sheet = name; return "ok"; }
+        function state(): string { return JSON.stringify({ shown: win.rows.map(j => j.id), after: link.after, leaving: link.leaving, jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, picked: win.picked, whole: win.whole, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view,
                                                    torrent: detail.open ? { id: detail.jobId, tab: detail.tab, files: detail.files, want: detail.want, detail: detail.detail } : null }); }
     }
 
@@ -170,11 +203,13 @@ FloatingWindow {
             else if (win.sheet) return;
             else if (ctrl && k === Qt.Key_V) win.beginPaste();
             else if (ctrl && k === Qt.Key_N) win.begin("");
+            else if (ctrl && k === Qt.Key_F) win.seekNow();
+            else if (k === Qt.Key_Escape && win.seeking) win.leaveSeek();
             else if (ctrl) return;
             else if (k === Qt.Key_Down || k === Qt.Key_J) win.move(1);
             else if (k === Qt.Key_Up || k === Qt.Key_K) win.move(-1);
             else if (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) win.toggle();
-            else if (k === Qt.Key_Delete) win.ask(win.current(), "remove");
+            else if (k === Qt.Key_Delete) { const j = win.current(), what = e.modifiers & Qt.ShiftModifier ? "erase" : "remove"; if (j && D.actions(j).includes(what)) win.ask(j, what); }
             else return;
             e.accepted = true;
         }
@@ -204,14 +239,33 @@ FloatingWindow {
                     onClicked: win.view = modelData
                 }
             }
+            IconButton { icon: "search"; tooltip: I18n.tr("Tìm trong danh sách (Ctrl+F)"); onClicked: win.seeking ? win.leaveSeek() : win.seekNow() }
+            IconButton { icon: "pause_circle"; tooltip: I18n.tr("Tạm dừng tất cả"); enabled: D.anyToPause(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "pauseAll" }) }
+            IconButton { icon: "play_circle"; tooltip: I18n.tr("Tải tiếp tất cả"); enabled: D.anyToResume(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "resumeAll" }) }
             IconButton { icon: "mop"; tooltip: I18n.tr("Dọn các mục đã xong khỏi danh sách, giữ tệp"); enabled: link.jobs.some(j => j.state === "done"); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "clear" }) }
             IconButton { icon: "tune"; tooltip: I18n.tr("Cài đặt tải xuống"); onClicked: win.sheet = "tune" }
+        }
+        Column {
+            id: below
+            anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: leaving.visible || seek.visible ? Theme.padding.normal : 0 }
+            spacing: Theme.spacing.small
+            StyledRect {
+                id: leaving
+                visible: link.leaving > 0
+                width: parent.width; height: 52; radius: Theme.rounding.normal; color: Theme.colors.m3tertiaryContainer
+                RowLayout {
+                    anchors { fill: parent; leftMargin: Theme.padding.large; rightMargin: Theme.padding.normal }
+                    StyledText { Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.colors.m3onTertiaryContainer; text: I18n.tr("Đã tải xong hết. %1 sau %2 giây").arg(win.afterText(link.after)).arg(link.leaving) }
+                    Chip { icon: "close"; text: I18n.tr("Huỷ"); onClicked: link.send({ op: "after", name: "" }) }
+                }
+            }
+            SearchField { id: seek; visible: win.seeking; width: parent.width; placeholder: I18n.tr("Tìm theo tên hoặc địa chỉ"); field.Keys.onEscapePressed: win.leaveSeek() }
         }
         StyledText {
             id: unsaved
             visible: link.unsaved
             height: visible ? implicitHeight : 0
-            anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
+            anchors { left: parent.left; right: parent.right; top: below.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
             wrapMode: Text.Wrap; color: Theme.colors.m3error
             text: I18n.tr("Chưa ghi được danh sách tải xuống ổ đĩa, có thể ổ đã đầy. Đang thử lại; tắt máy lúc này thì thay đổi vừa rồi sẽ mất.")
         }
@@ -239,7 +293,7 @@ FloatingWindow {
             MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: link.failure ? "error" : "download"; font.pixelSize: 56; color: link.failure ? Theme.colors.m3error : Theme.colors.m3outline }
             StyledText {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
-                text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
+                text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.seeking && seek.text ? I18n.tr("Không có mục nào khớp") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
             }
             Chip { visible: link.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: link.restart() }
         }
@@ -295,13 +349,27 @@ FloatingWindow {
                 visible: win.video && win.found !== null && win.quality < 0
                 title: I18n.tr("Định dạng tiếng"); choices: D.SOUNDS; value: win.sound; nameOf: v => v || I18n.tr("Giữ nguyên bản gốc"); onChosen: v => win.sound = v
             }
-            Chip { visible: win.video; icon: win.more ? "expand_less" : "expand_more"; text: I18n.tr("Tuỳ chọn khác"); onClicked: win.more = !win.more }
+            Chip { visible: win.sheet === "add" && win.typed.length > 0 && !win.torrentTyped; icon: win.more ? "expand_less" : "expand_more"; text: I18n.tr("Tuỳ chọn khác"); onClicked: win.more = !win.more }
             GetChoice {
                 visible: win.video && win.more && win.quality >= 0
                 title: I18n.tr("Loại tệp video"); choices: D.BOXES; value: win.box; nameOf: v => v || I18n.tr("Tự động"); onChosen: v => win.box = v
             }
+            DialogField {
+                id: rename
+                visible: win.sheet === "add" && win.more && win.typed.length === 1 && !win.torrentTyped && !D.listed(win.found) && !/^ed2k:/i.test(win.typed[0])
+                width: parent.width; hint: I18n.tr("Đổi tên tệp (để trống thì giữ tên gốc)")
+                onAccepted: win.finish(); onEscaped: win.leaveSheet()
+            }
+            GetHeaders {
+                id: headers
+                visible: extras.visible
+                width: parent.width; bad: D.headers(text) === null
+                hint: "Cookie: a=b\nReferer: https://…"
+                onEscaped: win.leaveSheet()
+            }
             GetChoice {
-                visible: win.video && win.more
+                id: extras
+                visible: win.sheet === "add" && win.more && !win.torrentTyped && (win.video || (win.typed.length > 0 && win.typed.every(u => /^https?:/i.test(u))))
                 title: I18n.tr("Dùng đăng nhập của trình duyệt"); choices: D.LOGINS; value: win.login; nameOf: v => D.LOGIN_NAMES[v] || I18n.tr("Không"); onChosen: v => win.login = v
             }
             DialogField {
@@ -332,6 +400,8 @@ FloatingWindow {
             } }
             StyledText { text: I18n.tr("Thư mục tải về"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Chip { maxWidth: 400; icon: "folder"; text: link.settings.dir; onClicked: win.pickDir(p => link.send({ op: "set", dir: p })) }
+            GetChoice { title: I18n.tr("Khi tải xong hết"); choices: D.AFTERS; value: link.after; nameOf: v => win.afterText(v); onChosen: v => link.send({ op: "after", name: v }) }
+            GetChoice { title: I18n.tr("Chép liên kết tệp thì tự mở hộp thêm (khi cửa sổ này đang mở)"); choices: [false, true]; value: link.settings.watch === true; nameOf: v => v ? I18n.tr("Bật") : I18n.tr("Tắt"); onChosen: v => link.send({ op: "set", watch: v }) }
             Chip { icon: "share"; text: I18n.tr("Torrent…"); onClicked: win.sheet = "torrent" }
         }
         GetTorrentTune {

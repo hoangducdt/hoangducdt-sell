@@ -124,15 +124,16 @@ type Visit struct {
 	Page   string `json:"page,omitempty"`
 	Agent  string `json:"agent,omitempty"`
 	Cookie string `json:"cookie,omitempty"`
+	More   string `json:"more,omitempty"`
 }
 
 func (v Visit) Valid() bool {
 	for _, s := range []string{v.Page, v.Agent, v.Cookie} {
-		if len(s) > 64<<10 || strings.ContainsFunc(s, func(r rune) bool { return r < ' ' || r == 0x7f }) {
+		if len(s) > 64<<10 || strings.ContainsFunc(s, control) {
 			return false
 		}
 	}
-	return v.Page == "" || ValidLink(v.Page)
+	return validHeaders(v.More) && (v.Page == "" || ValidLink(v.Page))
 }
 
 func SameSite(a, b string) bool {
@@ -332,6 +333,7 @@ func ProxyClient(proxy string) *http.Client {
 		if !webScheme(r.URL) || via[len(via)-1].URL.Scheme == "https" && r.URL.Scheme != "https" {
 			return errUnsafe
 		}
+		keepHeadersHome(r, via[0])
 		return nil
 	}}
 }
@@ -368,6 +370,7 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 	if f.Visit.Cookie != "" {
 		r.Header.Set("Cookie", f.Visit.Cookie)
 	}
+	r = withHeaders(r, f.Visit.More)
 	r.Header.Set("Accept-Encoding", "identity")
 	if from >= 0 {
 		span := fmt.Sprintf("bytes=%d-", from)

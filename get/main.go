@@ -68,6 +68,8 @@ type order struct {
 	Visit    fetch.Visit       `json:"visit"`
 	Media    *fetch.Media      `json:"media"`
 	Whole    bool              `json:"whole"`
+	Login    string            `json:"login"`
+	Watch    *bool             `json:"watch"`
 	Active   *int              `json:"active"`
 	Parts    *int              `json:"parts"`
 	Limit    *int64            `json:"limit"`
@@ -173,7 +175,8 @@ func (h *hub) send(x any) {
 
 func (h *hub) list() map[string]any {
 	jobs, s := h.q.List()
-	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s, "unsaved": h.q.Unsaved()}
+	after, leaving := h.q.Leaving()
+	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s, "unsaved": h.q.Unsaved(), "after": after, "leaving": leaving}
 }
 
 func (h *hub) obey(o order) any {
@@ -196,6 +199,11 @@ func (h *hub) obey(o order) any {
 		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) || torrent.IsRemote(o.URL) {
 			id, err = h.q.AddTorrent(o.URL, dir, o.Pick)
 		} else {
+			if o.Login != "" && o.Media == nil {
+				if o.Visit.Cookie, err = media.LoginCookie(context.Background(), o.Login, o.URL); err != nil {
+					break
+				}
+			}
 			id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media)
 		}
 		if err == nil {
@@ -237,6 +245,14 @@ func (h *hub) obey(o order) any {
 		err = h.q.Relink(o.ID, o.URL)
 	case "remove":
 		err = h.q.Remove(o.ID)
+	case "erase":
+		err = h.q.Erase(o.ID)
+	case "pauseAll":
+		h.q.PauseAll()
+	case "resumeAll":
+		h.q.ResumeAll()
+	case "after":
+		err = h.q.After(o.Name)
 	case "first":
 		err = h.q.First(o.ID)
 	case "clear":
@@ -265,6 +281,9 @@ func (h *hub) obey(o order) any {
 			}
 			if o.Dir != nil {
 				s.Dir = *o.Dir
+			}
+			if o.Watch != nil {
+				s.Watch = *o.Watch
 			}
 			if o.Active != nil {
 				s.Active = *o.Active
@@ -378,6 +397,17 @@ func tell(j queue.Job, words map[string]string) {
 	exec.Command("notify-send", "-a", "Hoàng Đức Sell", "-i", icon, "--", title, escape(j.Name)).Run()
 }
 
+func trash(paths []string) error {
+	return exec.Command("gio", append([]string{"trash", "--"}, paths...)...).Run()
+}
+
+func leave(how string) {
+	verb := map[string]string{"sleep": "suspend", "off": "poweroff"}[how]
+	if verb != "" {
+		exec.Command("systemctl", verb).Run()
+	}
+}
+
 func replaced(self string) bool {
 	running, err := os.Stat("/proc/self/exe")
 	if err != nil {
@@ -429,6 +459,8 @@ func hold(self string) (renew bool, err error) {
 	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now()}
 	q.Changed = func() { h.send(h.list()) }
 	q.Ended = func(j queue.Job, w map[string]string) { go tell(j, w) }
+	q.Trash = trash
+	q.Leave = leave
 	q.Start()
 	go func() {
 		for {
@@ -456,11 +488,14 @@ func hold(self string) (renew bool, err error) {
 			return true, nil
 		}
 		moving, waiting := q.Busy()
+		if q.Go() {
+			h.send(h.list())
+		}
 		if n%10 == 0 && (moving || q.Unsaved()) {
 			q.Save()
 		}
 		if !moving {
-			if !waiting && !q.Unsaved() && h.quiet() {
+			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() {
 				return false, nil
 			}
 			continue

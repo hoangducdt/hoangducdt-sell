@@ -45,6 +45,7 @@ type Settings struct {
 	GitHub   string            `json:"github,omitempty"`
 	Hugging  string            `json:"hugging,omitempty"`
 	Classify bool              `json:"classify,omitempty"`
+	Watch    bool              `json:"watch,omitempty"`
 	Dir      string            `json:"dir"`
 	Active   int               `json:"active"`
 	Parts    int               `json:"parts"`
@@ -128,7 +129,13 @@ type Queue struct {
 	saving     sync.Mutex
 	saves      sync.WaitGroup
 	unsaved    atomic.Bool
+	erasing    map[int64]bool
+	after      string
+	due        time.Time
+	Trash      func(paths []string) error
+	Leave      func(how string)
 	Again      time.Duration
+	Grace      time.Duration
 	Changed    func()
 	Ended      func(job Job, words map[string]string)
 }
@@ -140,6 +147,7 @@ var (
 	ErrHash  = errors.New("hash")
 	ErrNone  = errors.New("none")
 	ErrVisit = errors.New("visit")
+	ErrTrash = errors.New("trash")
 )
 
 const (
@@ -148,7 +156,8 @@ const (
 )
 
 func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
-	q := &Queue{path: path, fallback: downloads, client: fetch.NewClient(), bucket: &fetch.Bucket{}, tune: tune, live: map[int64]*running{}, Again: time.Minute,
+	q := &Queue{path: path, fallback: downloads, client: fetch.NewClient(), bucket: &fetch.Bucket{}, tune: tune, live: map[int64]*running{}, erasing: map[int64]bool{}, Again: time.Minute, Grace: time.Minute,
+		Trash: func([]string) error { return ErrTrash }, Leave: func(string) {},
 		Changed: func() {}, Ended: func(Job, map[string]string) {}}
 	var s saved
 	raw, err := os.ReadFile(path)
@@ -283,6 +292,7 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 	defer q.wg.Done()
 	err := task.Run(ctx)
 	q.mu.Lock()
+	var trash []string
 	start := int64(0)
 	if r := q.live[id]; r != nil {
 		start = r.start
@@ -316,13 +326,24 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 			told = &c
 		}
 	} else {
-		q.drop(task.File())
+		f := task.File()
+		q.drop(f)
+		if q.erasing[id] {
+			delete(q.erasing, id)
+			trash = products(f)
+		}
 	}
 	words := q.settings.Words
 	q.trim()
 	q.fill()
+	if told != nil {
+		q.arm()
+	}
 	q.mu.Unlock()
 	q.touched()
+	if len(trash) > 0 {
+		_ = q.Trash(trash)
+	}
 	if told != nil {
 		q.Ended(*told, words)
 	}
@@ -364,7 +385,7 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 	if hash != "" && !fetch.ValidHash(hash) {
 		return 0, ErrHash
 	}
-	if !visit.Valid() || !choice.Valid() {
+	if !visit.Valid() || !choice.Valid() || choice != nil && visit.More != "" {
 		return 0, ErrVisit
 	}
 	q.mu.Lock()
@@ -511,7 +532,11 @@ func (q *Queue) Relink(id int64, link string) error {
 	})
 }
 
-func (q *Queue) Remove(id int64) error {
+func (q *Queue) Remove(id int64) error { return q.remove(id, false) }
+
+func (q *Queue) Erase(id int64) error { return q.remove(id, true) }
+
+func (q *Queue) remove(id int64, files bool) error {
 	q.mu.Lock()
 	i := slices.IndexFunc(q.jobs, func(j *Job) bool { return j.ID == id })
 	if i < 0 {
@@ -519,8 +544,27 @@ func (q *Queue) Remove(id int64) error {
 		return ErrNone
 	}
 	j := q.jobs[i]
+	files = files && (j.State == Done || j.Torrent != nil)
+	var trash []string
+	if files && q.live[id] == nil {
+		trash = products(j.File)
+	}
+	if len(trash) > 0 {
+		q.mu.Unlock()
+		if err := q.Trash(trash); err != nil {
+			return ErrTrash
+		}
+		q.mu.Lock()
+		if i = slices.Index(q.jobs, j); i < 0 {
+			q.mu.Unlock()
+			return nil
+		}
+	}
 	q.jobs = slices.Delete(q.jobs, i, i+1)
 	if q.live[id] != nil {
+		if files {
+			q.erasing[id] = true
+		}
 		q.halt(j)
 	} else {
 		q.drop(j.File)

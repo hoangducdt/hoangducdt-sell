@@ -59,8 +59,9 @@ StyledRect {
                 model: D.actions(root.job)
                 IconButton {
                     required property string modelData
-                    icon: ({ files: "list", pause: "pause", resume: "play_arrow", restart: "restart_alt", relink: "link", remove: "close", open: "open_in_new", folder: "folder_open" })[modelData]
+                    icon: ({ files: "list", pause: "pause", resume: "play_arrow", restart: "restart_alt", relink: "link", remove: "close", erase: "delete", open: "open_in_new", folder: "folder_open" })[modelData]
                     tooltip: ({ files: I18n.tr("Tệp, tracker và người chia sẻ"), pause: root.job.seeding ? I18n.tr("Dừng chia sẻ") : I18n.tr("Tạm dừng"), resume: I18n.tr("Tải tiếp"), restart: I18n.tr("Tải lại từ đầu"), relink: I18n.tr("Thay liên kết"), open: I18n.tr("Mở tệp"), folder: I18n.tr("Mở thư mục chứa"),
+                                 erase: I18n.tr("Bỏ khỏi danh sách và đưa tệp vào thùng rác"),
                                  remove: root.done ? I18n.tr("Bỏ khỏi danh sách, giữ tệp") : root.job.torrent ? I18n.tr("Bỏ khỏi danh sách, giữ phần đã tải") : I18n.tr("Bỏ và xoá phần đã tải") })[modelData]
                     onClicked: root.asked(modelData)
                 }
