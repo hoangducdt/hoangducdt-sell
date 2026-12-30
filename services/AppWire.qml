@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.components
+import "../lib/appcfg.js" as C
+import "../lib/proc.js" as Proc
 
 Scope {
     id: root
@@ -43,10 +45,13 @@ Scope {
         }
         onStarted: { write(content); stdinEnabled = false; }
         onExited: (code) => {
+            const r = C.wireExit(code, root.lastWritten, writer.content);
+            root.lastWritten = r.lastWritten;
             if (code === 0) root.written();
-            else if (code === 3) { root.lastWritten = ""; root.apply(); }
+            if (r.reapply) root.apply();
+            if (r.failed) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không áp được màu cho %1").arg(root.kind), (errs.text.trim().split("\n").pop() || I18n.tr("Lỗi %1").arg(code)) + "\n" + root.file, { icon: "dialog-warning" }));
             if (queued) { const j = queued; queued = null; start(j); }
         }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("[sell] colours for " + root.kind + ":", text.trim()) }
+        stderr: StdioCollector { id: errs; onStreamFinished: if (text.trim()) console.warn("[sell] colours for " + root.kind + ":", text.trim()) }
     }
 }
