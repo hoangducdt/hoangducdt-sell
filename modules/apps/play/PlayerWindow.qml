@@ -111,7 +111,7 @@ FloatingWindow {
         say(I18n.tr("Đã thêm %1 mục").arg(media.length));
     }
     function add(): void {
-        FilePicker.pick({ title: I18n.tr("Thêm vào danh sách phát"), many: true, start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Video và nhạc") + " | " + P.filters("").join(" ")] }, (p, all) => append(all));
+        FilePicker.pick({ title: I18n.tr("Thêm vào danh sách phát"), multiple: true, start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Video và nhạc") + " | " + P.filters("").join(" ")] }, (p, all) => append(all));
     }
     function addFolder(): void {
         FilePicker.pick({ title: I18n.tr("Thêm cả thư mục"), folder: true, start: local ? V.dirOf(file) + "/" : "" }, p => { if (p) { lister.command = Proc.run(P.treeArgv(p)); lister.rerun(); } });

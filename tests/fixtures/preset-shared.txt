@@ -309,6 +309,7 @@ dashboard.perf.group
 dashboard.perf.sort
 dashboard.perf.span
 dashboard.perf.record
+dashboard.perf.refreshMs
 dashboard.pins
 wallpaper.enabled
 wallpaper.dirs

@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"io"
 	"io/fs"
@@ -27,6 +28,8 @@ type Entry struct {
 	Size      int64  `json:"size"`
 	Packed    int64  `json:"packed"`
 	Encrypted bool   `json:"encrypted"`
+	Modified  string `json:"modified,omitempty"`
+	Mode      string `json:"mode,omitempty"`
 }
 
 type CreateOpts struct {
@@ -245,8 +248,14 @@ func parseSlt(raw []byte) []Entry {
 			cur.Dir = v == "+"
 		case "Attributes":
 			cur.Dir = cur.Dir || strings.HasPrefix(v, "D")
+			if _, mode, ok := strings.Cut(v, " "); ok && len(mode) == 10 {
+				cur.Mode = mode
+			}
 		case "Encrypted":
 			cur.Encrypted = v == "+"
+		case "Modified":
+			cur.Modified = v[:min(len(v), 16)]
+
 		}
 	}
 	flush()
@@ -272,7 +281,7 @@ func (b *Book) List(ctx context.Context) ([]Entry, error) {
 	if b.tarred() {
 		var out []Entry
 		err := b.walk(ctx, func(name string, h *tar.Header, _ io.Reader) (bool, error) {
-			out = append(out, Entry{Path: name, Dir: h.Typeflag == tar.TypeDir, Size: h.Size})
+			out = append(out, Entry{Path: name, Dir: h.Typeflag == tar.TypeDir, Size: h.Size, Modified: h.ModTime.Local().Format("2006-01-02 15:04"), Mode: h.FileInfo().Mode().String()})
 			return len(out) >= mostListed, nil
 		})
 		return out, err
@@ -769,6 +778,53 @@ func (b *Book) Delete(ctx context.Context, entries []string) error {
 		argv = append(argv, "-i!"+strings.TrimSuffix(e, "/"))
 	}
 	return b.sevenEdit(ctx, nil, append(argv, "--", "/out/"+filepath.Base(b.Path))...)
+}
+
+const mostNote = 0xFFFF
+
+func (b *Book) SetNote(ctx context.Context, note string) error {
+	if err := b.check(); err != nil {
+		return err
+	}
+	if !strings.HasSuffix(strings.ToLower(b.Path), ".zip") {
+		return ErrFormat
+	}
+	if len(note) > mostNote {
+		return unix.EINVAL
+	}
+	return b.edit(ctx, func(work string) error { return writeNote(work, note) })
+}
+
+func writeNote(path, note string) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	tail := min(st.Size(), 22+mostNote)
+	buf := make([]byte, tail)
+	if _, err := f.ReadAt(buf, st.Size()-tail); err != nil {
+		return err
+	}
+	for i := len(buf) - 22; i >= 0; i-- {
+		if string(buf[i:i+4]) != "PK\x05\x06" || int(binary.LittleEndian.Uint16(buf[i+20:])) != len(buf)-i-22 {
+			continue
+		}
+		at := st.Size() - tail + int64(i) + 20
+		if err := f.Truncate(at); err != nil {
+			return err
+		}
+		out := binary.LittleEndian.AppendUint16(nil, uint16(len(note)))
+		if _, err := f.WriteAt(append(out, note...), at); err != nil {
+			return err
+		}
+		return f.Sync()
+	}
+	return ErrFormat
 }
 
 func (b *Book) Rename(ctx context.Context, from, to string) error {

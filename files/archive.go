@@ -95,6 +95,8 @@ func (s *server) archiveManage(r request, file, dir string, src []string, bad fu
 			err = b.Delete(ctx, r.Entries)
 		case "archiveRename":
 			err = b.Rename(ctx, r.Entry, r.NewName)
+		case "archiveNote":
+			err = b.SetNote(ctx, r.Note)
 		}
 		s.mu.Lock()
 		delete(s.jobs, r.ID)

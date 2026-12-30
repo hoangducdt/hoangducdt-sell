@@ -54,6 +54,7 @@ type request struct {
 	Entries      []string `json:"entries,omitempty"`
 	Entry        string   `json:"entry,omitempty"`
 	NewName      string   `json:"newName,omitempty"`
+	Note         string   `json:"note,omitempty"`
 	Conflict     string   `json:"conflict,omitempty"`
 	Into         string   `json:"into,omitempty"`
 }
@@ -276,7 +277,7 @@ func (s *server) handle(r request) {
 		} else {
 			s.start(r, unpack(r, src, dir), bad)
 		}
-	case "archiveOpen", "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename":
+	case "archiveOpen", "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename", "archiveNote":
 		s.archiveManage(r, path, dir, src, bad)
 	case "lstat":
 		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()
