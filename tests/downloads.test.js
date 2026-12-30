@@ -51,7 +51,8 @@ test("actions: data that no longer matches the server is only downloaded anew, n
 
 test("every trouble and refusal the program can send has words, in three languages", () => {
     const go = f => fs.readFileSync(path.join(root, "get", f), "utf8");
-    const codes = new Set([...go("internal/fetch/fetch.go").matchAll(/^\t[A-Z]\w+\s+= "(\w+)"$/gm)].map(m => m[1]));
+    const codes = new Set(["internal/fetch/fetch.go", "internal/torrent/task.go"].flatMap(f => [...go(f).matchAll(/^\t[A-Z]\w+\s+= "(\w+)"$/gm)].map(m => m[1])));
+    for (const c of ["torrent", "libtorrent"]) assert.ok(codes.has(c), c);
     const { DICT } = require("../lib/i18n.js");
     assert.ok(codes.size > 7);
     for (const c of codes) assert.ok(D.TROUBLES[c], c);
@@ -103,4 +104,68 @@ test("a video: playlists are known by their name, the choices follow what the pa
     assert.deepEqual(D.subsOf(list), ["vi", "en"]);
     assert.deepEqual(D.subsOf({ subs: ["fr"] }), ["fr"]);
     assert.deepEqual(D.toggled(D.toggled([], "vi"), "vi"), []);
+});
+
+test("torrents: magnets and local .torrent files are taken with links, a dropped file as its path", () => {
+    const m = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=a%20b";
+    assert.deepEqual(D.links("https://a.b/x " + m + " /home/u/Tải xuống/x.torrent file:///home/u/c%20d.torrent"), ["https://a.b/x", m, "/home/u/c d.torrent"]);
+    assert.deepEqual(D.sources(["file:///home/u/T%E1%BA%A3i/x.torrent", "/tmp/y.torrent", m]), ["/home/u/Tải/x.torrent", "/tmp/y.torrent", m]);
+    for (const s of ["magnet:?dn=x", "magnet:?xt=urn:sha1:abc", "relative.torrent", "/etc/passwd", "file:///etc/passwd", "file://host/x.torrent", "/a/../x.torrent"]) assert.deepEqual(D.links(s), [], s);
+    assert.ok(D.isTorrent(m) && D.isTorrent("/x/y.TORRENT") && !D.isTorrent("https://a/b.torrent"));
+    const e = { SELL_APP_ARGC: "2", SELL_APP_ARG0: m, SELL_APP_ARG1: "file:///tmp/z.torrent" };
+    assert.deepEqual(D.given(k => e[k]), [m, "/tmp/z.torrent"]);
+});
+
+test("torrents: a seeding one says so, offers only what fits, and its files are picked before it starts", () => {
+    const seeding = { state: "running", torrent: true, seeding: true, size: 10, got: 10, up: 2048, sent: 4096, peers: 3 };
+    assert.deepEqual(D.actions(seeding), ["files", "folder", "pause", "remove"]);
+    assert.ok(!D.actions({ state: "failed", trouble: "network", torrent: true }).includes("relink"));
+    assert.ok(D.actions({ state: "paused", torrent: true }).includes("files"));
+    assert.equal(D.part(seeding), 1);
+    assert.equal(D.secondsLeft(seeding), -1);
+    assert.equal(D.totalRate([seeding, { state: "running", rate: 5 }]), 5);
+    assert.equal(D.phase(seeding), "seeding");
+    assert.equal(D.phase({ state: "running", torrent: true, pick: true, size: 0 }), "pick");
+    assert.equal(D.phase({ state: "running", torrent: true, size: -1 }), "meta");
+    assert.equal(D.phase({ state: "running" }), "");
+    const f = D.fileTree([{ path: "g/a.bin", size: 4 }, { path: "g/.pad/1", size: 9, pad: true }, { path: "g/s/c.txt", size: 7 }], [true, false, false], [4, 0, 2]);
+    assert.deepEqual(f.map(x => [x.index, x.name, x.dir, x.want, x.part]), [[0, "a.bin", "g", true, 1], [2, "c.txt", "g/s", false, 2 / 7]]);
+    assert.equal(D.wantedSize(f, [true, false, true]), 11);
+    assert.deepEqual(D.wantAll(f, 3, false), [false, false, false]);
+    assert.deepEqual(D.wantAll(f, 3, true), [true, false, true]);
+});
+
+test("torrents: tracker lists typed in the settings keep only announce links", () => {
+    assert.deepEqual(D.trackerLines("udp://a:1/announce\n\nhttps://b/x  javascript:x\nudp://a:1/announce\nfile:///x\nwss://c/d"), ["udp://a:1/announce", "https://b/x", "wss://c/d"]);
+    assert.deepEqual(D.SEED_RATIOS[0], 0);
+    assert.ok(D.ENCRYPTION.includes("force") && D.ENCRYPTION.includes("off") && D.ENCRYPTION.includes("allow"));
+});
+
+test("app.sh get: a magnet stays a magnet and a .torrent file is given by its full path; the app opens both", () => {
+    const os = require("node:os"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-get-")), log = path.join(d, "log");
+    try {
+        fs.writeFileSync(path.join(d, "qs"), '#!/bin/sh\n[ "$6" = raise ] && { echo ok; exit 0; }\nprintf "%s|" "$7" >> "$LOG"; echo ok\n', { mode: 0o755 });
+        const m = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=x";
+        spawnSync("bash", [path.join(root, "scripts/app.sh"), "get", m, "a b.torrent", "https://a/b"], { cwd: d, env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log } });
+        assert.equal(fs.readFileSync(log, "utf8"), m + "|" + path.join(fs.realpathSync(d), "a b.torrent") + "|https://a/b|");
+    } finally { fs.rmSync(d, { recursive: true }); }
+    const desk = fs.readFileSync(path.join(root, "assets/apps/dev.hoangducdt.sell.get.desktop"), "utf8");
+    assert.match(desk, /^MimeType=.*application\/x-bittorrent;.*x-scheme-handler\/magnet;/m);
+});
+
+test("torrents: the choice follows the files once they are known, and never a reply that has none yet", () => {
+    assert.equal(D.chosenFrom({ files: null }), null);
+    assert.equal(D.chosenFrom({}), null);
+    const f = [{ path: "g/a", size: 1 }, { path: "g/.pad/0", size: 3, pad: true }, { path: "g/b", size: 2 }];
+    assert.deepEqual(D.chosenFrom({ files: f }), [true, false, true]);
+    assert.deepEqual(D.chosenFrom({ files: f, want: [false, false, true] }), [false, false, true]);
+    assert.deepEqual(D.chosenFrom({ files: f, want: [true] }), [true, false, true]);
+    const w = fs.readFileSync(path.join(root, "modules/apps/get/GetTorrent.qml"), "utf8");
+    assert.match(w, /D\.chosenFrom\(m\)/);
+});
+
+test("torrents: seeds and peers show how many are connected and, when known, how many there are", () => {
+    assert.equal(D.swarm({ seeds: 2, peers: 5, swarmSeeds: 40, swarmPeers: -1 }), "2 (40) / 5");
+    assert.equal(D.swarm({}), "0 / 0");
 });

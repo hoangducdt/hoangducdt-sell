@@ -121,6 +121,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `photos` | trình quản lý tệp: ngày chụp ảnh và xoay ảnh JPEG không mất chất lượng (exiv2, jpegtran) |
 | `archives` | trình quản lý tệp: nén, giải nén trong hộp cát (bubblewrap), mở 7z / rar có mật khẩu (7zip) |
 | `pdf` | trình xem PDF của Sell (poppler-glib, python-gobject, python-cairo), đọc tệp trong hộp cát (bubblewrap) |
+| `torrent` | trình tải của Sell: torrent và magnet (libtorrent-rasterbar) |
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
 | `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: như OneDrive (cùng chương trình và gói), Docs / Sheets / Slides mở trong trình duyệt; đăng nhập trong Cài đặt |

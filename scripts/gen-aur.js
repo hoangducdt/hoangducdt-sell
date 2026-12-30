@@ -21,6 +21,7 @@ const GROUP_EN = {
     photos: "file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran)",
     archives: "file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip)",
     pdf: "the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)",
+    torrent: "torrents and magnet links in the Sell download manager (libtorrent)",
     fingerprint: "unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)",
     onedrive: "OneDrive: files download on open, keep on this device, free up space, Nautilus menu",
     gdrive: "Google Drive: files download on open, keep on this device, free up space, Nautilus menu; Docs / Sheets / Slides open in the browser",

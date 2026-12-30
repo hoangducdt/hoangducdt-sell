@@ -39,8 +39,10 @@ FloatingWindow {
     property bool more: false
     onLoginChanged: relook()
     onWholeChanged: relook()
+    property var shownPicks: []
     readonly property var typed: sheet === "add" ? D.links(address.text) : []
-    onTypedChanged: { if (typed.length !== 1) video = false; else if (D.looksVideo(typed[0])) video = true; if (typed[0] !== lookingAt) forgetLook(); }
+    readonly property bool torrentTyped: typed.length > 0 && typed.every(D.isTorrent)
+    onTypedChanged: { if (typed.length !== 1 || D.isTorrent(typed[0])) video = false; else if (D.looksVideo(typed[0])) video = true; if (typed[0] !== lookingAt) forgetLook(); }
     onVideoChanged: look()
     function forgetLook(): void { lookingAt = ""; found = null; lookTrouble = ""; quality = 0; subs = []; picked = []; whole = false; if (video) lookSoon.restart(); }
     function look(): void {
@@ -63,14 +65,14 @@ FloatingWindow {
     function say(text: string): void { note = text; noteTimer.restart(); }
     function add(text: string, hash: string, dir: string): int {
         const l = D.links(text);
-        if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return 0; }
+        if (!l.length) { say(I18n.tr("Không thấy liên kết, magnet hay tệp .torrent nào")); return 0; }
         const one = l.length === 1 && video && sheet === "add";
         const how = one ? D.mediaOf({ quality: quality, subs: subs, loose: loose, sound: sound, box: box, login: login }) : null;
         if (one && D.listed(found)) {
             for (const url of picked) link.send({ op: "add", url: url, dir: dir, media: how });
             return picked.length;
         }
-        for (const url of l) link.send(one ? { op: "add", url: url, dir: dir, media: how } : { op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
+        for (const url of l) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: dir, pick: true } : one ? { op: "add", url: url, dir: dir, media: how } : { op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
         return l.length;
     }
     function begin(text: string): void { sheet = "add"; video = false; address.text = text; into = ""; sum.text = ""; focusAddress(); }
@@ -79,12 +81,12 @@ FloatingWindow {
         if (sheet === "add") {
             const f = D.addForm(address.text, sum.text);
             if (video && (!found || (D.listed(found) && !picked.length))) return;
-            if (f.badHash && !video) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
+            if (f.badHash && !video && !torrentTyped) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
             if (!add(address.text, f.hash, into)) return;
         }
         else if (sheet === "relink") {
             const l = D.links(address.text);
-            if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return; }
+            if (!l.length || D.isTorrent(l[0])) { say(I18n.tr("Không thấy liên kết http hay https nào")); return; }
             link.send({ op: "relink", id: relinking, url: l[0] });
         }
         leaveSheet();
@@ -94,6 +96,7 @@ FloatingWindow {
         if (!job) return;
         if (what === "open") Quickshell.execDetached(["xdg-open", job.dir + "/" + job.name]);
         else if (what === "folder") Quickshell.execDetached(Opener.dirArgv(job.dir));
+        else if (what === "files") detail.show(job);
         else if (what === "relink") { relinking = job.id; sheet = "relink"; address.text = ""; focusAddress(); }
         else link.send({ op: what, id: job.id });
     }
@@ -107,10 +110,20 @@ FloatingWindow {
     function toggle(): void { const j = current(); if (j) { const a = D.actions(j); ask(j, a.includes("resume") ? "resume" : a[0]); } }
     function pickDir(then: var): void { FilePicker.pick({ title: I18n.tr("Chọn thư mục tải về"), folder: true, start: (into || link.settings.dir) + "/" }, p => { if (p) then(p); }); }
 
-    Component.onCompleted: { for (const url of given) link.send({ op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
+    Component.onCompleted: { for (const url of given) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: "", pick: true } : { op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
+    function offerPick(): void {
+        if (sheet || detail.open) return;
+        const j = link.jobs.find(x => D.phase(x) === "pick" && shownPicks.indexOf(x.id) < 0);
+        if (!j) return;
+        shownPicks = shownPicks.concat([j.id]);
+        detail.show(j);
+    }
+    Connections { target: link; function onJobsChanged(): void { win.offerPick(); } }
 
     GetLink { id: link; onRefused: why => { const t = D.refusalText(why); if (t) win.say(I18n.tr(t)); }
         onLooked: m => { if (m.ask !== win.turn || m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; win.picked = (win.found?.entries ?? []).map(e => e.url); }
+        onFiled: m => detail.filed(m)
+        onDetailed: m => detail.detailed(m)
     }
     Timer { id: lookSoon; interval: 600; onTriggered: win.look() }
     Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
@@ -135,7 +148,11 @@ FloatingWindow {
         function sheetAdd(url: string, asVideo: bool): string { win.begin(url); win.video = asVideo; return "ok"; }
         function choose(quality: int, subs: string): string { win.quality = quality; win.subs = subs ? subs.split(",") : []; return "ok"; }
         function accept(): string { win.finish(); return "ok"; }
-        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, picked: win.picked, whole: win.whole, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view }); }
+        function files(id: int): string { const j = link.jobs.find(x => x.id === id); if (!j || !j.torrent) return "no"; detail.show(j); return "ok"; }
+        function pickFiles(bits: string): string { if (!detail.open || !/^[01]+$/.test(bits)) return "no"; detail.want = bits.split("").map(c => c === "1"); detail.accept(); return "ok"; }
+        function torrentTab(tab: string): string { detail.tab = tab; detail.ask(); return "ok"; }
+        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, picked: win.picked, whole: win.whole, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view,
+                                                   torrent: detail.open ? { id: detail.jobId, tab: detail.tab, files: detail.files, want: detail.want, detail: detail.detail } : null }); }
     }
 
     Item {
@@ -144,7 +161,9 @@ FloatingWindow {
         focus: true
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, k = e.key;
-            if (k === Qt.Key_Escape && win.sheet) win.leaveSheet();
+            if (k === Qt.Key_Escape && detail.open) detail.leave();
+            else if (k === Qt.Key_Escape && win.sheet) win.leaveSheet();
+            else if (detail.open) return;
             else if (ctrl && (k === Qt.Key_W || k === Qt.Key_Q)) Qt.quit();
             else if (win.sheet) return;
             else if (ctrl && k === Qt.Key_V) win.beginPaste();
@@ -171,6 +190,7 @@ FloatingWindow {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
             spacing: Theme.spacing.small
             Chip { icon: "add_link"; text: I18n.tr("Thêm liên kết"); selected: true; onClicked: win.beginPaste() }
+            Chip { icon: "file_open"; text: I18n.tr("Mở tệp .torrent"); onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp .torrent"), start: link.settings.dir + "/" }, p => { if (p && D.isTorrent(p)) win.begin(p); else if (p) win.say(I18n.tr("Không phải tệp .torrent")); }) }
             Item { Layout.fillWidth: true }
             Repeater {
                 model: D.VIEWS
@@ -226,10 +246,10 @@ FloatingWindow {
             open: win.sheet === "add" || win.sheet === "relink"
             title: win.sheet === "relink" ? I18n.tr("Thay liên kết") : I18n.tr("Thêm liên kết")
             accept: win.sheet === "relink" ? I18n.tr("Tải tiếp") : I18n.tr("Tải xuống")
-            ready: win.sheet === "add" ? (win.video ? win.found !== null && (!D.listed(win.found) || win.picked.length > 0) : D.addForm(address.text, sum.text).ready) : D.links(address.text).length > 0
+            ready: win.sheet === "add" ? (win.video ? win.found !== null && (!D.listed(win.found) || win.picked.length > 0) : win.torrentTyped || D.addForm(address.text, sum.text).ready) : D.links(address.text).length > 0
             onAccepted: win.finish()
             onClosed: win.leaveSheet()
-            DialogField { id: address; width: parent.width; hint: "https://"; onAccepted: win.finish(); onEscaped: win.leaveSheet() }
+            DialogField { id: address; width: parent.width; hint: win.sheet === "add" ? I18n.tr("https://, magnet: hoặc đường dẫn .torrent") : "https://"; onAccepted: win.finish(); onEscaped: win.leaveSheet() }
             StyledText {
                 visible: win.sheet === "add" && D.links(address.text).length > 1
                 text: I18n.tr("%1 liên kết").arg(D.links(address.text).length); size: "small"; color: Theme.colors.m3onSurfaceVariant
@@ -239,7 +259,7 @@ FloatingWindow {
                 text: I18n.tr("Lấy lại liên kết mới của đúng tệp này rồi dán vào. Phần đã tải được giữ và kiểm lại trước khi tải tiếp.")
             }
             GetChoice {
-                visible: win.typed.length === 1
+                visible: win.typed.length === 1 && !win.torrentTyped
                 title: I18n.tr("Kiểu tải"); choices: [false, true]; value: win.video
                 nameOf: v => v ? I18n.tr("Video của trang") : I18n.tr("Tệp"); onChosen: v => win.video = v
             }
@@ -283,7 +303,7 @@ FloatingWindow {
             }
             DialogField {
                 id: sum
-                visible: win.sheet === "add" && !win.video && D.addForm(address.text, text).hashShown
+                visible: win.sheet === "add" && !win.video && !win.torrentTyped && D.addForm(address.text, text).hashShown
                 width: parent.width; bad: D.addForm(address.text, text).badHash
                 hint: I18n.tr("Mã SHA-256 hoặc SHA-512 để kiểm (không bắt buộc)")
                 onAccepted: win.finish(); onEscaped: win.leaveSheet()
@@ -302,6 +322,19 @@ FloatingWindow {
             GetChoice { title: I18n.tr("Số phần của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
             StyledText { text: I18n.tr("Thư mục tải về"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Chip { maxWidth: 400; icon: "folder"; text: link.settings.dir; onClicked: win.pickDir(p => link.send({ op: "set", dir: p })) }
+            Chip { icon: "share"; text: I18n.tr("Torrent…"); onClicked: win.sheet = "torrent" }
+        }
+        GetTorrentTune {
+            open: win.sheet === "torrent"
+            settings: link.settings.torrent ?? ({})
+            onChanged: o => link.send({ op: "set", torrent: o })
+            onClosed: win.sheet = "tune"
+        }
+        GetTorrent {
+            id: detail
+            jobs: link.jobs
+            onAsked: o => link.send(o)
+            onClosed: { keys.forceActiveFocus(); Qt.callLater(win.offerPick); }
         }
         StyledRect {
             visible: win.note !== ""

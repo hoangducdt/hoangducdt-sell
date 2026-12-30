@@ -110,6 +110,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `photos` | 文件管理器：照片拍摄日期和无损旋转 JPEG（exiv2、jpegtran） |
 | `archives` | 文件管理器：在沙箱中压缩、解压（bubblewrap），打开加密的 7z / rar（7zip） |
 | `pdf` | Sell 的 PDF 阅读器（poppler-glib、python-gobject、python-cairo），在沙箱中读取文件（bubblewrap） |
+| `torrent` | Sell 的下载器：种子和磁力链接（libtorrent-rasterbar） |
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 | `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
