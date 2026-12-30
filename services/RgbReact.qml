@@ -30,14 +30,26 @@ Singleton {
         const c = RR.frame({ now, mode, base: String(Theme.colors.m3primary), level: lvl,
                              temp: RR.hottest(SysInfo.cpuTemp, SysInfo.gpu?.temp ?? -1), flash, recording });
         if (!c) { release(true); return; }
-        if (!engaged) engage();
+        if (!engaged) { if (!mayEngage()) return; engage(); }
         if (RR.due(last, c, now, mode === "temp" && !flash && !recording ? 0 : 60)) {
             helper.write(RR.line(Rgb.devices, c) + "\n");
             last = { color: c, at: now };
         }
     }
+    property int helperFails: 0
+    property real helperSince: 0
+    property real helperHeld: 0
+    function mayEngage(): bool { return helperHeld >= 0 && Date.now() >= helperHeld; }
+    function helperDied(): void {
+        engaged = false;
+        last = null;
+        const r = Proc.restartPlan({ fails: helperFails, since: helperSince }, Date.now(), { base: 2000, cap: 60000, max: 6 });
+        helperFails = r.fails;
+        helperHeld = r.delay < 0 ? -1 : Date.now() + r.delay;
+    }
     function engage(): void {
         engaged = true;
+        helperSince = Date.now();
         last = null;
         const a = RR.directArgv(Rgb.devices);
         if (a && !direct.running) { direct.command = Proc.run(a); direct.running = true; }
@@ -50,7 +62,7 @@ Singleton {
         last = null;
         if (restore) { Rgb.restore = true; Rgb.apply(); }
     }
-    onUsableChanged: if (!usable) { flash = null; release(!Rgb.dark); }
+    onUsableChanged: { helperFails = 0; helperHeld = 0; if (!usable) { flash = null; release(!Rgb.dark); } }
     onTickChanged: if (tick === 0) release(true)
 
     function flashWith(color: string): void { if (usable) flash = { at: Date.now(), color }; }
@@ -83,6 +95,6 @@ Singleton {
         id: helper
         stdinEnabled: true
         command: Proc.guarded(["python3", "-I", Quickshell.shellDir + "/scripts/rgb-direct.py"])
-        onExited: code => { if (code !== 0 && root.engaged) { root.engaged = false; root.last = null; } }
+        onExited: code => { if (code !== 0 && root.engaged) root.helperDied(); }
     }
 }

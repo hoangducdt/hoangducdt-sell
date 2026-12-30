@@ -48,12 +48,22 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.installed = !!Proc.present(text).openrgb }
     }
     onActiveChanged: {
-        if (active) { status = "starting"; server.running = true; firstList.restart(); }
-        else { server.running = false; firstList.stop(); devices = []; status = "idle"; }
+        if (active) { status = "starting"; serverFails = 0; serverSince = Date.now(); server.running = true; firstList.restart(); }
+        else { serverAgain.stop(); server.running = false; firstList.stop(); devices = []; status = "idle"; }
     }
+    property int serverFails: 0
+    property real serverSince: 0
+    function serverDied(): void {
+        const r = Proc.restartPlan({ fails: serverFails, since: serverSince }, Date.now(), { base: 5000, cap: 300000, max: 5 });
+        serverFails = r.fails;
+        if (r.delay >= 0) { serverAgain.interval = r.delay; serverAgain.restart(); }
+        rescan();
+    }
+    Timer { id: serverAgain; onTriggered: if (root.active && !server.running) { root.serverSince = Date.now(); server.running = true; root.rescan(); } }
     Process {
         id: server
         command: Proc.guarded(["openrgb", "--server", "--noautoconnect"])
+        onExited: if (root.active) root.serverDied()
     }
     Timer { id: firstList; interval: 9000; onTriggered: root.rescan() }
     Process {

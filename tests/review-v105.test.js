@@ -105,3 +105,12 @@ test("a bar that goes away says so; hot corners give way only to a bar or dock t
         assert.doesNotMatch(read(f), /Config\.get\("dock\.enabled", true\) && Theme\.dockEdgeFor|Theme\.barOn \?/, f);
     }
 });
+
+test("RGB: a helper or an OpenRGB server that keeps dying is started again later and later, then left alone (B18)", () => {
+    const react = read("services/RgbReact.qml"), rgb = read("services/Rgb.qml");
+    assert.match(react, /if \(!engaged\) \{ if \(!mayEngage\(\)\) return; engage\(\); \}/);
+    assert.match(react, /onExited: code => \{ if \(code !== 0 && root\.engaged\) root\.helperDied\(\); \}/);
+    assert.match(react, /Proc\.restartPlan\(\{ fails: helperFails, since: helperSince \}/);
+    assert.match(rgb, /id: server[\s\S]*?onExited: if \(root\.active\) root\.serverDied\(\)/);
+    assert.match(rgb, /Proc\.restartPlan\(\{ fails: serverFails, since: serverSince \}/);
+});
