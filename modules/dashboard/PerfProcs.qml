@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import qs.config
 import qs.theme
@@ -35,7 +36,7 @@ ColumnLayout {
     property string opened: ""
     property string menu: ""
     property string asking: ""
-    property int shellPid: 0
+    readonly property int shellPid: Quickshell.processId
     property int cores: 0
     property var termed: ({})
 
@@ -63,7 +64,6 @@ ColumnLayout {
     function bytes(v: var): string { return v === null || v === undefined ? "—" : Sys.formatBytes(v); }
 
     Timer { id: askReset; interval: 4000; onTriggered: root.asking = "" }
-    Process { running: true; command: ["sh", "-c", "echo $PPID"]; stdout: StdioCollector { onStreamFinished: root.shellPid = parseInt(text) || 0 } }
     Process { running: true; command: Proc.run(["nproc"]); stdout: StdioCollector { onStreamFinished: root.cores = parseInt(text) || 0 } }
     Process { id: killer; onExited: if (root.want && !sampler.running) sampler.running = true }
     Process {
