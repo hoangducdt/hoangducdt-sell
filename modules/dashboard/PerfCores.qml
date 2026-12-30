@@ -8,6 +8,7 @@ ColumnLayout {
     id: root
 
     property var cores: []
+    property var coreHist: ({})
 
     visible: cores.length > 0
     Layout.fillWidth: true
@@ -26,26 +27,29 @@ ColumnLayout {
             StyledRect {
                 id: tile
                 required property var modelData
-                width: 96
-                height: 36
+                width: 108
+                height: 50
                 radius: Theme.rounding.small
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
 
-                Rectangle {
+                PerfSparkline {
                     anchors.left: parent.left
+                    anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: 4
-                    radius: 2
-                    width: Math.max(0, Math.min(1, tile.modelData.pct / 100)) * parent.width
-                    color: tile.modelData.pct >= 85 ? Theme.colors.m3error : tile.modelData.pct >= 60 ? Theme.colors.m3tertiary : Theme.colors.m3primary
-                    Behavior on width { NumberAnimation { duration: Theme.anim.fast } }
+                    anchors.margins: 4
+                    height: 22
+                    seriesA: root.coreHist[tile.modelData.id] || []
+                    maxVal: 100
+                    colorA: tile.modelData.pct >= 85 ? Theme.colors.m3error : tile.modelData.pct >= 60 ? Theme.colors.m3tertiary : Theme.colors.m3primary
                 }
 
                 RowLayout {
-                    anchors.fill: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    anchors.bottomMargin: 4
+                    anchors.topMargin: 4
                     StyledText {
                         text: "C" + tile.modelData.id
                         size: "small"

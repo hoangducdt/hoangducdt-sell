@@ -136,3 +136,78 @@ test("procDetail + serviceDetail parsers and safe argv builders", () => {
     assert.equal(sd.fragmentPath, "/usr/lib/systemd/system/nm.service");
     assert.equal(sd.logs, "line 1\nline 2");
 });
+
+test("parseDiskMeta + ejectDiskArgv: disk model, kind, formatted size, system flag, SMART, safe eject", () => {
+    const lsblk = JSON.stringify({
+        blockdevices: [
+            {
+                name: "nvme0n1", model: "Samsung 990 PRO", size: 1000000000000, rota: false, tran: "nvme", rm: false,
+                children: [{ name: "nvme0n1p1", mountpoints: ["/"], fssize: 900000000000 }]
+            },
+            {
+                name: "sda", model: "SanDisk Ultra", size: 32000000000, rota: false, tran: "usb", rm: true,
+                children: [{ name: "sda1", mountpoints: ["/run/media/u/usb"], fssize: 30000000000 }]
+            }
+        ]
+    });
+    const smart = "#dev nvme0n1\n    SmartFailing: false\n#dev sda\n    SmartFailing: true\n";
+    const meta = E.parseDiskMeta(lsblk, smart);
+    assert.equal(meta.nvme0n1.kind, "NVMe");
+    assert.equal(meta.nvme0n1.isSystem, true);
+    assert.equal(meta.nvme0n1.removable, false);
+    assert.equal(meta.nvme0n1.formatted, 900000000000);
+    assert.equal(meta.nvme0n1.smart, "ok");
+    assert.equal(meta.sda.kind, "USB");
+    assert.equal(meta.sda.removable, true);
+    assert.equal(meta.sda.smart, "warn");
+    assert.ok(Array.isArray(E.ejectDiskArgv("sda")));
+    assert.equal(E.ejectDiskArgv("sda;rm -rf /"), null);
+});
+
+test("parseNetDev + netRates + parseWifiInfo + parseFans", () => {
+    const d1 = "Inter-|\n face |bytes\n  lo: 100 0 0 0 0 0 0 0 100 0\nwlan0: 1000 0 0 0 0 0 0 0 2000 0\n";
+    const d2 = "Inter-|\n face |bytes\n  lo: 200 0 0 0 0 0 0 0 200 0\nwlan0: 5000 0 0 0 0 0 0 0 10000 0\n";
+    const r = E.netRates(E.parseNetDev(d1), E.parseNetDev(d2), 2);
+    assert.equal(r.wlan0.rxBps, 2000);
+    assert.equal(r.wlan0.txBps, 4000);
+    assert.equal(r.wlan0.rxTotal, 5000);
+    assert.equal(r.wlan0.txTotal, 10000);
+    const wifi = E.parseWifiInfo("wlan0:yes:Home:5G:82\nwlan0:no:Other:40\n", "");
+    assert.equal(wifi.wlan0.ssid, "Home:5G");
+    assert.equal(wifi.wlan0.signal, 82);
+    const fans = E.parseFans("CPU Fan\t1450\nCase Fan\t900\n");
+    assert.equal(fans.length, 2);
+    assert.equal(fans[0].rpm, 1450);
+    assert.deepEqual(E.parseFans(""), []);
+});
+
+test("parseCpuLive + parseMemBreakdown + parseRamModules + extended GPU + serviceStateKeys", () => {
+    const live = E.parseCpuLive("4200000\n4400000\n", "312\n", "0.5 0.4 0.3 2/1850 9999\n", "12480\t0\t9223372036854775807\n");
+    assert.equal(live.curMhz, 4300);
+    assert.equal(live.processes, 312);
+    assert.equal(live.threads, 1850);
+    assert.equal(live.handles, 12480);
+
+    const mb = E.parseMemBreakdown(
+        "MemTotal: 16000000 kB\nMemFree: 2000000 kB\nBuffers: 500000 kB\nCached: 3000000 kB\nSReclaimable: 500000 kB\nMemAvailable: 5500000 kB\n",
+        "209715200 104857600 0 0 0\n"
+    );
+    assert.equal(mb.zram, 104857600);
+    assert.equal(mb.cache, 4000000 * 1024);
+    assert.ok(mb.used > 0 && mb.usedPct > 0 && mb.usedPct < 1);
+
+    const ram = E.parseRamModules("Memory Device\n\tSize: 16 GB\n\tType: DDR5\n\tConfigured Memory Speed: 6000 MT/s\nMemory Device\n\tSize: No Module Installed\n");
+    assert.deepEqual(ram, { slots: 2, usedSlots: 1, type: "DDR5", speed: "6000 MT/s" });
+    assert.equal(E.parseRamModules(""), null);
+
+    const gpu = E.parseGpuExtra("NVIDIA RTX 4090, 565.77, 4, 16, 35, 12, 8, 2520, 10501, 145.5, 450.0");
+    assert.equal(gpu.gfxMhz, 2520);
+    assert.equal(gpu.memMhz, 10501);
+    assert.equal(gpu.powerW, 145.5);
+    assert.equal(gpu.powerLimitW, 450);
+
+    const st = E.serviceStateKeys("active", "running");
+    assert.equal(st.activeKey, "Đang chạy");
+    assert.equal(st.subKey, "hoạt động");
+    assert.deepEqual(E.pushHist({ a: [1, 2, 3] }, "a", 4, 3), [2, 3, 4]);
+});
