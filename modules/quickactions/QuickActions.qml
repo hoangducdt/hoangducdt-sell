@@ -9,7 +9,7 @@ import "../dashboard"
 
 DrawerWindow {
     id: win
-    readonly property var place: Theme.panelPlaceFor(screen.name, "start", false)
+    readonly property var place: Theme.panelPlaceFor(screen ? screen.name : "", "start", false)
 
     open: ShellState.openPanel === "quickactions"
     property int tab: 0

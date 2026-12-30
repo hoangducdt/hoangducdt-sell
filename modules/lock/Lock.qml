@@ -163,7 +163,7 @@ Scope {
             shown: root.previewing
             interactive: !root.layoutEditing
             layoutOverride: editorLoader.item?.draft ?? null
-            screenName: previewWin.screen.name
+            screenName: previewWin.screen ? previewWin.screen.name : ""
             onClosePreview: root.previewing = false
         }
         Loader {

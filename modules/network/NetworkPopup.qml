@@ -18,7 +18,7 @@ import "../../lib/reveal.js" as Rv
 
 DrawerWindow {
     id: win
-    readonly property var place: Theme.panelPlaceFor(screen.name, "end", true)
+    readonly property var place: Theme.panelPlaceFor(screen ? screen.name : "", "end", true)
 
     open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode

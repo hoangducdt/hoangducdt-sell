@@ -9,7 +9,7 @@ import qs.components
 
 DrawerWindow {
     id: win
-    readonly property var place: Theme.panelPlaceFor(screen.name, "center", true)
+    readonly property var place: Theme.panelPlaceFor(screen ? screen.name : "", "center", true)
 
     open: ShellState.openPanel === "dashboard"
     readonly property int tab: ShellState.dashboardTab
