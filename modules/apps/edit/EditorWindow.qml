@@ -259,6 +259,28 @@ FloatingWindow {
         const side = pane === 1 ? "b" : "a", h = view ? D.near(differences, side, view.main.h.l, delta) : null;
         if (h) view.select({ a: { l: h[side], c: 0 }, b: { l: h[side], c: 0 } });
     }
+    function replaceDocLines(d: var, lines: var): void {
+        if (!d || !d.buf || d.locked) return;
+        T.rewrite(d.buf, [T.caret(0, 0)], () => lines);
+        d.touched();
+        if (pair) compareNow();
+    }
+    function applyDiffHunk(dir: string): void {
+        const a = pair && docOf(pair[0]), b = pair && docOf(pair[1]);
+        if (!a || !b || !differences.length) return;
+        const side = pane === 1 ? "b" : "a";
+        const line = view && view.main ? view.main.h.l : 0;
+        const h = D.hunkAt(differences, side, line) || D.near(differences, side, line, 1);
+        if (!h) return;
+        if (dir === "a->b") replaceDocLines(b, D.applyHunk(a.buf.lines, b.buf.lines, h, "a->b"));
+        else replaceDocLines(a, D.applyHunk(a.buf.lines, b.buf.lines, h, "b->a"));
+    }
+    function openMemoryTab(titleText: string, content: string, isLocked: bool): var {
+        const d = maker.createObject(win, { key: "m" + (++seq), title: titleText, locked: isLocked, ready: true, buf: T.create(content) });
+        docs = docs.concat([d]);
+        keys = [d.key, keys[1]];
+        return d;
+    }
     function play(times: int): void {
         if (!view || recording || !macro.length) return;
         playing = true;
@@ -370,7 +392,7 @@ FloatingWindow {
         case "reopen": case "recent": return { dim: !closed.length };
         case "play": case "playMany": case "macroSave": return { dim: !macro.length || recording };
         case "macroRun": case "macroDrop": return { dim: !macros.length };
-        case "compareStop": case "diffNext": case "diffPrev": return { dim: !pair };
+        case "compareStop": case "diffNext": case "diffPrev": case "diffPushRight": case "diffPushLeft": return { dim: !pair };
         case "focusOther": case "syncRows": case "syncColumns": return { dim: !split };
         }
         return {};
@@ -519,6 +541,11 @@ FloatingWindow {
         case "compareStop": stopCompare(); break;
         case "diffNext": nextDifference(1); break;
         case "diffPrev": nextDifference(-1); break;
+        case "diffPushRight": applyDiffHunk("a->b"); break;
+        case "diffPushLeft": applyDiffHunk("b->a"); break;
+        case "diffFolders": diffTools.showMode("folders"); break;
+        case "diffGit": diffTools.showMode("git"); break;
+        case "diffMerge3": diffTools.showMode("merge"); break;
         case "record": if (recording) { recording = false; keep(); say(I18n.tr("Đã ghi macro") + ": " + macro.length); } else { macro = []; recording = true; } break;
         case "play": play(1); break;
         case "playMany": picker.ask(I18n.tr("Phát bao nhiêu lần?"), "10", t => { const n = parseInt(t ?? "", 10); if (n > 0) win.play(Math.min(n, 10000)); win.focusView(); }); break;
@@ -750,9 +777,14 @@ FloatingWindow {
             width: visible ? 110 : 0
             view: win.options.map && win.view && win.view.act ? win.view : null
         }
+        DiffTools {
+            id: diffTools
+            win: win
+            anchors { left: symbols.right; right: strip.left; top: finder.bottom }
+        }
         Item {
             id: body
-            anchors { left: symbols.right; right: strip.left; top: finder.bottom; bottom: files.top }
+            anchors { left: symbols.right; right: strip.left; top: diffTools.bottom; bottom: files.top }
             Component {
                 id: hexPane
                 HexView { file: win.doc ? win.doc.file : "" }
