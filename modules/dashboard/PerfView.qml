@@ -32,8 +32,8 @@ ColumnLayout {
     property var memBreakdown: ({})
     property var ramModules: null
     property var uptimeInfo: ({})
-    property var gpuExtra: null
-    property var gpuHist: ({ enc: [], dec: [] })
+    property var gpuList: []
+    property var gpuHist: ({})
     property var netList: []
     property var prevNetDev: null
     property var netRatesMap: ({})
@@ -133,14 +133,20 @@ ColumnLayout {
                 root.memBreakdown = PE.parseMemBreakdown(snap.meminfo, snap.zram);
                 root.uptimeInfo = PE.parseUptime(snap.uptime, snap.loadavg);
 
-                const gpu = PE.parseGpuExtra(snap.gpu);
-                root.gpuExtra = gpu;
-                if (gpu) {
-                    root.gpuHist = {
-                        enc: PE.pushHist(root.gpuHist, "enc", gpu.encPct || 0, 30),
-                        dec: PE.pushHist(root.gpuHist, "dec", gpu.decPct || 0, 30)
-                    };
+                const gpus = PE.parseGpuList(snap.gpu, snap.gpudrm);
+                root.gpuList = gpus;
+                const nextGpuHist = Object.assign({}, root.gpuHist);
+                for (let i = 0; i < gpus.length; i++) {
+                    const g = gpus[i];
+                    if (g.encPct !== null || g.decPct !== null) {
+                        const h = nextGpuHist[g.id] || { enc: [], dec: [] };
+                        nextGpuHist[g.id] = {
+                            enc: PE.pushHist(h, "enc", g.encPct || 0, 30),
+                            dec: PE.pushHist(h, "dec", g.decPct || 0, 30)
+                        };
+                    }
                 }
+                root.gpuHist = nextGpuHist;
 
                 root.netList = PE.parseNetInfo(snap.net, snap.netspeed);
                 const curNetDev = PE.parseNetDev(snap.netdev);
@@ -228,7 +234,7 @@ ColumnLayout {
         disks: root.diskList
         diskMeta: root.diskMeta
         diskHist: root.diskHist
-        gpuExtra: root.gpuExtra
+        gpuList: root.gpuList
         gpuHist: root.gpuHist
         netList: root.netList
         netRatesMap: root.netRatesMap
