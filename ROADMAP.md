@@ -44,7 +44,7 @@
 
 ## 5. Sửa lỗi audit
 
-- *(chưa có mục mở; audit lần 3–14 đã sửa hết, gần nhất 2026-12-25: lần 14 `4.40`, `4.40.1`; `R2#9` của lần 12 giữ nguyên theo quyết định → `docs/DONE.md`)*
+- [ ] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5: sửa các mục đã chốt (sell + dot) → `docs/4.43-review-v105.md`
 
 ## 6. Tối ưu & Kiểm định trước Release
 

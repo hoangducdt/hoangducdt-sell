@@ -44,7 +44,7 @@
 
 ## 5. Audit fixes
 
-- *(nothing open; audits 3–14 are all fixed, latest 2026-12-25: audit 14 `4.40`, `4.40.1`; `R2#9` of audit 12 kept by decision → `docs/DONE.En.md`)*
+- [ ] `4.43` `HIGH` Four-party review before v1.0.5: fix the agreed items (sell + dot) → `docs/4.43-review-v105.En.md`
 
 ## 6. Optimization & pre-release verification
 

@@ -96,6 +96,30 @@ test("an incomplete stage or one with a link changes nothing", t => {
     assert.ok(!fs.existsSync(path.join(s.lib, "login.new")));
 });
 
+test("a stage that brings PAM or unit files of other names is refused, and remove only deletes its own names (F3)", t => {
+    const s = sandbox(t);
+    const pam = path.join(s.R, "etc/pam.d/system-login");
+    fs.writeFileSync(pam, "system\n");
+    for (const extra of ["pam.d/system-login", "units/sshd.service"]) {
+        const st = s.stage(1);
+        fs.writeFileSync(path.join(st, "system", extra), "evil\n");
+        const r = s.ctl(["install", st]);
+        assert.notEqual(r.status, 0, extra);
+        assert.match(r.stderr, /not a complete version|unexpected/);
+        assert.equal(fs.readFileSync(pam, "utf8"), "system\n");
+        assert.ok(!fs.existsSync(path.join(s.R, "etc/systemd/system/sshd.service")));
+        assert.equal(s.status().version, "0");
+    }
+    s.ok("install", s.stage(1));
+    fs.writeFileSync(path.join(s.lib, "login/system/pam.d/system-login"), "planted\n");
+    fs.writeFileSync(path.join(s.lib, "login/system/units/sshd.service"), "planted\n");
+    fs.writeFileSync(path.join(s.R, "etc/systemd/system/sshd.service"), "system\n");
+    s.ok("remove");
+    assert.equal(fs.readFileSync(pam, "utf8"), "system\n");
+    assert.equal(fs.readFileSync(path.join(s.R, "etc/systemd/system/sshd.service"), "utf8"), "system\n");
+    assert.ok(!fs.existsSync(path.join(s.R, "etc/pam.d/sell-login")));
+});
+
 test("on remembers the login manager before it, off gives it back, remove refuses while on", t => {
     const s = sandbox(t);
     const dm = path.join(s.R, "etc/systemd/system/display-manager.service");

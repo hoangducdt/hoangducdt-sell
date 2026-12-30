@@ -26,11 +26,25 @@ CONF=$R/etc/sell-login.conf
 UNITS=(sell-login.service sell-login-pam.socket sell-login-autologin.service)
 FILES=(sell-login sell-login-pam sell-login-rescue sell-greeter sell-safe safe.kdl greeter/app-greeter.qml greeter/greeter.kdl sessions/sell-safe.desktop
     VERSION OLDEST system/sysusers.conf system/polkit/50-sell-login.rules system/pam.d/sell-login system/units/sell-login.service)
+SYS_PAM=(sell-login sell-login-autologin sell-login-greeter)
+SYS_UNITS=(sell-greeter.service sell-login-autologin.service sell-login-pam@.service sell-login-pam.socket sell-login-rescue.service sell-login.service)
 MAX_KIB=524288
 die() { echo "login-ctl: $*" >&2; exit 1; }
 sys() { if [ -n "$R" ]; then echo "$*" >> "$R/calls"; else systemctl "$@"; fi; }
 number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-9]{1,9}$ ]] && echo "$((10#$n))" || echo 0; }
-good_version() { local f; for f in "${FILES[@]}"; do [ -f "$1/$f" ] || { echo "$f"; return 1; }; done; }
+good_version() {
+    local f
+    for f in "${FILES[@]}"; do [ -f "$1/$f" ] || { echo "$f"; return 1; }; done
+    only_known "$1/system/pam.d" "${SYS_PAM[@]}" && only_known "$1/system/units" "${SYS_UNITS[@]}"
+}
+only_known() {
+    local dir=$1 f n ok; shift
+    for f in "$dir"/* "$dir"/.[!.]*; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        ok=""; for n in "$@"; do [ "${f##*/}" = "$n" ] && ok=1; done
+        [ -n "$ok" ] && [ -f "$f" ] && ! [ -L "$f" ] || { echo "unexpected ${dir##*/}/${f##*/}"; return 1; }
+    done
+}
 is_on() { [ "$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||')" = sell-login.service ]; }
 
 # shellcheck disable=SC2016
@@ -60,8 +74,8 @@ take() {
 system_files() {
     local from=$1/system f
     mkdir -p -- "$R"/etc/{pam.d,systemd/system,dbus-1/system.d,polkit-1/rules.d,sysusers.d}
-    for f in "$from"/pam.d/*; do install -m644 -- "$f" "$R/etc/pam.d/"; done
-    for f in "$from"/units/*; do install -m644 -- "$f" "$R/etc/systemd/system/"; done
+    for f in "${SYS_PAM[@]}"; do [ ! -f "$from/pam.d/$f" ] || install -m644 -- "$from/pam.d/$f" "$R/etc/pam.d/"; done
+    for f in "${SYS_UNITS[@]}"; do [ ! -f "$from/units/$f" ] || install -m644 -- "$from/units/$f" "$R/etc/systemd/system/"; done
     install -m644 -- "$from/dbus/org.freedesktop.DisplayManager.conf" "$R/etc/dbus-1/system.d/"
     install -m644 -- "$from/polkit/50-sell-login.rules" "$R/etc/polkit-1/rules.d/"
     install -m644 -- "$from/sysusers.conf" "$R/etc/sysusers.d/sell-login.conf"
@@ -210,11 +224,8 @@ failed)
 remove)
     ! is_on || die "turn it off first"
     if [ -z "$R" ] && systemctl -q is-active sell-login.service; then die "it is still running: restart the computer first"; fi
-    for d in "$LIB/login" "$LIB/login-previous"; do
-        [ -d "$d/system" ] || continue
-        for f in "$d"/system/pam.d/*; do rm -f -- "$R/etc/pam.d/${f##*/}"; done
-        for f in "$d"/system/units/*; do rm -f -- "$R/etc/systemd/system/${f##*/}"; done
-    done
+    for f in "${SYS_PAM[@]}"; do rm -f -- "$R/etc/pam.d/$f"; done
+    for f in "${SYS_UNITS[@]}"; do rm -f -- "$R/etc/systemd/system/$f"; done
     rm -f -- "$R/etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf" "$R/etc/polkit-1/rules.d/50-sell-login.rules" "$R/etc/sysusers.d/sell-login.conf" "$CONF"
     rm -rf -- "$LIB"/login "$LIB"/login-{previous,broken} "$LIB/login.new" "$LOOK" "$LOOK.new" "$KEEP" "$R/var/lib/sell-login" "$R/var/lib/sell-greeter"
     sys daemon-reload
