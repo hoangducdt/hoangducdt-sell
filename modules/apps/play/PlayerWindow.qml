@@ -17,11 +17,12 @@ import "../../../lib/datefmt.js" as Df
 import "../../../lib/proc.js" as Proc
 import "../../../lib/playengine.js" as E
 import "../../../lib/playconvert.js" as C
+import "../../../lib/playlan.js" as L
 
 FloatingWindow {
     id: win
 
-    readonly property var given: V.args(k => Quickshell.env(k))
+    readonly property var given: E.given(k => Quickshell.env(k))
     readonly property var s: engine.s
     readonly property string file: s.path
     property string wanted: ""
@@ -176,8 +177,9 @@ FloatingWindow {
     }
     function stop(): void { engine.put("pause", true); engine.seek(0); bus.moved(); }
     function openAddress(text: string): bool {
-        const a = E.address(text);
-        if (a) openAll([a]);
+        const a = E.address(text), share = L.shareArgv(a);
+        if (share) { sharing.command = share; sharing.rerun(); say(I18n.tr("Đang nối tới máy chủ…")); }
+        else if (a) openAll([a]);
         return a !== "";
     }
     function record(): void {
@@ -233,7 +235,8 @@ FloatingWindow {
         if (st.loop !== "none") engine.put(st.loop === "one" ? "loop-file" : "loop-playlist", "inf");
         if (E.chain(eq)) engine.run(["af", "set", E.chain(eq)]);
         restored = true;
-        if (given.length) openAll(given);
+        if (given.length === 1 && L.shareArgv(given[0])) { wanted = given[0]; openAddress(given[0]); }
+        else if (given.length) openAll(given);
     }
 
     Engine {
@@ -264,6 +267,11 @@ FloatingWindow {
         onJumpAsked: ms => { win.seek(ms); tools.visible = false; }
         onSectionChanged: if (section === "with" && win.local) { probe.command = V.infoArgv(win.file); probe.rerun(); }
         onAppAsked: id => { const a = V.launchArgv(id, win.file); if (a) { engine.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
+    }
+    RerunProcess {
+        id: sharing
+        stdout: StdioCollector { id: shared }
+        onExited: code => { if (again) return; if (code === 0) win.openAll([shared.text.trim()]); else { win.trouble = I18n.tr("Không mở được thư mục chia sẻ. Cần gói gvfs-smb; thư mục có mật khẩu thì nối trước ở Ổ mạng"); win.placed = true; } }
     }
     RerunProcess {
         id: edges

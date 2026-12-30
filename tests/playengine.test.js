@@ -64,6 +64,11 @@ test("address: network and disc addresses only, never a local path or an option"
     for (const a of ["/etc/passwd", "file:///etc/passwd", "--script=x", "javascript://x", "https://a b", "memory://x", "edl://x"]) assert.strictEqual(E.address(a), "");
 });
 
+test("given: paths and network addresses from the command line, nothing else", () => {
+    const env = { SELL_APP_ARGC: "4", SELL_APP_ARG0: "/a b.mkv", SELL_APP_ARG1: "https://a/b.m3u8", SELL_APP_ARG2: "--script=x", SELL_APP_ARG3: "memory://x" };
+    assert.deepStrictEqual(E.given(k => env[k]), ["/a b.mkv", "https://a/b.m3u8"]);
+});
+
 test("moment: hours, minutes and seconds", () => {
     assert.strictEqual(E.moment("1:02:30"), 3750);
     assert.strictEqual(E.moment("2:05,5"), 125.5);
@@ -97,4 +102,25 @@ test("app.sh play: a network or disc address reaches the window as it is, a rela
     fs.writeFileSync(path.join(bin, "qs"), '#!/bin/sh\n[ "$1" = list ] && exit 0\nenv | grep ^SELL_APP_ARG | sort\n', { mode: 0o755 });
     const r = spawnSync("bash", [path.join(__dirname, "..", "scripts", "app.sh"), "play", "rtsp://cam/1", "https://a/b.m3u8", "dvd://", "x.mkv"], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } });
     assert.deepStrictEqual(r.stdout.trim().split("\n"), ["SELL_APP_ARG0=rtsp://cam/1", "SELL_APP_ARG1=https://a/b.m3u8", "SELL_APP_ARG2=dvd://", "SELL_APP_ARG3=" + dir + "/x.mkv", "SELL_APP_ARGC=4"]);
+});
+
+const L = require("../lib/playlan.js");
+test("network devices: every fault is translated, a device seen twice is kept once", () => {
+    for (const t of Object.values(L.FAULTS)) assert.ok(DICT[t], t);
+    const tv = { id: "a", kind: "renderer", name: "TV" };
+    assert.deepStrictEqual(L.joined(L.joined([], tv), { ...tv, name: "TV 2" }), [{ ...tv, name: "TV 2" }]);
+    assert.deepStrictEqual(L.joined([], { id: "x", kind: "evil", name: "" }), []);
+    assert.strictEqual(L.heard('{"t":"x"}'), null);
+    assert.ok(L.castable("/a.mkv") && L.castable("https://a/b") && !L.castable("dvd://"));
+});
+
+test("shared folder: a mounted one is used as it is, another is mounted without asking for a password", t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-share-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(dir, "gio"), '#!/bin/sh\necho "$@" >> "$LOG"\ncase $1 in mount) [ -n "$BAD" ] && exit 2; : > "$LOG.on" ;; info) [ -e "$LOG.on" ] && echo "local path: /run/gvfs/a b.mkv" ;; esac\n', { mode: 0o755 });
+    const go = (url, extra) => { const a = L.shareArgv(url); return spawnSync(a[0], a.slice(1), { encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH, LOG: path.join(dir, "log" + (extra ? "2" : "")), ...extra } }); };
+    assert.strictEqual(go("smb://nas/phim/a b.mkv").stdout, "/run/gvfs/a b.mkv\n");
+    assert.match(fs.readFileSync(path.join(dir, "log"), "utf8"), /^mount -a -- smb:\/\/nas\/phim$/m);
+    assert.strictEqual(go("smb://nas/phim/a.mkv", { BAD: "1" }).status, 3);
+    assert.strictEqual(L.shareArgv("https://a/b/c"), null);
 });

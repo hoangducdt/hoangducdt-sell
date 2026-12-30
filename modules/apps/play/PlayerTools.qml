@@ -10,6 +10,8 @@ import "../../../lib/playconvert.js" as C
 import "../../../lib/viewer.js" as V
 import "../../../lib/datefmt.js" as Df
 import "../../../lib/proc.js" as Proc
+import "../../../lib/playlan.js" as L
+import "../../../lib/firewall.js" as F
 
 FloatingWindow {
     id: win
@@ -27,14 +29,18 @@ FloatingWindow {
     signal jumpAsked(real ms)
     signal appAsked(string id)
 
-    readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")]]
-    function show(name: string): void { problem = ""; section = name; visible = true; if (name === "open") address.field.forceActiveFocus(); else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); }
+    readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")], ["cast", "cast", I18n.tr("Phát lên TV")]]
+    function show(name: string): void { problem = ""; section = name; visible = true; if (name === "open") address.field.forceActiveFocus(); else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); else if (name === "cast") { Firewall.watching = true; if (!lan.devices.length && !lan.searching) lan.find(); } }
+    readonly property var door: F.PRESETS.find(p => p.id === "tv")
+    readonly property bool shut: Firewall.on && Firewall.readable && !F.presetOn(Firewall.rules, door)
+    LanLink { id: lan }
 
     visible: false
     title: I18n.tr("Trình phát")
-    implicitWidth: 660
-    implicitHeight: 480
-    minimumSize: Qt.size(460, 320)
+    implicitWidth: 700
+    implicitHeight: 520
+    minimumSize: Qt.size(700, 520)
+    maximumSize: Qt.size(700, 520)
     color: Theme.colors.m3surface
 
     readonly property var pictureNames: [["brightness", I18n.tr("Độ sáng")], ["contrast", I18n.tr("Tương phản")], ["saturation", I18n.tr("Độ đậm màu")], ["gamma", "Gamma"], ["hue", I18n.tr("Sắc độ")]]
@@ -86,7 +92,7 @@ FloatingWindow {
                     Chip { required property var modelData; icon: modelData[1]; text: modelData[2]; selected: win.section === modelData[0]; onClicked: win.show(modelData[0]) }
                 }
             }
-            StyledText { visible: win.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.problem; color: Theme.colors.m3error }
+            StyledText { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.problem || lan.problem || Firewall.error; color: Theme.colors.m3error }
 
             ColumnLayout {
                 visible: win.section === "open"
@@ -106,6 +112,84 @@ FloatingWindow {
                     Chip { icon: "album"; text: "Blu-ray"; onClicked: win.addressAsked("bd://") }
                     Chip { icon: "album"; text: I18n.tr("CD nhạc"); onClicked: win.addressAsked("cdda://") }
                     Chip { icon: "folder_open"; text: I18n.tr("Chọn video hoặc nhạc"); onClicked: win.fileAsked() }
+                }
+            }
+
+            ColumnLayout {
+                visible: win.section === "open"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Theme.spacing.small
+                RowLayout {
+                    spacing: Theme.spacing.small
+                    IconButton { visible: lan.trail.length > 0; icon: "arrow_upward"; tooltip: I18n.tr("Thư mục cha"); onClicked: lan.up() }
+                    StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: lan.trail.length ? lan.trail.map(t => t.title).join(" / ") : I18n.tr("Máy chủ phim, nhạc trong mạng"); color: Theme.colors.m3onSurfaceVariant }
+                    Chip { visible: lan.trail.length === 0; icon: "search"; text: lan.searching ? I18n.tr("Đang tìm…") : I18n.tr("Tìm"); enabled: !lan.searching; onClicked: { Firewall.watching = true; lan.find(); } }
+                }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 90
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: lan.trail.length ? lan.items : lan.devices.filter(d => d.kind === "server").map(d => ({ id: d.id, title: d.name, server: true, folder: true }))
+                    delegate: StyledRect {
+                        id: entry
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 34
+                        radius: Theme.rounding.small
+                        color: "transparent"
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
+                            spacing: Theme.spacing.small
+                            MaterialIcon { icon: entry.modelData.server ? "dns" : entry.modelData.folder ? "folder" : (entry.modelData.mime || "").startsWith("audio/") ? "music_note" : "movie"; font.pixelSize: 18; color: Theme.colors.m3onSurfaceVariant }
+                            StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: entry.modelData.title }
+                            StyledText { visible: !!entry.modelData.length; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: Df.duration((entry.modelData.length || 0) / 1000) }
+                        }
+                        StateLayer {
+                            onActivated: {
+                                const m = entry.modelData;
+                                if (m.server) lan.enter(m.id, "0", m.title);
+                                else if (m.folder) lan.enter(lan.trail[lan.trail.length - 1].id, m.id, m.title);
+                                else win.addressAsked(m.url);
+                            }
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                visible: win.section === "cast"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.normal
+                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: win.file ? (win.local ? V.nameOf(win.file) : win.file) : I18n.tr("Mở một tệp trước rồi chọn thiết bị") }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: lan.devices.filter(d => d.kind !== "server")
+                        Chip { required property var modelData; icon: L.KINDS[modelData.kind]; text: modelData.name; enabled: L.castable(win.file); selected: lan.casting && lan.cast.id === modelData.id; onClicked: { win.engine.put("pause", true); lan.play(modelData.id, win.file, win.engine.s.title || V.nameOf(win.file), win.engine.now()); } }
+                    }
+                    Chip { icon: "search"; text: lan.searching ? I18n.tr("Đang tìm…") : I18n.tr("Tìm"); enabled: !lan.searching; onClicked: lan.find() }
+                }
+                StyledText { visible: !lan.searching && !lan.devices.some(d => d.kind !== "server"); Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Chưa thấy TV hay loa nào. Bật thiết bị và để chung mạng với máy này") }
+                RowLayout {
+                    visible: win.shut
+                    spacing: Theme.spacing.small
+                    StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.tr("Tường lửa đang chặn: TV không lấy được tệp từ máy này") }
+                    Chip { icon: "shield"; text: I18n.tr("Cho phép trong mạng nhà"); enabled: !Firewall.busy; onClicked: win.problem = Firewall.run("add", win.door.specs) }
+                }
+                RowLayout {
+                    visible: lan.casting
+                    spacing: Theme.spacing.small
+                    IconButton { icon: lan.cast.state === "playing" ? "pause" : "play_arrow"; type: "tonal"; disabled: lan.cast.state === "loading"; onClicked: lan.send({ op: lan.cast.state === "playing" ? "pause" : "play" }) }
+                    StyledText { text: Df.duration((lan.cast.position || 0) / 1000) }
+                    StyledSlider { id: remote; Layout.fillWidth: true; to: Math.max(1, lan.cast.length || 1); Binding on value { when: !remote.pressed; value: lan.cast.position || 0 } onPressedChanged: if (!pressed) lan.send({ op: "seek", to: value }) }
+                    StyledText { text: Df.duration((lan.cast.length || 0) / 1000) }
+                    MaterialIcon { icon: "volume_up"; font.pixelSize: 18 }
+                    StyledSlider { Layout.preferredWidth: 90; value: 0.5; onPressedChanged: if (!pressed) lan.send({ op: "volume", to: value }) }
+                    IconButton { icon: "stop"; tooltip: I18n.tr("Dừng"); onClicked: lan.stop() }
                 }
             }
 
@@ -227,7 +311,7 @@ FloatingWindow {
                 }
                 StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; visible: win.made !== ""; text: I18n.tr("Đã lưu vào") + " " + win.made }
             }
-            Item { Layout.fillHeight: true }
+            Item { visible: win.section !== "open"; Layout.fillHeight: true }
         }
     }
 }

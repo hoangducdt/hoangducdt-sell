@@ -15,6 +15,7 @@ cava                      # sóng nhạc
 ffmpeg
 yt-dlp
 mpv                       # lõi phát của trình phát
+gvfs-smb                  # mở thư mục chia sẻ smb:// trong trình phát
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager

@@ -22,6 +22,7 @@ depends=(
     'ffmpeg'
     'yt-dlp'
     'mpv'
+    'gvfs-smb'
     'libqalculate'
     'networkmanager'
     'iw'

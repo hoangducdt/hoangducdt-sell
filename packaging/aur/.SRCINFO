@@ -24,6 +24,7 @@ pkgbase = hoangducdt-sell-git
 	depends = ffmpeg
 	depends = yt-dlp
 	depends = mpv
+	depends = gvfs-smb
 	depends = libqalculate
 	depends = networkmanager
 	depends = iw
