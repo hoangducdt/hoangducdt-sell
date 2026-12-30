@@ -214,6 +214,9 @@ func (s *server) handle(r request) {
 				return
 			}
 			s.send(reply{"ev": "list", "id": r.ID, "dir": paths.Encode(dir), "entries": list, "partial": part != nil})
+			if cloud.OnFuse(dir) {
+				s.send(reply{"ev": "marks", "id": r.ID, "dir": paths.Encode(dir), "marks": listing.Marks(list)})
+			}
 		}()
 	case "watch":
 		if s.watch != nil {

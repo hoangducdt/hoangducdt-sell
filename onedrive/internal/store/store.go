@@ -84,9 +84,11 @@ type Store struct {
 	commitFault atomic.Pointer[func() error]
 }
 
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
 
 var schemaVersion = len(migrations)
+
+const schemaV9 = `CREATE INDEX items_changing ON items (parent_drive, parent_id) WHERE dirty = 1 OR orphan = 1 OR conflict = 1;`
 
 const schemaV8 = `ALTER TABLE items ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;`
 

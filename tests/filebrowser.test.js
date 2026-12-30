@@ -845,3 +845,11 @@ test("a folder read only in part shows what was read and says the list may be mi
     assert.match(win, /if \(partial\) win\.say\(I18n\.tr\("Không đọc hết được thư mục này: danh sách có thể thiếu mục"\)\);/);
     assert.match(fs.readFileSync(path.join(__dirname, "../files/main.go"), "utf8"), /"partial": part != nil/);
 });
+
+test("a folder shown again keeps its cloud marks until the new ones arrive", () => {
+    const old = [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }];
+    const now = B.keepMarks([{ p: "/a" }, { p: "/b" }, { p: "/new" }], old);
+    assert.deepEqual(now.map(e => e.c), ["online", "pinned", undefined]);
+    assert.equal(B.withMarks(now, [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }]), now, "nothing changed: the same list, so the view is not rebuilt");
+    assert.deepEqual(B.withMarks(now, [{ p: "/a", c: "available" }]).map(e => [e.c, !!e.k]), [["available", false], [undefined, false], [undefined, false]]);
+});

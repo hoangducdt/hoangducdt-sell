@@ -314,13 +314,13 @@ func (f *FS) State(ctx context.Context, it *store.Item) string {
 
 func folderState(pinned bool, s store.FolderSum) string {
 	switch {
-	case s.Conflicts > 0:
+	case s.Conflicts:
 		return "conflict"
-	case s.Changing > 0:
+	case s.Changing:
 		return "dirty"
 	case pinned:
 		return "pinned"
-	case s.Files > 0 && s.NotHere == 0:
+	case s.Files && !s.NotHere:
 		return "available"
 	}
 	return "online"

@@ -265,7 +265,7 @@ FloatingWindow {
         onCloudState: m => { if (win.cloudDrive) win.cloudSync = ODS.tray(ODS.fromStatus(m.status || {}), win.cloudDrive.account); }
         onListed: (id, dir, list, partial) => {
             if (id !== win.waiting) return;
-            win.entries = list;
+            win.entries = FB.keepMarks(list, win.entries);
             win.shownDir = dir;
             if (partial) win.say(I18n.tr("Không đọc hết được thư mục này: danh sách có thể thiếu mục"));
             if (win.wantPick) {
@@ -275,6 +275,7 @@ FloatingWindow {
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
             win.freshDir = false;
         }
+        onMarked: (id, marks) => { if (id === win.waiting) win.entries = FB.withMarks(win.entries, marks); }
         onFailed: (id, code) => {
             if (id === win.waiting) win.problem = code;
             if (id === win.lookId) { win.lookId = -1; pickBar.looked(win.lookPaths, []); }
