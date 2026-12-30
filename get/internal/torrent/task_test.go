@@ -1,0 +1,218 @@
+package torrent
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"testing"
+	"time"
+
+	"sell-get/internal/fetch"
+)
+
+type swarm struct {
+	Port    int               `json:"port"`
+	Torrent string            `json:"torrent"`
+	V1      string            `json:"v1"`
+	Files   map[string]string `json:"files"`
+}
+
+func needLibtorrent(t *testing.T) {
+	t.Helper()
+	if exec.Command("python3", "-I", "-c", "import libtorrent").Run() != nil {
+		if os.Getenv("SELL_NEED_LIBTORRENT") != "" {
+			t.Fatal("python3 cannot import libtorrent")
+		}
+		t.Skip("libtorrent-rasterbar is not installed")
+	}
+}
+
+func seed(t *testing.T, rate, big int) swarm {
+	t.Helper()
+	cmd := exec.Command("python3", "-I", "testdata/seed.py", t.TempDir(), strconv.Itoa(rate), strconv.Itoa(big))
+	in, _ := cmd.StdinPipe()
+	out, _ := cmd.StdoutPipe()
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { in.Close(); _ = cmd.Wait() })
+	var s swarm
+	line, err := bufio.NewReader(out).ReadBytes('\n')
+	if err != nil || json.Unmarshal(line, &s) != nil {
+		t.Fatalf("seeder: %v %s", err, line)
+	}
+	return s
+}
+
+func engine(t *testing.T) *Engine {
+	e := NewEngine(t.TempDir())
+	e.env = []string{"SELL_TORRENT_LISTEN=127.0.0.1:0"}
+	t.Cleanup(e.Close)
+	return e
+}
+
+func job(link, dir string) fetch.File {
+	return fetch.File{URL: link, Dir: dir, Size: -1, Torrent: &fetch.Torrent{Key: 7}}
+}
+
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(60 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for " + what)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func sameFiles(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for name, want := range files {
+		raw, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(raw)
+		if hex.EncodeToString(sum[:]) != want {
+			t.Fatalf("%s differs from the seed", name)
+		}
+	}
+}
+
+func run(task *Task) (context.CancelFunc, chan error) {
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- task.Run(ctx) }()
+	return stop, done
+}
+
+func TestMagnetResumesAfterTheEngineIsKilledAndEndsWithTheSeedsBytes(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 4<<20, 48<<20)
+	e := engine(t)
+	dir := t.TempDir()
+	link := "magnet:?xt=urn:btih:" + s.V1 + "&x.pe=127.0.0.1:" + strconv.Itoa(s.Port)
+	task := NewTask(job(link, dir), e, Settings{MetaTimeout: 30, KeepTorrent: true}, nil)
+	stop, done := run(task)
+	waitFor(t, "a first megabyte", func() bool { return task.File().Got() >= 1<<20 })
+	e.mu.Lock()
+	_ = e.cmd.Process.Kill()
+	e.mu.Unlock()
+	var tr *fetch.Trouble
+	if err := <-done; !errors.As(err, &tr) || tr.Code != fetch.Network {
+		t.Fatalf("killed engine gave %v", err)
+	}
+	stop()
+	f := task.File()
+	if f.Name != "gói" || f.Size != 49<<20+7 || f.Torrent.V1 != s.V1 || len(f.Torrent.Want) != 3 || f.Torrent.Finished {
+		t.Fatalf("meta not kept: %+v %+v", f, f.Torrent)
+	}
+	again := NewTask(f, e, Settings{MetaTimeout: 30, KeepTorrent: true}, nil)
+	stop, done = run(again)
+	waitFor(t, "the end", func() bool { return again.Seeding() })
+	stop()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("seeding stopped with %v", err)
+	}
+	sameFiles(t, dir, s.Files)
+	if _, err := os.Stat(filepath.Join(dir, "gói.torrent")); err != nil {
+		t.Fatal("magnet torrent not kept")
+	}
+}
+
+func TestTorrentFileDownloadsOnlyTheChosenFiles(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 0, 3<<20)
+	e := engine(t)
+	dir := t.TempDir()
+	f := job(s.Torrent, dir)
+	f.Torrent.Pick = true
+	task := NewTask(f, e, Settings{Peers: []string{"127.0.0.1:" + strconv.Itoa(s.Port)}}, nil)
+	stop, done := run(task)
+	waitFor(t, "metadata", func() bool { return len(task.File().Torrent.Files) == 3 })
+	if tor := task.File().Torrent; tor.Comment != "ghi chú" || tor.Creator != "seed" || tor.Pieces == 0 {
+		t.Fatalf("details lost: %+v", tor)
+	}
+	files := task.File().Torrent.Files
+	want := make([]bool, len(files))
+	for i, x := range files {
+		want[i] = x.Path == "gói/sub/c.txt"
+	}
+	if err := task.Want(want); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the chosen file", func() bool { return task.Seeding() })
+	if task.File().Torrent.Pick {
+		t.Fatal("choosing files must end the wait")
+	}
+	stop()
+	<-done
+	sameFiles(t, dir, map[string]string{"gói/sub/c.txt": s.Files["gói/sub/c.txt"]})
+	if st, err := os.Stat(filepath.Join(dir, "gói/a.bin")); err == nil && st.Size() == 3<<20 {
+		t.Fatal("an unchosen file was downloaded in full")
+	}
+}
+
+func TestSeedingEndsAtTheTimeLimit(t *testing.T) {
+	task := NewTask(job("magnet:?xt=urn:btih:00", "/x"), nil, Settings{SeedMinutes: 1}, nil)
+	task.f.Size = 100
+	task.f.Torrent.Finished = true
+	if err, end := task.handle(Event{Ev: "stat", Stat: &Stat{Got: 100, Seeded: 59}}); end || err != nil {
+		t.Fatal("ended before the limit")
+	}
+	if _, end := task.handle(Event{Ev: "stat", Stat: &Stat{Got: 100, Seeded: 60}}); !end {
+		t.Fatal("kept seeding past the limit")
+	}
+	unlimited := NewTask(job("magnet:?xt=urn:btih:00", "/x"), nil, Settings{}, nil)
+	unlimited.f.Torrent.Finished = true
+	if _, end := unlimited.handle(Event{Ev: "stat", Stat: &Stat{Seeded: 1 << 40, Uploaded: 1 << 40}}); end {
+		t.Fatal("zero limits must seed until stopped")
+	}
+}
+
+func TestMissingLibtorrentIsReported(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "python3")
+	if err := os.WriteFile(fake, []byte("#!/bin/sh\necho \"ModuleNotFoundError: No module named 'libtorrent'\" >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	e := NewEngine(t.TempDir())
+	e.python = fake
+	err := NewTask(job("magnet:?xt=urn:btih:aa", t.TempDir()), e, Settings{}, nil).Run(context.Background())
+	var tr *fetch.Trouble
+	if !errors.As(err, &tr) || tr.Code != Missing {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestOnlyMagnetsAndLocalTorrentFilesAreSources(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "x.torrent")
+	if err := os.WriteFile(file, []byte("d"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		in string
+		ok bool
+	}{
+		{"magnet:?xt=urn:btih:abc", true},
+		{"MAGNET:?dn=x&xt=urn:btmh:1220ab", true},
+		{"magnet:?dn=x", false},
+		{file, true},
+		{"x.torrent", false},
+		{filepath.Join(dir, "y.torrent"), false},
+		{dir, false},
+	} {
+		if got := IsMagnet(c.in) || IsFile(c.in); got != c.ok {
+			t.Errorf("%q: %v", c.in, got)
+		}
+	}
+}

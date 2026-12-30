@@ -1,0 +1,341 @@
+package torrent
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"sell-get/internal/fetch"
+)
+
+const (
+	Bad     = "torrent"
+	Missing = "libtorrent"
+)
+
+type Settings struct {
+	SeedRatio   int      `json:"seedRatio"`
+	SeedMinutes int      `json:"seedMinutes"`
+	MetaTimeout int      `json:"metaTimeout"`
+	Allocate    bool     `json:"allocate,omitempty"`
+	KeepTorrent bool     `json:"keepTorrent,omitempty"`
+	Trackers    []string `json:"trackers,omitempty"`
+	Peers       []string `json:"peers,omitempty"`
+}
+
+type Live struct {
+	Stat
+	Meta bool `json:"meta"`
+}
+
+type Task struct {
+	mu      sync.Mutex
+	f       fetch.File
+	live    Live
+	e       *Engine
+	s       Settings
+	moved   func()
+	wait    time.Duration
+	details chan Event
+}
+
+func NewTask(f fetch.File, e *Engine, s Settings, changed func()) *Task {
+	return &Task{f: f, e: e, s: s, moved: changed, wait: 10 * time.Second, details: make(chan Event, 1)}
+}
+
+func IsMagnet(link string) bool {
+	return strings.HasPrefix(strings.ToLower(link), "magnet:?") && len(link) <= 8192 &&
+		(strings.Contains(strings.ToLower(link), "xt=urn:btih:") || strings.Contains(strings.ToLower(link), "xt=urn:btmh:"))
+}
+
+func IsFile(path string) bool {
+	if !filepath.IsAbs(path) || !strings.EqualFold(filepath.Ext(path), ".torrent") {
+		return false
+	}
+	st, err := os.Stat(path)
+	return err == nil && st.Mode().IsRegular() && st.Size() <= 64<<20
+}
+
+func (t *Task) File() fetch.File {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	f := t.f
+	if f.Torrent != nil {
+		c := *f.Torrent
+		c.Files = slices.Clone(c.Files)
+		c.Want = slices.Clone(c.Want)
+		f.Torrent = &c
+	}
+	return f
+}
+
+func (t *Task) Durable() fetch.File { return t.File() }
+
+func (t *Task) Live() Live {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.live
+}
+
+func (t *Task) Seeding() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.f.Torrent != nil && t.f.Torrent.Finished
+}
+
+func (t *Task) set(change func(*fetch.File)) {
+	t.mu.Lock()
+	change(&t.f)
+	t.mu.Unlock()
+	if t.moved != nil {
+		t.moved()
+	}
+}
+
+func (t *Task) key() int64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.f.Torrent.Key
+}
+
+func (t *Task) Want(want []bool) error {
+	t.mu.Lock()
+	tor := t.f.Torrent
+	if tor == nil || len(tor.Files) == 0 || len(want) != len(tor.Files) {
+		t.mu.Unlock()
+		return ErrPath
+	}
+	tor.Want = slices.Clone(want)
+	tor.Finished = false
+	tor.Pick = false
+	order := map[string]any{"op": "want", "id": tor.Key, "want": tor.Want}
+	t.mu.Unlock()
+	return t.e.Send(order)
+}
+
+func (t *Task) Sequential(on bool) error {
+	t.mu.Lock()
+	t.f.Torrent.Sequential = on
+	key := t.f.Torrent.Key
+	t.mu.Unlock()
+	return t.e.Send(map[string]any{"op": "sequential", "id": key, "on": on})
+}
+
+func (t *Task) Detail(ctx context.Context) ([]Tracker, []Peer, error) {
+	if err := t.e.Send(map[string]any{"op": "detail", "id": t.key()}); err != nil {
+		return nil, nil, err
+	}
+	select {
+	case ev := <-t.details:
+		return ev.Trackers, ev.Peers, nil
+	case <-ctx.Done():
+		return nil, nil, ctx.Err()
+	}
+}
+
+func trouble(code, detail string) *fetch.Trouble {
+	return &fetch.Trouble{Code: code, Detail: detail}
+}
+
+func failure(err error) error {
+	switch {
+	case errors.Is(err, ErrMissing):
+		return trouble(Missing, "")
+	case errors.Is(err, ErrGone):
+		return trouble(fetch.Network, "torrent engine stopped")
+	}
+	return trouble(Bad, err.Error())
+}
+
+func (t *Task) Run(ctx context.Context) error {
+	f := t.File()
+	key := f.Torrent.Key
+	ready := make(chan struct{}, 1)
+	take, stop := t.e.Listen(ready, key)
+	defer stop()
+	order := map[string]any{"op": "add", "id": key, "dir": f.Dir, "meta_timeout": max(5, t.s.MetaTimeout),
+		"sequential": f.Torrent.Sequential, "allocate": t.s.Allocate, "trackers": t.s.Trackers, "peers": t.s.Peers}
+	if IsMagnet(f.URL) {
+		order["magnet"] = f.URL
+	} else if IsFile(f.URL) {
+		order["file"] = f.URL
+	} else {
+		return trouble(Bad, "source")
+	}
+	if err := t.e.Send(order); err != nil {
+		return failure(err)
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			t.unload(ready, take)
+			return ctx.Err()
+		case <-ready:
+		}
+		for _, ev := range take() {
+			if err, end := t.handle(ev); end {
+				t.unload(ready, take)
+				return err
+			}
+		}
+	}
+}
+
+func (t *Task) unload(ready chan struct{}, take func() []Event) {
+	key := t.key()
+	if t.e.Send(map[string]any{"op": "unload", "id": key}) != nil {
+		return
+	}
+	deadline := time.After(t.wait)
+	for {
+		select {
+		case <-deadline:
+			return
+		case <-ready:
+		}
+		for _, ev := range take() {
+			if ev.Ev == "unloaded" || ev.Ev == "gone" {
+				return
+			}
+			if ev.Stat != nil {
+				t.record(*ev.Stat)
+			}
+		}
+	}
+}
+
+func (t *Task) record(s Stat) {
+	t.set(func(f *fetch.File) {
+		f.Torrent.Got = s.Got
+		if s.Want > 0 {
+			f.Size = s.Want
+		}
+		f.Torrent.Uploaded = max(f.Torrent.Uploaded, s.Uploaded)
+		f.Torrent.Seeded = max(f.Torrent.Seeded, s.Seeded)
+	})
+	t.mu.Lock()
+	t.live.Stat = s
+	t.mu.Unlock()
+}
+
+func (t *Task) limitReached() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	tor := t.f.Torrent
+	ratio := 0
+	if t.f.Size > 0 {
+		ratio = int(tor.Uploaded * 100 / t.f.Size)
+	}
+	return (t.s.SeedRatio > 0 && ratio >= t.s.SeedRatio) || (t.s.SeedMinutes > 0 && tor.Seeded >= int64(t.s.SeedMinutes)*60)
+}
+
+func (t *Task) handle(ev Event) (error, bool) {
+	switch ev.Ev {
+	case "meta":
+		return t.meta(ev.Meta)
+	case "stat":
+		t.record(*ev.Stat)
+		if t.Seeding() && t.limitReached() {
+			return nil, true
+		}
+	case "finished":
+		t.set(func(f *fetch.File) { f.Torrent.Finished = true; f.Torrent.Got = f.Size })
+		if t.limitReached() {
+			return nil, true
+		}
+	case "detail":
+		select {
+		case t.details <- ev:
+		default:
+		}
+	case "gone":
+		return trouble(fetch.Network, "torrent engine stopped"), true
+	case "error":
+		switch ev.Code {
+		case "keep":
+			return nil, false
+		case "meta_timeout":
+			return trouble(fetch.Network, "metadata "+ev.Detail+"s"), true
+		case "storage":
+			return trouble(fetch.Write, ev.Detail), true
+		}
+		return trouble(Bad, ev.Detail), true
+	}
+	return nil, false
+}
+
+func (t *Task) meta(m Meta) (error, bool) {
+	renames, err := Plan(m.Files)
+	if err != nil {
+		return trouble(fetch.Unsafe, "path"), true
+	}
+	name := fetch.CleanName(m.Name)
+	if name == "" {
+		return trouble(fetch.Unsafe, "name"), true
+	}
+	var order map[string]any
+	t.set(func(f *fetch.File) {
+		tor := f.Torrent
+		if len(tor.Want) != len(m.Files) {
+			tor.Want = make([]bool, len(m.Files))
+			for i, e := range m.Files {
+				tor.Want[i] = !e.Pad
+			}
+		}
+		for i, e := range m.Files {
+			if e.Pad {
+				tor.Want[i] = false
+			}
+		}
+		tor.Files = m.Files
+		for i, p := range renames {
+			tor.Files[i].Path = p
+		}
+		if m.V1 != "" || tor.V1 == "" {
+			tor.V1, tor.V2 = m.V1, m.V2
+		}
+		if m.Comment != "" || m.Creator != "" {
+			tor.Comment, tor.Creator, tor.Created = m.Comment, m.Creator, m.Created
+		}
+		tor.Private, tor.Pieces, tor.Piece = m.Private, m.Pieces, m.Piece
+		f.Name = name
+		f.Size = 0
+		for i, e := range m.Files {
+			if tor.Want[i] {
+				f.Size += e.Size
+			}
+		}
+		named := map[string]string{}
+		for i, p := range renames {
+			named[strconv.Itoa(i)] = p
+		}
+		order = map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": named}
+	})
+	t.mu.Lock()
+	t.live.Meta = true
+	pick := t.f.Torrent.Pick
+	t.mu.Unlock()
+	if !pick {
+		if err := t.e.Send(order); err != nil {
+			return failure(err), true
+		}
+	}
+	f := t.File()
+	if t.s.KeepTorrent && IsMagnet(f.URL) {
+		_ = t.e.Send(map[string]any{"op": "keep", "id": f.Torrent.Key, "path": filepath.Join(f.Dir, name+".torrent")})
+	}
+	return nil, false
+}
+
+func Drop(dir string, f fetch.File) {
+	if f.Torrent == nil {
+		return
+	}
+	os.Remove(filepath.Join(dir, strconv.FormatInt(f.Torrent.Key, 10)+".resume"))
+}

@@ -54,6 +54,7 @@ class Job:
         self.meta_sent = False
         self.started = False
         self.finished = False
+        self.unloading = False
         self.added = time.monotonic()
 
 
@@ -106,6 +107,7 @@ class Session:
             "enable_upnp": not local,
             "enable_natpmp": not local,
             "allow_multiple_connections_per_ip": local,
+            "close_redundant_connections": False,
             "alert_mask": ALERTS,
         })
 
@@ -128,10 +130,10 @@ class Session:
         if order.get("sequential"):
             flags |= lt.torrent_flags.sequential_download
         atp.flags = flags
-        extra = [t for t in order.get("trackers", []) if t]
+        extra = [t for t in order.get("trackers") or [] if t]
         if extra:
             atp.trackers = list(atp.trackers) + [t for t in extra if t not in atp.trackers]
-        for peer in order.get("peers", []):
+        for peer in order.get("peers") or []:
             host, _, port = peer.rpartition(":")
             atp.peers = list(atp.peers) + [(host.strip("[]"), int(port))]
         if not job.started_from_resume:
@@ -153,7 +155,7 @@ class Session:
             with open(path, "rb") as f:
                 atp = lt.read_resume_data(f.read())
             if atp.ti is not None or str(atp.info_hashes.v1) or order.get("magnet"):
-                job.started_from_resume = order.get("want") is not None
+                job.started_from_resume = True
                 return atp
         if order.get("magnet"):
             atp = lt.parse_magnet_uri(order["magnet"])
@@ -182,14 +184,6 @@ class Session:
                 "link": bool(flags & lt.file_storage.flag_symlink),
             })
         hashes = ti.info_hashes()
-        save = job.order.get("keep_torrent")
-        if save and not os.path.exists(save):
-            try:
-                atp = lt.add_torrent_params()
-                atp.ti = ti
-                write_file(save, lt.bencode(lt.write_torrent_file(atp, ALLOW_MISSING_PIECE_LAYER)))
-            except Exception as e:
-                say({"ev": "error", "id": job.number, "code": "keep", "detail": str(e)})
         say({
             "ev": "meta", "id": job.number, "name": ti.name(), "files": listed,
             "v1": hex_of(hashes.v1), "v2": hex_of(hashes.v2),
@@ -197,8 +191,19 @@ class Session:
             "private": ti.priv(), "pieces": ti.num_pieces(), "piece": ti.piece_length(),
             "size": ti.total_size(),
         })
-        if job.started_from_resume:
-            self.start(job.number, {"want": job.order["want"]})
+
+    def keep(self, number, path):
+        h = self.find(number)
+        ti = h.torrent_file() if h is not None else None
+        if ti is None or os.path.exists(path):
+            return
+        try:
+            atp = lt.add_torrent_params()
+            atp.ti = ti
+            write_file(path, lt.bencode(lt.write_torrent_file(atp, ALLOW_MISSING_PIECE_LAYER)))
+            say({"ev": "kept", "id": number})
+        except Exception as e:
+            say({"ev": "error", "id": number, "code": "keep", "detail": str(e)})
 
     def start(self, number, order):
         job = self.jobs.get(number)
@@ -214,6 +219,9 @@ class Session:
         job.started = True
         job.finished = False
         h.resume()
+        h.force_reannounce()
+        if self.config.get("dht", True):
+            h.force_dht_announce()
 
     def find(self, number):
         job = self.jobs.get(number)
@@ -223,6 +231,21 @@ class Session:
         h = self.find(number)
         if h is not None:
             h.save_resume_data(lt.save_resume_flags_t.save_info_dict)
+
+    def unload(self, number):
+        job = self.jobs.get(number)
+        if job is None or job.handle is None:
+            say({"ev": "unloaded", "id": number})
+            return
+        job.unloading = True
+        job.handle.pause()
+        job.handle.save_resume_data(lt.save_resume_flags_t.save_info_dict)
+
+    def forget(self, job):
+        with self.lock:
+            self.jobs.pop(job.number, None)
+        self.ses.remove_torrent(job.handle)
+        say({"ev": "unloaded", "id": job.number})
 
     def drop(self, number):
         with self.lock:
@@ -295,6 +318,12 @@ class Session:
                 if job:
                     write_file(self.resume_path(job), lt.write_resume_data_buf(a.params))
                     say({"ev": "saved", "id": number})
+                    if job.unloading:
+                        self.forget(job)
+            elif isinstance(a, lt.save_resume_data_failed_alert):
+                job = self.jobs.get(number)
+                if job and job.unloading:
+                    self.forget(job)
             elif isinstance(a, (lt.file_error_alert, lt.torrent_error_alert)):
                 say({"ev": "error", "id": number, "code": "storage", "detail": a.message()})
             elif isinstance(a, lt.metadata_failed_alert):
@@ -387,6 +416,10 @@ def obey(ses, order):
         ses.start(number, order)
     elif op == "save":
         ses.save(number)
+    elif op == "keep":
+        ses.keep(number, order["path"])
+    elif op == "unload":
+        ses.unload(number)
     elif op == "drop":
         ses.drop(number)
     elif op == "detail":

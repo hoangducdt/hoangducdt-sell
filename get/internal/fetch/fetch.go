@@ -68,6 +68,33 @@ type Media struct {
 	Subs    []string `json:"subs,omitempty"`
 }
 
+type TorrentFile struct {
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+	Pad  bool   `json:"pad,omitempty"`
+	Link bool   `json:"link,omitempty"`
+}
+
+type Torrent struct {
+	Key        int64         `json:"key"`
+	Files      []TorrentFile `json:"files,omitempty"`
+	Want       []bool        `json:"want,omitempty"`
+	V1         string        `json:"v1,omitempty"`
+	V2         string        `json:"v2,omitempty"`
+	Comment    string        `json:"comment,omitempty"`
+	Creator    string        `json:"creator,omitempty"`
+	Created    int64         `json:"created,omitempty"`
+	Private    bool          `json:"private,omitempty"`
+	Pieces     int           `json:"pieces,omitempty"`
+	Piece      int64         `json:"piece,omitempty"`
+	Sequential bool          `json:"sequential,omitempty"`
+	Pick       bool          `json:"pick,omitempty"`
+	Got        int64         `json:"got,omitempty"`
+	Uploaded   int64         `json:"uploaded,omitempty"`
+	Seeded     int64         `json:"seeded,omitempty"`
+	Finished   bool          `json:"finished,omitempty"`
+}
+
 var language = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$`)
 
 func (m *Media) Valid() bool {
@@ -104,23 +131,27 @@ func SameSite(a, b string) bool {
 }
 
 type File struct {
-	URL      string `json:"url"`
-	Dir      string `json:"dir"`
-	Wanted   string `json:"wanted,omitempty"`
-	Name     string `json:"name"`
-	Temp     string `json:"temp,omitempty"`
-	Inode    uint64 `json:"inode,omitempty"`
-	Size     int64  `json:"size"`
-	Ranged   bool   `json:"ranged,omitempty"`
-	ETag     string `json:"etag,omitempty"`
-	Modified string `json:"modified,omitempty"`
-	Hash     string `json:"hash,omitempty"`
-	Visit    Visit  `json:"visit,omitzero"`
-	Media    *Media `json:"media,omitempty"`
-	Parts    []Part `json:"parts,omitempty"`
+	URL      string   `json:"url"`
+	Dir      string   `json:"dir"`
+	Wanted   string   `json:"wanted,omitempty"`
+	Name     string   `json:"name"`
+	Temp     string   `json:"temp,omitempty"`
+	Inode    uint64   `json:"inode,omitempty"`
+	Size     int64    `json:"size"`
+	Ranged   bool     `json:"ranged,omitempty"`
+	ETag     string   `json:"etag,omitempty"`
+	Modified string   `json:"modified,omitempty"`
+	Hash     string   `json:"hash,omitempty"`
+	Visit    Visit    `json:"visit,omitzero"`
+	Media    *Media   `json:"media,omitempty"`
+	Torrent  *Torrent `json:"torrent,omitempty"`
+	Parts    []Part   `json:"parts,omitempty"`
 }
 
 func (f File) Got() int64 {
+	if f.Torrent != nil {
+		return f.Torrent.Got
+	}
 	var n int64
 	for _, p := range f.Parts {
 		n += p.At - p.From

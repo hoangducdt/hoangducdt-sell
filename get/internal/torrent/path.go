@@ -9,12 +9,7 @@ import (
 
 var ErrPath = errors.New("path")
 
-type Entry struct {
-	Path string `json:"path"`
-	Size int64  `json:"size"`
-	Pad  bool   `json:"pad,omitempty"`
-	Link bool   `json:"link,omitempty"`
-}
+type Entry = fetch.TorrentFile
 
 func Clean(path string) (string, bool) {
 	if path == "" || strings.HasPrefix(path, "/") {
