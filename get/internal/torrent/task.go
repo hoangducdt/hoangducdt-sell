@@ -336,7 +336,7 @@ func (t *Task) handle(ev Event) (error, bool) {
 		return trouble(fetch.Network, "torrent engine stopped"), true
 	case "error":
 		switch ev.Code {
-		case "keep":
+		case "keep", "peer":
 			return nil, false
 		case "meta_timeout":
 			return trouble(fetch.Network, "metadata "+ev.Detail+"s"), true

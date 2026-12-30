@@ -56,6 +56,8 @@ class Job:
         self.finished = False
         self.unloading = False
         self.own_trackers = None
+        self.peers = []
+        self.renewing = None
         self.added = time.monotonic()
 
 
@@ -139,6 +141,7 @@ class Session:
         for peer in order.get("peers") or []:
             host, _, port = peer.rpartition(":")
             atp.peers = list(atp.peers) + [(host.strip("[]"), int(port))]
+        job.peers = list(atp.peers)
         if not job.started_from_resume:
             atp.file_priorities = [0] * 65536
         try:
@@ -215,6 +218,9 @@ class Session:
         if job is None or job.handle is None:
             return
         h = job.handle
+        if self.stale(job):
+            self.renew(job, order)
+            return
         want = order.get("want") or []
         count = h.torrent_file().num_files()
         priorities = [4 if i < len(want) and want[i] else 0 for i in range(count)]
@@ -224,13 +230,54 @@ class Session:
         job.started = True
         job.finished = False
         h.resume()
+        for peer in job.peers:
+            try:
+                h.connect_peer(peer)
+            except Exception as e:
+                say({"ev": "error", "id": number, "code": "peer", "detail": str(e)})
         h.force_reannounce()
         if self.config.get("dht", True):
             h.force_dht_announce()
 
+    def stale(self, job):
+        if job.started or job.started_from_resume or job.renewing is not None:
+            return False
+        s = job.handle.status()
+        return s.is_finished and s.num_peers == 0
+
+    def renew(self, job, order):
+        h = job.handle
+        s = h.status()
+        atp = lt.add_torrent_params()
+        atp.ti = h.torrent_file()
+        atp.save_path = s.save_path
+        atp.storage_mode = ALLOCATE if job.order.get("allocate") else SPARSE
+        atp.flags = h.flags() & ~lt.torrent_flags.paused & ~lt.torrent_flags.auto_managed | lt.torrent_flags.duplicate_is_error
+        atp.trackers = [t["url"] for t in h.trackers()]
+        atp.peers = list(job.peers)
+        atp.file_priorities = [0] * atp.ti.num_files()
+        job.renewing = (atp, order, atp.ti.info_hashes())
+        self.ses.remove_torrent(h)
+
+    def renewed(self, a):
+        hashes = getattr(a, "info_hashes", None)
+        for job in list(self.jobs.values()):
+            if job.renewing is None or hashes is None or job.renewing[2] != hashes:
+                continue
+            atp, order, _ = job.renewing
+            try:
+                job.handle = self.ses.add_torrent(atp)
+            except Exception as e:
+                job.renewing = None
+                say({"ev": "error", "id": job.number, "code": "source", "detail": str(e)})
+                return
+            self.start(job.number, order)
+            job.renewing = None
+            return
+
     def find(self, number):
         job = self.jobs.get(number)
-        return job.handle if job and job.handle else None
+        return job.handle if job and job.handle and job.renewing is None else None
 
     def save(self, number):
         h = self.find(number)
@@ -239,6 +286,10 @@ class Session:
 
     def unload(self, number):
         job = self.jobs.get(number)
+        if job is not None and job.renewing is not None:
+            with self.lock:
+                self.jobs.pop(number, None)
+            job = None
         if job is None or job.handle is None:
             say({"ev": "unloaded", "id": number})
             return
@@ -255,7 +306,7 @@ class Session:
     def drop(self, number):
         with self.lock:
             job = self.jobs.pop(number, None)
-        if job and job.handle:
+        if job and job.handle and job.renewing is None:
             self.ses.remove_torrent(job.handle)
         path = os.path.join(self.state_dir, "%d.resume" % number)
         if os.path.exists(path):
@@ -331,6 +382,8 @@ class Session:
                     self.forget(job)
             elif isinstance(a, (lt.file_error_alert, lt.torrent_error_alert)):
                 say({"ev": "error", "id": number, "code": "storage", "detail": a.message()})
+            elif isinstance(a, lt.torrent_removed_alert):
+                self.renewed(a)
             elif isinstance(a, lt.metadata_failed_alert):
                 say({"ev": "error", "id": number, "code": "source", "detail": a.message()})
 
@@ -354,7 +407,7 @@ class Session:
         with self.lock:
             jobs = list(self.jobs.values())
         for job in jobs:
-            if job.handle is not None and job.handle.is_valid():
+            if job.renewing is None and job.handle is not None and job.handle.is_valid():
                 s = self.stat(job)
                 if s is not None:
                     stats.append(s)

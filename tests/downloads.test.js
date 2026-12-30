@@ -147,3 +147,14 @@ test("app.sh get: a magnet stays a magnet and a .torrent file is given by its fu
     const desk = fs.readFileSync(path.join(root, "assets/apps/dev.hoangducdt.sell.get.desktop"), "utf8");
     assert.match(desk, /^MimeType=.*application\/x-bittorrent;.*x-scheme-handler\/magnet;/m);
 });
+
+test("torrents: the choice follows the files once they are known, and never a reply that has none yet", () => {
+    assert.equal(D.chosenFrom({ files: null }), null);
+    assert.equal(D.chosenFrom({}), null);
+    const f = [{ path: "g/a", size: 1 }, { path: "g/.pad/0", size: 3, pad: true }, { path: "g/b", size: 2 }];
+    assert.deepEqual(D.chosenFrom({ files: f }), [true, false, true]);
+    assert.deepEqual(D.chosenFrom({ files: f, want: [false, false, true] }), [false, false, true]);
+    assert.deepEqual(D.chosenFrom({ files: f, want: [true] }), [true, false, true]);
+    const w = fs.readFileSync(path.join(root, "modules/apps/get/GetTorrent.qml"), "utf8");
+    assert.match(w, /D\.chosenFrom\(m\)/);
+});

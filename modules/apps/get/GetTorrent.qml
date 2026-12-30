@@ -24,10 +24,11 @@ Item {
     function show(j: var): void { job = j; files = null; detail = null; tab = "files"; ask(); }
     function ask(): void { if (job) { asked({ op: "files", id: job.id }); if (tab !== "files" && tab !== "info") asked({ op: "detail", id: job.id }); } }
     function filed(m: var): void {
-        if (!job || m.id !== job.id) return;
+        const chosen = D.chosenFrom(m);
+        if (!job || m.id !== job.id || !chosen) return;
         const first = files === null;
         files = m;
-        if (first || !changed) want = m.want && m.want.length === m.files.length ? m.want : D.wantAll(D.fileTree(m.files, null, null), m.files.length, true);
+        if (first || !changed) want = chosen;
     }
     function detailed(m: var): void { if (job && m.id === job.id) detail = m; }
     function leave(): void { job = null; files = null; detail = null; closed(); }

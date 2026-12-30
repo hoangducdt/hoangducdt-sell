@@ -132,7 +132,7 @@ FloatingWindow {
         function choose(quality: int, subs: string): string { win.quality = quality; win.subs = subs ? subs.split(",") : []; return "ok"; }
         function accept(): string { win.finish(); return "ok"; }
         function files(id: int): string { const j = link.jobs.find(x => x.id === id); if (!j || !j.torrent) return "no"; detail.show(j); return "ok"; }
-        function pickFiles(want: string): string { try { detail.want = JSON.parse(want); detail.accept(); return "ok"; } catch (e) { return "no"; } }
+        function pickFiles(bits: string): string { if (!detail.open || !/^[01]+$/.test(bits)) return "no"; detail.want = bits.split("").map(c => c === "1"); detail.accept(); return "ok"; }
         function torrentTab(tab: string): string { detail.tab = tab; detail.ask(); return "ok"; }
         function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view,
                                                    torrent: detail.open ? { id: detail.job.id, tab: detail.tab, files: detail.files, want: detail.want, detail: detail.detail } : null }); }

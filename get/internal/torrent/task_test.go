@@ -147,10 +147,11 @@ func TestTorrentFileDownloadsOnlyTheChosenFiles(t *testing.T) {
 	for i, x := range files {
 		want[i] = x.Path == "gói/sub/c.txt"
 	}
+	time.Sleep(8 * time.Second)
 	if err := task.Want(want); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "the chosen file", func() bool { return task.Seeding() })
+	waitFor(t, "the chosen file after a long wait for the choice", func() bool { return task.Seeding() })
 	if task.File().Torrent.Pick {
 		t.Fatal("choosing files must end the wait")
 	}
