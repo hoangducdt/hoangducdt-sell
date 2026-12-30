@@ -91,19 +91,51 @@ Singleton {
             if (RgbReact.engaged && !root.dark) return;
             const own = R.overAll(root.devices, root.saved, GameProfiles.rgb);
             const settings = root.restore ? R.withCurrent(root.devices, own) : own;
-            const argv = root.dark ? R.offArgv(root.devices)
-                : R.applyArgv(root.devices, settings, root.followTheme ? String(Theme.colors.m3primary) : "");
-            if (!argv) { root.restore = false; return; }
+            const theme = root.followTheme ? String(Theme.colors.m3primary) : "";
+            const off = root.dark ? R.offArgv(root.devices) : null;
+            const steps = root.dark ? (off ? [{ key: "", mode: "", argv: off }] : null) : R.applySteps(root.devices, settings, theme, root.colorNeed);
+            if (!steps) { root.restore = false; return; }
             if (applier.running) { applyLater.restart(); return; }
             root.restore = false;
-            applier.command = Proc.run(argv);
-            applier.running = true;
+            root.stepSettings = settings;
+            root.stepTheme = theme;
+            root.steps = steps;
+            root.stepAt = 0;
+            root.stepRetried = false;
+            root.applyError = "";
+            root.runStep();
         }
+    }
+    property var colorNeed: ({})
+    property var steps: []
+    property int stepAt: 0
+    property bool stepRetried: false
+    property var stepSettings: ({})
+    property string stepTheme: ""
+    function runStep(): void {
+        applier.command = Proc.run(steps[stepAt].argv);
+        applier.running = true;
+    }
+    function stepDone(code: int, err: string): void {
+        const step = steps[stepAt];
+        const range = R.colorRange(err);
+        if (step && step.key && range && !stepRetried) {
+            const need = Object.assign({}, colorNeed);
+            need[R.needKey(step.key, step.mode)] = range;
+            colorNeed = need;
+            stepRetried = true;
+            steps = R.applySteps(devices, stepSettings, stepTheme, colorNeed) || [];
+            if (stepAt < steps.length) { runStep(); return; }
+        }
+        const e = R.applyResult(code, err);
+        if (e && !applyError) applyError = e;
+        stepRetried = false;
+        if (++stepAt < steps.length) runStep();
     }
     Process {
         id: applier
         stderr: StdioCollector { id: applierErr }
-        onExited: code => root.applyError = R.applyResult(code, applierErr.text)
+        onExited: code => root.stepDone(code, applierErr.text)
     }
 
     onSavedKeyChanged: apply()
