@@ -268,6 +268,13 @@ func handleRequest(ctx context.Context, cli *Client, r Request, send func(map[st
 		}
 		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
 		refresh()
+	case "setCrypttab":
+		if err := cli.SetCrypttab(r.Path, r.Luks); err != nil {
+			fail(err)
+			return
+		}
+		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
+		refresh()
 	case "smartDetail":
 		info, err := cli.SmartDetail(r.DrivePath)
 		if err != nil {

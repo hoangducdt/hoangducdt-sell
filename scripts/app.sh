@@ -2,7 +2,7 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 app="${1:-}"
-[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit|play|pdf|get [FILE|URL…]" >&2; exit 2; }
+[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit|play|pdf|get|disks [FILE|URL…]" >&2; exit 2; }
 shift
 n=0
 for a in "$@"; do

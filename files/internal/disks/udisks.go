@@ -371,6 +371,30 @@ func (c *Client) SwapStop(objPath string) error {
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Swapspace.Stop", 0, emptyOpts()).Err
 }
 
+func (c *Client) SetCrypttab(objPath string, enable bool) error {
+	_, b, err := c.writableBlock(objPath)
+	if err != nil {
+		return err
+	}
+	if !b.IsEncrypted || b.IdUUID == "" {
+		return ErrInvalid
+	}
+	item := []any{
+		"crypttab",
+		map[string]dbus.Variant{
+			"name":            dbus.MakeVariant([]byte("luks-" + b.IdUUID + "\x00")),
+			"device":          dbus.MakeVariant([]byte("UUID=" + b.IdUUID + "\x00")),
+			"passphrase-path": dbus.MakeVariant([]byte("\x00")),
+			"options":         dbus.MakeVariant([]byte("nofail\x00")),
+		},
+	}
+	obj := c.conn.Object(udisksBus, dbus.ObjectPath(objPath))
+	if enable {
+		return obj.Call("org.freedesktop.UDisks2.Block.AddConfigurationItem", 0, item, emptyOpts()).Err
+	}
+	return obj.Call("org.freedesktop.UDisks2.Block.RemoveConfigurationItem", 0, item, emptyOpts()).Err
+}
+
 func (c *Client) SmartDetail(drivePath string) (SmartInfo, error) {
 	snap, err := c.Snapshot()
 	if err != nil {
