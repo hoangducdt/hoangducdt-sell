@@ -420,12 +420,12 @@ test("install.sh: Firefox gets the download extension where it switches it on by
         const r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(xpi, "utf8"), "one");
-        assert.equal(fs.statSync(xpi).mode & 0o777, 0o644);
         s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(wrote(), 1);
         fs.writeFileSync(src, "two");
         s.run("--yes", "--link-only", "--no-services");
         assert.equal(fs.readFileSync(xpi, "utf8"), "two");
+        assert.equal(fs.statSync(xpi).mode & 0o777, 0o644);
         assert.equal(s.run("--uninstall", "--yes").status, 0);
         assert.ok(!fs.existsSync(xpi));
     } finally { fs.rmSync(s.d, { recursive: true }); }

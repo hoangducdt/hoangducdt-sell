@@ -89,7 +89,8 @@ async function until(what, ok, ms = 10000) {
         console.log("ok  a download of the browser goes to Sell, once");
     } catch (e) {
         code = 1;
-        console.error(`not ok  ${e.message}\n${asked.join("\n")}`);
+        console.error("not ok  " + String(e.message).replace(/[\r\n]+/g, " "));
+        for (const line of asked) console.error(String(line).replace(/[\r\n]+/g, " "));
     } finally {
         if (browser) { try { process.kill(-browser.pid, "SIGKILL"); } catch { code = 1; } }
         site.close();
