@@ -128,13 +128,15 @@ Singleton {
         id: proc
         stdout: SplitParser { onRead: line => { if (line === "@armed") { root.armed = true; root.startedAt = Date.now(); } } }
         onExited: code => {
-            const act = Rec.endAction({ discard: root.discarding, ranMs: Date.now() - root.startedAt, code: code });
+            const act = Rec.endAction({ discard: root.discarding, armed: root.armed, ranMs: Date.now() - root.startedAt, code: code });
             root.paused = false; root.pausedAt = 0; root.discarding = false; root.armed = false;
             if (act === "discard") {
                 Quickshell.execDetached(["rm", "-f", "--", root.lastFile]);
                 Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã huỷ bản ghi màn hình"), ""));
             } else if (act === "saved")
                 Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Đã lưu bản ghi màn hình"), root.lastFile));
+            else if (act === "failed")
+                Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Quay màn hình đã dừng vì lỗi (mã %1)").arg(code), I18n.tr("Phần đã quay, nếu có: %1").arg(root.lastFile)));
         }
     }
     Process {

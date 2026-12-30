@@ -87,6 +87,14 @@ test("recordings: how a recording ended — discarded, saved, or nothing written
     assert.equal(R.endAction({ discard: false, ranMs: 800, code: 0 }), "none");
 });
 
+test("recordings: a recorder that stops by itself on an error after it started is told, a cancelled region pick stays quiet (B19)", () => {
+    assert.equal(R.endAction({ discard: false, armed: true, ranMs: 600000, code: 1 }), "failed");
+    assert.equal(R.endAction({ discard: false, armed: true, ranMs: 200, code: 1 }), "failed");
+    assert.equal(R.endAction({ discard: false, armed: false, ranMs: 9000, code: 1 }), "none");
+    assert.equal(R.endAction({ discard: true, armed: true, ranMs: 9000, code: 1 }), "discard");
+    for (const code of [0, 2, 130]) assert.equal(R.endAction({ discard: false, armed: true, ranMs: 9000, code }), "saved");
+});
+
 test("bar: the recording clock and its buttons are one chip, not one chip each", () => {
     const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "modules/bar/RecordIndicator.qml"), "utf8");
     assert.match(s, /\nStyledRect \{\n {4}id: root/);
