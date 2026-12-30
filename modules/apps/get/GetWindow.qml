@@ -43,7 +43,11 @@ FloatingWindow {
     function begin(text: string): void { sheet = "add"; address.text = text; into = ""; sum.text = ""; focusAddress(); }
     function beginPaste(): void { const l = D.links(Quickshell.clipboardText); begin(l.join("\n")); if (!l.length) say(I18n.tr("Clipboard không có liên kết")); }
     function finish(): void {
-        if (sheet === "add") { if (!add(address.text, D.hashOf(sum.text), into)) return; }
+        if (sheet === "add") {
+            const f = D.addForm(address.text, sum.text);
+            if (f.badHash) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
+            if (!add(address.text, f.hash, into)) return;
+        }
         else if (sheet === "relink") {
             const l = D.links(address.text);
             if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return; }
@@ -182,7 +186,7 @@ FloatingWindow {
             open: win.sheet === "add" || win.sheet === "relink"
             title: win.sheet === "relink" ? I18n.tr("Thay liên kết") : I18n.tr("Thêm liên kết")
             accept: win.sheet === "relink" ? I18n.tr("Tải tiếp") : I18n.tr("Tải xuống")
-            ready: D.links(address.text).length > 0
+            ready: win.sheet === "add" ? D.addForm(address.text, sum.text).ready : D.links(address.text).length > 0
             onAccepted: win.finish()
             onClosed: win.leaveSheet()
             DialogField { id: address; width: parent.width; hint: "https://"; onAccepted: win.finish(); onEscaped: win.leaveSheet() }
@@ -196,8 +200,8 @@ FloatingWindow {
             }
             DialogField {
                 id: sum
-                visible: win.sheet === "add" && D.links(address.text).length < 2
-                width: parent.width; bad: text.trim() !== "" && !D.hashOf(text)
+                visible: win.sheet === "add" && D.addForm(address.text, text).hashShown
+                width: parent.width; bad: D.addForm(address.text, text).badHash
                 hint: I18n.tr("Mã SHA-256 hoặc SHA-512 để kiểm (không bắt buộc)")
                 onAccepted: win.finish(); onEscaped: win.leaveSheet()
             }

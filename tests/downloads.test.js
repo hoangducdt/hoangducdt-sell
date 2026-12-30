@@ -71,3 +71,20 @@ test("given: the links the app is started with are taken, and nothing that is no
     const w = fs.readFileSync(path.join(root, "modules/apps/get/GetWindow.qml"), "utf8");
     assert.match(w, /D\.given\(k => Quickshell\.env\(k\)\)/);
 });
+
+test("addForm: a typed hash that is not SHA-256/512 blocks the download instead of being dropped (AGY-01)", () => {
+    const h = "a".repeat(64);
+    assert.deepEqual(D.addForm("https://x/a", ""), { links: ["https://x/a"], hashShown: true, badHash: false, hash: "", ready: true });
+    assert.deepEqual(D.addForm("https://x/a", h.toUpperCase() + "  a.iso"), { links: ["https://x/a"], hashShown: true, badHash: false, hash: h, ready: true });
+    assert.equal(D.addForm("https://x/a", h.slice(1) + "g").ready, false);
+    assert.equal(D.addForm("https://x/a", h.slice(1) + "g").badHash, true);
+    assert.equal(D.addForm("https://x/a", "   ").ready, true);
+    assert.deepEqual(D.addForm("https://x/a https://x/b", "zz"), { links: ["https://x/a", "https://x/b"], hashShown: false, badHash: false, hash: "", ready: true });
+    assert.equal(D.addForm("", h).ready, false);
+});
+
+test("GetWindow takes the add form's readiness and hash from addForm only", () => {
+    const qml = fs.readFileSync(path.join(__dirname, "../modules/apps/get/GetWindow.qml"), "utf8");
+    assert.doesNotMatch(qml, /D\.hashOf\(/);
+    assert.match(qml, /D\.addForm\(/);
+});
