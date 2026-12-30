@@ -9,6 +9,8 @@ test("kindOf: videos, music and the rest", () => {
     assert.equal(P.kindOf("/a/b.MKV"), "video");
     assert.equal(P.kindOf("/a/b.flac"), "music");
     assert.equal(P.kindOf("/a/b.txt"), "");
+    for (const d of ["/a/b.iso", "/a/VIDEO_TS/VIDEO_TS.IFO", "/a/BDMV/index.bdmv"]) assert.ok(P.kindOf(d) === "video" && P.isDisc(d), d);
+    assert.ok(!P.isDisc("/a/b.mkv") && !P.filters("video").includes("*.iso"));
     assert.equal(P.kindOf("/a/.mp4"), "");
     assert.ok(P.filters("video").includes("*.mp4") && !P.filters("video").includes("*.mp3"));
     assert.ok(P.filters("").includes("*.iso") && !P.filters("video").includes("*.iso"));

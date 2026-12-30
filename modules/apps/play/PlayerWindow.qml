@@ -77,7 +77,7 @@ FloatingWindow {
         menuOn = false;
         pickerOn = false;
         wanted = media[0];
-        gathered = media.length > 1 || media[0][0] !== "/" ? "" : media[0];
+        gathered = media.length > 1 || media[0][0] !== "/" || P.isDisc(media[0]) ? "" : media[0];
         core.load(media, 0);
     }
     function go(delta: int): void { if (delta > 0 ? hasNext : hasPrev) core.run([delta > 0 ? "playlist-next" : "playlist-prev"]); }
