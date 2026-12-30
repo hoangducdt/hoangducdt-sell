@@ -9,6 +9,7 @@ import qs.components
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/processes.js" as Ps
 import "../../lib/gpuprocs.js" as Gpu
+import "../../lib/perfextra.js" as PE
 import "../../lib/proc.js" as Proc
 
 ColumnLayout {
@@ -22,6 +23,13 @@ ColumnLayout {
     property var pmonTable: ({})
     property var fdTable: ({})
     property var fdLast: null
+    property var pioLast: null
+    property var pioTable: ({})
+    property var ssLast: null
+    property var netTable: ({})
+    property real lastSampleMs: 0
+    property bool allUsers: false
+    property string query: ""
     property int samples: 0
     readonly property var gpuTable: Gpu.together(pmonTable, fdTable)
     property var known: ({ gpu: false, vram: false })
@@ -29,8 +37,8 @@ ColumnLayout {
     readonly property bool hasVram: known.vram
     readonly property string missing: Gpu.missing(known, samples)
     onGpuTableChanged: known = Gpu.seen(known, gpuTable)
-    readonly property var list: Ps.withGpu(all, gpuTable)
-    readonly property var rows: Ps.sorted(view.group ? Ps.byApp(list, parents) : Ps.alone(list), view.sort)
+    readonly property var list: Ps.withIo(Ps.withGpu(all, gpuTable), pioTable, netTable)
+    readonly property var rows: Ps.filterRows(Ps.sorted(view.group ? Ps.byApp(list, parents) : Ps.alone(list), view.sort), query)
     readonly property real stopSpace: stopWidth.implicitWidth
     property bool more: false
     property string opened: ""
@@ -68,11 +76,21 @@ ColumnLayout {
     Process { id: killer; onExited: if (root.want && !sampler.running) sampler.running = true }
     Process {
         id: sampler
-        command: Ps.sampleArgv(Paths.user, root.from.fdinfo ? Gpu.FD_SH : "")
+        command: Ps.sampleArgv(Paths.user, (root.from.fdinfo ? Gpu.FD_SH + "; " : "") + PE.PROC_EXTRA_SH, root.allUsers)
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!root.want || root.asking !== "") return;
+                const nowMs = Date.now();
+                const dt = root.lastSampleMs > 0 ? Math.max(0.5, (nowMs - root.lastSampleMs) / 1000) : 3;
+                root.lastSampleMs = nowMs;
                 const s = Ps.sample(text);
+                const io = Ps.sampleIo(text);
+                const pioCur = PE.parseProcIo(io.pio);
+                root.pioTable = PE.procIoRates(root.pioLast, pioCur, dt);
+                root.pioLast = pioCur;
+                const ssCur = PE.parseSsNet(io.ssio);
+                root.netTable = PE.procNetRates(root.ssLast, ssCur, dt);
+                root.ssLast = ssCur;
                 if (root.from.fdinfo) {
                     const now = Gpu.fdinfo(s.gpu, root.from.pmon);
                     root.fdTable = Gpu.fromFdinfo(root.fdLast, now);
@@ -115,12 +133,48 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        StyledText { Layout.fillWidth: true; text: root.view.group ? I18n.tr("Ứng dụng của bạn") : I18n.tr("Tiến trình của bạn"); font.weight: Font.DemiBold }
+        spacing: Theme.spacing.small
+        StyledText { Layout.fillWidth: true; text: root.allUsers ? I18n.tr("Tất cả tiến trình") : (root.view.group ? I18n.tr("Ứng dụng của bạn") : I18n.tr("Tiến trình của bạn")); font.weight: Font.DemiBold }
+        Chip {
+            icon: "group"
+            text: I18n.tr("Mọi người dùng")
+            selected: root.allUsers
+            onClicked: { root.allUsers = !root.allUsers; if (!sampler.running) sampler.running = true; }
+        }
         Chip {
             icon: "stacks"
             text: I18n.tr("Gom theo ứng dụng")
             selected: root.view.group
             onClicked: { root.menu = ""; root.asking = ""; Config.set("dashboard.perf.group", !root.view.group); }
+        }
+    }
+    StyledRect {
+        Layout.fillWidth: true
+        implicitHeight: 34
+        radius: Theme.rounding.small
+        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Theme.padding.normal
+            anchors.rightMargin: Theme.padding.small
+            spacing: Theme.spacing.small
+            MaterialIcon { icon: "search"; font.pixelSize: 18; color: Theme.colors.m3onSurfaceVariant }
+            TextInput {
+                id: procSearch
+                Layout.fillWidth: true
+                color: Theme.colors.m3onSurface
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize.normal
+                selectByMouse: true
+                text: root.query
+                onTextChanged: root.query = text
+                StyledText {
+                    visible: procSearch.text === ""
+                    text: I18n.tr("Tìm tiến trình theo tên hoặc PID…")
+                    color: Theme.colors.m3outline
+                }
+            }
+            IconButton { visible: root.query !== ""; icon: "close"; padding: 4; onClicked: root.query = "" }
         }
     }
     StyledText {
@@ -137,6 +191,8 @@ ColumnLayout {
         StyledText { visible: !root.view.group; Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: "PID"; size: "small"; color: Theme.colors.m3outline }
         PerfColumn { text: "CPU"; by: "cpu"; sort: root.view.sort; Layout.preferredWidth: 56 }
         PerfColumn { text: "RAM"; by: "mem"; sort: root.view.sort; Layout.preferredWidth: 80 }
+        PerfColumn { text: I18n.tr("Đĩa"); by: "io"; sort: root.view.sort; Layout.preferredWidth: 76 }
+        PerfColumn { text: I18n.tr("Mạng"); by: "net"; sort: root.view.sort; Layout.preferredWidth: 76 }
         PerfColumn { text: "GPU"; by: "gpu"; sort: root.view.sort; visible: root.hasGpu; Layout.preferredWidth: 56 }
         PerfColumn { text: "VRAM"; by: "vram"; sort: root.view.sort; visible: root.hasVram; Layout.preferredWidth: 80 }
         Item { Layout.preferredWidth: stopWidth.implicitWidth; Layout.preferredHeight: 1 }

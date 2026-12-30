@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import qs.config
 import qs.theme
 import qs.services
@@ -7,6 +8,8 @@ import qs.components
 import "../widgets"
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/widgets.js" as W
+import "../../lib/perfextra.js" as PE
+import "../../lib/proc.js" as Proc
 
 ColumnLayout {
     id: root
@@ -14,6 +17,18 @@ ColumnLayout {
     property bool active: true
     readonly property bool want: visible && active
     property int held: 0
+    property int tab: 0
+    property var prevCores: null
+    property var coreList: []
+    property var prevDisks: null
+    property var diskList: []
+    property real lastHwMs: 0
+    property var cpuInfo: ({})
+    property var memExtra: ({})
+    property var uptimeInfo: ({})
+    property var gpuExtra: null
+    property var netList: []
+
     function syncHold(): void {
         if (want && !held) held = SysInfo.acquire(root.cells.concat(["cpu", "ram", "gpu", "disk:/"]), false);
         else if (!want && held) { SysInfo.release(held); held = 0; }
@@ -43,7 +58,48 @@ ColumnLayout {
         return ({ cpu: "CPU", temp: I18n.tr("Nhiệt độ CPU"), gpu: "GPU", gputemp: I18n.tr("Nhiệt độ GPU"), vram: "VRAM", ram: "RAM", swap: "Swap" })[id] ?? id;
     }
 
+    Process {
+        id: hwSnap
+        command: Proc.run(PE.hwSnapshotArgv())
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const nowMs = Date.now();
+                const dt = root.lastHwMs > 0 ? Math.max(0.5, (nowMs - root.lastHwMs) / 1000) : 2;
+                root.lastHwMs = nowMs;
+                const snap = PE.parseHwSnapshot(text);
+                const curCores = PE.parseCores(snap.stat);
+                root.coreList = PE.coreUsages(root.prevCores, curCores);
+                root.prevCores = curCores;
+                const curDisks = PE.parseDiskStats(snap.diskstats);
+                root.diskList = PE.diskRates(root.prevDisks, curDisks, dt);
+                root.prevDisks = curDisks;
+                root.cpuInfo = PE.parseCpuInfo(snap.cpu);
+                root.memExtra = PE.parseMemExtra(snap.meminfo);
+                root.uptimeInfo = PE.parseUptime(snap.uptime, snap.loadavg);
+                root.gpuExtra = PE.parseGpuExtra(snap.gpu);
+                root.netList = PE.parseNetInfo(snap.net, snap.netspeed);
+            }
+        }
+    }
+    Timer {
+        running: root.want && !root.compact && root.tab === 0
+        repeat: true
+        triggeredOnStart: true
+        interval: 2000
+        onTriggered: if (!hwSnap.running) hwSnap.running = true
+    }
+
+    RowLayout {
+        visible: !root.compact
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        Chip { icon: "monitoring"; text: I18n.tr("Hiệu năng"); selected: root.tab === 0; onClicked: root.tab = 0 }
+        Chip { icon: "list_alt"; text: I18n.tr("Tiến trình"); selected: root.tab === 1; onClicked: root.tab = 1 }
+        Chip { icon: "miscellaneous_services"; text: I18n.tr("Dịch vụ"); selected: root.tab === 2; onClicked: root.tab = 2 }
+    }
+
     UsageWidget {
+        visible: root.compact || root.tab === 0
         Layout.fillWidth: true
         Layout.preferredHeight: root.rows.reduce((h, r) => h + (r.some(c => c !== "net" && W.lookOf(root.opts, c) === "rings") ? (root.compact ? 110 : 150)
                                                               : r.includes("net") ? 100 : 64), 0) + 20
@@ -51,11 +107,11 @@ ColumnLayout {
         layout: root.opts.layout
         looks: root.opts.looks
         iface: root.opts.iface
-        active: root.want
+        active: root.want && (root.compact || root.tab === 0)
     }
 
     RowLayout {
-        visible: !root.compact
+        visible: !root.compact && root.tab === 0
         Layout.fillWidth: true
         spacing: Theme.spacing.large
 
@@ -74,9 +130,30 @@ ColumnLayout {
         }
     }
 
+    PerfCores {
+        visible: !root.compact && root.tab === 0
+        cores: root.coreList
+    }
+
+    PerfHardware {
+        visible: !root.compact && root.tab === 0
+        cpuInfo: root.cpuInfo
+        memExtra: root.memExtra
+        uptimeInfo: root.uptimeInfo
+        disks: root.diskList
+        gpuExtra: root.gpuExtra
+        netList: root.netList
+    }
+
     PerfProcs {
-        visible: !root.compact
+        visible: !root.compact && root.tab === 1
         Layout.fillWidth: true
-        want: root.want && !root.compact
+        want: root.want && !root.compact && root.tab === 1
+    }
+
+    PerfServices {
+        visible: !root.compact && root.tab === 2
+        Layout.fillWidth: true
+        want: root.want && !root.compact && root.tab === 2
     }
 }
