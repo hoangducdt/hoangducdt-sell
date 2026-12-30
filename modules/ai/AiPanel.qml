@@ -271,7 +271,7 @@ DrawerWindow {
                         anchors.fill: parent
                         anchors.leftMargin: Theme.padding.normal
                         StyledText { Layout.fillWidth: true; text: hrow.modelData.title; elide: Text.ElideRight }
-                        StyledText { text: hrow.modelData.messages.length + " tin"; size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                        StyledText { text: I18n.tr("%1 tin").arg(hrow.modelData.messages.length); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                         IconButton { icon: "delete"; padding: 4; onClicked: Ai.deleteChat(hrow.modelData.id) }
                     }
                 }

@@ -26,3 +26,9 @@ test("a window's screen can be null while a monitor is unplugged: screen.name is
     for (const d of ["modules", "components"]) walk(d);
     assert.deepEqual(bad, []);
 });
+
+test("chat counts, Bluetooth battery and the command result sent to the AI are translated (AGY-05)", () => {
+    assert.doesNotMatch(read("modules/ai/AiPanel.qml"), /\+ " tin"/);
+    assert.doesNotMatch(read("modules/network/NetworkPopup.qml"), /"Pin " \+/);
+    assert.doesNotMatch(read("modules/ai/MessageView.qml"), /Ai\.send\("Kết quả lệnh/);
+});

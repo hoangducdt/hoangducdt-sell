@@ -242,7 +242,7 @@ ColumnLayout {
                 Chip {
                     visible: act.done && act.isRun && act.output !== ""
                     text: I18n.tr("Gửi kết quả cho AI"); icon: "reply"
-                    onClicked: Ai.send("Kết quả lệnh `" + act.action.value + "` (mã " + act.code + "):\n```\n" + act.output + "\n```", [])
+                    onClicked: Ai.send(I18n.tr("Kết quả lệnh `%1` (mã %2):").replace("%2", String(act.code)).replace("%1", () => act.action.value) + "\n```\n" + act.output + "\n```", [])
                 }
             }
         }
