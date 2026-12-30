@@ -125,6 +125,7 @@ echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
 export SELL_NESTED=1
 export QT_IM_MODULE=compose
+[ ! -S '$rt/pulse/native' ] || export PULSE_SERVER='unix:$rt/pulse/native'
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}
 if command -v gnome-keyring-daemon >/dev/null 2>&1; then
   mkdir -p '$D/data' && printf 'nested' | XDG_DATA_HOME='$D/data' gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1

@@ -237,3 +237,17 @@ test("the page refreshes on its own when a recording starts or a card is plugged
     for (const line of ["Event 'change' on client #12", "Event 'new' on module #30", "", "garbage", "Event 'new' on sinking #1"])
         assert.ok(!P.isAudioEvent(line), line);
 });
+
+test("system sounds: the stored volume is read as a slider percent and written back for every channel", () => {
+    const state = "[stream-properties]\nOutput/Audio:application.name:Firefox={\"channelMap\":[\"FL\", \"FR\"], \"mute\":false, \"volume\":1.000000, \"channelVolumes\":[1.0, 1.0]}\nOutput/Audio:media.role:Notification={\"channelMap\":[\"FL\", \"FR\"], \"mute\":true, \"volume\":0.125000, \"channelVolumes\":[0.125, 0.125]}\n";
+    assert.deepEqual(P.parseEventSound(state), { pct: 50, mute: true, channels: ["FL", "FR"] });
+    assert.deepEqual(P.parseEventSound("[stream-properties]\n"), { pct: 100, mute: false, channels: ["MONO"] });
+    assert.deepEqual(P.parseEventSound("Output/Audio:media.role:Notification={broken"), { pct: 100, mute: false, channels: ["MONO"] });
+    assert.deepEqual(P.eventSoundArgv("/s"), ["cat", "/s/wireplumber/stream-properties"]);
+    const argv = P.setEventSoundArgv(50, false, ["FL", "FR"]);
+    assert.deepEqual(argv.slice(0, 5), ["pw-metadata", "-n", "route-settings", "0", "restore.stream.Output/Audio.media.role:Notification"]);
+    assert.equal(argv[6], "Spa:String:JSON");
+    assert.deepEqual(JSON.parse(argv[5]), { volume: 0.125, mute: false, channels: ["FL", "FR"], volumes: [0.125, 0.125] });
+    assert.equal(JSON.parse(P.setEventSoundArgv(200, true, [])[5]).volume, 3.375);
+    assert.deepEqual(JSON.parse(P.setEventSoundArgv(-5, true, [])[5]).volumes, [0]);
+});

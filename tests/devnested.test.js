@@ -238,3 +238,8 @@ test("dev-nested --vinput: asks the nested niri for the whole layout size on eve
         assert.equal(r.stdout.trim(), "4480 1080 m 1 2", r.stderr);
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
+
+test("dev-nested: pactl in the nested shell reaches the real sound server, since libpulse refuses a symlinked pulse folder", () => {
+    const start = s.slice(s.indexOf('cat > "$D/start.sh"'), s.indexOf('chmod +x "$D/start.sh"'));
+    assert.match(start, /PULSE_SERVER='unix:\$rt\/pulse\/native'/);
+});

@@ -35,6 +35,10 @@ ColumnLayout {
         next[key] = !next[key];
         unlockedChannels = next;
     }
+    function setEventSound(pct: int, mute: bool): void {
+        eventSound = { pct, mute, channels: eventSound.channels };
+        runPactl("eventsound", AP.setEventSoundArgv(pct, mute, eventSound.channels));
+    }
     function runPactl(key: string, argv: var): void {
         if (!argv || !argv.length) return;
         AP.enqueueCmd(cmdQueue, key, argv);
@@ -78,6 +82,7 @@ ColumnLayout {
     property bool pendingRefresh: false
     property var cmdQueue: AP.createQueue()
     property var snapCache: ({})
+    property var eventSound: AP.parseEventSound("")
     readonly property var meterTargets: AM.targetsFor(audioTabs.current, sinkList, sourceList, streams, routes, recs, showMonitors)
     onStreamsChanged: if (draggingCount === 0 && !pactlSnap.running) pactlSnap.running = true
 
@@ -107,6 +112,12 @@ ColumnLayout {
         }
     }
     Process { id: pactlAct; onExited: page.drainQueue() }
+    Process {
+        id: eventRead
+        running: page.visible
+        command: Proc.run(AP.eventSoundArgv(Paths.stateHome))
+        stdout: StdioCollector { onStreamFinished: page.eventSound = AP.parseEventSound(text) }
+    }
     Process {
         id: pactlEvents
         running: page.visible
@@ -446,6 +457,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Ứng dụng" }
+            SettingRow {
+                icon: "notifications"; title: I18n.tr("Âm thanh hệ thống")
+                description: I18n.tr("Tiếng thông báo và sự kiện; giữ cho mọi lần phát sau")
+                ValueSlider { from: 0; to: 150; suffix: "%"; value: page.eventSound.pct; onMoved: v => page.setEventSound(Math.round(v), page.eventSound.mute) }
+                StyledSwitch { checked: !page.eventSound.mute; onToggled: page.setEventSound(page.eventSound.pct, !checked) }
+            }
             StyledText { visible: page.streams.length === 0; text: I18n.tr("Không có ứng dụng nào đang phát âm thanh"); color: Theme.colors.m3onSurfaceVariant }
             Repeater {
                 model: page.streams
