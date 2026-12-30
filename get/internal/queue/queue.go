@@ -444,20 +444,21 @@ func (q *Queue) Set(change func(*Settings)) {
 }
 
 type View struct {
-	ID      int64  `json:"id"`
-	State   string `json:"state"`
-	Trouble string `json:"trouble,omitempty"`
-	Detail  string `json:"detail,omitempty"`
-	URL     string `json:"url"`
-	Dir     string `json:"dir"`
-	Name    string `json:"name"`
-	Size    int64  `json:"size"`
-	Got     int64  `json:"got"`
-	Rate    int64  `json:"rate"`
-	Ranged  bool   `json:"ranged"`
-	Added   int64  `json:"added"`
-	Ended   int64  `json:"ended,omitempty"`
-	Media   bool   `json:"media,omitempty"`
+	ID      int64    `json:"id"`
+	State   string   `json:"state"`
+	Trouble string   `json:"trouble,omitempty"`
+	Detail  string   `json:"detail,omitempty"`
+	URL     string   `json:"url"`
+	Dir     string   `json:"dir"`
+	Name    string   `json:"name"`
+	Size    int64    `json:"size"`
+	Got     int64    `json:"got"`
+	Rate    int64    `json:"rate"`
+	Ranged  bool     `json:"ranged"`
+	Added   int64    `json:"added"`
+	Ended   int64    `json:"ended,omitempty"`
+	Media   bool     `json:"media,omitempty"`
+	Missed  []string `json:"missed,omitempty"`
 }
 
 func (q *Queue) view(j *Job) View {
@@ -471,7 +472,7 @@ func (q *Queue) view(j *Job) View {
 		got = f.Size
 	}
 	return View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
-		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil}
+		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil, Missed: f.Missed}
 }
 
 func (q *Queue) List() ([]View, Settings) {

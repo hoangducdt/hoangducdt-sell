@@ -21,6 +21,8 @@ depends=(
     'cava'
     'ffmpeg'
     'yt-dlp'
+    'python-secretstorage'
+    'python-pycryptodomex'
     'mpv'
     'gvfs-smb'
     'libqalculate'

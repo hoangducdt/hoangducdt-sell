@@ -47,6 +47,9 @@ func answer(out io.Writer, r reply) error {
 }
 
 func grant(w wish) reply {
+	if w.Media != nil {
+		w.Media.Login = ""
+	}
 	c, err := dial()
 	if err != nil {
 		return reply{Why: "service"}

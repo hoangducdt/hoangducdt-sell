@@ -67,17 +67,24 @@ const SellRules = (() => {
 
     const leaf = (name) => String(name || "").split(/[\\/]/).pop();
 
+    const host = (link) => { try { return new URL(link).hostname; } catch { return ""; } };
+
+    const streamName = (link) => {
+        try { return decodeURIComponent(new URL(link).pathname.split("/").filter(Boolean).pop() || new URL(link).hostname); } catch { return String(link); }
+    };
+
     const takes = (item, settings, method) => {
         const link = item.finalUrl || item.url;
         if (!settings.catch || item.incognito || item.byExtensionId || !web(link)) return false;
         if (method && method !== "GET") return false;
+        if (settings.skip.includes(host(item.referrer) || host(link))) return false;
         const size = Math.max(item.fileSize || 0, item.totalBytes || 0);
         return size <= 0 || size >= settings.smallest;
     };
 
-    const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [] };
+    const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [], skip: [] };
 
-    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, takes, defaults };
+    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, host, streamName, takes, defaults };
 })();
 
 if (typeof module !== "undefined") module.exports = SellRules;

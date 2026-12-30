@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     files/
-      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén và quản lý gói nén (archive.Book) qua bsdtar / 7z trong bwrap · lan: tìm thiết bị DLNA / Chromecast (SSDP, mDNS), phát qua HTTP cục bộ · mpris: tên MPRIS của trình phát
+      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén và quản lý gói nén, archive.Book qua bsdtar / 7z trong bwrap · lan: tìm thiết bị DLNA / Chromecast, SSDP, mDNS, phát qua HTTP cục bộ · mpris: tên MPRIS của trình phát
     get/
       sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · media: tải video / HLS / DASH qua yt-dlp · browser, pack: cầu Native Messaging và đóng gói tiện ích .crx / .xpi
     browser/

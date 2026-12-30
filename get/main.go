@@ -62,6 +62,7 @@ type order struct {
 	Hash   string            `json:"hash"`
 	Visit  fetch.Visit       `json:"visit"`
 	Media  *fetch.Media      `json:"media"`
+	Whole  bool              `json:"whole"`
 	Active *int              `json:"active"`
 	Parts  *int              `json:"parts"`
 	Limit  *int64            `json:"limit"`
@@ -112,16 +113,16 @@ func (h *hub) obey(o order) any {
 			return map[string]any{"ev": "added", "id": id}
 		}
 	case "look":
-		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() {
+		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() || !o.Media.Valid() {
 			err = queue.ErrLink
 			break
 		}
-		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit})
+		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit, Media: o.Media}, o.Whole)
 		var tr *fetch.Trouble
 		if errors.As(bad, &tr) {
-			return map[string]any{"ev": "looked", "url": o.URL, "trouble": tr.Code, "detail": tr.Detail}
+			return map[string]any{"ev": "looked", "url": o.URL, "ask": o.ID, "trouble": tr.Code, "detail": tr.Detail}
 		}
-		return map[string]any{"ev": "looked", "url": o.URL, "found": found}
+		return map[string]any{"ev": "looked", "url": o.URL, "ask": o.ID, "found": found}
 	case "pause":
 		err = h.q.Pause(o.ID)
 	case "resume":

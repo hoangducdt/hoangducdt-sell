@@ -29,15 +29,27 @@ FloatingWindow {
     property string lookTrouble: ""
     property int quality: 0
     property var subs: []
+    property bool loose: false
+    property string sound: ""
+    property string box: ""
+    property string login: ""
+    property bool whole: false
+    property var picked: []
+    property int turn: 0
+    property bool more: false
+    onLoginChanged: relook()
+    onWholeChanged: relook()
     readonly property var typed: sheet === "add" ? D.links(address.text) : []
     onTypedChanged: { if (typed.length !== 1) video = false; else if (D.looksVideo(typed[0])) video = true; if (typed[0] !== lookingAt) forgetLook(); }
     onVideoChanged: look()
-    function forgetLook(): void { lookingAt = ""; found = null; lookTrouble = ""; quality = 0; subs = []; if (video) lookSoon.restart(); }
+    function forgetLook(): void { lookingAt = ""; found = null; lookTrouble = ""; quality = 0; subs = []; picked = []; whole = false; if (video) lookSoon.restart(); }
     function look(): void {
         if (!video || typed.length !== 1 || lookingAt === typed[0]) return;
         lookingAt = typed[0];
-        link.send({ op: "look", url: lookingAt });
+        found = null; lookTrouble = ""; picked = []; subs = [];
+        link.send({ op: "look", id: ++turn, url: lookingAt, whole: whole, media: { login: login } });
     }
+    function relook(): void { if (!lookingAt) return; lookingAt = ""; look(); }
     readonly property real rate: D.totalRate(link.jobs)
     function focusAddress(): void { address.input.forceActiveFocus(); address.input.selectAll(); }
 
@@ -53,7 +65,12 @@ FloatingWindow {
         const l = D.links(text);
         if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return 0; }
         const one = l.length === 1 && video && sheet === "add";
-        for (const url of l) link.send(one ? { op: "add", url: url, dir: dir, media: D.mediaOf(quality, subs) } : { op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
+        const how = one ? D.mediaOf({ quality: quality, subs: subs, loose: loose, sound: sound, box: box, login: login }) : null;
+        if (one && D.listed(found)) {
+            for (const url of picked) link.send({ op: "add", url: url, dir: dir, media: how });
+            return picked.length;
+        }
+        for (const url of l) link.send(one ? { op: "add", url: url, dir: dir, media: how } : { op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
         return l.length;
     }
     function begin(text: string): void { sheet = "add"; video = false; address.text = text; into = ""; sum.text = ""; focusAddress(); }
@@ -61,7 +78,7 @@ FloatingWindow {
     function finish(): void {
         if (sheet === "add") {
             const f = D.addForm(address.text, sum.text);
-            if (video && !found) return;
+            if (video && (!found || (D.listed(found) && !picked.length))) return;
             if (f.badHash && !video) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
             if (!add(address.text, f.hash, into)) return;
         }
@@ -93,7 +110,7 @@ FloatingWindow {
     Component.onCompleted: { for (const url of given) link.send({ op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
 
     GetLink { id: link; onRefused: why => { const t = D.refusalText(why); if (t) win.say(I18n.tr(t)); }
-        onLooked: m => { if (m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; }
+        onLooked: m => { if (m.ask !== win.turn || m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; win.picked = (win.found?.entries ?? []).map(e => e.url); }
     }
     Timer { id: lookSoon; interval: 600; onTriggered: win.look() }
     Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
@@ -118,7 +135,7 @@ FloatingWindow {
         function sheetAdd(url: string, asVideo: bool): string { win.begin(url); win.video = asVideo; return "ok"; }
         function choose(quality: int, subs: string): string { win.quality = quality; win.subs = subs ? subs.split(",") : []; return "ok"; }
         function accept(): string { win.finish(); return "ok"; }
-        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view }); }
+        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, picked: win.picked, whole: win.whole, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view }); }
     }
 
     Item {
@@ -209,7 +226,7 @@ FloatingWindow {
             open: win.sheet === "add" || win.sheet === "relink"
             title: win.sheet === "relink" ? I18n.tr("Thay liên kết") : I18n.tr("Thêm liên kết")
             accept: win.sheet === "relink" ? I18n.tr("Tải tiếp") : I18n.tr("Tải xuống")
-            ready: win.sheet === "add" ? (win.video ? win.found !== null : D.addForm(address.text, sum.text).ready) : D.links(address.text).length > 0
+            ready: win.sheet === "add" ? (win.video ? win.found !== null && (!D.listed(win.found) || win.picked.length > 0) : D.addForm(address.text, sum.text).ready) : D.links(address.text).length > 0
             onAccepted: win.finish()
             onClosed: win.leaveSheet()
             DialogField { id: address; width: parent.width; hint: "https://"; onAccepted: win.finish(); onEscaped: win.leaveSheet() }
@@ -232,13 +249,37 @@ FloatingWindow {
                 text: win.lookTrouble ? I18n.tr(D.troubleText(win.lookTrouble)) : !win.found ? I18n.tr("Đang xem video…") : [win.found.title, D.clock(win.found.seconds > 0 ? Math.round(win.found.seconds) : -1)].filter(x => x).join(" · ")
             }
             GetChoice {
+                visible: win.video && ((win.found?.listed ?? false) || (win.whole && win.lookingAt !== ""))
+                title: I18n.tr("Liên kết nằm trong danh sách phát"); choices: [false, true]; value: win.whole
+                nameOf: v => v ? I18n.tr("Cả danh sách") : I18n.tr("Chỉ video này"); onChosen: v => win.whole = v
+            }
+            GetEntries { visible: win.video && D.listed(win.found); width: parent.width; entries: win.found?.entries ?? []; picked: win.picked; onChosen: v => win.picked = v }
+            GetChoice {
                 visible: win.video && win.found !== null
                 title: I18n.tr("Chất lượng"); choices: D.qualities(win.found); value: win.quality
                 nameOf: v => v === 0 ? I18n.tr("Tốt nhất") : v < 0 ? I18n.tr("Chỉ lấy tiếng") : v + "p"; onChosen: v => win.quality = v
             }
             GetChoice {
-                visible: win.video && (win.found?.subs ?? []).length > 0 && win.quality >= 0
-                title: I18n.tr("Phụ đề ghép vào video"); choices: win.found?.subs ?? []; several: win.subs; onChosen: v => win.subs = D.toggled(win.subs, v)
+                visible: win.video && win.found !== null && win.quality >= 0 && D.subsOf(win.found).length > 0
+                title: I18n.tr("Phụ đề"); choices: D.subsOf(win.found); several: win.subs; onChosen: v => win.subs = D.toggled(win.subs, v)
+            }
+            GetChoice {
+                visible: win.video && win.quality >= 0 && win.subs.length > 0
+                title: I18n.tr("Đặt phụ đề"); choices: [false, true]; value: win.loose
+                nameOf: v => v ? I18n.tr("Tệp .srt riêng") : I18n.tr("Trong video"); onChosen: v => win.loose = v
+            }
+            GetChoice {
+                visible: win.video && win.found !== null && win.quality < 0
+                title: I18n.tr("Định dạng tiếng"); choices: D.SOUNDS; value: win.sound; nameOf: v => v || I18n.tr("Giữ nguyên bản gốc"); onChosen: v => win.sound = v
+            }
+            Chip { visible: win.video; icon: win.more ? "expand_less" : "expand_more"; text: I18n.tr("Tuỳ chọn khác"); onClicked: win.more = !win.more }
+            GetChoice {
+                visible: win.video && win.more && win.quality >= 0
+                title: I18n.tr("Loại tệp video"); choices: D.BOXES; value: win.box; nameOf: v => v || I18n.tr("Tự động"); onChosen: v => win.box = v
+            }
+            GetChoice {
+                visible: win.video && win.more
+                title: I18n.tr("Dùng đăng nhập của trình duyệt"); choices: D.LOGINS; value: win.login; nameOf: v => D.LOGIN_NAMES[v] || I18n.tr("Không"); onChosen: v => win.login = v
             }
             DialogField {
                 id: sum

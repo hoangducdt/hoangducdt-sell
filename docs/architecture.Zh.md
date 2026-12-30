@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
-      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包（archive.Book） · lan: 发现 DLNA / Chromecast（SSDP、mDNS）并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称
+      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包，archive.Book · lan: 发现 DLNA / Chromecast，SSDP、mDNS并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称
     get/
       sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
     browser/

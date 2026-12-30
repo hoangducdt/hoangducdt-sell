@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"sell-get/internal/fetch"
+	"sell-get/internal/media"
 )
 
 const engine = `#!/bin/sh
@@ -19,6 +20,8 @@ printf 'SELL\t10\t100\tNA\tv\n'
 printf 'SELL\t100\t100\tNA\tv\n'
 printf 'SELL\t50\t50\tNA\ta\n'
 printf video > "$PWD/media.mp4"
+case "$*" in *nosub*) echo "WARNING: Unable to download video subtitles for 'vi': HTTP Error 429" >&2 ;; esac
+case "$*" in *convert-subs*) printf 1 > media.vi.srt; printf 2 > media.en.srt ;; esac
 printf 'SELL\tfile\t%s\n' "$PWD/media.mp4"
 `
 
@@ -112,6 +115,81 @@ func TestVideoTroubleIsNamed(t *testing.T) {
 	until(t, "failed", func() bool { return state(q, id) == Failed })
 	if jobs, _ := q.List(); jobs[len(jobs)-1].Trouble != "engine" {
 		t.Fatal(jobs[len(jobs)-1].Trouble)
+	}
+}
+
+func TestSubtitlesCanBeFilesBesideTheVideo(t *testing.T) {
+	q, dir, log := studio(t)
+	id, err := q.AddMedia("https://video.example/watch", "", "tên", "", fetch.Visit{}, &fetch.Media{Subs: []string{"vi", "en"}, Loose: true, Box: "mkv", Login: "firefox"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if got := names(t, dir); got != "tên.en.srt|tên.mp4|tên.vi.srt" {
+		t.Fatal(got)
+	}
+	raw, _ := os.ReadFile(log)
+	for _, want := range []string{"\n--convert-subs\nsrt\n", "\n--remux-video\nmkv\n", "\n--cookies-from-browser\nfirefox\n", "\n--no-playlist\n"} {
+		if !strings.Contains(string(raw), want) {
+			t.Fatal("missing", want)
+		}
+	}
+	if strings.Contains(string(raw), "--embed-subs") {
+		t.Fatal("the subtitles are in the video as well")
+	}
+}
+
+func TestASubtitleTheSiteRefusesDoesNotCostTheVideo(t *testing.T) {
+	q, dir, log := studio(t)
+	id, _ := q.AddMedia("https://video.example/watch", "", "a", "", fetch.Visit{}, &fetch.Media{Subs: []string{"vi", "fr"}, Loose: true})
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if jobs, _ := q.List(); strings.Join(jobs[0].Missed, ",") != "fr" || !strings.Contains(names(t, dir), "a.vi.srt") {
+		t.Fatal(jobs[0], names(t, dir))
+	}
+	if raw, _ := os.ReadFile(log); !strings.Contains(string(raw), "--ignore-errors") {
+		t.Fatal("one refused subtitle ends the download")
+	}
+	id, _ = q.AddMedia("https://video.example/nosub", "", "b", "", fetch.Visit{}, &fetch.Media{Subs: []string{"vi", "en"}})
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if jobs, _ := q.List(); strings.Join(jobs[len(jobs)-1].Missed, ",") != "vi" {
+		t.Fatal(jobs[len(jobs)-1])
+	}
+}
+
+func TestSoundFormatIsPassedOnAndUnknownOnesAreRefused(t *testing.T) {
+	q, _, log := studio(t)
+	id, err := q.AddMedia("https://video.example/watch", "", "", "", fetch.Visit{}, &fetch.Media{Quality: -1, Sound: "mp3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if raw, _ := os.ReadFile(log); !strings.Contains(string(raw), "\n--audio-format\nmp3\n") {
+		t.Fatal(string(raw))
+	}
+	for _, m := range []fetch.Media{{Sound: "--exec"}, {Box: "exe"}, {Login: "firefox:/tmp/x"}} {
+		if _, err := q.AddMedia("https://video.example/b", "", "", "", fetch.Visit{}, &m); err != ErrVisit {
+			t.Fatal(m, err)
+		}
+	}
+}
+
+func TestAPlaylistIsLookedAtAsAList(t *testing.T) {
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "yt-dlp"), []byte(`#!/bin/sh
+case "$*" in
+*--yes-playlist*) echo '{"title":"L","entries":[{"url":"https://v.example/1","title":"Một","duration":61},{"url":"abc","webpage_url":"https://v.example/2","title":"Hai"},{"url":"abc"}]}' ;;
+*) echo '{"title":"V","duration":5,"formats":[{"height":720,"vcodec":"x"}]}' ;;
+esac
+`), 0o755)
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	f := fetch.File{URL: "https://v.example/watch?v=1&list=9"}
+	one, err := media.Look(t.Context(), f, false)
+	if err != nil || !one.Listed || len(one.Entries) != 0 || one.Heights[0] != 720 {
+		t.Fatal(one, err)
+	}
+	all, err := media.Look(t.Context(), f, true)
+	if err != nil || all.Listed || len(all.Entries) != 2 || all.Entries[0].Title != "Một" || all.Entries[0].Seconds != 61 || all.Entries[1].URL != "https://v.example/2" {
+		t.Fatal(all, err)
 	}
 }
 

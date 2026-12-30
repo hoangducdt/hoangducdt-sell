@@ -26,7 +26,8 @@ const site = http.createServer((q, a) => {
     a.setHeader("Content-Type", "application/zip");
     a.setHeader("Content-Disposition", "attachment");
     a.setHeader("Content-Length", big.length);
-    a.end(big);
+    a.write(big.subarray(0, 1 << 20));
+    setTimeout(() => a.end(big.subarray(1 << 20)), 1500);
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, ok, ms = 10000) {
@@ -82,7 +83,10 @@ async function until(what, ok, ms = 10000) {
         const [x, y] = await look("const b = document.querySelector('#f').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]");
         await act(move(x, y), ...press);
         await until("the file in Sell", () => down("big.zip")?.equals(big));
-        console.log("ok  a download of the browser goes to Sell");
+        await wait(500);
+        const copies = fs.readdirSync(path.join(home, "Downloads")).filter((f) => f.startsWith("big"));
+        if (copies.length !== 1) throw new Error(`more than one copy: ${copies}`);
+        console.log("ok  a download of the browser goes to Sell, once");
     } catch (e) {
         code = 1;
         console.error(`not ok  ${e.message}\n${asked.join("\n")}`);

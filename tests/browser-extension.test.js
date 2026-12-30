@@ -31,6 +31,10 @@ test("a download is left to the browser when Sell could not repeat it", () => {
     assert.equal(R.takes({ ...item, fileSize: 10 }, settings, "GET"), false);
     assert.equal(R.takes({ ...item, fileSize: -1 }, settings, "GET"), true);
     assert.equal(R.takes(item, { ...settings, catch: false }, "GET"), false);
+    assert.equal(R.takes({ ...item, referrer: "https://keep.example/a" }, { ...settings, skip: ["keep.example"] }, "GET"), false);
+    assert.equal(R.takes({ ...item, referrer: "" }, { ...settings, skip: [new URL(item.url).hostname] }, "GET"), false);
+    assert.equal(R.takes({ ...item, fileSize: 10 }, { ...settings, smallest: 0 }, "GET"), true);
+    assert.equal(R.streamName("https://v.example/a/m%20x.m3u8?k=1"), "m x.m3u8");
 });
 
 test("cookies: the most exact path wins", () => {

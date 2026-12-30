@@ -71,6 +71,8 @@ chrome.downloads.onCreated.addListener(async (item) => {
     const r = await hand(link, { page: item.referrer, name: R.leaf(item.filename) });
     if (r.ok) {
         await chrome.downloads.cancel(item.id).catch(() => {});
+        const [now] = await chrome.downloads.search({ id: item.id }).catch(() => []);
+        if (now?.state === "complete") await chrome.downloads.removeFile(item.id).catch(() => {});
         await chrome.downloads.erase({ id: item.id }).catch(() => {});
     } else {
         await chrome.downloads.resume(item.id).catch(() => {});
@@ -99,6 +101,11 @@ chrome.runtime.onMessage.addListener((m, from, answer) => {
     if (from.id !== chrome.runtime.id) return false;
     if (m.ask === "media" && from.tab) {
         wishFor(m, from).then((w) => (w ? hand(w.url, { page: from.url, name: w.media ? R.leaf(from.tab.title) : "", media: w.media, tab: from.tab }) : { ok: false, why: "link" })).then(answer, () => answer({ ok: false, why: "service" }));
+        return true;
+    }
+    if (m.ask === "stream" && !from.tab) {
+        chrome.tabs.get(m.tab).then((tab) => hand(m.url, { page: tab.url, name: R.leaf(tab.title), media: m.kind === "list" ? {} : undefined, tab }))
+            .then(answer, () => answer({ ok: false, why: "service" }));
         return true;
     }
     if (m.ask === "check" && !from.tab) {

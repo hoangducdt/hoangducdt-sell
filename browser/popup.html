@@ -4,19 +4,26 @@
 <meta charset="utf-8">
 <style>
 :root { color-scheme: light dark; font: 14px system-ui, sans-serif }
-body { width: 280px; margin: 14px; display: grid; gap: 12px }
+body { width: 320px; margin: 14px; display: grid; gap: 12px }
 h1 { font-size: 15px; margin: 0 }
 label { display: flex; justify-content: space-between; gap: 12px; align-items: center }
 #state[data-ok="no"] { color: #d32f2f }
 #state { margin: 0 }
-button { font: inherit; padding: 6px }
+button, select { font: inherit; padding: 6px }
+h2 { font-size: 13px; margin: 0 0 6px }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow: auto }
+li { display: flex; gap: 8px; align-items: center }
+li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 </style>
 </head>
 <body>
 <h1 data-t="name"></h1>
 <p id="state" role="status"></p>
 <label><span data-t="optCatch"></span><input type="checkbox" id="catch"></label>
+<label><span data-t="optSmallest"></span><select id="smallest"></select></label>
+<label id="here" hidden><span></span><input type="checkbox" id="site"></label>
 <label><span data-t="optButton"></span><input type="checkbox" id="button"></label>
+<div id="streams" hidden><h2 data-t="streams"></h2><ul></ul></div>
 <button id="unhide" data-t="unhide" hidden></button>
 <script src="rules.js"></script>
 <script src="popup.js"></script>

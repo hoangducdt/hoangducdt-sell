@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -91,7 +92,7 @@ func picture(q int) string {
 }
 
 func common(f fetch.File, dir string) ([]string, error) {
-	args := []string{"--ignore-config", "--no-plugin-dirs", "--no-playlist", "--no-colors", "--no-cache-dir", "--socket-timeout", "30"}
+	args := []string{"--ignore-config", "--no-plugin-dirs", "--js-runtimes", "node", "--no-colors", "--no-cache-dir", "--socket-timeout", "30"}
 	if f.Visit.Agent != "" {
 		args = append(args, "--user-agent", f.Visit.Agent)
 	}
@@ -104,6 +105,8 @@ func common(f fetch.File, dir string) ([]string, error) {
 			return nil, err
 		}
 		args = append(args, "--cookies", path)
+	} else if f.Media != nil && f.Media.Login != "" {
+		args = append(args, "--cookies-from-browser", f.Media.Login)
 	}
 	return args, nil
 }
@@ -113,17 +116,27 @@ func (t *Task) args(f fetch.File, dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	args = append(args, "--newline", "--progress", "--no-simulate", "--concurrent-fragments", "4", "--retries", "10", "--fragment-retries", "10",
+	args = append(args, "--no-playlist", "--newline", "--progress", "--no-simulate", "--concurrent-fragments", "4", "--retries", "10", "--fragment-retries", "10",
 		"--paths", dir, "--output", "media.%(ext)s", "--format", picture(f.Media.Quality), "--embed-metadata", "--embed-chapters",
 		"--progress-template", "download:"+mark+"%(progress.downloaded_bytes)s\t%(progress.total_bytes)s\t%(progress.total_bytes_estimate)s\t%(info.format_id)s",
 		"--print", "before_dl:"+mark+"title\t%(title)s", "--print", "after_move:"+mark+"file\t%(filepath)s")
 	if f.Media.Quality < 0 {
 		args = append(args, "--extract-audio")
+		if f.Media.Sound != "" {
+			args = append(args, "--audio-format", f.Media.Sound, "--audio-quality", "0")
+		}
+	} else if f.Media.Box != "" {
+		args = append(args, "--merge-output-format", f.Media.Box, "--remux-video", f.Media.Box)
 	} else {
 		args = append(args, "--merge-output-format", "mp4/mkv")
 	}
 	if len(f.Media.Subs) > 0 {
-		args = append(args, "--write-subs", "--write-auto-subs", "--embed-subs", "--sub-langs", strings.Join(f.Media.Subs, ","))
+		args = append(args, "--ignore-errors", "--write-subs", "--write-auto-subs", "--sub-langs", strings.Join(f.Media.Subs, ","))
+		if f.Media.Loose {
+			args = append(args, "--convert-subs", "srt")
+		} else {
+			args = append(args, "--embed-subs")
+		}
 	}
 	if t.limit > 0 {
 		args = append(args, "--limit-rate", strconv.FormatInt(t.limit, 10))
@@ -277,10 +290,12 @@ func (t *Task) Run(ctx context.Context) error {
 	if err != nil {
 		return sorted(string(errs.raw))
 	}
-	return t.finish(dir, made)
+	return t.finish(dir, made, string(errs.raw))
 }
 
-func (t *Task) finish(dir, made string) error {
+var refusedSub = regexp.MustCompile(`subtitles for '([A-Za-z0-9_-]+)'`)
+
+func (t *Task) finish(dir, made, said string) error {
 	st, err := os.Lstat(made)
 	if err != nil || filepath.Dir(made) != dir || !st.Mode().IsRegular() {
 		return fetch.Fault(fetch.Lost, "the finished file is not there")
@@ -298,9 +313,28 @@ func (t *Task) finish(dir, made string) error {
 	if err != nil {
 		return fetch.WriteFault(err)
 	}
+	var missed []string
+	for _, m := range refusedSub.FindAllStringSubmatch(said, -1) {
+		missed = append(missed, m[1])
+	}
+	if f.Media.Loose {
+		missed = nil
+		for _, l := range f.Media.Subs {
+			if _, err := os.Lstat(filepath.Join(dir, "media."+l+".srt")); err != nil {
+				missed = append(missed, l)
+			}
+		}
+		bare := strings.TrimSuffix(placed, ext)
+		subs, _ := filepath.Glob(filepath.Join(dir, "media.*.srt"))
+		for _, s := range subs {
+			if _, err := fetch.Place(s, f.Dir, fetch.CleanName(bare+strings.TrimPrefix(filepath.Base(s), "media"))); err != nil {
+				return fetch.WriteFault(err)
+			}
+		}
+	}
 	Drop(f)
 	t.set(func(f *fetch.File) {
-		f.Name, f.Temp, f.Inode, f.Size, f.Parts = placed, "", 0, st.Size(), nil
+		f.Name, f.Temp, f.Inode, f.Size, f.Parts, f.Missed = placed, "", 0, st.Size(), nil, missed
 	})
 	return nil
 }
@@ -315,14 +349,27 @@ func Drop(f fetch.File) {
 	}
 }
 
+type Entry struct {
+	URL     string  `json:"url"`
+	Title   string  `json:"title"`
+	Seconds float64 `json:"seconds"`
+}
+
 type Choice struct {
 	Title   string   `json:"title"`
 	Heights []int    `json:"heights"`
 	Subs    []string `json:"subs"`
 	Seconds float64  `json:"seconds"`
+	Entries []Entry  `json:"entries,omitempty"`
+	Listed  bool     `json:"listed,omitempty"`
 }
 
-func Look(ctx context.Context, f fetch.File) (Choice, error) {
+func inList(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && u.Query().Get("list") != ""
+}
+
+func Look(ctx context.Context, f fetch.File, whole bool) (Choice, error) {
 	ctx, stop := context.WithTimeout(ctx, 90*time.Second)
 	defer stop()
 	dir, err := os.MkdirTemp("", "sell-look-")
@@ -334,7 +381,11 @@ func Look(ctx context.Context, f fetch.File) (Choice, error) {
 	if err != nil {
 		return Choice{}, fetch.WriteFault(err)
 	}
-	c, err := command(ctx, dir, append(args, "--dump-single-json", "--", f.URL))
+	reach := "--no-playlist"
+	if whole {
+		reach = "--yes-playlist"
+	}
+	c, err := command(ctx, dir, append(args, reach, "--flat-playlist", "--playlist-items", "1:1000", "--dump-single-json", "--", f.URL))
 	if err != nil {
 		return Choice{}, err
 	}
@@ -355,11 +406,30 @@ func Look(ctx context.Context, f fetch.File) (Choice, error) {
 			Vcodec string
 		}
 		Subtitles map[string]any
+		Entries   []struct {
+			URL, Webpage_url, Title string
+			Duration                float64
+		}
 	}
 	if err := json.Unmarshal(raw, &i); err != nil {
 		return Choice{}, errors.Join(fetch.Fault(fetch.Status, "bad answer"), err)
 	}
-	out := Choice{Title: i.Title, Seconds: i.Duration, Heights: []int{}, Subs: []string{}}
+	out := Choice{Title: i.Title, Seconds: i.Duration, Heights: []int{}, Subs: []string{}, Listed: !whole && inList(f.URL)}
+	for _, e := range i.Entries {
+		link := e.Webpage_url
+		if !fetch.ValidLink(link) {
+			link = e.URL
+		}
+		if fetch.ValidLink(link) {
+			out.Entries = append(out.Entries, Entry{link, e.Title, e.Duration})
+		}
+	}
+	if i.Entries != nil {
+		out.Listed = false
+		if len(out.Entries) == 0 {
+			return Choice{}, fetch.Fault("nomedia", "empty list")
+		}
+	}
 	for _, x := range i.Formats {
 		if x.Height > 0 && x.Vcodec != "none" {
 			out.Heights = append(out.Heights, x.Height)

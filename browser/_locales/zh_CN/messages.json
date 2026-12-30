@@ -21,7 +21,7 @@
     "message": "用 Sell 下载此媒体"
   },
   "optCatch": {
-    "message": "将 1 MB 及以上的下载交给 Sell"
+    "message": "将下载交给 Sell"
   },
   "optButton": {
     "message": "在图片和视频上显示按钮"
@@ -52,5 +52,20 @@
   },
   "menuPage": {
     "message": "用 Sell 下载本页视频"
+  },
+  "optSmallest": {
+    "message": "仅限不小于"
+  },
+  "anySize": {
+    "message": "任意大小"
+  },
+  "optSite": {
+    "message": "也包括 $1"
+  },
+  "streams": {
+    "message": "此页面上的视频"
+  },
+  "get": {
+    "message": "下载"
   }
 }

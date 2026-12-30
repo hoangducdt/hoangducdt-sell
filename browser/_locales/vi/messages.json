@@ -21,7 +21,7 @@
     "message": "Tải phương tiện này bằng Sell"
   },
   "optCatch": {
-    "message": "Chuyển lượt tải từ 1 MB trở lên sang Sell"
+    "message": "Chuyển lượt tải sang Sell"
   },
   "optButton": {
     "message": "Hiện nút trên ảnh và video"
@@ -52,5 +52,20 @@
   },
   "menuPage": {
     "message": "Tải video của trang này bằng Sell"
+  },
+  "optSmallest": {
+    "message": "Chỉ tệp từ cỡ"
+  },
+  "anySize": {
+    "message": "Mọi cỡ"
+  },
+  "optSite": {
+    "message": "Cả trên $1"
+  },
+  "streams": {
+    "message": "Video thấy trên trang này"
+  },
+  "get": {
+    "message": "Tải"
   }
 }

@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     files/
-      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives (archive.Book) through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery (SSDP, mDNS) and local HTTP streaming · mpris: the player's MPRIS name
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name
     get/
       sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer
     browser/

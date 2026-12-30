@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -66,7 +67,17 @@ type Part struct {
 type Media struct {
 	Quality int      `json:"quality,omitempty"`
 	Subs    []string `json:"subs,omitempty"`
+	Loose   bool     `json:"loose,omitempty"`
+	Sound   string   `json:"sound,omitempty"`
+	Box     string   `json:"box,omitempty"`
+	Login   string   `json:"login,omitempty"`
 }
+
+var (
+	Sounds = []string{"", "mp3", "m4a", "opus", "flac", "wav"}
+	Boxes  = []string{"", "mp4", "mkv", "webm"}
+	Logins = []string{"", "edge", "brave", "firefox", "chrome", "chromium", "vivaldi"}
+)
 
 var language = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$`)
 
@@ -79,7 +90,7 @@ func (m *Media) Valid() bool {
 			return false
 		}
 	}
-	return len(m.Subs) <= 40 && m.Quality >= -1 && m.Quality <= 20000
+	return slices.Contains(Sounds, m.Sound) && slices.Contains(Boxes, m.Box) && slices.Contains(Logins, m.Login) && len(m.Subs) <= 40 && m.Quality >= -1 && m.Quality <= 20000
 }
 
 type Visit struct {
@@ -104,20 +115,21 @@ func SameSite(a, b string) bool {
 }
 
 type File struct {
-	URL      string `json:"url"`
-	Dir      string `json:"dir"`
-	Wanted   string `json:"wanted,omitempty"`
-	Name     string `json:"name"`
-	Temp     string `json:"temp,omitempty"`
-	Inode    uint64 `json:"inode,omitempty"`
-	Size     int64  `json:"size"`
-	Ranged   bool   `json:"ranged,omitempty"`
-	ETag     string `json:"etag,omitempty"`
-	Modified string `json:"modified,omitempty"`
-	Hash     string `json:"hash,omitempty"`
-	Visit    Visit  `json:"visit,omitzero"`
-	Media    *Media `json:"media,omitempty"`
-	Parts    []Part `json:"parts,omitempty"`
+	URL      string   `json:"url"`
+	Dir      string   `json:"dir"`
+	Wanted   string   `json:"wanted,omitempty"`
+	Name     string   `json:"name"`
+	Temp     string   `json:"temp,omitempty"`
+	Inode    uint64   `json:"inode,omitempty"`
+	Size     int64    `json:"size"`
+	Ranged   bool     `json:"ranged,omitempty"`
+	ETag     string   `json:"etag,omitempty"`
+	Modified string   `json:"modified,omitempty"`
+	Hash     string   `json:"hash,omitempty"`
+	Visit    Visit    `json:"visit,omitzero"`
+	Media    *Media   `json:"media,omitempty"`
+	Missed   []string `json:"missed,omitempty"`
+	Parts    []Part   `json:"parts,omitempty"`
 }
 
 func (f File) Got() int64 {

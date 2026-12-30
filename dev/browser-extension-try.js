@@ -29,7 +29,8 @@ const site = http.createServer((q, a) => {
     a.setHeader("Content-Type", "application/zip");
     a.setHeader("Content-Disposition", "attachment");
     a.setHeader("Content-Length", big.length);
-    a.end(big);
+    a.write(big.subarray(0, 1 << 20));
+    setTimeout(() => a.end(big.subarray(1 << 20)), 1500);
 });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -78,7 +79,10 @@ async function until(what, ok, ms = 8000) {
         console.log("ok  the button hands the picture over, with the login");
         await click(...await middle("#f"));
         await until("the file in Sell", () => down("big.zip")?.equals(big));
-        console.log("ok  a download of the browser goes to Sell");
+        await wait(500);
+        const copies = fs.readdirSync(path.join(home, "Downloads")).filter((f) => f.startsWith("big"));
+        if (copies.length !== 1) throw new Error(`more than one copy: ${copies}`);
+        console.log("ok  a download of the browser goes to Sell, once");
         await click(...await middle("#p"));
         await until("the form's file in the browser", () => fs.existsSync(path.join(root, "browser-downloads")) && fs.readdirSync(path.join(root, "browser-downloads")).some((f) => !f.endsWith(".crdownload") && fs.statSync(path.join(root, "browser-downloads", f)).size === big.length));
         if (down("made.zip")) throw new Error("a form's answer was asked for twice");

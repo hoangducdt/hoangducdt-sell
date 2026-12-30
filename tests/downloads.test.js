@@ -94,7 +94,13 @@ test("a video: playlists are known by their name, the choices follow what the pa
     assert.ok(!D.looksVideo("https://x.example/a.zip?x=.m3u8"));
     assert.deepEqual(D.qualities({ heights: [1080, 720] }), [0, 1080, 720, -1]);
     assert.deepEqual(D.qualities(null), []);
-    assert.deepEqual(D.mediaOf(0, []), {});
-    assert.deepEqual(D.mediaOf(720, ["vi"]), { quality: 720, subs: ["vi"] });
+    assert.deepEqual(D.mediaOf({ quality: 0, subs: [] }), {});
+    assert.deepEqual(D.mediaOf({ quality: 720, subs: ["vi"], sound: "mp3" }), { quality: 720, subs: ["vi"] });
+    assert.deepEqual(D.mediaOf({ quality: 0, subs: ["vi"], loose: true, box: "mkv", login: "edge" }), { login: "edge", box: "mkv", subs: ["vi"], loose: true });
+    assert.deepEqual(D.mediaOf({ quality: -1, subs: ["vi"], loose: true, box: "mkv", sound: "mp3" }), { quality: -1, sound: "mp3" });
+    const list = { entries: [{ url: "https://v.example/1" }], heights: [], subs: [] };
+    assert.deepEqual(D.qualities(list), [0, 2160, 1440, 1080, 720, 480, -1]);
+    assert.deepEqual(D.subsOf(list), ["vi", "en"]);
+    assert.deepEqual(D.subsOf({ subs: ["fr"] }), ["fr"]);
     assert.deepEqual(D.toggled(D.toggled([], "vi"), "vi"), []);
 });

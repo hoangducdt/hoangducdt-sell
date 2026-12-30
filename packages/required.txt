@@ -14,6 +14,8 @@ grim
 cava                      # sóng nhạc
 ffmpeg
 yt-dlp
+python-secretstorage      # yt-dlp đọc đăng nhập của Edge, Brave (Tải xuống)
+python-pycryptodomex      # yt-dlp giải mã video HLS AES-128
 mpv                       # lõi phát của trình phát
 gvfs-smb                  # mở thư mục chia sẻ smb:// trong trình phát
 mpvpaper                  # hình nền video

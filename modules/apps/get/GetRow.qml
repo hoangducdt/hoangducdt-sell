@@ -24,7 +24,7 @@ StyledRect {
 
     function status(): string {
         const j = root.job, size = j.size >= 0 ? Sys.formatBytes(j.size) : "", amount = Sys.formatBytes(j.got) + (size ? " / " + size : "");
-        if (j.state === "done") return size;
+        if (j.state === "done") return size + (j.missed?.length ? "  ·  " + I18n.tr("Trang không cho tải phụ đề: %1").arg(j.missed.join(", ")) : "");
         if (j.state === "queued") return I18n.tr("Đang chờ tới lượt") + (j.got > 0 ? "  ·  " + amount : "");
         if (j.state === "paused") return I18n.tr("Đã tạm dừng") + "  ·  " + amount;
         if (j.state === "waiting") return I18n.tr("Mất kết nối, tự thử lại sau ít phút") + "  ·  " + amount;
