@@ -452,7 +452,7 @@ ColumnLayout {
                     image: app.image
                     title: app.name
                     description: app.media
-                    ValueSlider { from: 0; to: 150; suffix: "%"; value: (modelData.audio?.volume ?? 0) * 100; onMoved: v => { if (modelData.audio) modelData.audio.volume = v / 100; } }
+                    ValueSlider { from: 0; to: 150; suffix: "%"; value: Audio.level(modelData) * 100; onMoved: v => { Audio.put(modelData, v / 100); refreshTimer.restart(); } }
                     IconButton { icon: modelData.audio?.muted ? "volume_off" : "volume_up"; padding: 4; onClicked: modelData.audio.muted = !modelData.audio.muted }
                   }
                   AudioMeterBar {
@@ -476,7 +476,7 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: appItem.route && modelData.name === appItem.route.sink ? "check" : ""
-                            onClicked: if (appItem.route && modelData.name !== appItem.route.sink) page.runPactl("move:" + appItem.route.input, AP.moveArgv(appItem.route.input, modelData.name))
+                            onClicked: if (appItem.route && modelData.name !== appItem.route.sink) page.runPactl("move:" + appItem.route.input, AP.moveArgv(appItem.route.input, modelData.name, appItem.route.pin, modelData.serial))
                         }
                     }
                   }
@@ -509,7 +509,7 @@ ColumnLayout {
                             from: 0; to: 150; suffix: "%"
                             value: recItem.modelData.volume
                             onDraggingChanged: page.setDragging(dragging)
-                            onMoved: v => page.runPactl("recvol:" + recItem.modelData.index, AP.setSourceOutputVolumeArgv(recItem.modelData.index, [Math.round(v)]))
+                            onMoved: v => page.runPactl("recvol:" + recItem.modelData.index, AP.setSourceOutputVolumeArgv(recItem.modelData.index, AP.balanced(recItem.modelData.channels, v)))
                         }
                         IconButton {
                             icon: recItem.modelData.mute ? "mic_off" : "mic"
@@ -542,7 +542,7 @@ ColumnLayout {
                                     text: modelData.label
                                     icon: modelData.name === recItem.modelData.source ? "check" : (modelData.isMonitor ? "hearing" : "mic")
                                     selected: modelData.name === recItem.modelData.source
-                                    onClicked: if (modelData.name !== recItem.modelData.source) page.runPactl("recmove:" + recItem.modelData.index, AP.moveSourceOutputArgv(recItem.modelData.index, modelData.name))
+                                    onClicked: if (modelData.name !== recItem.modelData.source) page.runPactl("recmove:" + recItem.modelData.index, AP.moveSourceOutputArgv(recItem.modelData.index, modelData.name, recItem.modelData.pin, modelData.serial))
                                 }
                             }
                         }

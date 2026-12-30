@@ -65,10 +65,15 @@ Item {
     Process {
         id: mpv
         stderr: StdioCollector { id: err }
-        onStarted: root.up = true
+        onStarted: wait.running = true
         onExited: code => { root.gone = true; link.connected = false; root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
     }
-    Timer { interval: 40; repeat: true; running: root.up && !root.gone && !root.ready; onTriggered: { link.connected = false; link.connected = true; } }
+    Process {
+        id: wait
+        command: ["sh", "-c", 'for _ in $(seq 250); do [ -S "$1" ] && exit 0; sleep 0.04; done; exit 1', "sh", root.sock]
+        onExited: root.up = true
+    }
+    Timer { interval: 40; repeat: true; triggeredOnStart: true; running: root.up && !root.gone && !root.ready; onTriggered: { link.connected = false; link.connected = true; } }
     Socket {
         id: link
         path: root.sock

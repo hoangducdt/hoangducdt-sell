@@ -37,3 +37,12 @@ test("playingIds: the streams with an Active link group out of them (as on the r
     assert.deepEqual(A.playingIds(null, ACTIVE), []);
     assert.deepEqual(A.playingIds({ length: 1, 0: g(7, 52, ACTIVE) }, ACTIVE), [7]);
 });
+
+test("one slider moves every channel together and never past its own value", () => {
+    const A = require("../lib/audiostreams.js");
+    assert.equal(A.loudest([0.33, 1], 0.66), 1);
+    assert.equal(A.loudest([], 0.4), 0.4);
+    assert.deepEqual(A.scaled([0.5, 1], 1.5), [0.75, 1.5]);
+    assert.deepEqual(A.scaled([0, 0], 0.2), [0.2, 0.2]);
+    assert.deepEqual(A.scaled({ length: 1, 0: 0.5 }, 1), [1]);
+});

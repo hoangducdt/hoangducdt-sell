@@ -46,7 +46,7 @@ test("routes: Pipewire node id → sink-input index + current sink name", () => 
 });
 
 test("sinks: name + label, only when there is a choice (2+)", () => {
-    assert.deepEqual(P.sinks(SINKS), [{ name: "spdif", label: "Digital (S/PDIF)" }, { name: "hdmi", label: "HDMI" }]);
+    assert.deepEqual(P.sinks(SINKS), [{ name: "spdif", label: "Digital (S/PDIF)", serial: "" }, { name: "hdmi", label: "HDMI", serial: "" }]);
     assert.deepEqual(P.sinks(JSON.stringify([{ index: 1, name: "a" }])), []);
     assert.deepEqual(P.sinks("bad"), []);
 });
@@ -146,7 +146,7 @@ test("recordings: lists real recording streams and skips internal peak meters", 
     assert.equal(recs.length, 1);
     assert.equal(recs[0].name, "OBS");
     assert.equal(recs[0].source, "mic1");
-    assert.equal(recs[0].volume, 110);
+    assert.equal(recs[0].volume, 120);
     assert.deepEqual(P.moveSourceOutputArgv(70, "out1.monitor"), ["pactl", "move-source-output", "70", "out1.monitor"]);
     assert.deepEqual(P.setSourceOutputVolumeArgv(70, [120, 100]), ["pactl", "set-source-output-volume", "70", "120%", "100%"]);
     assert.deepEqual(P.setSourceOutputMuteArgv(70, true), ["pactl", "set-source-output-mute", "70", "1"]);
@@ -198,4 +198,21 @@ test("A2: command queue coalesces same-key slider updates and never drops final 
     assert.deepEqual(P.nextCmd(q), ["pactl", "set-sink-volume", "a", "80%"]);
     assert.deepEqual(P.nextCmd(q), ["pactl", "set-port-latency-offset", "c", "p", "10000"]);
     assert.equal(P.nextCmd(q), null);
+});
+
+test("a stream that asked for one device is pinned to the new one, and one slider keeps the balance", () => {
+    assert.deepEqual(P.moveSourceOutputArgv(7, "mic", "54", "57").slice(3), ["sh", "move-source-output", "7", "mic", "54", "57"]);
+    assert.deepEqual(P.moveSourceOutputArgv(7, "mic", "", "57"), ["pactl", "move-source-output", "7", "mic"]);
+    assert.deepEqual(P.moveArgv(7, "loa", "62", "50").slice(3), ["sh", "move-sink-input", "7", "loa", "62", "50"]);
+    const sources = JSON.stringify([{ index: 10, name: "mic", properties: { "object.serial": "57" } }]);
+    const [rec] = P.recordings(sources, JSON.stringify([{ index: 7, source: 10, volume: {}, properties: { "application.name": "A", "object.id": "54", "target.object": "loa" } }]));
+    assert.equal(rec.pin, "54");
+    assert.equal(P.sourceDetails(sources)[0].serial, "57");
+    assert.deepEqual(P.balanced([{ pct: 50 }, { pct: 100 }], 80), [40, 80]);
+    assert.deepEqual(P.balanced([], 80), [80]);
+});
+
+test("cards: a port outside the active profile has no latency to set", () => {
+    const ports = { a: { description: "HDMI 1", profiles: ["one"] }, b: { description: "HDMI 2", profiles: ["two"] } };
+    assert.deepEqual(P.cards(JSON.stringify([{ index: 1, name: "c", active_profile: "one", ports }]))[0].ports.map(p => p.name), ["a"]);
 });
