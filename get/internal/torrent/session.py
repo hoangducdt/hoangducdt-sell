@@ -144,10 +144,16 @@ class Session:
         job.peers = list(atp.peers)
         if not job.started_from_resume:
             atp.file_priorities = [0] * 65536
+        wanted = atp.ti.info_hashes() if atp.ti is not None else atp.info_hashes
+        with self.lock:
+            twin = any(j.handle is not None and j.handle.is_valid() and j.handle.info_hashes() == wanted for j in self.jobs.values())
+        if twin:
+            say({"ev": "error", "id": number, "code": "twice", "detail": "the same torrent is in the list"})
+            return
         try:
             job.handle = self.ses.add_torrent(atp)
         except Exception as e:
-            say({"ev": "error", "id": number, "code": "twice" if "duplicate" in str(e) else "source", "detail": str(e)})
+            say({"ev": "error", "id": number, "code": "source", "detail": str(e)})
             return
         with self.lock:
             self.jobs[number] = job

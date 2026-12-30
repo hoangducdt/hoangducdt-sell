@@ -9,31 +9,34 @@ import "../../../lib/sysinfo.js" as Sys
 Item {
     id: root
 
-    property var job: null
+    property var jobs: []
+    property int jobId: 0
+    readonly property var job: jobId ? jobs.find(j => j.id === jobId) ?? null : null
     property var files: null
     property var detail: null
     property string tab: "files"
     property var want: []
-    readonly property bool open: job !== null
+    readonly property bool open: jobId !== 0
     readonly property var tree: files ? D.fileTree(files.files, want, files.got) : []
     readonly property bool picking: files !== null && files.pick === true
     readonly property bool changed: files !== null && JSON.stringify(want) !== JSON.stringify(files.want || [])
     signal asked(var order)
     signal closed()
 
-    function show(j: var): void { job = j; files = null; detail = null; tab = "files"; ask(); }
-    function ask(): void { if (job) { asked({ op: "files", id: job.id }); if (tab !== "files" && tab !== "info") asked({ op: "detail", id: job.id }); } }
+    function show(j: var): void { jobId = j.id; files = null; detail = null; tab = "files"; want = []; ask(); }
+    onJobChanged: if (jobId && !job) leave()
+    function ask(): void { if (jobId) { asked({ op: "files", id: jobId }); if (tab !== "files" && tab !== "info") asked({ op: "detail", id: jobId }); } }
     function filed(m: var): void {
         const chosen = D.chosenFrom(m);
-        if (!job || m.id !== job.id || !chosen) return;
+        if (!jobId || m.id !== jobId || !chosen) return;
         const first = files === null;
         files = m;
         if (first || !changed) want = chosen;
     }
-    function detailed(m: var): void { if (job && m.id === job.id) detail = m; }
-    function leave(): void { job = null; files = null; detail = null; closed(); }
+    function detailed(m: var): void { if (jobId && m.id === jobId) detail = m; }
+    function leave(): void { jobId = 0; files = null; detail = null; closed(); }
     function accept(): void {
-        if (picking || changed) asked({ op: "want", id: job.id, want: want });
+        if (picking || changed) asked({ op: "want", id: jobId, want: want });
         leave();
     }
     function flip(i: int): void { const w = want.slice(); w[i] = !w[i]; want = w; }
@@ -87,7 +90,7 @@ Item {
             Chip { icon: "deselect"; text: I18n.tr("Bỏ hết"); onClicked: root.want = D.wantAll(root.tree, root.files.files.length, false) }
             Item { Layout.fillWidth: true }
             StyledText { text: I18n.tr("Tải theo thứ tự"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
-            StyledSwitch { real: root.files?.sequential === true; onToggled: root.asked({ op: "sequential", id: root.job.id, on: checked }) }
+            StyledSwitch { real: root.files?.sequential === true; onToggled: root.asked({ op: "sequential", id: root.jobId, on: checked }) }
         }
         ListView {
             visible: root.files !== null && root.tab === "files"

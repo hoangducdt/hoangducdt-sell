@@ -135,7 +135,7 @@ FloatingWindow {
         function pickFiles(bits: string): string { if (!detail.open || !/^[01]+$/.test(bits)) return "no"; detail.want = bits.split("").map(c => c === "1"); detail.accept(); return "ok"; }
         function torrentTab(tab: string): string { detail.tab = tab; detail.ask(); return "ok"; }
         function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, found: win.found, lookTrouble: win.lookTrouble, chosen: win.chosen, view: win.view,
-                                                   torrent: detail.open ? { id: detail.job.id, tab: detail.tab, files: detail.files, want: detail.want, detail: detail.detail } : null }); }
+                                                   torrent: detail.open ? { id: detail.jobId, tab: detail.tab, files: detail.files, want: detail.want, detail: detail.detail } : null }); }
     }
 
     Item {
@@ -291,6 +291,7 @@ FloatingWindow {
         }
         GetTorrent {
             id: detail
+            jobs: link.jobs
             onAsked: o => link.send(o)
             onClosed: { keys.forceActiveFocus(); Qt.callLater(win.offerPick); }
         }

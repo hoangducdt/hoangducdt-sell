@@ -1,6 +1,11 @@
 package torrent
 
-import "testing"
+import (
+	"errors"
+	"testing"
+
+	"sell-get/internal/fetch"
+)
 
 func TestPathsKeepCleanOnesAndRenameTheRest(t *testing.T) {
 	for _, c := range []struct {
@@ -86,5 +91,14 @@ func TestChoosingFilesAfterWaitingStillRenamesUnsafeNamesAndResizes(t *testing.T
 	}
 	if task.File().Size != 4 {
 		t.Fatalf("size %d", task.File().Size)
+	}
+}
+
+func TestTheSameTorrentTwiceIsToldApart(t *testing.T) {
+	task := NewTask(job("magnet:?xt=urn:btih:aa", "/x"), nil, Settings{}, nil)
+	err, end := task.handle(Event{Ev: "error", Code: "twice", Detail: "x"})
+	var tr *fetch.Trouble
+	if !end || !errors.As(err, &tr) || tr.Code != Same {
+		t.Fatalf("%v %v", err, end)
 	}
 }

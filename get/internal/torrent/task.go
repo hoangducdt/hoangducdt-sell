@@ -18,6 +18,7 @@ import (
 const (
 	Bad     = "torrent"
 	Missing = "libtorrent"
+	Same    = "same"
 )
 
 type Settings struct {
@@ -342,6 +343,8 @@ func (t *Task) handle(ev Event) (error, bool) {
 			return trouble(fetch.Network, "metadata "+ev.Detail+"s"), true
 		case "storage":
 			return trouble(fetch.Write, ev.Detail), true
+		case "twice":
+			return trouble(Same, ev.Detail), true
 		}
 		return trouble(Bad, ev.Detail), true
 	}
