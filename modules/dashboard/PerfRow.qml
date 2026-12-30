@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import "../../lib/sysinfo.js" as Sys
 import "../../lib/processes.js" as Ps
+import "../../lib/perfextra.js" as PE
 
 StyledRect {
     id: root
@@ -47,6 +48,8 @@ StyledRect {
         StyledText { visible: !root.table.view.group; Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: root.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }
         StyledText { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: Sys.cpuShare(root.modelData.cpu, root.table.cores).toFixed(1) + "%"; font.family: Theme.monoFamily }
         StyledText { Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: Sys.formatBytes(root.modelData.mem); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
+        StyledText { Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight; text: PE.formatRate(root.modelData.io); size: "small"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
+        StyledText { Layout.preferredWidth: 76; horizontalAlignment: Text.AlignRight; text: PE.formatRate(root.modelData.net); size: "small"; color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
         StyledText { visible: root.table.hasGpu; Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; text: root.table.percent(root.modelData.gpu); font.family: Theme.monoFamily }
         StyledText { visible: root.table.hasVram; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: root.table.bytes(root.modelData.vram); color: Theme.colors.m3onSurfaceVariant; font.family: Theme.monoFamily }
         Item {
@@ -111,6 +114,11 @@ StyledRect {
         anchors.leftMargin: Theme.padding.normal; anchors.bottomMargin: 4
         height: 34
         spacing: 4
+        Chip {
+            icon: "info"
+            text: I18n.tr("Chi tiết")
+            onClicked: { root.table.inspect(root.modelData); root.table.menu = ""; }
+        }
         Chip {
             icon: root.paused ? "play_arrow" : "pause"
             text: root.paused ? I18n.tr("Tiếp tục") : I18n.tr("Tạm dừng")
