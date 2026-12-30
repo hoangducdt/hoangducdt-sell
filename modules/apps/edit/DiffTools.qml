@@ -27,6 +27,9 @@ StyledRect {
     property bool dirFast: false
     property var dirItems: []
     property string gitRoot: ""
+    property string vcsKind: ""
+    readonly property string baseName: ({ git: "HEAD", hg: ".", svn: "BASE", bzr: "basis" })[vcsKind] || "HEAD"
+    readonly property bool isGit: vcsKind === "git"
     property var gitItems: []
     property string commitMsg: ""
     property string basePath: ""
@@ -35,6 +38,8 @@ StyledRect {
     property string mergeOutPath: ""
     property var mergeChunks: []
     property var mergeChoices: ({})
+    readonly property var mergeList: D.mergeConflicts(mergeChunks)
+    readonly property int mergeLeft: D.mergeOpen(mergeChunks, mergeChoices)
     readonly property string patternError: D.compileFilter(win.diffOpts.ignorePattern).error
 
     readonly property var activeHunk: {
@@ -99,7 +104,7 @@ StyledRect {
     }
     function refreshGit(): void {
         const startDir = win.doc && win.doc.file ? E.dirOf(win.doc.file) : Paths.home;
-        const argv = D.gitStatusArgv(startDir);
+        const argv = D.vcsStatusArgv(startDir);
         if (!argv || gitProc.running) return;
         gitProc.command = Proc.run(argv);
         gitProc.running = true;
@@ -107,7 +112,7 @@ StyledRect {
     function compareGitFile(rel: string, headRel: string): void {
         if (!gitRoot || !rel || gitShowProc.running) return;
         const refPath = headRel || rel;
-        const argv = D.gitShowArgv(gitRoot, refPath);
+        const argv = D.vcsShowArgv(vcsKind, gitRoot, refPath);
         if (!argv) return;
         gitShowProc.rel = rel;
         gitShowProc.headRel = refPath;
@@ -124,6 +129,14 @@ StyledRect {
         win.openFile(b);
         const da = win.docs.find(x => x.file === a), db = win.docs.find(x => x.file === b);
         if (da && db) win.startCompare(da.key, db.key);
+    }
+    function choose(i: int, c: string): void {
+        const next = Object.assign({}, mergeChoices);
+        next[i] = c;
+        mergeChoices = next;
+    }
+    function saveMerge(): void {
+        FilePicker.pick({ title: I18n.tr("Lưu kết quả gộp"), save: true, start: leftPath }, p => { if (p) { mergeOutPath = p; win.writeTextFile(p, D.renderMerge3(mergeChunks, mergeChoices).join("\n"), I18n.tr("Đã ghi kết quả gộp")); } });
     }
     function runMerge3(): void {
         if (!basePath || !leftPath || !rightPath || mergeReadProc.running) return;
@@ -148,7 +161,8 @@ StyledRect {
         id: gitProc
         stdout: StdioCollector {
             onStreamFinished: {
-                const s = D.parseGitStatus(text);
+                const s = D.parseVcsStatus(text);
+                root.vcsKind = s.kind;
                 root.gitRoot = s.root;
                 root.gitItems = s.files;
             }
@@ -160,7 +174,7 @@ StyledRect {
         property bool clearCommit: false
         stderr: StdioCollector { id: gitActErr }
         onExited: code => {
-            if (code !== 0) win.say(gitActErr.text.trim().split("\n").pop() || I18n.tr("Lệnh Git thất bại"));
+            if (code !== 0) win.say(gitActErr.text.trim().split("\n").pop() || I18n.tr("Lệnh quản lý phiên bản thất bại"));
             else {
                 if (gitActProc.clearCommit) { root.commitMsg = ""; commitField.text = ""; }
                 if (gitActProc.okMsg) win.say(gitActProc.okMsg);
@@ -177,7 +191,7 @@ StyledRect {
                 const full = root.gitRoot + "/" + gitShowProc.rel;
                 win.openFile(full);
                 const workDoc = win.docs.find(x => x.file === full);
-                const headDoc = win.openMemoryTab("HEAD: " + (gitShowProc.headRel || gitShowProc.rel), text, true);
+                const headDoc = win.openMemoryTab(root.baseName + ": " + (gitShowProc.headRel || gitShowProc.rel), text, true);
                 if (workDoc && headDoc) win.startCompare(headDoc.key, workDoc.key);
             }
         }
@@ -208,7 +222,7 @@ StyledRect {
             spacing: 6
             Chip { icon: "compare_arrows"; text: I18n.tr("Khối khác"); selected: root.mode === "hunk"; visible: !!win.pair; onClicked: root.mode = "hunk" }
             Chip { icon: "folder_copy"; text: I18n.tr("Thư mục"); selected: root.mode === "folders"; onClicked: root.showMode("folders") }
-            Chip { icon: "commit"; text: I18n.tr("Kho Git"); selected: root.mode === "git"; onClicked: root.showMode("git") }
+            Chip { icon: "commit"; text: I18n.tr("Kho mã"); selected: root.mode === "git"; onClicked: root.showMode("git") }
             Chip { icon: "call_merge"; text: I18n.tr("Gộp 3 chiều"); selected: root.mode === "merge"; onClicked: root.showMode("merge") }
             Item { Layout.fillWidth: true }
             Chip { visible: !!win.pair; icon: "arrow_forward"; text: win.triple ? I18n.tr("Trái → Giữa") : I18n.tr("Chép khối sang phải"); onClicked: win.applyDiffHunk("a->b") }
@@ -231,12 +245,12 @@ StyledRect {
                 onTextChanged: win.setDiffOpt("ignorePattern", text)
             }
             StyledText { visible: root.patternError !== ""; size: "small"; color: Theme.colors.m3error; text: I18n.tr("Mẫu lỗi") }
-            Chip { visible: !win.triple; icon: "anchor"; text: I18n.tr("Đặt điểm đồng bộ"); onClicked: win.addSyncPointNow() }
-            Chip { visible: !win.triple && win.syncPoints.length > 0; icon: "link_off"; text: I18n.tr("Xóa điểm đồng bộ (%1)").arg(win.syncPoints.length); onClicked: win.clearSyncPoints() }
+            Chip { icon: "anchor"; text: I18n.tr("Đặt điểm đồng bộ"); onClicked: win.addSyncPointNow() }
+            Chip { visible: win.syncCount > 0; icon: "link_off"; text: I18n.tr("Xóa điểm đồng bộ (%1)").arg(win.syncCount); onClicked: win.clearSyncPoints() }
         }
 
         RowLayout {
-            visible: root.mode === "hunk" && root.inlinePair !== null
+            visible: root.mode === "hunk" && !win.triple && root.inlinePair !== null
             Layout.fillWidth: true
             spacing: 8
             StyledRect {
@@ -318,7 +332,14 @@ StyledRect {
                     spacing: 6
                     StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; font.family: Theme.monoFamily; text: pairRow.modelData.rel }
                     StyledText { size: "small"; color: pairRow.modelData.status === "same" ? Theme.colors.m3onSurfaceVariant : pairRow.modelData.status === "changed" ? Theme.colors.m3primary : Theme.colors.m3tertiary; text: I18n.tr(D.DIR_STATES[pairRow.modelData.status]) }
-                    Chip { visible: pairRow.modelData.inA && pairRow.modelData.inB; text: I18n.tr("So sánh"); onClicked: root.compareFiles(root.dirA + "/" + pairRow.modelData.rel, root.dirB + "/" + pairRow.modelData.rel) }
+                    Repeater {
+                        model: D.compareSteps(pairRow.modelData, root.dirs)
+                        Chip {
+                            required property var modelData
+                            text: modelData.pair ? I18n.tr("So sánh %1").arg(modelData.pair) : modelData.paths.length === 3 ? I18n.tr("So sánh 3 bên") : I18n.tr("So sánh")
+                            onClicked: if (modelData.paths.length === 3) win.openThreePanes(modelData.paths[0], modelData.paths[1], modelData.paths[2]); else root.compareFiles(modelData.paths[0], modelData.paths[1])
+                        }
+                    }
                     Repeater {
                         model: D.copySteps(pairRow.modelData, root.dirs)
                         ConfirmChip {
@@ -341,7 +362,7 @@ StyledRect {
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: root.gitRoot ? root.gitRoot : I18n.tr("Không nằm trong kho Git") }
+                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: root.gitRoot ? ({ git: "Git", hg: "Mercurial", svn: "Subversion", bzr: "Breezy" })[root.vcsKind] + " · " + root.gitRoot : I18n.tr("Không nằm trong kho mã nào (Git, Mercurial, Subversion, Breezy)") }
                 Chip { icon: "refresh"; text: I18n.tr("Làm mới"); onClicked: root.refreshGit() }
             }
             RowLayout {
@@ -352,13 +373,13 @@ StyledRect {
                     Layout.fillWidth: true
                     hint: I18n.tr("Thông điệp commit…")
                     onTextChanged: root.commitMsg = text
-                    onAccepted: if (root.commitMsg.trim()) root.runGitAction(D.gitCommitArgv(root.gitRoot, root.commitMsg), I18n.tr("Đã commit"), true)
+                    onAccepted: if (root.commitMsg.trim()) root.runGitAction(D.vcsCommitArgv(root.vcsKind, root.gitRoot, root.commitMsg), I18n.tr("Đã commit"), true)
                 }
                 Chip {
                     icon: "check"
                     text: I18n.tr("Commit")
                     selected: root.commitMsg.trim() !== ""
-                    onClicked: if (root.commitMsg.trim()) root.runGitAction(D.gitCommitArgv(root.gitRoot, root.commitMsg), I18n.tr("Đã commit"), true)
+                    onClicked: if (root.commitMsg.trim()) root.runGitAction(D.vcsCommitArgv(root.vcsKind, root.gitRoot, root.commitMsg), I18n.tr("Đã commit"), true)
                 }
             }
             ListView {
@@ -373,16 +394,22 @@ StyledRect {
                     height: 34
                     spacing: 6
                     StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; font.family: Theme.monoFamily; text: gitRow.modelData.code + " " + gitRow.modelData.path }
-                    Chip { visible: ["modified", "renamed", "conflict"].includes(gitRow.modelData.status); text: I18n.tr("So với HEAD"); onClicked: root.compareGitFile(gitRow.modelData.path, gitRow.modelData.origPath || "") }
+                    Chip { visible: ["modified", "renamed", "conflict"].includes(gitRow.modelData.status); text: root.isGit ? I18n.tr("So với HEAD") : I18n.tr("So với bản gốc"); onClicked: root.compareGitFile(gitRow.modelData.path, gitRow.modelData.origPath || "") }
                     Chip {
+                        visible: root.isGit
                         text: D.gitIsStaged(gitRow.modelData.code) ? I18n.tr("Bỏ khỏi chỉ mục") : I18n.tr("Đưa vào chỉ mục")
                         onClicked: root.runGitAction(D.gitIsStaged(gitRow.modelData.code) ? D.gitUnstageArgv(root.gitRoot, gitRow.modelData.path) : D.gitStageArgv(root.gitRoot, gitRow.modelData.path), "", false)
                     }
+                    Chip {
+                        visible: !root.isGit && gitRow.modelData.status === "untracked"
+                        text: I18n.tr("Thêm vào kho")
+                        onClicked: root.runGitAction(D.vcsAddArgv(root.vcsKind, root.gitRoot, gitRow.modelData.path), "", false)
+                    }
                     ConfirmChip {
-                        visible: D.gitCanDiscard(gitRow.modelData.code)
+                        visible: !root.isGit || D.gitCanDiscard(gitRow.modelData.code)
                         label: I18n.tr("Bỏ thay đổi")
                         confirmLabel: I18n.tr("Bấm lần nữa để bỏ")
-                        onConfirmed: root.runGitAction(D.gitDiscardArgv(root.gitRoot, gitRow.modelData.path, gitRow.modelData.status), I18n.tr("Đã bỏ thay đổi"), false)
+                        onConfirmed: root.runGitAction(D.vcsDiscardArgv(root.vcsKind, root.gitRoot, gitRow.modelData.path, gitRow.modelData.status), I18n.tr("Đã bỏ thay đổi"), false)
                     }
                     Chip { visible: gitRow.modelData.status === "conflict"; text: I18n.tr("Giải xung đột"); onClicked: { win.openFile(root.gitRoot + "/" + gitRow.modelData.path); root.mode = "merge"; } }
                 }
@@ -400,8 +427,42 @@ StyledRect {
                 Chip { icon: "description"; text: root.leftPath ? E.nameOf(root.leftPath) : I18n.tr("Tệp trái"); onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp trái") }, p => { if (p) { root.leftPath = p; root.runMerge3(); } }) }
                 Chip { icon: "description"; text: root.rightPath ? E.nameOf(root.rightPath) : I18n.tr("Tệp phải"); onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp phải") }, p => { if (p) { root.rightPath = p; root.runMerge3(); } }) }
                 Chip { visible: root.basePath !== "" && root.leftPath !== "" && root.rightPath !== ""; icon: "view_column"; text: I18n.tr("Mở 3 khung"); onClicked: win.openThreePanes(root.leftPath, root.basePath, root.rightPath) }
-                Chip { visible: root.mergeChunks.length > 0; icon: "done_all"; text: I18n.tr("Mở kết quả gộp"); onClicked: win.openMemoryTab(I18n.tr("Kết quả gộp"), D.renderMerge3(root.mergeChunks, root.mergeChoices).join("\n"), false) }
-                Chip { visible: root.mergeChunks.length > 0 && root.mergeOutPath !== "" && !root.mergeChunks.some(c => c.kind === "conflict"); icon: "save"; text: I18n.tr("Ghi ra tệp đích"); selected: true; onClicked: win.writeTextFile(root.mergeOutPath, D.renderMerge3(root.mergeChunks, root.mergeChoices).join("\n"), I18n.tr("Đã ghi kết quả gộp")) }
+            }
+            RowLayout {
+                visible: root.mergeChunks.length > 0
+                Layout.fillWidth: true; spacing: 6
+                Chip { icon: "done_all"; text: I18n.tr("Mở kết quả gộp"); onClicked: win.openMemoryTab(I18n.tr("Kết quả gộp"), D.renderMerge3(root.mergeChunks, root.mergeChoices).join("\n"), false) }
+                Chip { visible: root.mergeChunks.length > 0 && root.mergeOutPath !== "" && root.mergeLeft === 0; icon: "save"; text: I18n.tr("Ghi ra tệp đích"); selected: true; onClicked: win.writeTextFile(root.mergeOutPath, D.renderMerge3(root.mergeChunks, root.mergeChoices).join("\n"), I18n.tr("Đã ghi kết quả gộp")) }
+                Chip { visible: root.mergeChunks.length > 0 && root.mergeLeft === 0; icon: "save_as"; text: I18n.tr("Lưu kết quả gộp…"); onClicked: root.saveMerge() }
+            }
+            StyledText { visible: root.mergeList.length > 0; size: "small"; color: root.mergeLeft ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant; text: root.mergeLeft ? I18n.tr("Còn %1 chỗ xung đột chưa chọn").arg(root.mergeLeft) : I18n.tr("Đã chọn hết %1 chỗ xung đột").arg(root.mergeList.length) }
+            ListView {
+                visible: root.mergeList.length > 0
+                Layout.fillWidth: true; Layout.fillHeight: true
+                clip: true; spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.mergeList
+                delegate: ColumnLayout {
+                    id: chunkRow
+                    required property var modelData
+                    readonly property string picked: root.mergeChoices[modelData.index] || ""
+                    width: ListView.view.width
+                    spacing: 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        StyledText { size: "small"; text: I18n.tr("Dòng %1").arg(chunkRow.modelData.line + 1) }
+                        StyledText { Layout.fillWidth: true; elide: Text.ElideRight; size: "small"; font.family: Theme.monoFamily; color: Theme.colors.m3onSurfaceVariant; text: (chunkRow.modelData.left[0] ?? "") + "  ↔  " + (chunkRow.modelData.right[0] ?? "") }
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Chip { text: I18n.tr("Chọn trái"); selected: chunkRow.picked === "left"; onClicked: root.choose(chunkRow.modelData.index, "left") }
+                        Chip { text: I18n.tr("Chọn gốc"); selected: chunkRow.picked === "base"; onClicked: root.choose(chunkRow.modelData.index, "base") }
+                        Chip { text: I18n.tr("Chọn phải"); selected: chunkRow.picked === "right"; onClicked: root.choose(chunkRow.modelData.index, "right") }
+                        Chip { text: I18n.tr("Chọn cả hai"); selected: chunkRow.picked === "both"; onClicked: root.choose(chunkRow.modelData.index, "both") }
+                    }
+                }
             }
             StyledText { visible: root.conflicts.length > 0; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Còn %1 chỗ xung đột trong tệp đang mở").arg(root.conflicts.length) }
             ListView {

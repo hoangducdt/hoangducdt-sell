@@ -26,6 +26,7 @@ Item {
     readonly property string ending: !spot || spot.more ? pane.options.wrapMark && spot && spot.more ? "↩" : "" : pane.options.ends && line < pane.count - 1 ? pane.doc.live.buf.eol === "\n" ? content.endsWith("\r") ? "CR LF" : "LF" : pane.doc.live.buf.eol === "\r" ? "CR" : "CR LF" : ""
     readonly property bool current: !!spot && pane.main.h.l === line
     readonly property string kind: spot ? pane.kindOf(line) : ""
+    readonly property var differs: kind === "changed" || kind === "conflict" ? pane.spansOf(line) : []
 
     function cellX(x: real): real { return (x - from) * pane.cell + pane.pad; }
 
@@ -39,7 +40,7 @@ Item {
         x: row.pane.gutter
         width: parent.width - x
         height: parent.height
-        color: row.kind === "only" ? Qt.alpha(row.colors.added, 0.2) : row.kind === "changed" ? Qt.alpha(row.colors.head, 0.2) : Theme.colors.m3surfaceContainer
+        color: row.kind === "only" ? Qt.alpha(row.colors.added, 0.2) : row.kind === "changed" ? Qt.alpha(row.colors.head, 0.2) : row.kind === "conflict" ? Qt.alpha(Theme.colors.m3error, 0.2) : Theme.colors.m3surfaceContainer
     }
     Item {
         x: row.pane.gutter
@@ -60,6 +61,18 @@ Item {
                 height: row.height
                 radius: 3
                 color: Qt.alpha(["transparent", "#e8b84a", "#6fbf73", "#5aa9e6", "#ef8354", "#b388eb", "#e57373"][span.n], 0.42)
+            }
+        }
+        Repeater {
+            model: row.differs.length
+            Rectangle {
+                required property int index
+                readonly property var span: row.differs[index] ?? { a: 0, b: 0 }
+                x: row.cellX(T.seen(row.content, span.a))
+                width: (T.seen(row.content, span.b) - T.seen(row.content, span.a)) * row.pane.cell
+                height: row.height
+                radius: 2
+                color: Qt.alpha(row.colors.head, 0.45)
             }
         }
         Repeater {

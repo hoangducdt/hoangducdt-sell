@@ -350,3 +350,94 @@ test("inlineDiff: whole Vietnamese and Chinese words are marked, not single lett
     assert.deepEqual(words("giá (cũ) 10", "giá (mới) 10"), ["cũ"]);
     assert.deepEqual(D.inlineDiff("a中文b", "a中文b").a, [{ text: "a中文b", changed: false }]);
 });
+
+test("changedSpans: a changed line marks only the words that differ, in the full panes on both sides", () => {
+    const a = ["giữ nguyên", "let total = price * qty;", "xoá dòng này", "cuối"];
+    const b = ["giữ nguyên", "let total = price * count;", "cuối"];
+    const list = D.hunks(a, b);
+    const left = D.changedSpans(list, "a", 1, a, b), right = D.changedSpans(list, "b", 1, a, b);
+    assert.deepEqual(left.map(s => a[1].slice(s.a, s.b)), ["qty"]);
+    assert.deepEqual(right.map(s => b[1].slice(s.a, s.b)), ["count"]);
+    assert.deepEqual(D.changedSpans(list, "a", 0, a, b), []);
+    assert.deepEqual(D.changedSpans(list, "a", 2, a, b), []);
+    assert.deepEqual(D.changedSpans([], "a", 1, a, b), []);
+    const long = ["x".repeat(5000)], other = ["y".repeat(5000)];
+    assert.deepEqual(D.changedSpans(D.hunks(long, other), "a", 0, long, other), []);
+    const t1 = ["\tif (a) {"], t2 = ["\tif (b) {"];
+    assert.deepEqual(D.changedSpans(D.hunks(t1, t2), "b", 0, t1, t2).map(s => t2[0].slice(s.a, s.b)), ["b"]);
+});
+
+test("compareSteps: a file in three folders opens three panes, a file in two of them compares that pair", () => {
+    const dirs = ["/a", "/b", "/c"];
+    assert.deepEqual(D.compareSteps({ rel: "x.txt", inA: true, inB: true, inC: true }, dirs), [{ pair: "", paths: ["/a/x.txt", "/b/x.txt", "/c/x.txt"] }]);
+    assert.deepEqual(D.compareSteps({ rel: "d/y", inA: true, inB: false, inC: true }, dirs), [{ pair: "A ↔ C", paths: ["/a/d/y", "/c/d/y"] }]);
+    assert.deepEqual(D.compareSteps({ rel: "z", inA: false, inB: true, inC: true }, dirs), [{ pair: "B ↔ C", paths: ["/b/z", "/c/z"] }]);
+    assert.deepEqual(D.compareSteps({ rel: "z", inA: true, inB: false, inC: false }, dirs), []);
+    assert.deepEqual(D.compareSteps({ rel: "w", inA: true, inB: true, inC: false }, ["/a", "/b", ""]), [{ pair: "", paths: ["/a/w", "/b/w"] }]);
+    assert.deepEqual(D.compareSteps({ rel: "w", inA: true, inB: true, inC: false }, dirs), [{ pair: "A ↔ B", paths: ["/a/w", "/b/w"] }]);
+});
+
+test("merge3 conflicts: each one is listed with where it starts, and the result can be written once every one has a choice", () => {
+    const base = ["a", "b", "c", "d"], left = ["a", "B1", "c", "d", "e"], right = ["a", "B2", "c", "d"];
+    const chunks = D.merge3(base, left, right);
+    const list = D.mergeConflicts(chunks);
+    assert.equal(list.length, 1);
+    assert.deepEqual(list[0], { index: 0, line: 1, left: ["B1"], right: ["B2"], base: ["b"] });
+    assert.equal(D.mergeOpen(chunks, {}), 1);
+    assert.equal(D.mergeOpen(chunks, { 0: "right" }), 0);
+    assert.deepEqual(D.renderMerge3(chunks, { 0: "right" }), ["a", "B2", "c", "d", "e"]);
+    assert.equal(D.mergeOpen(D.merge3(base, base, base), {}), 0);
+    assert.deepEqual(D.mergeConflicts([]), []);
+});
+
+test("sync points in three panes: one line from each pane, the newest wins over older ones it crosses, split into pairs", () => {
+    let pts = D.addSyncPoint3([], 10, 12, 15);
+    pts = D.addSyncPoint3(pts, 2, 3, 4);
+    assert.deepEqual(pts, [[2, 3, 4], [10, 12, 15]]);
+    assert.deepEqual(D.addSyncPoint3(pts, 5, 20, 6), [[2, 3, 4], [5, 20, 6]]);
+    assert.deepEqual(D.addSyncPoint3(pts, 10, 13, 16), [[2, 3, 4], [10, 13, 16]]);
+    assert.deepEqual(D.splitSync3(pts), { left: [[2, 3], [10, 12]], right: [[3, 4], [12, 15]] });
+    assert.deepEqual(D.splitSync3([]), { left: [], right: [] });
+    const a = ["x", "1", "2", "y"], m = ["1", "2", "x", "y"];
+    const plain = D.hunks(a, m), pinned = D.hunks(a, m, { syncPoints: D.splitSync3(D.addSyncPoint3([], 0, 2, 0)).left });
+    assert.notDeepEqual(plain, pinned);
+});
+
+test("other VCS: Mercurial, Subversion and Breezy status are read like Git's", () => {
+    const hg = D.parseVcsStatus("#kind\nhg\n#root\n/r\n#status\nM a b.txt\0A new.txt\0R gone.txt\0! lost.txt\0? junk.txt\0");
+    assert.equal(hg.kind, "hg");
+    assert.equal(hg.root, "/r");
+    assert.deepEqual(hg.files.map(f => [f.path, f.status]), [["a b.txt", "modified"], ["new.txt", "added"], ["gone.txt", "deleted"], ["lost.txt", "deleted"], ["junk.txt", "untracked"]]);
+    const svn = D.parseVcsStatus("#kind\nsvn\n#root\n/w\n#status\nM       src/a.c\nA  +    b.c\nC       c.c\n?       d d.c\nD       e.c\n!       f.c\n        > local edit, incoming delete\n");
+    assert.deepEqual(svn.files.map(f => [f.path, f.status]), [["src/a.c", "modified"], ["b.c", "added"], ["c.c", "conflict"], ["d d.c", "untracked"], ["e.c", "deleted"], ["f.c", "deleted"]]);
+    const bzr = D.parseVcsStatus("#kind\nbzr\n#root\n/b\n#status\n M  a.txt\n+N  b.txt\n-D  c.txt\n?   d.txt\nC   e.txt\nR   old.txt => new.txt\n");
+    assert.deepEqual(bzr.files.map(f => [f.path, f.status, f.origPath]), [["a.txt", "modified", ""], ["b.txt", "added", ""], ["c.txt", "deleted", ""], ["d.txt", "untracked", ""], ["e.txt", "conflict", ""], ["new.txt", "renamed", "old.txt"]]);
+    const git = D.parseVcsStatus("#kind\ngit\n#root\n/g\n#status\n M x.js\x1e?? y.js\x1e");
+    assert.deepEqual([git.kind, git.root, git.files.map(f => f.status)], ["git", "/g", ["modified", "untracked"]]);
+    assert.deepEqual(D.parseVcsStatus(""), { kind: "", root: "", files: [] });
+});
+
+test("other VCS: each kind gets its own command to show the base, add, discard and commit, never through a shell pattern", () => {
+    assert.deepEqual(D.vcsShowArgv("hg", "/r", "a*.txt").slice(-6), ["hg", "cat", "-r", ".", "--", "path:a*.txt"]);
+    assert.deepEqual(D.vcsShowArgv("svn", "/w", "x@y.c").slice(-6), ["svn", "cat", "-r", "BASE", "--", "x@y.c@"]);
+    assert.deepEqual(D.vcsShowArgv("bzr", "/b", "a.txt").slice(-4), ["{bzr}", "cat", "--", "a.txt"]);
+    assert.deepEqual(D.vcsShowArgv("git", "/g", "a.txt"), D.gitShowArgv("/g", "a.txt"));
+    assert.equal(D.vcsShowArgv("hg", "/r", "../x"), null);
+    assert.deepEqual(D.vcsDiscardArgv("hg", "/r", "a.txt", "modified").slice(-5), ["hg", "revert", "--no-backup", "--", "path:a.txt"]);
+    assert.deepEqual(D.vcsDiscardArgv("svn", "/w", "a.txt", "modified").slice(-4), ["svn", "revert", "--", "a.txt@"]);
+    assert.deepEqual(D.vcsDiscardArgv("bzr", "/b", "a.txt", "deleted").slice(-5), ["{bzr}", "revert", "--no-backup", "--", "a.txt"]);
+    assert.deepEqual(D.vcsDiscardArgv("svn", "/w", "a.txt", "untracked"), ["gio", "trash", "--", "/w/a.txt"]);
+    assert.deepEqual(D.vcsAddArgv("hg", "/r", "n.txt").slice(-4), ["hg", "add", "--", "path:n.txt"]);
+    assert.deepEqual(D.vcsAddArgv("svn", "/w", "n.txt").slice(-4), ["svn", "add", "--", "n.txt@"]);
+    assert.deepEqual(D.vcsAddArgv("bzr", "/b", "n.txt").slice(-4), ["{bzr}", "add", "--", "n.txt"]);
+    assert.deepEqual(D.vcsCommitArgv("hg", "/r", " sửa ").slice(-4), ["hg", "commit", "-m", "sửa"]);
+    assert.deepEqual(D.vcsCommitArgv("svn", "/w", "m").slice(-4), ["svn", "commit", "-m", "m"]);
+    assert.equal(D.vcsCommitArgv("bzr", "/b", "  "), null);
+    assert.deepEqual(D.vcsCommitArgv("git", "/g", "m"), D.gitCommitArgv("/g", "m"));
+    const run = D.vcsShowArgv("bzr", "/b", "a.txt");
+    assert.equal(run[0], "sh");
+    assert.equal(run[4], "/b");
+    assert.ok(/brz/.test(run[2]) && /bzr/.test(run[2]));
+    assert.match(D.vcsStatusArgv("/x/y")[2], /hg root[\s\S]*svn info[\s\S]*brz/);
+    assert.equal(D.vcsStatusArgv("rel"), null);
+});

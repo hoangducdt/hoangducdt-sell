@@ -47,6 +47,8 @@ FloatingWindow {
     property var differencesRight: []
     property var diffOpts: ({ ignoreSpace: false, ignoreBlank: false, ignorePattern: "" })
     property var syncPoints: []
+    property var syncPoints3: []
+    readonly property int syncCount: triple ? syncPoints3.length : syncPoints.length
     readonly property var leftDoc: docOf(keys[0]) ?? docs[0] ?? null
     readonly property var midDoc: docOf(midKey)
     readonly property var rightDoc: docOf(keys[1]) ?? leftDoc
@@ -259,6 +261,14 @@ FloatingWindow {
         compareNow();
     }
     function addSyncPointNow(): void {
+        if (triple && pair3) {
+            if (!leftView.item || !midView.item || !right.item) return;
+            const at = [leftView.item, midView.item, right.item].map(v => v.main ? v.main.h.l : 0);
+            syncPoints3 = D.addSyncPoint3(syncPoints3, at[0], at[1], at[2]);
+            compareNow();
+            say(I18n.tr("Đã đặt điểm đồng bộ") + " (" + at.map(l => l + 1).join(" ↔ ") + ")");
+            return;
+        }
         if (!pair || !leftView.item || !right.item) return;
         const la = leftView.item.main ? leftView.item.main.h.l : 0;
         const lb = right.item.main ? right.item.main.h.l : 0;
@@ -268,6 +278,7 @@ FloatingWindow {
     }
     function clearSyncPoints(): void {
         syncPoints = [];
+        syncPoints3 = [];
         compareNow();
     }
     function savePatch(): void {
@@ -294,16 +305,17 @@ FloatingWindow {
             FilePicker.pick({ title: I18n.tr("Mở tệp"), start: mine.file ? E.dirOf(mine.file) + "/" : "" }, p => { if (!p) return; win.openFile(p); const d = win.docs.find(x => x.file === p); if (d && d !== mine) win.startCompare(mine.key, d.key); });
         });
     }
-    function startCompare(a: string, b: string): void { if (!pair) splitBefore = split; triple = false; pair3 = null; midKey = ""; differencesRight = []; syncPoints = []; pair = [a, b]; keys = [a, b]; split = true; pane = 0; compareNow(); focusView(); }
-    function startCompare3(a: string, b: string, c: string): void { if (!pair) splitBefore = split; pair = [a, b]; pair3 = [a, b, c]; keys = [a, c]; midKey = b; split = true; triple = true; pane = 2; syncPoints = []; compareNow(); focusView(); }
-    function stopCompare(): void { pair = null; pair3 = null; triple = false; midKey = ""; differences = []; differencesRight = []; syncPoints = []; keys = [keys[0], ""]; pane = 0; split = splitBefore; }
+    function startCompare(a: string, b: string): void { if (!pair) splitBefore = split; triple = false; pair3 = null; midKey = ""; differencesRight = []; syncPoints = []; syncPoints3 = []; pair = [a, b]; keys = [a, b]; split = true; pane = 0; compareNow(); focusView(); }
+    function startCompare3(a: string, b: string, c: string): void { if (!pair) splitBefore = split; pair = [a, b]; pair3 = [a, b, c]; keys = [a, c]; midKey = b; split = true; triple = true; pane = 2; syncPoints = []; syncPoints3 = []; compareNow(); focusView(); }
+    function stopCompare(): void { pair = null; pair3 = null; triple = false; midKey = ""; differences = []; differencesRight = []; syncPoints = []; syncPoints3 = []; keys = [keys[0], ""]; pane = 0; split = splitBefore; }
     function compareNow(): void {
         const opts = Object.assign({}, diffOpts, { syncPoints });
         if (triple && pair3) {
             const a = docOf(pair3[0]), m = docOf(pair3[1]), r = docOf(pair3[2]);
             if (!a || !m || !r || !a.ready || !m.ready || !r.ready) return;
-            differences = D.hunks(a.buf.lines, m.buf.lines, opts);
-            differencesRight = D.hunks(m.buf.lines, r.buf.lines, opts);
+            const pins = D.splitSync3(syncPoints3);
+            differences = D.hunks(a.buf.lines, m.buf.lines, Object.assign({}, opts, { syncPoints: pins.left }));
+            differencesRight = D.hunks(m.buf.lines, r.buf.lines, Object.assign({}, opts, { syncPoints: pins.right }));
             const total = differences.length + differencesRight.length;
             say(total ? total + " " + I18n.tr("chỗ khác") : I18n.tr("Ba tệp giống nhau"));
             return;
@@ -325,6 +337,23 @@ FloatingWindow {
         if (!pair || !d || d.key !== pair[side]) return null;
         const list = differences;
         return l => D.kindAt(list, side ? "b" : "a", l);
+    }
+    function spansFor(side: int): var {
+        if (triple && pair3) {
+            const a = docOf(pair3[0]), m = docOf(pair3[1]), r = docOf(pair3[2]);
+            if (!a || !m || !r) return null;
+            const hl = differences, hr = differencesRight;
+            if (side === 0) return l => D.changedSpans(hl, "a", l, a.buf.lines, m.buf.lines);
+            if (side === 1) return l => D.changedSpans(hr, "b", l, m.buf.lines, r.buf.lines);
+            if (side === 2) return l => D.changedSpans(hl, "b", l, a.buf.lines, m.buf.lines).concat(D.changedSpans(hr, "a", l, m.buf.lines, r.buf.lines));
+            return null;
+        }
+        const d = side ? rightDoc : leftDoc;
+        if (!pair || !d || d.key !== pair[side]) return null;
+        const a = docOf(pair[0]), b = docOf(pair[1]);
+        if (!a || !b) return null;
+        const list = differences;
+        return l => D.changedSpans(list, side ? "b" : "a", l, a.buf.lines, b.buf.lines);
     }
     function follow(side: int): void {
         if (triple && pair3) {
@@ -939,6 +968,7 @@ FloatingWindow {
                     options: win.options
                     query: finder.open ? finder.query : null
                     diff: win.kindFor(0)
+                    inline: win.spansFor(0)
                     onActiveChanged: if (active) win.pane = 0
                     onKey: id => win.run(id)
                     onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
@@ -965,6 +995,7 @@ FloatingWindow {
                     options: win.options
                     query: finder.open ? finder.query : null
                     diff: win.kindFor(2)
+                    inline: win.spansFor(2)
                     onActiveChanged: if (active) win.pane = 2
                     onKey: id => win.run(id)
                     onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
@@ -991,6 +1022,7 @@ FloatingWindow {
                     options: win.options
                     query: finder.open ? finder.query : null
                     diff: win.kindFor(1)
+                    inline: win.spansFor(1)
                     onActiveChanged: if (active) win.pane = 1
                     onKey: id => win.run(id)
                     onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
