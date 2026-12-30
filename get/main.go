@@ -55,23 +55,27 @@ func downloads() string {
 }
 
 type order struct {
-	Op      string            `json:"op"`
-	ID      int64             `json:"id"`
-	URL     string            `json:"url"`
-	Dir     *string           `json:"dir"`
-	Name    string            `json:"name"`
-	Hash    string            `json:"hash"`
-	Visit   fetch.Visit       `json:"visit"`
-	Media   *fetch.Media      `json:"media"`
-	Whole   bool              `json:"whole"`
-	Active  *int              `json:"active"`
-	Parts   *int              `json:"parts"`
-	Limit   *int64            `json:"limit"`
-	Words   map[string]string `json:"words"`
-	Pick    bool              `json:"pick"`
-	Want    []bool            `json:"want"`
-	On      bool              `json:"on"`
-	Torrent *torrentSettings  `json:"torrent"`
+	Proxy    *string           `json:"proxy"`
+	GitHub   *string           `json:"github"`
+	Hugging  *string           `json:"hugging"`
+	Classify *bool             `json:"classify"`
+	Op       string            `json:"op"`
+	ID       int64             `json:"id"`
+	URL      string            `json:"url"`
+	Dir      *string           `json:"dir"`
+	Name     string            `json:"name"`
+	Hash     string            `json:"hash"`
+	Visit    fetch.Visit       `json:"visit"`
+	Media    *fetch.Media      `json:"media"`
+	Whole    bool              `json:"whole"`
+	Active   *int              `json:"active"`
+	Parts    *int              `json:"parts"`
+	Limit    *int64            `json:"limit"`
+	Words    map[string]string `json:"words"`
+	Pick     bool              `json:"pick"`
+	Want     []bool            `json:"want"`
+	On       bool              `json:"on"`
+	Torrent  *torrentSettings  `json:"torrent"`
 }
 
 type torrentSettings struct {
@@ -210,7 +214,8 @@ func (h *hub) obey(o order) any {
 			err = queue.ErrLink
 			break
 		}
-		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit, Media: o.Media}, o.Whole)
+		_, settings := h.q.List()
+		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit, Media: o.Media, Proxy: settings.Proxy}, o.Whole)
 		var tr *fetch.Trouble
 		if errors.As(bad, &tr) {
 			return map[string]any{"ev": "looked", "url": o.URL, "ask": o.ID, "trouble": tr.Code, "detail": tr.Detail}
@@ -231,11 +236,27 @@ func (h *hub) obey(o order) any {
 	case "clear":
 		h.q.Clear()
 	case "set":
+		if o.Proxy != nil && !fetch.Endpoint(*o.Proxy, true) || o.GitHub != nil && !fetch.Endpoint(*o.GitHub, false) || o.Hugging != nil && !fetch.Endpoint(*o.Hugging, false) {
+			err = queue.ErrLink
+			break
+		}
 		if o.Dir != nil && !queue.Usable(*o.Dir) {
 			err = queue.ErrDir
 			break
 		}
 		h.q.Set(func(s *queue.Settings) {
+			if o.Proxy != nil {
+				s.Proxy = *o.Proxy
+			}
+			if o.GitHub != nil {
+				s.GitHub = *o.GitHub
+			}
+			if o.Hugging != nil {
+				s.Hugging = *o.Hugging
+			}
+			if o.Classify != nil {
+				s.Classify = *o.Classify
+			}
 			if o.Dir != nil {
 				s.Dir = *o.Dir
 			}

@@ -9,9 +9,10 @@ for a in "$@"; do
     case "$a" in
         file://*) a="${a#file://}"; a="/${a#*/}"; a="${a//\\/\\\\}"; printf -v a '%b' "${a//%/\\x}" ;;
         /*) ;;
+        ftp://*|ftps://*) case "$app" in get|play) ;; *) a="$PWD/$a" ;; esac ;;
         http://*|https://*) [ "$app" = get ] || [ "$app" = play ] || a="$PWD/$a" ;;
         magnet:*) [ "$app" = get ] || a="$PWD/$a" ;;
-        rtsp://*|rtsps://*|rtmp://*|rtmps://*|mms://*|mmsh://*|srt://*|rtp://*|udp://*|smb://*|sftp://*|ftp://*|dvd://*|bd://*|cdda://*) [ "$app" = play ] || a="$PWD/$a" ;;
+        rtsp://*|rtsps://*|rtmp://*|rtmps://*|mms://*|mmsh://*|srt://*|rtp://*|udp://*|smb://*|sftp://*|dvd://*|bd://*|cdda://*) [ "$app" = play ] || a="$PWD/$a" ;;
         *) a="$PWD/$a" ;;
     esac
     export "SELL_APP_ARG$n=$a"

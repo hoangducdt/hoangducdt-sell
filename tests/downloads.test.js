@@ -5,10 +5,11 @@ const path = require("node:path");
 const D = require("../lib/downloads.js");
 const root = path.join(__dirname, "..");
 
-test("links: every http / https link of a pasted text, once, nothing else", () => {
+test("links: every supported link of a pasted text, once, nothing else", () => {
     assert.deepEqual(D.links("xem https://a.b/x.iso rồi\n<http://c.d/y?z=1> https://a.b/x.iso (https://e.f/g)"), ["https://a.b/x.iso", "http://c.d/y?z=1", "https://e.f/g"]);
+    assert.deepEqual(D.links("ftp://a/b"), ["ftp://a/b"]);
     assert.deepEqual(D.links("https://a.b/x_(1).zip"), ["https://a.b/x_(1).zip"]);
-    for (const s of ["file:///etc/passwd", "javascript:alert(1)", "ftp://a/b", "https://", "http:///x", "", null, "a b"]) assert.deepEqual(D.links(s), [], String(s));
+    for (const s of ["file:///etc/passwd", "javascript:alert(1)", "https://", "http:///x", "", null, "a b"]) assert.deepEqual(D.links(s), [], String(s));
     assert.equal(D.links(Array.from({ length: 500 }, (_, i) => "https://a.b/" + i).join(" ")).length, 100);
     assert.ok(!D.isLink("https://a.b/x y"));
     assert.ok(!D.isLink("https://a.b/" + "x".repeat(9000)));

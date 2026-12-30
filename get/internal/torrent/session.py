@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import time
+from urllib.parse import unquote, urlsplit
 
 import libtorrent as lt
 
@@ -53,6 +54,28 @@ def hex_of(digest):
     return "" if set(text) <= {"0"} else text
 
 
+def through(proxy):
+    p = urlsplit(proxy)
+    named = p.username is not None
+    kinds = lt.proxy_type_t
+    kind = kinds.none
+    if p.hostname:
+        if p.scheme.startswith("socks5"):
+            kind = kinds.socks5_pw if named else kinds.socks5
+        else:
+            kind = kinds.http_pw if named else kinds.http
+    return {
+        "proxy_type": int(kind),
+        "proxy_hostname": p.hostname or "",
+        "proxy_port": p.port or (1080 if p.scheme.startswith("socks5") else 443 if p.scheme == "https" else 80),
+        "proxy_username": unquote(p.username or ""),
+        "proxy_password": unquote(p.password or ""),
+        "proxy_hostnames": True,
+        "proxy_peer_connections": True,
+        "proxy_tracker_connections": True,
+    }
+
+
 class Job:
     def __init__(self, number, order):
         self.number = number
@@ -96,6 +119,7 @@ class Session:
         listen = c.get("listen") or os.environ.get("SELL_TORRENT_LISTEN") or f"0.0.0.0:{port},[::]:{port}"
         local = listen.startswith("127.")
         self.ses.apply_settings({
+            **through(c.get("proxy") or ""),
             "user_agent": "Sell/" + lt.__version__,
             "listen_interfaces": listen,
             "connections_limit": max(20, min(2000, int(c.get("connections", 500)))),

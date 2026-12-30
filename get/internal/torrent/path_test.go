@@ -192,7 +192,7 @@ func TestALateDetailIsNotTakenForTheNextOne(t *testing.T) {
 }
 
 func TestOpeningPortsOnTheRouterCanBeTurnedOff(t *testing.T) {
-	if (Settings{}).Config(0)["upnp"] != true || (Settings{NoUPnP: true}).Config(0)["upnp"] != false {
+	if (Settings{}).Config(0, "")["upnp"] != true || (Settings{NoUPnP: true}).Config(0, "")["upnp"] != false {
 		t.Fatal("upnp")
 	}
 }

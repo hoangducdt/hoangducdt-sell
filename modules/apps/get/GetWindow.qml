@@ -86,7 +86,7 @@ FloatingWindow {
         }
         else if (sheet === "relink") {
             const l = D.links(address.text);
-            if (!l.length || D.isTorrent(l[0])) { say(I18n.tr("Không thấy liên kết http hay https nào")); return; }
+            if (!l.length || D.isTorrent(l[0])) { say(I18n.tr("Không thấy liên kết tải được")); return; }
             link.send({ op: "relink", id: relinking, url: l[0] });
         }
         leaveSheet();
@@ -321,6 +321,12 @@ FloatingWindow {
             GetChoice { title: I18n.tr("Giới hạn tốc độ"); choices: D.LIMITS; value: link.settings.limit; nameOf: v => v ? Sys.formatBytes(v) + "/s" : I18n.tr("Không giới hạn"); onChosen: v => link.send({ op: "set", limit: v }) }
             GetChoice { title: I18n.tr("Số tệp tải cùng lúc"); choices: D.ACTIVE; value: link.settings.active; onChosen: v => link.send({ op: "set", active: v }) }
             GetChoice { title: I18n.tr("Số phần của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
+            Chip { text: I18n.tr("Mạng và phân loại"); onClicked: {
+                proxy.text = link.settings.proxy || "";
+                github.text = link.settings.github || "";
+                hugging.text = link.settings.hugging || "";
+                win.sheet = "network";
+            } }
             StyledText { text: I18n.tr("Thư mục tải về"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
             Chip { maxWidth: 400; icon: "folder"; text: link.settings.dir; onClicked: win.pickDir(p => link.send({ op: "set", dir: p })) }
             Chip { icon: "share"; text: I18n.tr("Torrent…"); onClicked: win.sheet = "torrent" }
@@ -336,6 +342,23 @@ FloatingWindow {
             jobs: link.jobs
             onAsked: o => link.send(o)
             onClosed: { keys.forceActiveFocus(); Qt.callLater(win.offerPick); }
+        }
+        PdfCard {
+            open: win.sheet === "network"
+            title: I18n.tr("Mạng và phân loại")
+            accept: I18n.tr("Lưu")
+            onClosed: win.sheet = "tune"
+            onAccepted: {
+                link.send({ op: "set", proxy: proxy.text.trim(), github: github.text.trim(), hugging: hugging.text.trim() });
+                win.sheet = "tune";
+            }
+            GetChoice { title: I18n.tr("Xếp thư mục theo loại tệp"); choices: [false, true]; value: !!link.settings.classify; nameOf: v => v ? I18n.tr("Bật") : I18n.tr("Tắt"); onChosen: v => link.send({ op: "set", classify: v }) }
+            StyledText { text: I18n.tr("Proxy"); size: "small" }
+            DialogField { id: proxy; width: parent.width; hint: "socks5://127.0.0.1:1080" }
+            StyledText { text: I18n.tr("Máy chủ trung gian GitHub"); size: "small" }
+            DialogField { id: github; width: parent.width; hint: "https://…" }
+            StyledText { text: I18n.tr("Máy chủ trung gian Hugging Face"); size: "small" }
+            DialogField { id: hugging; width: parent.width; hint: "https://…" }
         }
         StyledRect {
             visible: win.note !== ""

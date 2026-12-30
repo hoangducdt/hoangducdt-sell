@@ -142,6 +142,8 @@ func SameSite(a, b string) bool {
 }
 
 type File struct {
+	Source   string   `json:"source,omitempty"`
+	Proxy    string   `json:"-"`
 	URL      string   `json:"url"`
 	Dir      string   `json:"dir"`
 	Wanted   string   `json:"wanted,omitempty"`
@@ -312,8 +314,13 @@ func (f File) Drop() {
 	}
 }
 
-func NewClient() *http.Client {
+func NewClient() *http.Client { return ProxyClient("") }
+func ProxyClient(proxy string) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
+	if proxy != "" {
+		u, _ := url.Parse(proxy)
+		tr.Proxy = http.ProxyURL(u)
+	}
 	tr.DisableCompression = true
 	tr.ResponseHeaderTimeout = 45 * time.Second
 	tr.MaxIdleConnsPerHost = 8
@@ -339,7 +346,14 @@ func ValidLink(link string) bool {
 
 func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Response, error) {
 	f := t.File()
-	r, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
+	link := f.URL
+	if f.Source != "" {
+		link = f.Source
+	}
+	if FTP(link) {
+		return ftpResponse(ctx, link, f.Proxy, from, to)
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, fault(Status, "bad address")
 	}
@@ -543,7 +557,7 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	t.f.Inode = own
 	t.f.Name, t.f.Temp, t.f.Size, t.f.Ranged = name, filepath.Base(out.Name()), size, ranged
 	t.f.ETag, t.f.Modified = res.Header.Get("ETag"), res.Header.Get("Last-Modified")
-	t.f.Parts = split(size, ranged && proven(t.f), t.tune)
+	t.f.Parts = split(size, ranged && proven(t.f) && !FTP(t.f.URL), t.tune)
 	t.mu.Unlock()
 	t.moved()
 	return res, nil

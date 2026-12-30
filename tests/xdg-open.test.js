@@ -21,3 +21,10 @@ test("xdg-open on a plain desktop hands a folder to the shell's file manager, no
         assert.equal(fs.readFileSync(log, "utf8"), `files|${folder}|`);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+test("desktop paths must fit on one line", t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "sell-entry-"));
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+    const env = { HOME: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: path.join(home, "two\nlines") };
+    assert.notEqual(spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh")], { env }).status, 0);
+});

@@ -93,9 +93,9 @@ func Announce(link string) bool {
 	return false
 }
 
-func (s Settings) Config(down int64) map[string]any {
+func (s Settings) Config(down int64, proxy string) map[string]any {
 	return map[string]any{"dht": !s.NoDHT, "lsd": !s.NoLSD, "utp": !s.NoUTP, "upnp": !s.NoUPnP, "encryption": s.Encryption,
-		"port": s.Port, "connections": s.Connections, "up": s.Up, "down": max(0, down)}
+		"port": s.Port, "connections": s.Connections, "up": s.Up, "down": max(0, down), "proxy": proxy}
 }
 
 type Live struct {

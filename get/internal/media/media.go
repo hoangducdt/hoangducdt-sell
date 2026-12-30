@@ -2,10 +2,12 @@ package media
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -78,7 +80,12 @@ func cookieFile(dir string, f fetch.File) (string, error) {
 		fmt.Fprintf(&text, "%s\tFALSE\t/\t%s\t%d\t%s\t%s\n", u.Hostname(), secure, time.Now().Add(24*time.Hour).Unix(), c.Name, c.Value)
 	}
 	path := filepath.Join(dir, "cookies.txt")
-	return path, os.WriteFile(path, []byte(text.String()), 0o600)
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", err
+	}
+	_, err = io.WriteString(out, text.String())
+	return path, errors.Join(err, out.Close())
 }
 
 func picture(q int) string {
@@ -93,6 +100,13 @@ func picture(q int) string {
 
 func common(f fetch.File, dir string) ([]string, error) {
 	args := []string{"--ignore-config", "--no-plugin-dirs", "--js-runtimes", "node", "--no-colors", "--no-cache-dir", "--socket-timeout", "30"}
+	if f.Proxy != "" {
+		path := filepath.Join(dir, "proxy.conf")
+		if err := os.WriteFile(path, []byte("--proxy '"+strings.ReplaceAll(f.Proxy, "'", "%27")+"'\n"), 0o600); err != nil {
+			return nil, err
+		}
+		args = append(args, "--config-locations", path)
+	}
 	if f.Visit.Agent != "" {
 		args = append(args, "--user-agent", f.Visit.Agent)
 	}
@@ -111,8 +125,8 @@ func common(f fetch.File, dir string) ([]string, error) {
 	return args, nil
 }
 
-func (t *Task) args(f fetch.File, dir string) ([]string, error) {
-	args, err := common(f, dir)
+func (t *Task) args(f fetch.File, dir, private string) ([]string, error) {
+	args, err := common(f, private)
 	if err != nil {
 		return nil, err
 	}
@@ -242,11 +256,15 @@ func (t *Task) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	args, err := t.args(f, dir)
+	private, err := os.MkdirTemp("", "sell-media-private-")
 	if err != nil {
 		return fetch.WriteFault(err)
 	}
-	defer os.Remove(filepath.Join(dir, "cookies.txt"))
+	defer os.RemoveAll(private)
+	args, err := t.args(f, dir, private)
+	if err != nil {
+		return fetch.WriteFault(err)
+	}
 	c, err := command(ctx, dir, args)
 	if err != nil {
 		return err
@@ -283,6 +301,12 @@ func (t *Task) Run(ctx context.Context) error {
 			t.set(func(f *fetch.File) { f.Size, f.Parts = size, []fetch.Part{{To: size, At: got}} })
 		}
 	}
+	if lines.Err() != nil {
+		_ = c.Cancel()
+		_ = out.Close()
+		_ = c.Wait()
+		return fetch.Fault(fetch.Status, "invalid progress output")
+	}
 	err = c.Wait()
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -297,7 +321,7 @@ var refusedSub = regexp.MustCompile(`subtitles for '([A-Za-z0-9_-]+)'`)
 
 func (t *Task) finish(dir, made, said string) error {
 	st, err := os.Lstat(made)
-	if err != nil || filepath.Dir(made) != dir || !st.Mode().IsRegular() {
+	if err != nil || filepath.Dir(made) != dir || !strings.HasPrefix(filepath.Base(made), "media.") || !st.Mode().IsRegular() {
 		return fetch.Fault(fetch.Lost, "the finished file is not there")
 	}
 	f := t.File()
@@ -349,6 +373,15 @@ func Drop(f fetch.File) {
 	}
 }
 
+type limitedOutput struct{ data bytes.Buffer }
+
+func (b *limitedOutput) Write(p []byte) (int, error) {
+	if b.data.Len()+len(p) > 16<<20 {
+		return 0, errors.New("media metadata exceeds 16 MiB")
+	}
+	return b.data.Write(p)
+}
+
 type Entry struct {
 	URL     string  `json:"url"`
 	Title   string  `json:"title"`
@@ -391,7 +424,9 @@ func Look(ctx context.Context, f fetch.File, whole bool) (Choice, error) {
 	}
 	var errs tail
 	c.Stderr = &errs
-	raw, err := c.Output()
+	var raw limitedOutput
+	c.Stdout = &raw
+	err = c.Run()
 	if ctx.Err() != nil {
 		return Choice{}, fetch.Passing("timed out")
 	}
@@ -411,7 +446,7 @@ func Look(ctx context.Context, f fetch.File, whole bool) (Choice, error) {
 			Duration                float64
 		}
 	}
-	if err := json.Unmarshal(raw, &i); err != nil {
+	if err := json.Unmarshal(raw.data.Bytes(), &i); err != nil {
 		return Choice{}, errors.Join(fetch.Fault(fetch.Status, "bad answer"), err)
 	}
 	out := Choice{Title: i.Title, Seconds: i.Duration, Heights: []int{}, Subs: []string{}, Listed: !whole && inList(f.URL)}

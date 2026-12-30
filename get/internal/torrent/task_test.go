@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -334,4 +337,82 @@ func TestAWebTorrentFileThatIsTooBigOrMissingIsRefused(t *testing.T) {
 			t.Fatal("a refused download was kept")
 		}
 	}
+}
+
+func socks(t *testing.T) (address string, passed func() int64) {
+	t.Helper()
+	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	var through atomic.Int64
+	serve := func(c net.Conn) {
+		defer c.Close()
+		head := make([]byte, 2)
+		if _, err := io.ReadFull(c, head); err != nil {
+			return
+		}
+		io.CopyN(io.Discard, c, int64(head[1]))
+		c.Write([]byte{5, 2})
+		if _, err := io.ReadFull(c, head); err != nil {
+			return
+		}
+		user := make([]byte, head[1])
+		io.ReadFull(c, user)
+		io.ReadFull(c, head[:1])
+		secret := make([]byte, head[0])
+		io.ReadFull(c, secret)
+		if string(user) != "u" || string(secret) != "p@" {
+			c.Write([]byte{1, 1})
+			return
+		}
+		c.Write([]byte{1, 0})
+		ask := make([]byte, 10)
+		if _, err := io.ReadFull(c, ask); err != nil || ask[1] != 1 || ask[3] != 1 {
+			return
+		}
+		out, err := net.Dial("tcp4", net.JoinHostPort(net.IP(ask[4:8]).String(), strconv.Itoa(int(ask[8])<<8|int(ask[9]))))
+		if err != nil {
+			return
+		}
+		defer out.Close()
+		c.Write([]byte{5, 0, 0, 1, 0, 0, 0, 0, 0, 0})
+		go io.Copy(out, c)
+		io.Copy(c, io.TeeReader(out, counter{&through}))
+	}
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go serve(c)
+		}
+	}()
+	return l.Addr().String(), through.Load
+}
+
+type counter struct{ n *atomic.Int64 }
+
+func (c counter) Write(p []byte) (int, error) { c.n.Add(int64(len(p))); return len(p), nil }
+
+func TestPeersAreReachedThroughTheProxy(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 64<<20, 2<<20)
+	e := engine(t)
+	address, passed := socks(t)
+	if err := e.Configure((Settings{NoUTP: true}).Config(0, "socks5://u:p%40@"+address)); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	task := NewTask(job("magnet:?xt=urn:btih:"+s.V1+"&x.pe=127.0.0.1:"+strconv.Itoa(s.Port), dir), e, Settings{MetaTimeout: 30, NoUTP: true}, nil)
+	stop, done := run(task)
+	waitFor(t, "every byte", func() bool { return task.File().Torrent.Finished })
+	sameFiles(t, dir, s.Files)
+	if passed() < 3<<20 {
+		t.Fatalf("only %d bytes went through the proxy", passed())
+	}
+	stop()
+	<-done
 }

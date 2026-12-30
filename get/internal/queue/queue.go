@@ -41,12 +41,16 @@ type Job struct {
 }
 
 type Settings struct {
-	Dir     string            `json:"dir"`
-	Active  int               `json:"active"`
-	Parts   int               `json:"parts"`
-	Limit   int64             `json:"limit"`
-	Words   map[string]string `json:"words,omitempty"`
-	Torrent torrent.Settings  `json:"torrent"`
+	Proxy    string            `json:"proxy,omitempty"`
+	GitHub   string            `json:"github,omitempty"`
+	Hugging  string            `json:"hugging,omitempty"`
+	Classify bool              `json:"classify,omitempty"`
+	Dir      string            `json:"dir"`
+	Active   int               `json:"active"`
+	Parts    int               `json:"parts"`
+	Limit    int64             `json:"limit"`
+	Words    map[string]string `json:"words,omitempty"`
+	Torrent  torrent.Settings  `json:"torrent"`
 }
 
 func (s *Settings) mend() {
@@ -55,6 +59,15 @@ func (s *Settings) mend() {
 	}
 	if s.Parts < 1 || s.Parts > 8 {
 		s.Parts = 4
+	}
+	if !fetch.Endpoint(s.Proxy, true) {
+		s.Proxy = ""
+	}
+	if !fetch.Endpoint(s.GitHub, false) {
+		s.GitHub = ""
+	}
+	if !fetch.Endpoint(s.Hugging, false) {
+		s.Hugging = ""
 	}
 	s.Limit = max(0, s.Limit)
 	if !filepath.IsAbs(s.Dir) {
@@ -151,8 +164,9 @@ func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
 	}
 	q.next, q.settings = s.Next, s.Settings
 	q.settings.mend()
+	q.client = fetch.ProxyClient(q.settings.Proxy)
 	q.torrents = torrent.NewEngine(filepath.Join(filepath.Dir(path), "torrent"))
-	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
+	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit, q.settings.Proxy))
 	q.lists = &torrent.Lists{Dir: q.torrents.Dir(), Client: q.client}
 	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	for _, j := range s.Jobs {
@@ -199,8 +213,9 @@ func (q *Queue) refreshTrackers() {
 		return
 	}
 	q.refreshing = true
+	lists := &torrent.Lists{Dir: q.lists.Dir, Client: q.client}
 	q.wg.Go(func() {
-		q.lists.Refresh(context.Background(), sources)
+		lists.Refresh(context.Background(), sources)
 		q.mu.Lock()
 		q.refreshing = false
 		q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
@@ -241,16 +256,19 @@ func (q *Queue) fill() {
 		tune := q.tune
 		tune.Parts = q.settings.Parts
 		changed := func() { q.wg.Go(q.touched) }
-		var task worker = fetch.NewTask(j.File, q.client, q.bucket, tune, changed)
+		file := j.File
+		file.Proxy = q.settings.Proxy
+		var task worker = fetch.NewTask(file, q.client, q.bucket, tune, changed)
 		if j.Media != nil {
-			task = media.NewTask(j.File, q.settings.Limit, changed)
+			task = media.NewTask(file, q.settings.Limit, changed)
 		}
 		if j.Torrent != nil {
 			q.refreshTrackers()
 			s := q.settings.Torrent
 			s.Trackers = q.trackers
 			t := torrent.NewTask(j.File, q.torrents, s, changed)
-			t.Get = func(ctx context.Context, link, to string) error { return torrent.GetTorrent(ctx, q.client, link, to) }
+			client := q.client
+			t.Get = func(ctx context.Context, link, to string) error { return torrent.GetTorrent(ctx, client, link, to) }
 			task = t
 		}
 		j.State, j.Trouble, j.Detail = Running, "", ""
@@ -334,7 +352,7 @@ func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64,
 
 func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice *fetch.Media) (int64, error) {
 	link, hash = strings.TrimSpace(link), strings.ToLower(strings.TrimSpace(hash))
-	if !fetch.ValidLink(link) {
+	if !fetch.ValidLink(link) && !(fetch.FTP(link) && choice == nil && visit == (fetch.Visit{})) {
 		return 0, ErrLink
 	}
 	if hash != "" && !fetch.ValidHash(hash) {
@@ -344,8 +362,30 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 		return 0, ErrVisit
 	}
 	q.mu.Lock()
+	source := ""
+	if visit == (fetch.Visit{}) && choice == nil {
+		source = fetch.Mirror(link, q.settings.GitHub, q.settings.Hugging)
+	}
 	if dir == "" {
 		dir = q.dir()
+		if q.settings.Classify {
+			label := name
+			if label == "" {
+				label = fetch.NameFor("", link)
+			}
+			category := fetch.Category(label)
+			if choice != nil {
+				category = "Videos"
+				if choice.Quality < 0 {
+					category = "Music"
+				}
+			}
+			dir = filepath.Join(dir, category)
+			if st, err := os.Lstat(dir); err == nil && !st.IsDir() {
+				q.mu.Unlock()
+				return 0, ErrDir
+			}
+		}
 	}
 	for _, j := range q.jobs {
 		if j.URL == link && j.State != Done {
@@ -364,7 +404,7 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 		shown = fetch.NameFor("", link)
 	}
 	q.jobs = append(q.jobs, &Job{ID: id, State: Queued, Added: time.Now().UnixMilli(),
-		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit, Media: choice}})
+		File: fetch.File{URL: link, Source: source, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit, Media: choice}})
 	q.fill()
 	q.mu.Unlock()
 	q.touched()
@@ -423,15 +463,18 @@ func (q *Queue) forget(j *Job) {
 	if j.Torrent != nil {
 		tor = &fetch.Torrent{Key: j.Torrent.Key, Want: j.Torrent.Want, Sequential: j.Torrent.Sequential}
 	}
-	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
+	j.File = fetch.File{URL: j.URL, Source: j.Source, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
 	link = strings.TrimSpace(link)
-	if !fetch.ValidLink(link) {
+	if !fetch.ValidLink(link) && !fetch.FTP(link) {
 		return ErrLink
 	}
 	return q.edit(id, func(j *Job) {
+		if fetch.FTP(link) && j.Media != nil {
+			return
+		}
 		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
 			if !fetch.SameSite(j.URL, link) {
 				j.Visit = fetch.Visit{}
@@ -439,6 +482,7 @@ func (q *Queue) Relink(id int64, link string) error {
 			if j.Media != nil && j.URL != link {
 				q.forget(j)
 			}
+			j.Source = ""
 			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
 		}
 	})
@@ -492,9 +536,14 @@ func (q *Queue) Clear() {
 
 func (q *Queue) Set(change func(*Settings)) {
 	q.mu.Lock()
+	oldProxy := q.settings.Proxy
 	change(&q.settings)
 	q.settings.mend()
-	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
+	if q.settings.Proxy != oldProxy {
+		q.client.CloseIdleConnections()
+		q.client = fetch.ProxyClient(q.settings.Proxy)
+	}
+	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit, q.settings.Proxy))
 	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	q.bucket.SetRate(q.settings.Limit)
 	q.fill()

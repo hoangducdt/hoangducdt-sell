@@ -131,3 +131,16 @@ test("edgesArgv: local paths use file: prefix so colons are not treated as proto
     const netArgv = E.edgesArgv("https://example.com/a.m3u8", 0);
     assert.strictEqual(netArgv[netArgv.indexOf("-i") + 1], "https://example.com/a.m3u8");
 });
+
+test("app.sh: an ftp address stays an address for the player and the downloads, and is a file name for the rest", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-app-ftp-"));
+    try {
+        fs.writeFileSync(path.join(dir, "qs"), '#!/bin/sh\n[ "$1" = ipc ] || [ "$1" = list ] && exit 1\nprintf "%s" "$SELL_APP_ARG0"\n', { mode: 0o755 });
+        const got = app => spawnSync("bash", [path.join(__dirname, "..", "scripts", "app.sh"), app, "ftp://a/b.mkv"], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH } }).stdout;
+        assert.equal(got("play"), "ftp://a/b.mkv");
+        assert.equal(got("get"), "ftp://a/b.mkv");
+        assert.equal(got("edit"), fs.realpathSync(dir) + "/ftp://a/b.mkv");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
