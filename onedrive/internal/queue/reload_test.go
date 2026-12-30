@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestRunDoesNotReloadQueuePerTransfer(t *testing.T) {

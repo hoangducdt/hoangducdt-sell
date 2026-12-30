@@ -105,7 +105,7 @@ Item {
         scale: root.zoom * (root.dragging ? 1 : root.restScale)
         opacity: root.overFolder ? 0.45 : root.modelData.focused || root.zoom > 1.05 ? 1 : 0.88
         transformOrigin: ({ bottom: Item.Bottom, top: Item.Top, left: Item.Left, right: Item.Right })[root.edge] ?? Item.Bottom
-        layer.enabled: true
+        layer.enabled: root.isApp && Theme.shadow.enabled
         layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.45); shadowBlur: 0.6; shadowVerticalOffset: 2 }
         source: root.isApp ? Icons.path(root.entry?.icon ?? root.modelData.appId, "application-x-executable") : ""
         Behavior on scale { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale); easing.type: Easing.OutCubic } }

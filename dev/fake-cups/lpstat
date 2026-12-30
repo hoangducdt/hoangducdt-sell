@@ -1,3 +1,10 @@
 #!/bin/sh
-[ -n "$FAKE_CUPS" ] && [ -f "$FAKE_CUPS" ] || { echo "lpstat: Scheduler is not running." >&2; exit 1; }
+down=""
+[ -n "$FAKE_CUPS" ] && [ -f "$FAKE_CUPS" ] && ! [ -e "$FAKE_CUPS.down" ] || down=1
+if [ "$1" = "-r" ]; then echo "scheduler is ${down:+not }running"; exit 0; fi
+if [ -n "$down" ] && [ "$1" = "-v" ] && [ -n "$2" ]; then echo "lpstat: Invalid destination name in list \"$2\"." >&2; exit 1; fi
+if [ -e "$FAKE_CUPS.broken" ] && [ "$1" = "-v" ]; then echo "lpstat: Internal server error" >&2; exit 1; fi
+if [ -n "$down" ]; then echo "lpstat: Scheduler is not running." >&2; exit 1; fi
+if [ "$1" = "-v" ] && [ -n "$2" ]; then grep -- "^device for $2:" "$FAKE_CUPS" || { echo "lpstat: Invalid destination name in list \"$2\"." >&2; exit 1; }; exit 0; fi
+if [ "$1" = "-v" ]; then grep "^device for " "$FAKE_CUPS" || { echo "lpstat: No destinations added." >&2; exit 1; }; exit 0; fi
 cat -- "$FAKE_CUPS"

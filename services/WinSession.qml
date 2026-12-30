@@ -30,7 +30,7 @@ Singleton {
 
     function save(): void { saveThen(null); }
     function saveThen(argv: var): void {
-        if (writer.running) return;
+        if (writer.running) { if (argv) after = argv; return; }
         after = argv;
         writer.command = ["sh", "-c", 'mkdir -p "${1%/*}" && printf "%s" "$2" > "$1.tmp" && mv -f "$1.tmp" "$1"', "sh", file,
                           JSON.stringify(W.snapshot(Niri.windows, Niri.workspaces, Date.now()))];

@@ -10,12 +10,18 @@ test("ext: the image type from cliphist's preview", () => {
     assert.equal(C.ext(undefined), "png");
 });
 
-test("tools: one annotator (satty before swappy), then image editors present", () => {
-    assert.deepEqual(C.tools({ satty: true, swappy: true, gimp: true }).map(t => t.id), ["satty", "gimp"]);
-    assert.deepEqual(C.tools({ swappy: true, krita: true }).map(t => t.id), ["swappy", "krita"]);
-    assert.deepEqual(C.tools({}).map(t => t.id), []);
-    assert.deepEqual(C.tools(null), []);
+test("tools: the built-in annotator unless the screenshot editor setting says external (then satty before swappy, built-in when neither), then image editors present", () => {
+    assert.deepEqual(C.tools({}).map(t => t.id), ["annotate"], "drawing on a picture needs nothing installed");
+    assert.deepEqual(C.tools(null).map(t => t.id), ["annotate"]);
+    assert.deepEqual(C.tools({ satty: true, swappy: true, gimp: true }).map(t => t.id), ["annotate", "gimp"]);
+    assert.deepEqual(C.tools({ satty: true, swappy: true, gimp: true }, "external").map(t => t.id), ["satty", "gimp"]);
+    assert.deepEqual(C.tools({ swappy: true, krita: true }, "external").map(t => t.id), ["swappy", "krita"]);
+    assert.deepEqual(C.tools({}, "external").map(t => t.id), ["annotate"]);
     for (const t of C.tools({ satty: true, gimp: true, krita: true })) assert.ok(t.icon && t.label);
+    assert.deepEqual(C.openArgv("annotate", "/c/7.img", "/run/u/sell-clip-7.png").slice(3), ["/c/7.img", "/run/u/sell-clip-7.png", "true"], "the built-in one only needs the file written");
+    const svc = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Clipboard.qml"), "utf8");
+    assert.match(svc, /readonly property var imageTools: CI\.tools\(imageHave, Config\.get\("screenshot\.editor", "builtin"\)\)/);
+    assert.match(svc, /onExited: code => \{ if \(code === 0 && imgWriter\.target\) Screenshot\.annotate\(imgWriter\.target\); \}/);
 });
 
 test("openArgv: copies the cached image to a named file, then runs the tool on it", () => {

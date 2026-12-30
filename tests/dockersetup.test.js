@@ -16,9 +16,9 @@ test("service: only the known actions; stopping stops the socket too, else the n
 
 test("parse: state of the service, the folder, the old copy; work only while the helper holds its lock", () => {
     const s = D.parse("installed=1\nactive=active\nenabled=enabled\nhelper=1\ndir=/mnt/Data/Docker = a\nold=/var/lib\nwork=copy 50 200\nworking=1\nfree=1000\nmounted=1\n");
-    assert.deepEqual(s, { known: true, gone: false, installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 } });
+    assert.deepEqual(s, { known: true, gone: false, installed: true, active: true, enabled: true, helper: true, dir: "/mnt/Data/Docker = a", old: "/var/lib", free: 1000, work: { step: "copy", done: 50, total: 200, percent: 25 }, refused: "" });
     assert.equal(D.parse("work=copy 50 200\n").work, null, "left by a run that ended");
-    assert.deepEqual(D.parse(""), { known: false, gone: false, installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null });
+    assert.deepEqual(D.parse(""), { known: false, gone: false, installed: false, active: false, enabled: false, helper: false, dir: "", old: "", free: 0, work: null, refused: "" });
     assert.equal(D.parseWork("switch").percent, -1);
 });
 
@@ -79,4 +79,13 @@ test("cleanPath, bytes", () => {
 test("every error text is translated", () => {
     const { DICT } = require("../lib/i18n.js");
     assert.deepEqual(Object.values(D.ERRORS).filter(k => !Array.isArray(DICT[k]) || DICT[k].length !== 2), []);
+});
+
+test("the Docker page says why Docker was not started when the data folder was not the one recorded (F1′)", () => {
+    assert.match(D.READ_SH, /refused=\$\(head -n1 \/run\/hoangducdt\/docker-verify 2>\/dev\/null\)/);
+    assert.equal(D.parse("active=inactive\nrefused=verify /var/lib/docker is not the folder recorded\n").refused, D.ERRORS.verify);
+    assert.equal(D.parse("active=inactive\nrefused=layout x\n").refused, D.ERRORS.layout);
+    assert.equal(D.parse("active=active\nrefused=\n").refused, "");
+    assert.match(D.ERRORS.verify, /chọn lại/);
+    assert.match(read("modules/settings/pages/DockerPage.qml"), /page\.st\.refused && !page\.st\.active \? I18n\.tr\(page\.st\.refused\)/);
 });

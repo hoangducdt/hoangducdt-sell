@@ -9,7 +9,7 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
-	"sell-onedrive/internal/limit"
+	"sell-drive/internal/limit"
 	"strconv"
 	"strings"
 	"sync"
@@ -82,7 +82,7 @@ func New(o Options) *Client {
 		o.MaxRetryAfter = time.Hour
 	}
 	if o.UserAgent == "" {
-		o.UserAgent = "sell-onedrive"
+		o.UserAgent = "sell-drive"
 	}
 	if o.ParseError == nil {
 		o.ParseError = ParseError

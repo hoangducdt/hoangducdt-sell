@@ -136,46 +136,71 @@ test("clean: a saved setting checked against the device (mode it has, colors, 0�
     assert.equal(R.clean({ mode: "Static", colors: Array(20).fill("#123456") }, dev).colors.length, 8);
 });
 
-test("applyArgv: one openrgb client call for every device set, by its current number", () => {
+const argvs = steps => steps && steps.map(x => x.argv);
+
+test("applySteps: one openrgb client call for each device set, by its current number, so one device's error never keeps the others dark", () => {
     const devs = R.parseDevices(LD);
-    const argv = R.applyArgv(devs, {
+    const steps = R.applySteps(devs, {
         "Some Board GAMING WIFI|9876543210": { mode: "Breathing", colors: ["FF00AA"], brightness: 80, speed: 30 },
         "Razer Mouse|#1": { mode: "Spectrum Cycle", colors: ["FF00AA"], brightness: 100, speed: 50 },
         "gone|x": { mode: "Static", colors: ["FFFFFF"] },
     });
-    assert.deepEqual(argv, ["openrgb", "--nodetect",
-        "-d", "4", "-m", "Breathing", "-c", "FF00AA", "-b", "80", "-s", "30",
-        "-d", "6", "-m", "Spectrum Cycle", "-b", "100", "-s", "50"]);
+    assert.deepEqual(argvs(steps), [
+        ["openrgb", "--nodetect", "-d", "4", "-m", "Breathing", "-c", "FF00AA", "-b", "80", "-s", "30"],
+        ["openrgb", "--nodetect", "-d", "6", "-m", "Spectrum Cycle", "-b", "100", "-s", "50"]]);
+    assert.deepEqual(steps.map(x => x.key), ["Some Board GAMING WIFI|9876543210", "Razer Mouse|#1"]);
+    assert.deepEqual(steps.map(x => x.mode), ["Breathing", "Spectrum Cycle"]);
 });
 
-test("applyArgv: nothing to set → null; a bad setting is skipped, not sent", () => {
+test("applySteps: nothing to set → null; a bad setting is skipped, not sent", () => {
     const devs = R.parseDevices(LD);
-    assert.equal(R.applyArgv(devs, {}), null);
-    assert.equal(R.applyArgv(devs, { "Razer Mouse|#1": { mode: "Disco" } }), null);
-    assert.equal(R.applyArgv([], { "Razer Mouse|#1": { mode: "Static" } }), null);
+    assert.equal(R.applySteps(devs, {}), null);
+    assert.equal(R.applySteps(devs, { "Razer Mouse|#1": { mode: "Disco" } }), null);
+    assert.equal(R.applySteps([], { "Razer Mouse|#1": { mode: "Static" } }), null);
 });
 
-test("applyArgv: the theme color replaces the colors of a mode that takes colors", () => {
+test("applySteps: the theme color replaces the colors of a mode that takes colors", () => {
     const devs = R.parseDevices(LD);
-    const argv = R.applyArgv(devs, {
+    const steps = R.applySteps(devs, {
         "Razer Mouse|#1": { mode: "Static", colors: ["FF0000"], brightness: 100, speed: 50 },
         "Some Board GAMING WIFI|9876543210": { mode: "Spectrum Cycle", colors: [], brightness: 100, speed: 50 },
     }, "#336699");
-    assert.deepEqual(argv.slice(2), ["-d", "4", "-m", "Spectrum Cycle", "-b", "100", "-s", "50",
-        "-d", "6", "-m", "Static", "-c", "336699", "-b", "100", "-s", "50"]);
+    assert.deepEqual(argvs(steps).map(a => a.slice(2)), [["-d", "4", "-m", "Spectrum Cycle", "-b", "100", "-s", "50"],
+        ["-d", "6", "-m", "Static", "-c", "336699", "-b", "100", "-s", "50"]]);
 });
 
-test("offArgv: every device to Off when it has it, else Static black", () => {
+test("applySteps: a mode that wants a set number of colors gets that many, once openrgb has said so (Corsair RAM Color Pulse wants 2)", () => {
     const devs = R.parseDevices(LD);
-    const argv = R.offArgv(devs);
-    assert.deepEqual(argv.slice(0, 2), ["openrgb", "--nodetect"]);
+    const set = { "Some Board GAMING WIFI|9876543210": { mode: "Breathing", colors: ["FF00AA", "00FF00", "0000FF"], brightness: 100, speed: 50 } };
+    const need = { [R.needKey("Some Board GAMING WIFI|9876543210", "Breathing")]: { min: 2, max: 2 } };
+    assert.deepEqual(argvs(R.applySteps(devs, set, "", need))[0].slice(6, 8), ["-c", "FF00AA,00FF00"]);
+    assert.deepEqual(argvs(R.applySteps(devs, set, "#336699", need))[0].slice(6, 8), ["-c", "336699,336699"]);
+    const few = { [R.needKey("Some Board GAMING WIFI|9876543210", "Breathing")]: { min: 3, max: 4 } };
+    assert.deepEqual(argvs(R.applySteps(devs, { "Some Board GAMING WIFI|9876543210": { mode: "Breathing", colors: ["FF00AA"] } }, "", few))[0].slice(6, 8), ["-c", "FF00AA,FF00AA,FF00AA"]);
+});
+
+test("colorRange: reads how many colors openrgb wants from its complaint", () => {
+    assert.deepEqual(R.colorRange("Wrong number of colors specified for mode Color Pulse\nPlease provide between 2 and 2 colors\n"), { min: 2, max: 2 });
+    assert.deepEqual(R.colorRange("Please provide between 1 and 7 colors"), { min: 1, max: 7 });
+    assert.equal(R.colorRange("noise"), null);
+    assert.equal(R.colorRange("Please provide between 0 and 0 colors"), null);
+});
+
+test("offSteps: every device to Off when it has it, else Static black, one call each so one refusal leaves no light on", () => {
+    const devs = R.parseDevices(LD);
+    const steps = R.offSteps(devs);
+    for (const st of steps) assert.deepEqual(st.argv.slice(0, 2), ["openrgb", "--nodetect"]);
     assert.deepEqual(R.listArgv(), ["openrgb", "--nodetect", "-ld"]);
-    const tail = argv.slice(2).join(" ");
-    assert.match(tail, /-d 4 -m Off/);
-    assert.match(tail, /-d 6 -m Off/);
-    assert.match(tail, /-d 0 -m Direct -c 000000/);
-    assert.match(tail, /-d 5 -m Direct -c 000000/);
-    assert.equal(R.offArgv([]), null);
+    const tails = steps.map(st => st.argv.slice(2).join(" "));
+    assert.ok(tails.includes("-d 4 -m Off"), tails.join(" | "));
+    assert.ok(tails.includes("-d 6 -m Off"));
+    assert.ok(tails.includes("-d 0 -m Direct -c 000000"));
+    assert.ok(tails.includes("-d 5 -m Direct -c 000000"));
+    assert.ok(steps.every(st => st.key && st.mode));
+    const d0 = devs.find(d => d.index === 0);
+    const need = { [R.needKey(d0.key, "Direct")]: { min: 2, max: 2 } };
+    assert.ok(R.offSteps(devs, need).map(st => st.argv.slice(2).join(" ")).includes("-d 0 -m Direct -c 000000,000000"));
+    assert.equal(R.offSteps([]), null);
 });
 
 test("withCurrent: devices with no setting keep the mode they had when read (unlock after going dark)", () => {
@@ -239,6 +264,11 @@ test("allSettings: \"all\" + an effect → every device that has it or one like 
     assert.deepEqual(Object.keys(out).sort(), ["board", "headset", "mouse", "other", "ram"]);
     assert.equal(out.board.mode, "Spectrum Cycle Wave");
     assert.equal(R.overAll([RAM, MOUSE], {}, { mode: "Rainbow Wave" }).mouse.mode, "Wave");
+});
+
+test("applyResult: openrgb refusing a setting is an error even though it exits 0", () => {
+    assert.equal(R.applyResult(0, "Wrong number of colors specified for mode Color Pulse\nPlease provide between 2 and 2 colors\n"), "Please provide between 2 and 2 colors");
+    assert.equal(R.applyResult(0, "Error: Mode 'Disco' not available for device 'Board'\n"), "Error: Mode 'Disco' not available for device 'Board'");
 });
 
 test("applyResult: 0 is fine; otherwise the last line openrgb wrote, or its code", () => {

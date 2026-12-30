@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/place"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/place"
+	"sell-drive/internal/store"
 )
 
 const ResetMarker = "onedrive.db.reset"

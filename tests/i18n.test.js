@@ -106,7 +106,7 @@ test("no key twice in lib/i18n.js (the later one silently wins — CodeQL js/dup
 test("no raw English display word outside I18n.tr unless it is a name, a unit or a DICT key", () => {
     const fs = require("fs"), path = require("path");
     const { DICT } = require("../lib/i18n.js");
-    const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
+    const ALLOW = new Set(["RAM: ", "PID", "CPU", "RAM", "GPU", "VRAM", "Wi-Fi", "Bluetooth", "ms", "transparent", "blur", "xray",
         "Starship · ", "Kitty · kitty.conf", "niri · ", "fcitx5", "Lotus Settings", "OneDrive",
         "UV "]);
     const files = [];

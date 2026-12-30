@@ -3,7 +3,7 @@ package fusefs
 import (
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestFolderEmblemState(t *testing.T) {

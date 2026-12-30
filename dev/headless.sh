@@ -12,7 +12,7 @@ case "${1:-}" in
         printf 'export SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
     } > "$SELL_HEADLESS/env.new"
     mv "$SELL_HEADLESS/env.new" "$SELL_HEADLESS/env"
-    exec qs -n -p "$repo/shell.qml" > "$SELL_HEADLESS/log" 2>&1
+    exec qs -n -p "$repo/${SELL_HEADLESS_APP:-shell.qml}" > "$SELL_HEADLESS/log" 2>&1
     ;;
 start)
     for c in qs niri cage dbus-run-session; do command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 2; }; done
@@ -28,7 +28,7 @@ start)
         printf 'binds {\n    Mod+T hotkey-overlay-title="Terminal" { spawn "true"; }\n    Mod+Q { close-window; }\n}\n'
         printf 'spawn-at-startup "%s" "--inside"\n' "$repo/dev/headless.sh"
     } > "$base/home/.config/niri/config.kdl"
-    env -i PATH="$base/bin:$PATH" HOME="$base/home" USER="${USER:-headless}" LANG=C.UTF-8 SELL_HEADLESS="$base" \
+    env -i PATH="$base/bin:$PATH" HOME="$base/home" USER="${USER:-headless}" LANG=C.UTF-8 SELL_HEADLESS="$base" SELL_HEADLESS_APP="${SELL_HEADLESS_APP:-shell.qml}" SELL_LOGIN_RUN="${SELL_LOGIN_RUN:-}" SELL_LOGIN_MODE="${SELL_LOGIN_MODE:-}" \
         XDG_CONFIG_HOME="$base/home/.config" XDG_DATA_HOME="$base/home/.local/share" XDG_STATE_HOME="$base/home/.local/state" XDG_CACHE_HOME="$base/home/.cache" \
         XDG_RUNTIME_DIR="$base/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$base/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
         WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
@@ -46,5 +46,5 @@ stop)
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
     rm -rf "${base:?}"
     ;;
-*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once)" >&2; exit 2 ;;
+*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once; SELL_HEADLESS_APP=app-greeter.qml with SELL_LOGIN_RUN=dir of dev/login-fake.py: the sign-in screen)" >&2; exit 2 ;;
 esac

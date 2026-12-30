@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"sell-onedrive/internal/ipc"
+	"sell-drive/internal/ipc"
 )
 
 func TestBackupJSONConcurrentWrites(t *testing.T) {

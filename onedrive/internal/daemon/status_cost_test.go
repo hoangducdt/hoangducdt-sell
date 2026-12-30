@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestStatusCostBounded(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 )
 
 type slowHash struct{ remote.Hasher }

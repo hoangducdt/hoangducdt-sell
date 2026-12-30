@@ -27,8 +27,10 @@ nghĩ ra. Viết bằng tiếng Việt hoặc tiếng Anh đều được.
 Trong phạm vi:
 
 - **Bộ cài** `scripts/install.sh`: cách nó dùng `sudo`, gói cài qua `pacman`/`paru`, file nó ghi.
-- **Helper chạy bằng root** trong `/usr/lib/hoangducdt`: `sddm-install`, `plymouth-video`, `nm-dns`, `lan-name`, `firewall`, `autologin`, `lid`, `drives`, `docker-dir`
-  (bản chép của `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`, `scripts/firewall.sh`, `scripts/autologin.sh`, `scripts/lid.sh`, `scripts/drives.sh`, `scripts/docker-dir.sh`) và cách Settings gọi chúng qua `pkexec`.
+- **Helper chạy bằng root** trong `/usr/lib/hoangducdt`: `sddm-install`, `plymouth-video`, `nm-dns`, `lan-name`, `firewall`, `autologin`, `lid`, `drives`, `docker-dir`, `printers`, `login-ctl`
+  (bản chép của `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`, `scripts/firewall.sh`, `scripts/autologin.sh`, `scripts/lid.sh`, `scripts/drives.sh`, `scripts/docker-dir.sh`, `scripts/printers.sh`, `scripts/login-ctl.sh`) và cách Settings gọi chúng qua `pkexec`.
+- **Trình đăng nhập của Sell** (`login/`, chỉ khi đã cài): tiến trình C có root hỏi PAM và mở phiên, dịch vụ D-Bus, màn chào,
+  màn cứu hộ, tệp PAM, luật polkit.
 - **Polkit action** `org.hoangducdt.sell.policy` (`packages/polkit/`).
 - **Script ghi cấu hình của người dùng**: `scripts/niri-cfg-write.sh`, `scripts/app-cfg-write.sh`,
   `scripts/niri-include.sh` và mọi chỗ shell ghi vào `~/.config`.

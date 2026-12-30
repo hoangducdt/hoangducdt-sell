@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func (e *env) gets() int {

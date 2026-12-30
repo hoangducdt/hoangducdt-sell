@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=PDF viewer (Sell)
+Name[vi]=Trình xem PDF (Sell)
+Name[zh_CN]=PDF 阅读器 (Sell)
+Comment=Read PDF documents
+Comment[vi]=Đọc tài liệu PDF
+Comment[zh_CN]=阅读 PDF 文档
+Exec=@APP@ pdf %F
+Icon=dev.hoangducdt.sell.pdf
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/pdf;
+StartupNotify=true
+X-Sell-App=true

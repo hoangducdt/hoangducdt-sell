@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+f=${FAKE_CUPS:?}.options
+touch "$f"
+name="" set="" list=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+    -p|-d) name=$2; shift ;;
+    -o) set=$2; shift ;;
+    -l) list=1 ;;
+    esac
+    shift
+done
+if [ -n "$set" ]; then echo "$name $set" >> "$f"; exit 0; fi
+[ "$list" = 1 ] || exit 0
+now() { sed -n "s/^$name $1=//p" "$f" | tail -n 1; }
+paper=$(now media) sides=$(now sides) l=""
+for p in A3 A4 A5 Letter Legal Env10; do [ "$p" = "${paper:-A4}" ] && l="$l *$p" || l="$l $p"; done
+echo "PageSize/Media Size:$l"
+case "$sides" in two-sided-long-edge) echo "Duplex/2-Sided Printing: None *DuplexNoTumble DuplexTumble" ;; two-sided-short-edge) echo "Duplex/2-Sided Printing: None DuplexNoTumble *DuplexTumble" ;; *) echo "Duplex/2-Sided Printing: *None DuplexNoTumble DuplexTumble" ;; esac

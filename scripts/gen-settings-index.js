@@ -13,12 +13,13 @@ function build() {
         const [, label, icon, comp] = m;
         const file = path.join(root, "modules/settings/pages", comps[comp] + ".qml");
         if (!fs.existsSync(file)) continue;
-        const src = fs.readFileSync(file, "utf8").replace(/^\s*(\w+(?:Page|Section)) \{[^}\n]*\}\s*$/gm, (all, sub) => {
+        const expand = body => body.replace(/^\s*(\w+(?:Page|Section)) \{[^}\n]*\}\s*$/gm, (all, sub) => {
             if (sub === "NiriOptsPage") return all;
             const f = path.join(root, sub.endsWith("Page") ? "modules/settings/pages" : "modules/settings", sub + ".qml");
-            const text = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : all;
+            const text = fs.existsSync(f) ? expand(fs.readFileSync(f, "utf8")) : all;
             return all.includes("GoogleDriveSell") ? text.replace(/(drive\.tr\(")([^"]*)/g, (m, a, t) => a + brand(t, "gdrive")) : text;
         });
+        const src = expand(fs.readFileSync(file, "utf8"));
         out.push({ page: label, icon, title: label, desc: "", section: "" });
         let section = "";
         let condRep = false;

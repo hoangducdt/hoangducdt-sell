@@ -77,6 +77,37 @@ if [ "${1:-}" = --inside ]; then
             done
         done
         for l in en zh vi; do step "language $l"; [ "$(ipc config set appearance.language "\"$l\"")" = ok ] || fail "language $l"; settle; done
+        step "app: pictures"
+        "$repo/scripts/app.sh" view "$repo/site/icon.svg" "$repo/assets/logos/niri.svg" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.view"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.view"'* ]] || fail "app pictures: no window"
+        settle; kill "$app" 2>/dev/null; settle
+        step "app: files"
+        "$repo/scripts/app.sh" files "$repo" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.files"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.files"'* ]] || fail "app files: no window"
+        settle; kill "$app" 2>/dev/null; settle
+        step "app: text editor"
+        "$repo/scripts/app.sh" edit "$repo/README.md" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.edit"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.edit"'* ]] || fail "app text editor: no window"
+        settle; kill "$app" 2>/dev/null; settle
+        step "app: player"
+        "$repo/scripts/app.sh" play "$repo/assets/sounds/bubble/connect.wav" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.play"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.play"'* ]] || fail "app player: no window"
+        settle; kill "$app" 2>/dev/null; settle
+        step "app: pdf"
+        printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$SMOKE_T/a.pdf"
+        "$repo/scripts/app.sh" pdf "$SMOKE_T/a.pdf" >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] || fail "app pdf: no window"
+        settle; kill "$app" 2>/dev/null; settle
+        step "app: downloads"
+        "$repo/scripts/app.sh" get >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.get"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.get"'* ]] || fail "app downloads: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "lock preview"; ipc lock preview >/dev/null; settle; settle; ipc lock preview >/dev/null
         step lock; ipc lock lock >/dev/null; settle; settle
         step end

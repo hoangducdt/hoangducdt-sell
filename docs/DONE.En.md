@@ -321,6 +321,8 @@
 - [x] `6.160.7` A cloud drive's data on the disk picked, moved by itself when it changes (2026-12-21) → `docs/6.160.7-contents-on-the-chosen-disk.En.md`
 - [x] `6.167` Missing settings, round 3: break screen duration, first monitor, tab indicator, random MAC and hidden Wi-Fi, window rule conditions (2026-12-22; code + tests + headless niri; real Wi-Fi and two real monitors not verified) → `docs/6.167-settings-gaps-3.En.md`
 - [x] `6.168` A Razer mouse's pointer speed (DPI) button: the OSD shows the level in use, the mouse tester has the button too (2026-12-22) → `docs/6.168-mouse-dpi-button.En.md`
+- [x] `6.170` Sell's image viewer and the frame for apps in their own process (2026-12-27; code + tests + nested niri) → `docs/6.170-image-viewer.En.md`
+- [x] `6.173` Sell's own clipboard store replacing cliphist: each entry encrypted as it is written, big pictures kept, turned on in Settings (2026-12-27; code + tests + nested niri) → `docs/6.173-clipboard-store.En.md`
 - [x] `6.138` Checked other Settings list editors and fixed lost input when switching fields in niri environment variables. Window rules worked correctly (2026-12-16; code + tests; nested niri) → `docs/6.138-list-editor-focus.En.md`
 
 ## 5. Optimisation & Pre-release Verification
@@ -547,3 +549,19 @@
 - [x] `4.3` Pre-release audit — round 8 (2026-12-15, changes 5.75–5.94 + dot) `NEEDS FIXES` → fixed in `4.34`, dot `4.34`; remaining LOW `4.34.1` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3` Pre-release audit — round 7 (2026-12-14) `NEEDS FIXES` → fixed in `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.En.md`
 - [x] `4.3.1` Audit round 5 (after dot `4.15` + `4.21` + `4.20`; including the community batch: dot `4.18`–`4.21`, shell `4.24`) (history reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- [x] `6.172.2` Design for Sell's login manager (2026-12-28, two independent reviews) → `docs/6.172.2-login-design.En.md`
+- [x] `6.172.3` Rootless test VM + prototype covering PAM, polkit, two niri sessions and the rescue screen (2026-12-28, tested in the VM) → `docs/6.172.3-login-prototype.En.md`
+- [x] `6.172.4` The PAM part of the login manager: the root C process, PAM files, units, polkit rules (2026-12-28; tests + 27 cases in the VM) → `docs/6.172.4-login-pam.En.md`
+- [x] `6.172.5` Login manager service with D-Bus, user switching, failure tracking and automatic login at boot (2026-12-28, tests and 33 VM cases) → `docs/6.172.5-login-service.En.md`
+- [x] `6.172.6` Sign-in screen sharing its drawing with the lock screen, on-screen keyboard, back to the session, unlock mark (2026-12-28; tests + 11 cases in the VM) → `docs/6.172.6-login-greeter.En.md`
+- [x] `6.172.7` Graphical rescue screen, safe session, automatic return to the previous version, install / turn on / remove from Settings (2026-12-28; tests + trials in the VM) → `docs/6.172.7-login-rescue-install.En.md`
+- [x] `6.172.8` Security review of the login manager: 14 findings fixed, no way to root or past the lock screen (2026-12-28; new set of cases in the VM, not tried on a real computer) → `docs/6.172.8-login-audit.En.md`
+- [x] `6.174.2` Sell's text editor, the core: tabs, split view, several carets, files over 100 MB, unsaved text not lost (2026-12-28; tests + nested niri) → `docs/6.174.2-text-editor-core.En.md`
+- [x] `6.174` Sell's text editor, the large tools: 18 encodings, find / replace in files and folders, line / column edits, highlighting, folding, macros, comparing, hex (2026-12-28; tests + nested niri) → `docs/6.174-text-editor.En.md`, `docs/6.174.3-text-editor-tools.En.md`
+- [x] `6.174.8` Text editor with full menus: menu bar, right click, 293 commands, 52 encodings, 75 languages, replace in a folder, own shortcuts (2026-12-28; tests + nested niri) → `docs/6.174.8-text-editor-full.En.md`
+- [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
+- [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`
+- [x] `6.178` Performance view extended: GPU and VRAM per process, grouping by app, one hour of history, background recording (2026-12-28; tests + measurements + nested niri, AMD / Intel cards not tried) → `docs/6.178-performance-view.En.md`
+- [x] `6.179` Sell's download manager: an app + the Go background process `sell-get`, several parts, checked resuming (2026-12-29; tests + nested niri, no internet servers tried) → `docs/6.179-download-manager.En.md`
+- [x] `6.180` Adding and editing printers in Settings: network search, driverless adding, renaming, removing, paper, two sides (2026-12-29; tests + real CUPS with a virtual printer + nested niri, no real printer tried) → `docs/6.180-printer-setup.En.md`
+- [x] `6.181` Night light by Sell's own `sell-night` in place of `wlsunset`: smooth changes, new temperature without a restart (2026-12-29; tests + real sway in a virtual machine, niri and real cards not tried) → `docs/6.181-own-night-light.En.md`

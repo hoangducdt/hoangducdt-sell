@@ -60,8 +60,8 @@ Scope {
     }
 
     function spotsOn(screenName: string): var {
-        return H.active(hot, { barEdge: Theme.barOn ? Theme.barEdgeFor(screenName) : "",
-            dockEdge: Theme.dockEdgeFor(screenName), dockOn: Config.get("dock.enabled", true) });
+        return H.active(hot, { barEdge: Theme.barOnScreen(screenName) ? Theme.barEdgeFor(screenName) : "",
+            dockEdge: Theme.dockEdgeFor(screenName), dockOn: Theme.dockOnScreen(screenName) });
     }
     Variants {
         model: Quickshell.screens.filter(s => !Niri.fullscreenOn(s.name)).map(s => scope.spotsOn(s.name).map(p => ({ screen: s, spot: p })))

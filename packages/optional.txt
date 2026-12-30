@@ -2,6 +2,7 @@
 ## record | Quay màn hình và chỉnh ảnh chụp
 wf-recorder
 gpu-screen-recorder
+slurp
 swappy
 ## mirror | Trình chiếu một màn sang màn khác (wl-mirror)
 wl-mirror
@@ -15,6 +16,10 @@ tesseract-data-vie
 sddm
 qt6-virtualkeyboard
 plymouth
+## loginmanager | Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy
+go
+gcc
+jq
 ## voice | Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)
 whisper-cpp
 wtype
@@ -29,6 +34,17 @@ capitaine-cursors
 ## files | Tìm tệp trong launcher (@): plocate (chỉ mục, nhanh) hoặc fd
 plocate
 fd
+## photos | Trình quản lý tệp: ngày chụp ảnh và xoay ảnh JPEG không mất chất lượng (exiv2, jpegtran)
+exiv2
+libjpeg-turbo
+## archives | Trình quản lý tệp: nén, giải nén trong hộp cát (bubblewrap), mở 7z / rar có mật khẩu (7zip)
+bubblewrap
+7zip
+## pdf | Trình xem PDF của Sell (poppler-glib), đọc tệp trong hộp cát (bubblewrap)
+poppler-glib
+python-gobject
+python-cairo
+bubblewrap
 ## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
 fprintd
 python-gobject
@@ -39,3 +55,5 @@ nautilus-python
 xdg-user-dirs
 # gdrive: the same program and packages as onedrive (install.sh lists them for it)
 ## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus; Docs / Sheets / Slides mở trong trình duyệt
+## cliphist | Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell
+cliphist

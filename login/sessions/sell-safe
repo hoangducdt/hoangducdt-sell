@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -uo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+if [ "${1:-}" = --terminal ]; then
+    for t in kitty foot alacritty; do
+        command -v "$t" >/dev/null || continue
+        case $t in
+        kitty) exec kitty --config NONE bash --norc --noprofile ;;
+        foot) exec foot --config=/dev/null bash --norc --noprofile ;;
+        alacritty) exec alacritty --config-file /dev/null -e bash --norc --noprofile ;;
+        esac
+    done
+    exit 1
+fi
+exec niri -c "$here/safe.kdl"

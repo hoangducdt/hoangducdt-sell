@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Safe session
+Name[vi]=Phiên an toàn
+Name[zh_CN]=安全会话
+Comment=niri with Sell's own settings and a terminal; nothing of yours is loaded
+Exec=/usr/lib/hoangducdt/login/sell-safe
+Type=Application
+DesktopNames=niri

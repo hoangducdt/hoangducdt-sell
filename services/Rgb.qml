@@ -48,12 +48,22 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.installed = !!Proc.present(text).openrgb }
     }
     onActiveChanged: {
-        if (active) { status = "starting"; server.running = true; firstList.restart(); }
-        else { server.running = false; firstList.stop(); devices = []; status = "idle"; }
+        if (active) { status = "starting"; serverFails = 0; serverSince = Date.now(); server.running = true; firstList.restart(); }
+        else { serverAgain.stop(); server.running = false; firstList.stop(); applyLater.stop(); steps = []; stepAt = 0; devices = []; status = "idle"; }
     }
+    property int serverFails: 0
+    property real serverSince: 0
+    function serverDied(): void {
+        const r = Proc.restartPlan({ fails: serverFails, since: serverSince }, Date.now(), { base: 5000, cap: 300000, max: 5 });
+        serverFails = r.fails;
+        if (r.delay >= 0) { serverAgain.interval = r.delay; serverAgain.restart(); }
+        rescan();
+    }
+    Timer { id: serverAgain; onTriggered: if (root.active && !server.running) { root.serverSince = Date.now(); server.running = true; root.rescan(); } }
     Process {
         id: server
         command: Proc.guarded(["openrgb", "--server", "--noautoconnect"])
+        onExited: if (root.active) root.serverDied()
     }
     Timer { id: firstList; interval: 9000; onTriggered: root.rescan() }
     Process {
@@ -81,19 +91,57 @@ Singleton {
             if (RgbReact.engaged && !root.dark) return;
             const own = R.overAll(root.devices, root.saved, GameProfiles.rgb);
             const settings = root.restore ? R.withCurrent(root.devices, own) : own;
-            const argv = root.dark ? R.offArgv(root.devices)
-                : R.applyArgv(root.devices, settings, root.followTheme ? String(Theme.colors.m3primary) : "");
-            if (!argv) { root.restore = false; return; }
+            const theme = root.followTheme ? String(Theme.colors.m3primary) : "";
+            const steps = root.stepsFor(root.dark, settings, theme);
+            if (!steps) { root.restore = false; return; }
             if (applier.running) { applyLater.restart(); return; }
             root.restore = false;
-            applier.command = Proc.run(argv);
-            applier.running = true;
+            root.stepDark = root.dark;
+            root.stepSettings = settings;
+            root.stepTheme = theme;
+            root.steps = steps;
+            root.stepAt = 0;
+            root.stepRetried = false;
+            root.applyError = "";
+            root.runStep();
         }
+    }
+    property var colorNeed: ({})
+    property var steps: []
+    property int stepAt: 0
+    property bool stepRetried: false
+    property bool stepDark: false
+    property var stepSettings: ({})
+    function stepsFor(dark: bool, settings: var, theme: string): var {
+        return dark ? R.offSteps(devices, colorNeed) : R.applySteps(devices, settings, theme, colorNeed);
+    }
+    property string stepTheme: ""
+    function runStep(): void {
+        applier.command = Proc.run(steps[stepAt].argv);
+        applier.running = true;
+    }
+    function stepDone(code: int, err: string): void {
+        if (!active) { steps = []; return; }
+        const step = steps[stepAt];
+        const range = R.colorRange(err);
+        if (step && step.key && range && !stepRetried) {
+            const need = Object.assign({}, colorNeed);
+            need[R.needKey(step.key, step.mode)] = range;
+            colorNeed = need;
+            stepRetried = true;
+            steps = stepsFor(stepDark, stepSettings, stepTheme) || [];
+            if (stepAt < steps.length) { runStep(); return; }
+        }
+        const e = R.applyResult(code, err);
+        if (e && !applyError) applyError = e;
+        stepRetried = false;
+        if (++stepAt < steps.length) runStep();
     }
     Process {
         id: applier
+        stdout: StdioCollector { id: applierOut }
         stderr: StdioCollector { id: applierErr }
-        onExited: code => root.applyError = R.applyResult(code, applierErr.text)
+        onExited: code => root.stepDone(code, applierOut.text + "\n" + applierErr.text)
     }
 
     onSavedKeyChanged: apply()

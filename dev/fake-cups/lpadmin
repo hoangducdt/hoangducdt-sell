@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+f=${FAKE_CUPS:?}
+[ -z "${FAKE_CUPS_LOG:-}" ] || printf '%q ' lpadmin "$@" >> "$FAKE_CUPS_LOG"
+[ -z "${FAKE_CUPS_LOG:-}" ] || echo >> "$FAKE_CUPS_LOG"
+name="" uri="" title="" gone=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+    -p) name=$2; shift ;;
+    -v) uri=$2; shift ;;
+    -D) title=$2; shift ;;
+    -m|-o) shift ;;
+    -x) gone=$2; shift ;;
+    esac
+    shift
+done
+drop() { awk -v n="$1" '$0 ~ "^printer " { on = $2 == n } !/^\t|^printer / { on = 0 } on || index($0, "device for " n ":") == 1 { next } { print }' "$f" > "$f.new" && mv -- "$f.new" "$f"; }
+if [ -n "$gone" ]; then drop "$gone"; exit 0; fi
+if [ -z "$uri" ]; then uri=$(sed -n "s/^device for $name: //p" "$f"); fi
+drop "$name"
+printf 'printer %s is idle.  enabled since now\n\tForm mounted:\n\tDescription: %s\ndevice for %s: %s\n' "$name" "$title" "$name" "$uri" >> "$f"
+case "$uri" in *absent*) sleep "${FAKE_CUPS_WAIT:-2}"; echo "lpadmin: Unable to connect to absent:631: Connection timed out" >&2; exit 1 ;; esac
+sleep "${FAKE_CUPS_WAIT:-2}"

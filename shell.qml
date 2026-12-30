@@ -53,7 +53,7 @@ ShellRoot {
     Component.onCompleted: {
         ThemeExport.init();
         Clipboard.refresh();
-        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, MicClean.enabled, MediaPause.on, MediaTimer.active, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, DriveHealth.on, NetUsage.on, Crashes.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key, DockerAuto.running];
+        void [Idle.active, NightLight.enabled, Polkit.active, Brightness.available, BtAgent.active, Equalizer.enabled, MicClean.enabled, MediaPause.on, MediaTimer.active, NiriConf.dir, Recorder.available, Updates.enabled, Battery.present, GameMode.active, Focus.active, Welcome.ready, NextSteps.steps, Usage.enabled, Drives.listed, DisplayProfiles.key, SysLook.wantDefaultIcons, Events.remindMinutes, AutoMode.planned, Alarms.anyOn, Breaks.on, Trash.autoDays, WinSession.autoRestore, Notes.loaded, DiskWarn.on, DriveHealth.on, NetUsage.on, Crashes.on, Sticky.on, MemPressure.on, VpnExtra.loaded, AutoRotate.available, Hooks.ready, Undo.ready, ConfigBackup.ready, AutoLocation.on, LocalSend.receiveOn, Rgb.enabled, GameProfiles.key, DockerAuto.running, SysInfo.record];
     }
 
     Background {}
@@ -216,7 +216,12 @@ ShellRoot {
         function set(path: string): void { Wallpaper.trySet(path); }
         function next(): void { Wallpaper.next(); }
         function current(): string { return Wallpaper.current; }
-        function resolution(screens: string, value: string): void { ScaledVideos.setChoice(screens ? screens.split(",") : [], JSON.parse(value)); }
+        function resolution(screens: string, value: string): string {
+            let v;
+            try { v = JSON.parse(value); } catch (e) { return "bad value: " + e.message; }
+            ScaledVideos.setChoice(screens ? screens.split(",") : [], v);
+            return "ok";
+        }
         function status(): string { return JSON.stringify({ playback: Wallpaper.playback, scaled: { choice: ScaledVideos.choice, working: ScaledVideos.working, queue: ScaledVideos.queue.length, failed: Object.keys(ScaledVideos.done).filter(k => ScaledVideos.done[k] === false) } }); }
         function toggle(): void { ShellState.toggle("wallpaper", ""); }
         function onlineLoad(source: string, query: string): void { OnlineWalls.load(source, query); }

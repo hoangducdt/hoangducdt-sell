@@ -177,3 +177,40 @@ test("docker-dir: installed as a root helper with its own polkit action, removed
     assert.match(inst, /"\$sys\/usr\/lib\/hoangducdt\/docker-dir"/);
     assert.match(fs.readFileSync(path.join(root, "packages/polkit/org.hoangducdt.sell.policy"), "utf8"), /exec\.path">\/usr\/lib\/hoangducdt\/docker-dir</);
 });
+
+test("docker-dir verify: Docker starts only on the folders recorded at move, not on a folder put in their place (F1′)", { skip }, t => inNamespace(t, `
+D="$T/disk/data/D" U="$DOCKER_DIR_ROOT/etc/systemd/system" C="$DOCKER_DIR_ROOT/etc/hoangducdt/docker-dir.conf" V="$DOCKER_DIR_ROOT/run/hoangducdt/docker-verify"
+helper verify
+helper move "$D"; helper clean
+for n in docker containerd; do grep -qx "ExecStartPre=/usr/lib/hoangducdt/docker-dir verify" "$U/$n.service.d/zz-hoangducdt-data.conf" || fail "no verify in $n"; done
+grep -qx "dir=$D" "$C" && grep -qx "mnt=$T/disk" "$C" && grep -qx "docker=$(stat -c %i "$D/docker")" "$C" || fail "record: $(cat "$C")"
+helper verify; gone "$V"
+swap() { "$T/systemctl" stop var-lib-docker.mount var-lib-containerd.mount; mv "$D" "$D.$1"; }
+back() { "$T/systemctl" start var-lib-docker.mount var-lib-containerd.mount; }
+swap same; mkdir -p "$D/docker" "$D/containerd"; chmod 710 "$D/docker"; touch "$D/.hoangducdt-docker"; back
+code verify verify; [ -s "$V" ] || fail "no reason left for the Settings page"
+"$T/systemctl" stop var-lib-docker.mount var-lib-containerd.mount; rm -rf "$D"; mv "$D.same" "$D"; back; helper verify
+mkdir "$T/other"; mount -t tmpfs x "$T/other"; mkdir -p "$T/other/D/docker" "$T/other/D/containerd"; touch "$T/other/D/.hoangducdt-docker"
+swap link; ln -s "$T/other/D" "$D"; back
+code verify verify
+"$T/systemctl" stop var-lib-docker.mount var-lib-containerd.mount; rm "$D"; mv "$D.link" "$D"; back; helper verify
+helper reset; helper clean; gone "$C"; helper verify
+`));
+
+test("docker-dir verify: a folder moved before the record is checked once, then recorded; refresh adds verify to old units (F1′)", { skip }, t => inNamespace(t, `
+D="$T/disk/data/D" U="$DOCKER_DIR_ROOT/etc/systemd/system" C="$DOCKER_DIR_ROOT/etc/hoangducdt/docker-dir.conf"
+helper move "$D"; helper clean
+rm "$C"; sed -i '/^\\[Service\\]/,$d' "$U/docker.service.d/zz-hoangducdt-data.conf"
+helper refresh; grep -qx "ExecStartPre=/usr/lib/hoangducdt/docker-dir verify" "$U/docker.service.d/zz-hoangducdt-data.conf" || fail "refresh"
+helper verify; grep -qx "dir=$D" "$C" || fail "not recorded"
+rm "$C"; "$T/systemctl" stop var-lib-docker.mount var-lib-containerd.mount
+mv "$D/docker" "$D/docker.real"; ln -s docker.real "$D/docker"; "$T/systemctl" start var-lib-docker.mount var-lib-containerd.mount
+code verify verify; gone "$C"
+`));
+
+test("uninstall keeps docker-dir while Docker's units still call it, and the installer refreshes them (F1′)", () => {
+    const inst = fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8");
+    assert.match(inst, /\[ -n "\$dockerdir" \] \|\| helpers\+=\("\$sys\/usr\/lib\/hoangducdt\/docker-dir"\)/);
+    assert.doesNotMatch(inst, /"\$sys\/usr\/lib\/hoangducdt\/drives" "\$sys\/usr\/lib\/hoangducdt\/docker-dir"/);
+    assert.match(inst, /run sudo "\$SYSROOT\/usr\/lib\/hoangducdt\/docker-dir" refresh/);
+});

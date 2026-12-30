@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/limit"
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/quickxor"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/limit"
+	"sell-drive/internal/names"
+	"sell-drive/internal/quickxor"
+	"sell-drive/internal/remote"
 )
 
 var (

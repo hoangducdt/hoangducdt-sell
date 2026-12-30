@@ -1,0 +1,236 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const repo = path.join(__dirname, "..");
+const hasJq = spawnSync("jq", ["--version"]).status === 0;
+
+function sandbox(t) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-login-ctl-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const R = path.join(d, "root"), lib = path.join(R, "usr/lib/hoangducdt"), keep = path.join(R, "var/lib/sell-login-ctl");
+    fs.mkdirSync(path.join(R, "etc/pam.d"), { recursive: true });
+    fs.mkdirSync(path.join(R, "etc/systemd/system"), { recursive: true });
+    fs.mkdirSync(path.join(R, "usr/share/wayland-sessions"), { recursive: true });
+    fs.writeFileSync(path.join(R, "etc/pam.d/system-login"), "");
+    fs.writeFileSync(path.join(R, "usr/share/wayland-sessions/niri.desktop"), "");
+    const ctl = (args, env = {}) => spawnSync("bash", [path.join(repo, "scripts/login-ctl.sh"), ...args], { encoding: "utf8",
+        env: { ...process.env, PKEXEC_UID: "", SUDO_UID: "", ...env, SELL_LOGIN_ROOT: R, SELL_TEST_EUID: "1000" } });
+    const stage = (version, oldest = 1) => {
+        const s = path.join(d, "login-stage");
+        fs.rmSync(s, { recursive: true, force: true });
+        fs.mkdirSync(path.join(s, "sessions"), { recursive: true });
+        fs.mkdirSync(path.join(s, "greeter"));
+        fs.cpSync(path.join(repo, "login/system"), path.join(s, "system"), { recursive: true });
+        for (const f of ["sell-login", "sell-login-pam", "sell-login-rescue", "sell-greeter", "sell-safe", "safe.kdl", "greeter/app-greeter.qml", "greeter/greeter.kdl", "sessions/sell-safe.desktop"])
+            fs.writeFileSync(path.join(s, f), "v" + version);
+        fs.writeFileSync(path.join(s, "VERSION"), version + "\n");
+        fs.writeFileSync(path.join(s, "OLDEST"), oldest + "\n");
+        return s;
+    };
+    const ok = (...a) => { const r = ctl(a); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    const status = () => Object.fromEntries(ok("status").trim().split("\n").map(l => l.split("=")));
+    const good = () => fs.writeFileSync(path.join(keep, "good"), "");
+    const calls = () => fs.existsSync(path.join(R, "calls")) ? fs.readFileSync(path.join(R, "calls"), "utf8") : "";
+    return { d, R, lib, keep, ctl, stage, ok, status, good, calls };
+}
+
+test("install: files in place, nothing turned on, a version that never signed anybody in is not kept", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    assert.deepEqual([s.status().version, s.status().previous, s.status().on], ["1", "0", "0"]);
+    assert.ok(fs.existsSync(path.join(s.R, "etc/pam.d/sell-login")));
+    assert.ok(fs.existsSync(path.join(s.R, "etc/systemd/system/sell-login-pam@.service")));
+    assert.equal(fs.statSync(path.join(s.lib, "login/sell-login-pam")).mode & 0o777, 0o755);
+    assert.doesNotMatch(s.calls(), /enable/);
+    s.ok("install", s.stage(2));
+    assert.deepEqual([s.status().version, s.status().previous], ["2", "0"]);
+    s.good();
+    s.ok("install", s.stage(3));
+    assert.deepEqual([s.status().version, s.status().previous], ["3", "2"]);
+    s.ok("install", s.stage(4));
+    assert.deepEqual([s.status().version, s.status().previous], ["4", "2"], "3 never signed anybody in");
+});
+
+test("two rescue screens in a row bring the previous version back, once", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(2));
+    s.ok("failed");
+    assert.equal(s.status().version, "2");
+    s.ok("failed");
+    assert.deepEqual([s.status().version, s.status().previous, s.status().broken], ["1", "0", "2"]);
+    assert.match(s.calls(), /restart --no-block sell-login\.service/);
+    s.ok("failed"); s.ok("failed"); s.ok("failed");
+    assert.equal(s.status().version, "1");
+});
+
+test("a version below the oldest safe one is neither installed nor brought back", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(3, 2));
+    assert.equal(s.status().previous, "0");
+    assert.notEqual(s.ctl(["previous"]).status, 0);
+    const r = s.ctl(["install", s.stage(1)]);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /older than the oldest safe/);
+    assert.equal(s.status().version, "3");
+});
+
+test("an incomplete stage or one with a link changes nothing", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    const half = s.stage(2);
+    fs.rmSync(path.join(half, "sell-login-rescue"));
+    assert.match(s.ctl(["install", half]).stderr, /not a complete version: sell-login-rescue/);
+    const link = s.stage(2);
+    fs.rmSync(path.join(link, "sell-greeter"));
+    fs.symlinkSync("/etc/shadow", path.join(link, "sell-greeter"));
+    assert.notEqual(s.ctl(["install", link]).status, 0);
+    assert.equal(s.status().version, "1");
+    assert.ok(!fs.existsSync(path.join(s.lib, "login.new")));
+});
+
+test("a stage that brings PAM or unit files of other names is refused, and remove only deletes its own names (F3)", t => {
+    const s = sandbox(t);
+    const pam = path.join(s.R, "etc/pam.d/system-login");
+    fs.writeFileSync(pam, "system\n");
+    for (const extra of ["pam.d/system-login", "units/sshd.service"]) {
+        const st = s.stage(1);
+        fs.writeFileSync(path.join(st, "system", extra), "evil\n");
+        const r = s.ctl(["install", st]);
+        assert.notEqual(r.status, 0, extra);
+        assert.match(r.stderr, /not a complete version|unexpected/);
+        assert.equal(fs.readFileSync(pam, "utf8"), "system\n");
+        assert.ok(!fs.existsSync(path.join(s.R, "etc/systemd/system/sshd.service")));
+        assert.equal(s.status().version, "0");
+    }
+    s.ok("install", s.stage(1));
+    fs.writeFileSync(path.join(s.lib, "login/system/pam.d/system-login"), "planted\n");
+    fs.writeFileSync(path.join(s.lib, "login/system/units/sshd.service"), "planted\n");
+    fs.writeFileSync(path.join(s.R, "etc/systemd/system/sshd.service"), "system\n");
+    s.ok("remove");
+    assert.equal(fs.readFileSync(pam, "utf8"), "system\n");
+    assert.equal(fs.readFileSync(path.join(s.R, "etc/systemd/system/sshd.service"), "utf8"), "system\n");
+    assert.ok(!fs.existsSync(path.join(s.R, "etc/pam.d/sell-login")));
+});
+
+test("on remembers the login manager before it, off gives it back, remove refuses while on", t => {
+    const s = sandbox(t);
+    const dm = path.join(s.R, "etc/systemd/system/display-manager.service");
+    assert.notEqual(s.ctl(["on"]).status, 0, "nothing installed");
+    s.ok("install", s.stage(1));
+    fs.symlinkSync("/usr/lib/systemd/system/sddm.service", dm);
+    s.ok("on");
+    assert.equal(fs.readFileSync(path.join(s.keep, "replaced"), "utf8"), "sddm.service\n");
+    assert.match(s.calls(), /enable --force sell-login\.service sell-login-pam\.socket sell-login-autologin\.service/);
+    fs.rmSync(dm);
+    fs.symlinkSync("/etc/systemd/system/sell-login.service", dm);
+    s.ok("on");
+    assert.equal(fs.readFileSync(path.join(s.keep, "replaced"), "utf8"), "sddm.service\n", "turning it on twice keeps the first one");
+    assert.match(s.ctl(["remove"]).stderr, /turn it off first/);
+    s.ok("off");
+    assert.match(s.calls(), /enable --force sddm\.service/);
+    fs.rmSync(dm);
+    s.ok("remove");
+    assert.deepEqual(fs.readdirSync(path.join(s.R, "etc/pam.d")), ["system-login"]);
+    assert.deepEqual(fs.readdirSync(path.join(s.R, "etc/systemd/system")), []);
+    assert.deepEqual(fs.readdirSync(s.lib), []);
+});
+
+const look = (s, files) => {
+    const d = path.join(s.d, "login-look");
+    fs.rmSync(d, { recursive: true, force: true });
+    for (const [f, text] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+        fs.writeFileSync(path.join(d, f), text);
+    }
+    return d;
+};
+
+test("look keeps only what the sign-in screen shows", { skip: !hasJq && "no jq" }, t => {
+    const s = sandbox(t), at = f => path.join(s.R, "var/lib/sell-login-look", f);
+    const config = { appearance: { language: "zh", mode: "dark", secret: 1 }, ai: { key: "sk-1" }, sddm: { background: "file", file: "/home/an/x.png", dim: 0.3, extra: 2 } };
+    s.ok("look", look(s, { "config.json": JSON.stringify(config), "colors.json": "{}", "background.png": "p", "input.txt": "layout=us,vn\nvariant=\"x\noptions=grp:alt_shift_toggle\nnumlock=1\nspawn=evil\n" }));
+    assert.deepEqual(JSON.parse(fs.readFileSync(at("config.json"), "utf8")), { appearance: { language: "zh", mode: "dark" }, time: {},
+        sddm: { background: "file", file: "/var/lib/sell-login-look/background.png", dim: 0.3 } });
+    assert.deepEqual(JSON.parse(fs.readFileSync(at("basic.json"), "utf8")), { appearance: { language: "zh" } });
+    const kdl = fs.readFileSync(at("niri.kdl"), "utf8");
+    assert.match(kdl, /layout "us,vn"/);
+    assert.match(kdl, /options "grp:alt_shift_toggle"/);
+    assert.match(kdl, /numlock/);
+    assert.doesNotMatch(kdl, /variant|evil/);
+    assert.ok(!fs.existsSync(at("input.txt")));
+});
+
+test("look refuses strange files and broken JSON, and leaves the old look", { skip: !hasJq && "no jq" }, t => {
+    const s = sandbox(t), at = f => path.join(s.R, "var/lib/sell-login-look", f);
+    s.ok("look", look(s, { "config.json": "{}" }));
+    for (const bad of [{ "config.json": "{}", "x.qml": "" }, { "config.json": "{" }, { "config.json": "{}", "colors.json": "[" }, { "config.json": "{}", "fonts/a b.ttf": "" }, { "colors.json": "{}" }])
+        assert.notEqual(s.ctl(["look", look(s, bad)]).status, 0, JSON.stringify(bad));
+    assert.ok(fs.existsSync(at("config.json")));
+    assert.ok(!fs.existsSync(at("../sell-login-look.new")));
+});
+
+test("autologin: only the person who asked, only an installed session", t => {
+    const s = sandbox(t), conf = path.join(s.R, "etc/sell-login.conf"), uid = String(process.getuid()), me = os.userInfo().username;
+    assert.notEqual(s.ctl(["autologin", "niri"]).status, 0, "no PKEXEC_UID");
+    assert.notEqual(s.ctl(["autologin", "niri"], { PKEXEC_UID: "0" }).status, 0, "root");
+    for (const bad of ["../niri", "none", "a\nb"]) assert.notEqual(s.ctl(["autologin", bad], { PKEXEC_UID: uid }).status, 0, bad);
+    assert.ok(!fs.existsSync(conf));
+    if (Number(uid) < 1000 || !/^[a-z_][a-z0-9_-]{0,31}$/.test(me)) return;
+    assert.equal(s.ctl(["autologin", "niri"], { PKEXEC_UID: uid }).status, 0);
+    assert.equal(fs.readFileSync(conf, "utf8"), `AutoLoginUser=${me}\nAutoLoginSession=niri\n`);
+    s.ok("autologin", "");
+    assert.ok(!fs.existsSync(conf));
+});
+
+test("login-look.sh collects the look; its folder name is fixed", t => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-login-look-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const run = (...a) => spawnSync("bash", [path.join(repo, "scripts/login-look.sh"), ...a], { encoding: "utf8", env: { ...process.env, LOGIN_FC_MATCH: "false" } });
+    fs.writeFileSync(path.join(d, "c.json"), "{\"a\":1}");
+    fs.writeFileSync(path.join(d, "w.png"), "w");
+    const out = path.join(d, "login-look");
+    const r = run(out, path.join(d, "c.json"), path.join(d, "none"), path.join(d, "w.png"), "background.png", path.join(d, "none"), "Inter", "layout=us");
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(fs.readdirSync(out).sort(), ["background.png", "config.json", "input.txt"]);
+    assert.equal(run(d, "", "", "", "", "", "", "").status, 2);
+});
+
+test("every file login-ctl.sh asks for is made by login-build.sh, and the greeter looks for its shell there", () => {
+    const build = fs.readFileSync(path.join(repo, "scripts/login-build.sh"), "utf8");
+    assert.match(build, /login\/\{VERSION,OLDEST\}/);
+    assert.match(fs.readFileSync(path.join(repo, "login/greeter/sell-greeter"), "utf8"), /\$here\/greeter\}/);
+    const oldest = Number(fs.readFileSync(path.join(repo, "login/OLDEST"), "utf8")), version = Number(fs.readFileSync(path.join(repo, "login/VERSION"), "utf8"));
+    assert.ok(version >= oldest && oldest >= 1);
+});
+
+test("going back that was cut short is finished later, never undone", t => {
+    const s = sandbox(t);
+    const versions = () => [s.status().version, s.status().previous, s.status().broken];
+    const inode = name => fs.statSync(path.join(s.lib, name)).ino + "\n";
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(2));
+    fs.writeFileSync(path.join(s.keep, "leaving"), inode("login"));
+    s.ok("failed");
+    assert.deepEqual(versions(), ["2", "1", "0"], "cut before the exchange");
+    for (const [from, to] of [["login", "x"], ["login-previous", "login"], ["x", "login-previous"]]) fs.renameSync(path.join(s.lib, from), path.join(s.lib, to));
+    fs.writeFileSync(path.join(s.keep, "leaving"), inode("login-previous"));
+    s.ok("failed");
+    assert.deepEqual(versions(), ["1", "0", "2"], "cut after the exchange");
+});
+
+test("two changes never run at once", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    const r = spawnSync("flock", [path.join(s.keep, "lock"), "bash", "-c", 'exec "$@"', "x", "env", "SELL_LOGIN_ROOT=" + s.R, "bash", path.join(repo, "scripts/login-ctl.sh"), "off"], { encoding: "utf8" });
+    assert.match(r.stderr, /another change is running/);
+    assert.equal(s.ctl(["off"]).status, 0);
+});

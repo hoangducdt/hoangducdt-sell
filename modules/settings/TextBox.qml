@@ -9,6 +9,7 @@ StyledRect {
     property alias text: input.text
     property string placeholder: ""
     property int boxWidth: 220
+    property bool wrong: false
     signal committed(string text)
     function focusInput(): void { input.forceActiveFocus(); input.selectAll(); }
 
@@ -16,8 +17,8 @@ StyledRect {
     implicitHeight: 36
     radius: Theme.rounding.full
     color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
-    border.width: input.activeFocus ? 2 : 0
-    border.color: Theme.colors.m3primary
+    border.width: wrong || input.activeFocus ? 2 : 0
+    border.color: wrong ? Theme.colors.m3error : Theme.colors.m3primary
 
     TextInput {
         id: input

@@ -40,11 +40,11 @@ test("icon-index.sh: first theme wins, then what they inherit, hicolor last; no 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("every app icon goes through services/Icons.qml (else it keeps the theme the shell started with)", () => {
+test("every app icon goes through services/Icons.qml (else it keeps the theme the shell started with; an app in modules/apps reads the theme each time it opens)", () => {
     const bad = [];
     const walk = d => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
         const p = path.join(d, e.name);
-        if (e.isDirectory()) walk(p);
+        if (e.isDirectory()) { if (p !== path.join("modules", "apps")) walk(p); }
         else if (p.endsWith(".qml") && p !== path.join("services", "Icons.qml") && fs.readFileSync(path.join(root, p), "utf8").includes("Quickshell.iconPath(")) bad.push(p);
     } };
     for (const d of ["components", "modules", "services"]) walk(d);

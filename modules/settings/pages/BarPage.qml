@@ -253,6 +253,7 @@ ColumnLayout {
                 StyledSwitch { checked: sc.get("taskbar.titles", true); onToggled: sc.put("taskbar.titles", checked) }
             }
             SettingRow {
+                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4
                 icon: "preview"; title: I18n.tr("Thanh tác vụ: xem trước cửa sổ khi rê")
                 description: I18n.tr("Thay cho chú thích tên: cửa sổ mọc ra từ bar; Alt+Tab dùng ảnh gần nhất đã xem trước")
                 CfgSwitch { key: "bar.taskbar.previews"; def: true }
@@ -854,7 +855,7 @@ ColumnLayout {
             SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
             SettingRow {
                 icon: "monitoring"; title: I18n.tr("Tài nguyên trên tab Hiệu năng")
-                description: I18n.tr("Như widget Tài nguyên trên desktop: kéo chip để xếp hàng và thứ tự, bấm một chip để chọn kiểu hoặc ổ đĩa của nó; đồ thị 2 phút vẽ các mục đã chọn")
+                description: I18n.tr("Như widget Tài nguyên trên desktop: kéo chip để xếp hàng và thứ tự, bấm một chip để chọn kiểu hoặc ổ đĩa của nó; đồ thị vẽ các mục đã chọn")
             }
             WidgetOptions {
                 Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large
@@ -863,6 +864,10 @@ ColumnLayout {
                 sel: ({ id: "dashboard-perf", type: "usage", options: Sys.perfOptions(Config.get("dashboard.perf", ({}))) })
                 onRowsSet: rows => Config.set("dashboard.perf.rows", rows)
                 onOptionSet: (key, value) => Config.set("dashboard.perf." + key, value)
+            }
+            SettingRow {
+                icon: "timeline"; title: I18n.tr("Ghi lịch sử hiệu năng cả khi đóng"); description: I18n.tr("Bật: lấy số mỗi 5 giây cả khi không mở màn này, tốn thêm một ít CPU. Tắt: chỗ không lấy số để trống trên đồ thị.")
+                CfgSwitch { key: "dashboard.perf.record"; def: false }
             }
         }
     }

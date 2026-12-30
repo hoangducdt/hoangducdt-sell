@@ -321,6 +321,8 @@
 - [x] `6.160.7` Dữ liệu của ổ đám mây nằm trên ổ đĩa đã chọn, tự chuyển khi đổi ổ (2026-12-21) → `docs/6.160.7-contents-on-the-chosen-disk.md`
 - [x] `6.167` Cài đặt còn thiếu, đợt 3: thời lượng màn nhắc nghỉ, màn hình dùng đầu tiên, thanh báo tab, MAC ngẫu nhiên và Wi-Fi ẩn, điều kiện khớp của luật cửa sổ (2026-12-22; mã + test + niri không màn hình; Wi-Fi thật và hai màn thật chưa kiểm chứng) → `docs/6.167-settings-gaps-3.md`
 - [x] `6.168` Nút đổi tốc độ rê (DPI) của chuột Razer: OSD hiện mức đang dùng, phần thử chuột có thêm nút này (2026-12-22) → `docs/6.168-mouse-dpi-button.md`
+- [x] `6.170` Trình xem ảnh của Sell và khung app chạy ở tiến trình riêng (2026-12-27; mã + test + niri lồng) → `docs/6.170-image-viewer.md`
+- [x] `6.173` Kho clipboard riêng của Sell thay cliphist: mã hoá từng mục ngay khi ghi, giữ ảnh lớn, bật ở Cài đặt (2026-12-27; mã + test + niri lồng) → `docs/6.173-clipboard-store.md`
 - [x] `6.138` Rà trình sửa danh sách khác trong Settings: biến môi trường niri mất chữ khi bấm sang ô khác — đã sửa; quy tắc cửa sổ không lỗi (2026-12-16; mã + test; niri lồng) → `docs/6.138-list-editor-focus.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
@@ -547,3 +549,19 @@
 - [x] `4.3` Audit trước release — lần 8 (2026-12-15, thay đổi 5.75–5.94 + dot) `NEEDS FIXES` → sửa ở `4.34`, dot `4.34`; LOW còn lại `4.34.1` → `docs/4.3.2-audit-log.md`
 - [x] `4.3` Audit trước release — lần 7 (2026-12-14) `NEEDS FIXES` → sửa ở `4.32*`, dot `4.33` → `docs/4.3.2-audit-log.md`
 - [x] `4.3.1` Audit lần 5 (sau dot `4.15` + `4.21` + `4.20`; gồm cả đợt cộng đồng: dot `4.18`–`4.21`, shell `4.24`) (lịch sử đã reset, `v1.0.0`, 2026-12-06) → `docs/4.3.1-audit5-and-history-reset.md`
+- [x] `6.172.2` Bản thiết kế trình đăng nhập của Sell (2026-12-28; hai bản soát độc lập) → `docs/6.172.2-login-design.md`
+- [x] `6.172.3` Máy ảo thử không cần root + nguyên mẫu phần PAM, polkit, hai phiên niri, màn cứu hộ (2026-12-28; thử thật trong máy ảo) → `docs/6.172.3-login-prototype.md`
+- [x] `6.172.4` Phần PAM của trình đăng nhập: tiến trình C có root, tệp PAM, unit, luật polkit (2026-12-28; test + 27 ca trong máy ảo) → `docs/6.172.4-login-pam.md`
+- [x] `6.172.5` Dịch vụ của trình đăng nhập: D-Bus, chuyển người dùng, đếm lỗi, tự đăng nhập lúc khởi động (2026-12-28; test + 33 ca trong máy ảo) → `docs/6.172.5-login-service.md`
+- [x] `6.172.6` Màn chào vẽ chung với màn khoá, bàn phím ảo, quay lại phiên, dấu mở khoá (2026-12-28; test + 11 ca trong máy ảo) → `docs/6.172.6-login-greeter.md`
+- [x] `6.172.7` Màn cứu hộ có giao diện, phiên an toàn, tự về bản trước, cài / bật / gỡ trong Cài đặt (2026-12-28; test + thử trong máy ảo) → `docs/6.172.7-login-rescue-install.md`
+- [x] `6.172.8` Rà bảo mật trình đăng nhập: 14 lỗi đã sửa, không có đường lên root hay vượt màn khoá (2026-12-28; bộ ca mới trong máy ảo, chưa thử máy thật) → `docs/6.172.8-login-audit.md`
+- [x] `6.174.2` Trình soạn thảo của Sell, phần cốt lõi: tab, chia đôi, nhiều con trỏ, tệp trên 100 MB, bản chưa lưu không mất (2026-12-28; test + niri lồng) → `docs/6.174.2-text-editor-core.md`
+- [x] `6.174` Trình soạn thảo của Sell, các công cụ lớn: 18 bảng mã, tìm / thay trong tệp và thư mục, sửa dòng / cột, tô màu, gập khối, macro, so sánh, hex (2026-12-28; test + niri lồng) → `docs/6.174-text-editor.md`, `docs/6.174.3-text-editor-tools.md`
+- [x] `6.174.8` Trình soạn thảo đủ menu: thanh menu, chuột phải, 293 lệnh, 52 bảng mã, 75 ngôn ngữ, thay trong thư mục, phím tự đặt (2026-12-28; test + niri lồng) → `docs/6.174.8-text-editor-full.md`
+- [x] `6.176` Trình phát video và nhạc của Sell: phụ đề, rãnh tiếng, nhớ vị trí, MPRIS (2026-12-28; test + đo + niri lồng, chưa nghe tiếng thật) → `docs/6.176-media-player.md`
+- [x] `6.177` Trình xem PDF của Sell: đọc trong hộp cát, tìm không dấu, chép, mục lục, in, tệp có mật khẩu (2026-12-28; test + đo + niri lồng, chưa in thật) → `docs/6.177-pdf-viewer.md`
+- [x] `6.178` Mở rộng màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ, ghi nền (2026-12-28; test + đo + niri lồng, chưa thử card AMD / Intel) → `docs/6.178-performance-view.md`
+- [x] `6.179` Trình tải xuống của Sell: app + tiến trình nền Go `sell-get`, tải nhiều phần, tải tiếp có kiểm (2026-12-29; test + niri lồng, chưa thử máy chủ ngoài mạng) → `docs/6.179-download-manager.md`
+- [x] `6.180` Thêm và sửa máy in trong Cài đặt: tìm qua mạng, thêm không cần driver, đổi tên, bỏ, khổ giấy, hai mặt (2026-12-29; test + CUPS thật với máy in ảo + niri lồng, chưa thử máy in thật) → `docs/6.180-printer-setup.md`
+- [x] `6.181` Ánh sáng đêm bằng chương trình `sell-night` của Sell thay `wlsunset`: chuyển màu mượt, đổi nhiệt độ không khởi động lại (2026-12-29; test + sway thật trong máy ảo, chưa thử niri và card thật) → `docs/6.181-own-night-light.md`

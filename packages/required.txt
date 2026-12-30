@@ -9,13 +9,10 @@ pacman-contrib          # checkupdates: the pending-updates count (services/Upda
 diffutils                 # cmp: scripts/install.sh so trợ giúp root với bản trong repo
 kitty                     # terminal duy nhất (TERMINAL=kitty)
 matugen                   # màu theo hình nền
-cliphist
 wl-clipboard
 grim
-slurp
 cava                      # sóng nhạc
 ffmpeg
-ffmpegthumbnailer
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager
@@ -27,7 +24,6 @@ libsecret                 # khoá API (secret-tool)
 gnome-keyring             # nơi giữ khoá API (Secret Service)
 brightnessctl
 ddcutil                   # độ sáng màn hình ngoài
-wlsunset                  # đèn đêm
 libnotify
 power-profiles-daemon
 upower                    # pin, chế độ nguồn
@@ -49,7 +45,7 @@ xdg-desktop-portal-gnome
 xdg-desktop-portal-gtk    # portal Access / Notification
 nautilus                  # hộp chọn tệp của portal
 xwayland-satellite        # ứng dụng X11
-zenity
 socat
 tela-circle-icon-theme-standard   # bộ icon mặc định (Tela-circle-dark; lib/syslook.js DEFAULT_ICONS)
 tela-circle-icon-theme-dracula    # bộ icon phụ mặc định (Tela-circle-dracula)
+go

@@ -17,7 +17,7 @@ import "../../lib/qstiles.js" as Qs
 DrawerWindow {
     id: win
     readonly property var tiles: ({ wifi: tile_wifi, bluetooth: tile_bluetooth, airplane: tile_airplane, vpn: tile_vpn, wol: tile_wol, a11y: tile_a11y, hotspot: tile_hotspot, nightlight: tile_nightlight, dnd: tile_dnd, caffeine: tile_caffeine, game: tile_game, couch: tile_couch, focus: tile_focus, power: tile_power, theme: tile_theme, updates: tile_updates, colorpick: tile_colorpick, magnifier: tile_magnifier, record: tile_record, recpause: tile_recpause, recdiscard: tile_recdiscard, region: tile_region, replay: tile_replay, location: tile_location, remote: tile_remote, rotation: tile_rotation, mirror: tile_mirror, osk: tile_osk, printers: tile_printers })
-    readonly property var place: Theme.panelPlaceFor(screen.name, "end", false)
+    readonly property var place: Theme.panelPlaceFor(screen ? screen.name : "", "end", false)
 
     open: ShellState.openPanel === "syspanel"
     property string page: "main"
@@ -27,6 +27,7 @@ DrawerWindow {
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
     Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }
     function close(): void { ShellState.close(); }
+    SystemClock { id: today; precision: SystemClock.Minutes; enabled: win.open }
 
     onOpenChanged: if (open) {
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
@@ -86,7 +87,7 @@ DrawerWindow {
                     ColumnLayout {
                         spacing: 0
                         StyledText { text: Paths.displayName; font.weight: Font.DemiBold; size: "larger" }
-                        StyledText { text: Theme.fmtDate(new Date(), "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                        StyledText { text: Theme.fmtDate(today.date, "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                     }
                     Item { Layout.fillWidth: true }
                     IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
@@ -570,7 +571,7 @@ DrawerWindow {
                     Component {
                         id: tile_region
                         QuickToggle {
-                            avail: Recorder.available && !Recorder.recording
+                            avail: Recorder.canRegion && !Recorder.recording
                             icon: "crop_free"
                             label: I18n.tr("Quay một vùng")
                             onToggled: { ShellState.close(); Recorder.toggle("region"); }

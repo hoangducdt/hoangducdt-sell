@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/graph"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/graph"
 )
 
 type fake struct {

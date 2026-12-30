@@ -9,13 +9,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/queue"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/queue"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 type fixedToken string

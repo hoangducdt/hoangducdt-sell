@@ -8,7 +8,8 @@ import qs.services
 ClippingRectangle {
     id: root
     property real size: 44
-    readonly property string path: (Config.get("general.avatar", "") || Paths.home + "/.face").replace(/^~(?=\/)/, Paths.home)
+    property string file: ""
+    readonly property string path: file || (Config.get("general.avatar", "") || Paths.home + "/.face").replace(/^~(?=\/)/, Paths.home)
     implicitWidth: size
     implicitHeight: size
     radius: size / 2

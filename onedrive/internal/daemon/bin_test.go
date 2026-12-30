@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/store"
 )
 
 func TestDeletedAndUndelete(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func cloudLeft(e *env, names ...string) int {

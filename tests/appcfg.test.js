@@ -118,3 +118,19 @@ test("app-cfg-write.sh: a new file says ok without a backup path; an existing on
         assert.equal(fs.readFileSync(b, "utf8"), "font_size 11\n");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+test("AppWire: a write that failed is tried again at the next apply, never in a loop by itself; a failure is said (B13)", () => {
+    assert.deepEqual(C.wireExit(0, "A", "A"), { lastWritten: "A", reapply: false, failed: false });
+    assert.deepEqual(C.wireExit(3, "A", "A"), { lastWritten: "", reapply: true, failed: false });
+    for (const code of [1, 2, 4, 126]) assert.deepEqual(C.wireExit(code, "A", "A"), { lastWritten: "", reapply: false, failed: true }, String(code));
+    assert.deepEqual(C.wireExit(4, "B", "A"), { lastWritten: "B", reapply: false, failed: true }, "A failed while B waits: B is not written twice");
+    let last = "", writes = 0;
+    const apply = (now, code) => { if (now === last) return; last = now; writes++; last = C.wireExit(code, last, now).lastWritten; };
+    apply("X", 4); apply("X", 0);
+    assert.equal(writes, 2, "locked once, then written");
+    writes = 0; last = ""; apply("Y", 1);
+    assert.equal(writes, 1, "one apply, one write");
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/AppWire.qml"), "utf8");
+    assert.match(src, /const r = C\.wireExit\(code, root\.lastWritten, writer\.content\);/);
+    assert.match(src, /if \(r\.failed\) Quickshell\.execDetached\(Proc\.notifyArgv\(/);
+});

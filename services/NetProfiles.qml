@@ -106,6 +106,7 @@ Singleton {
     }
 
     property var all: []
+    property var tried: ({})
     RerunProcess {
         id: allLister
         command: Proc.run(P.ALL_ARGV)
@@ -120,9 +121,13 @@ Singleton {
                 allLister.rerun();
                 if (!root.perProfile || runner.running) return;
                 const steps = [];
-                for (const p of root.profiles)
-                    if (p.active && !root.isOwn(p.uuid) && P.needsShared(p, root.shared.servers))
-                        steps.push.apply(steps, P.sharedArgvs(p, root.shared.servers, root.shared.dot) ?? []);
+                for (const p of root.profiles) {
+                    if (!p.active || root.isOwn(p.uuid) || !P.needsShared(p, root.shared.servers)) continue;
+                    const k = P.autoKey(p, root.shared.servers);
+                    if (root.tried[k]) continue;
+                    root.tried[k] = true;
+                    steps.push.apply(steps, P.sharedArgvs(p, root.shared.servers, root.shared.dot) ?? []);
+                }
                 if (steps.length) { root.busyUuid = "*"; root.queue = steps; root.next(); }
             }
         }

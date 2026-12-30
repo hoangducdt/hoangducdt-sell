@@ -28,6 +28,8 @@ Singleton {
         return Merge.getPath(data, path, fallback);
     }
 
+    function isSet(path: string): bool { return Merge.getPath(user, path, undefined) !== undefined; }
+
     function set(path: string, value: var): void {
         user = Merge.setPath(user, path, value);
         if (!loadedOk) {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 	"time"
 )
 

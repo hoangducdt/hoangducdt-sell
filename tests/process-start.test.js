@@ -11,12 +11,50 @@ const files = execSync("git ls-files '*.qml'", { cwd: root, encoding: "utf8" }).
 const Q = require("./lib/qmlblocks.js");
 const blocks = src => Q.blocks(src, "Process|RerunProcess|QueuedProcess");
 const SHELL_CMDS = ["dirCheckCommand", "backupCountCommand", "sockProbeCommand"];
-const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
-                        "S\\.(" + SHELL_CMDS.join("|") + ")\\()");
+const VIEWER_CMDS = ["infoArgv"];
+const FILEOPS_CMDS = ["clipReadArgv", "templatesArgv"];
+const PICK_CMDS = ["pickerArgv"];
+const BROWSER_CMDS = ["placesArgv", "handlersArgv", "headArgv", "mimeFilesArgv", "mountsArgv", "spaceArgv", "subdirsArgv", "imageMetaArgv"];
+const PROCESS_CMDS = ["sampleArgv"];
+const PRINTER_CMDS = ["findArgv"];
+const PLAYER_CMDS = ["subsArgv", "coverArgv"];
+const SAFE = new RegExp('^\\s*(\\[\\s*"(sh|bash)"|(Proc|P)\\.(run|guarded|haveArgv|helperArgv)\\(|\\[\\s*Quickshell\\.shellDir\\s*\\+\\s*"\\/scripts\\/|' +
+                        "P\\.(" + PLAYER_CMDS.concat(PICK_CMDS, PRINTER_CMDS).join("|") + ")\\(|S\\.(" + SHELL_CMDS.join("|") + ")\\(|V\\.(" + VIEWER_CMDS.join("|") + ")\\(|FB\\.(" + BROWSER_CMDS.join("|") + ")\\(|O\\.(" + FILEOPS_CMDS.join("|") + ")\\(|Ps\\.(" + PROCESS_CMDS.join("|") + ")\\()");
+
+test("lib/processes.js, lib/printers.js, lib/proc.js: the commands taken as safe start with sh", () => {
+    for (const f of PROCESS_CMDS) assert.equal(require("../lib/processes.js")[f]("me", "")[0], "sh", f);
+    assert.equal(P.helperArgv("/r", "/b")[0], "sh");
+    for (const f of PRINTER_CMDS) assert.equal(require("../lib/printers.js")[f]()[0], "sh", f);
+});
 
 test("lib/onedrivesell.js: the commands taken as safe start with sh", () => {
     const S = require("../lib/onedrivesell.js");
     for (const f of SHELL_CMDS) assert.equal(S[f]("/x")[0], "sh", f);
+});
+
+test("lib/viewer.js: the commands taken as safe start with sh", () => {
+    const V = require("../lib/viewer.js");
+    for (const f of VIEWER_CMDS) assert.equal(V[f]("/x")[0], "sh", f);
+});
+
+test("lib/player.js: the commands taken as safe start with sh", () => {
+    const L = require("../lib/player.js");
+    for (const f of PLAYER_CMDS) assert.equal(L[f]("/x", "vi")[0], "sh", f);
+});
+
+test("lib/filebrowser.js: the commands taken as safe start with sh", () => {
+    const FB = require("../lib/filebrowser.js");
+    for (const f of BROWSER_CMDS) assert.equal(FB[f]()[0], "sh", f);
+});
+
+test("lib/filepick.js: the commands taken as safe start with sh", () => {
+    const P = require("../lib/filepick.js");
+    for (const f of PICK_CMDS) assert.equal(P[f]("/s", {}, "/h", x => x)[0], "sh", f);
+});
+
+test("lib/fileops.js: the commands taken as safe start with sh", () => {
+    const O = require("../lib/fileops.js");
+    for (const f of FILEOPS_CMDS) assert.equal(O[f]()[0], "sh", f);
 });
 
 test("lib/proc.js run(): a missing program still ends, with 127 and closed streams", () => {

@@ -40,13 +40,16 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}'; }
+prebuilt="${SELL_PREBUILT:-$repo/bin}"
+prebuilt_ok() { local n=${1%%:*} want; want=$(bash "$repo/scripts/${1#*:}" --want 2>/dev/null) && [ -n "$want" ] && [ -x "$prebuilt/$n" ] && [ "$(cat "$prebuilt/$n.version" 2>/dev/null)" = "$want" ]; }
+no_go_if() { local p; for p in "$@"; do prebuilt_ok "$p" || { cat; return; }; done; grep -vx go; }
+pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$repo/packages/required.txt" | grep -v '^[[:space:]]*$' | awk '{print $1}' | no_go_if sell-files:files-build.sh sell-clip:clip-build.sh sell-get:get-build.sh sell-night:night-build.sh; }
 groups() {
     awk '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); d=a[2]; gsub(/^[ \t]+|[ \t]+$/,"",d); order[++k]=n; desc[n]=d; cnt[n]=0; next }
          /^#/ || /^[ \t]*$/ { next } { cnt[n]++ }
          END { for (i=1;i<=k;i++) { n=order[i]; c=cnt[n]; if (n=="gdrive") c=cnt["onedrive"]
                    printf "%s\t%d\t%s\n", n, c, desc[n] } }' "$repo/packages/optional.txt"; }
-group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt"; }
+group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt" | if [ "$g" = onedrive ]; then no_go_if sell-drive:onedrive-build.sh; else cat; fi; }
 
 SYSROOT="${SELL_SYSROOT:-}"
 HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
@@ -58,6 +61,8 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
     "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "scripts/docker-dir.sh:$SYSROOT/usr/lib/hoangducdt/docker-dir:755"
+    "scripts/printers.sh:$SYSROOT/usr/lib/hoangducdt/printers:755"
+    "scripts/login-ctl.sh:$SYSROOT/usr/lib/hoangducdt/login-ctl:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 
@@ -84,14 +89,40 @@ strip_lines() {
 }
 
 odbuild="${SELL_ONEDRIVE_BUILD:-$repo/scripts/onedrive-build.sh}"
+fbuild="${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}"
+fportal="${SELL_FILE_PORTAL:-$repo/scripts/file-portal.sh}"
+cbuild="${SELL_CLIP_BUILD:-$repo/scripts/clip-build.sh}"
+gbuild="${SELL_GET_BUILD:-$repo/scripts/get-build.sh}"
+nbuild="${SELL_NIGHT_BUILD:-$repo/scripts/night-build.sh}"
 
 if [ "$MODE" = uninstall ]; then
     if [ "$(bash "$odbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
         run bash "$odbuild" --uninstall || true
     fi
+    if [ "$(bash "$fportal" status 2>/dev/null)" = on ]; then
+        say "$(t "Trả hộp chọn tệp về của hệ thống")"
+        run bash "$fportal" off || true
+    fi
+    if [ "$(bash "$fbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ chương trình nền của trình quản lý tệp")"
+        run bash "$fbuild" --uninstall || true
+    fi
+    if [ "$(bash "$gbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ trình tải xuống (giữ danh sách và tệp đã tải)")"
+        run bash "$gbuild" --uninstall || true
+    fi
+    if [ "$(bash "$nbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ chương trình ánh sáng đêm")"
+        run bash "$nbuild" --uninstall || true
+    fi
+    if [ "$(bash "$cbuild" --check 2>/dev/null)" != missing ]; then
+        say "$(t "Gỡ kho clipboard (giữ lịch sử)")"
+        run bash "$cbuild" --uninstall || true
+    fi
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
+    run bash "$repo/scripts/desktop-entries.sh" --remove || true
     for f in "$cfg/niri/config.kdl" "$cfg/niri"/cfg/*.kdl; do
         [ -f "$f" ] || continue
         drop="$(LC_ALL=C awk -f "$repo/scripts/niri-nodes.awk" -- "$f" | awk -F'\t' '$1 == "include" && $4 ~ /(^|\/)sell-[a-z]*\.kdl$/ { print $2 }' | tr '\n' ' ')"
@@ -123,6 +154,12 @@ if [ "$MODE" = uninstall ]; then
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
         run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
+    if [ -d "$sys/usr/lib/hoangducdt/login" ] && [ -x "$sys/usr/lib/hoangducdt/login-ctl" ]; then
+        if [ "$(basename -- "$(readlink "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)" 2>/dev/null)" = sell-login.service ] || ! run sudo "$sys/usr/lib/hoangducdt/login-ctl" remove; then
+            loginctl_left=1
+            echo "$(t "Trình đăng nhập của shell vẫn còn. Gỡ nó: chạy %1, khởi động lại máy, rồi chạy %2" "sudo /usr/lib/hoangducdt/login-ctl off" "sudo /usr/lib/hoangducdt/login-ctl remove")" >&2
+        fi
+    fi
     left=()
     for h in autologin:etc/sddm.conf.d/zz-hoangducdt-autologin.conf lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
         nm-dns:etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf lan-name:etc/systemd/network/10-lan.link; do
@@ -135,7 +172,9 @@ if [ "$MODE" = uninstall ]; then
             for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
         fi
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/docker-dir" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    [ -n "${loginctl_left:-}" ] || helpers+=("$sys/usr/lib/hoangducdt/login-ctl")
+    [ -n "$dockerdir" ] || helpers+=("$sys/usr/lib/hoangducdt/docker-dir")
     if [ -e "$LEDRULE" ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
         run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
@@ -177,11 +216,19 @@ helpers_stale() {
 LED_DO=0
 if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
-if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+if [[ " ${chosen[*]} " == *" login "* || " ${chosen[*]} " == *" loginmanager "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 OD_DO=0 OD_ON=()
 for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
 [ "$OD_DO" = 1 ] && total=$((total + 1))
+FILES_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$fbuild" --check 2>/dev/null)" != ok ]; then FILES_DO=1; total=$((total + 1)); fi
+CLIP_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$cbuild" --check 2>/dev/null)" != ok ]; then CLIP_DO=1; total=$((total + 1)); fi
+GET_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$gbuild" --check 2>/dev/null)" != ok ]; then GET_DO=1; total=$((total + 1)); fi
+NIGHT_DO=0
+if [ "$LINK_ONLY" = 0 ] && [ "$(bash "$nbuild" --check 2>/dev/null)" != ok ]; then NIGHT_DO=1; total=$((total + 1)); fi
 
 MISSING=()
 install_pkgs() {
@@ -231,6 +278,9 @@ if [ "$HELPERS_DO" = 1 ]; then
         IFS=: read -r src dst mode <<< "$h"
         run sudo install -Dm"$mode" "$repo/$src" "$dst" || HELPER_FAIL+=("$dst")
     done
+    if [ -f "$SYSROOT/etc/systemd/system/var-lib-docker.mount" ]; then
+        run sudo "$SYSROOT/usr/lib/hoangducdt/docker-dir" refresh || HELPER_FAIL+=("$SYSROOT/etc/systemd/system/docker.service.d")
+    fi
 fi
 
 LED_FAIL=""
@@ -284,6 +334,38 @@ if [ "$OD_DO" = 1 ]; then
         [ -n "$OD_WARN" ] || OD_WARN="$(t "build không xong — chạy lại install.sh")"
     fi
     rm -f -- "$tmpd_od"
+fi
+
+if [ "$FILES_DO" = 1 ]; then
+    progress "$(t "Trình quản lý tệp: build lại chương trình nền")"
+    if [ "$DRY" = 1 ]; then run bash "$fbuild"
+    elif ! out="$(bash "$fbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được trình quản lý tệp — %1" "${out##*$'\n'}")" >&2
+    fi
+fi
+
+if [ "$CLIP_DO" = 1 ]; then
+    progress "$(t "Kho clipboard: build lại")"
+    if [ "$DRY" = 1 ]; then run bash "$cbuild"
+    elif ! out="$(bash "$cbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được kho clipboard — %1" "${out##*$'\n'}")" >&2
+    fi
+fi
+
+if [ "$GET_DO" = 1 ]; then
+    progress "$(t "Trình tải xuống: build lại")"
+    if [ "$DRY" = 1 ]; then run bash "$gbuild"
+    elif ! out="$(bash "$gbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được trình tải xuống — %1" "${out##*$'\n'}")" >&2
+    fi
+fi
+
+if [ "$NIGHT_DO" = 1 ]; then
+    progress "$(t "Ánh sáng đêm: build lại")"
+    if [ "$DRY" = 1 ]; then run bash "$nbuild"
+    elif ! out="$(bash "$nbuild" </dev/null 2>&1)"; then
+        echo "$(t "Cảnh báo: chưa build lại được chương trình ánh sáng đêm — %1" "${out##*$'\n'}")" >&2
+    fi
 fi
 
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"

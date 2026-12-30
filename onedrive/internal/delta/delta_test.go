@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/graphtest"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/graphtest"
+	"sell-drive/internal/store"
 )
 
 var ctx = context.Background()

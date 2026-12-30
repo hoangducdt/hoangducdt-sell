@@ -118,7 +118,7 @@ DrawerWindow {
             { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("Mũi tên, chữ, làm mờ, cắt — đổi trình ở Cài đặt → Ứng dụng mặc định"), icon: "edit", run: () => Screenshot.editLatest() },
             { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: I18n.tr("Kính lúp"), subtitle: I18n.tr("Phóng to ảnh màn hình đóng băng · Mod+Alt+Z"), icon: "zoom_in", run: () => Magnifier.later() },
-            { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: "wlsunset", icon: "nightlight", run: () => NightLight.toggle() },
+            { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: NightLight.temperature + " K", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.setCaffeine(!Idle.caffeine, 0) },
             { title: I18n.tr("Giữ màn hình sáng 30 phút"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "coffee", run: () => Idle.setCaffeine(true, 30) },
             { title: I18n.tr("Giữ màn hình sáng 1 giờ"), subtitle: I18n.tr("Tự tắt khi hết giờ"), icon: "coffee", run: () => Idle.setCaffeine(true, 60) },
@@ -215,10 +215,10 @@ DrawerWindow {
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (engines.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
         if (mode === "translate") {
             if (!Ai.enabled)
-                return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Tính năng"), icon: "translate", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Chung → Tính năng"), icon: "translate", keep: true, run: () => {} }];
             const q = Tr.parse(term), where = Tr.target(Ai.provider, Ai.cli);
             if (!where)
-                return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → AI"), icon: "translate", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → Trợ lý AI"), icon: "translate", keep: true, run: () => {} }];
             if (!q.text)
                 return [{ title: I18n.tr("Gõ chữ cần dịch sau dấu ! (mã ngôn ngữ tuỳ chọn: !en, !ja…)"), subtitle: I18n.tr("Không có mã: tiếng Việt → English, còn lại → tiếng Việt"), icon: "translate", keep: true, run: () => {} }];
             return [{ title: I18n.tr("Dịch sang %1: ").arg(Tr.NAMES[q.to]) + q.text,
@@ -414,8 +414,8 @@ DrawerWindow {
             if (!ProcList.loaded) return [{ title: I18n.tr("Đang đọc…"), icon: "hourglass_empty", keep: true, run: () => {} }];
             const ts = Ps.killTargets(ProcList.procs, ProcList.ports, term, ProcList.shellPid).slice(0, 60);
             if (!ts.length) return [{ title: I18n.tr("Không có tiến trình nào của bạn khớp"), subtitle: term, icon: "search_off", keep: true, run: () => {} }];
-            const act = pids => {
-                const key = pids.join(",");
+            const act = procs => {
+                const pids = procs.map(p => p.pid), key = procs.map(Ps.mark).join(",");
                 const force = pids.every(p => ProcList.termed[p]);
                 return {
                     armed: killArmed === key, force,
@@ -423,12 +423,12 @@ DrawerWindow {
                 };
             };
             const rows = ts.map(p => {
-                const a = act([p.pid]);
+                const a = act([p]);
                 return { title: (a.armed ? (a.force ? I18n.tr("Enter lần nữa để buộc dừng (KILL): ") : I18n.tr("Enter lần nữa để dừng: ")) : a.force ? I18n.tr("Vẫn chạy — ") : "") + p.name + "  (pid " + p.pid + ")",
                          subtitle: Ps.memText(p.rss) + "  ·  " + p.args, icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run };
             });
             if (ts.length > 1) {
-                const a = act(ts.map(p => p.pid));
+                const a = act(ts);
                 rows.unshift({ title: (a.armed ? I18n.tr("Enter lần nữa để dừng %1 tiến trình") : I18n.tr("Dừng cả %1 tiến trình")).arg(ts.length), subtitle: term,
                                icon: a.armed ? "warning" : "dangerous", keep: true, run: a.run });
             }
@@ -468,10 +468,14 @@ DrawerWindow {
             if (!Clipboard.available)
                 return [{ title: I18n.tr("Chưa cài lịch sử clipboard"), subtitle: I18n.tr("Enter: cài cliphist (có thể hỏi mật khẩu)"), icon: "content_paste_off", run: () => win.installNeeded(["cliphist"]) }];
             const paused = Clipboard.paused ? [{ title: I18n.tr("Đang tạm dừng ghi lịch sử"), subtitle: I18n.tr("Enter để tiếp tục ghi"), icon: "content_paste_off", run: () => Clipboard.setPaused(false) }] : [];
+            if (ClipCrypt.on && !ClipCrypt.ready && !ClipCrypt.locked)
+                return paused.concat([{ title: I18n.tr("Đang mở lịch sử đã mã hoá…"), icon: "lock_clock", keep: true, run: () => {} }]);
+            if (ClipCrypt.locked)
+                return paused.concat([{ title: I18n.tr("Lịch sử clipboard đang khoá, chưa ghi mục mới"), subtitle: I18n.tr(ClipCrypt.error) + " · " + I18n.tr("Enter để mở khoá"), icon: "lock", keep: true, run: () => ClipCrypt.unlock() }]);
             const tq = Tg.query(term), tagged = t => Tg.matches(t, tq.tags), withTags = (s, t) => t.length ? s + "  · " + Tg.format(t) : s;
-            const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p.text))), p => [p.text], () => 0, true).map(p => clipRow(Ck.classify(p.text), true, {
-                title: p.text, subtitle: win.delArm.armed === "pin:" + p.text ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p.text)),
-                icon: win.delArm.armed === "pin:" + p.text ? "warning" : "push_pin", pin: p, key: "pin:" + p.text, run: () => Clipboard.copyText(p.text) }));
+            const pinned = Fz.rank(tq.text, Clipboard.pins.filter(p => tagged(Clipboard.pinTags(p))), p => [p.text], () => 0, true).map(p => ({ p, k: Cb.deleteKey({ pin: p }) })).map(({ p, k }) => clipRow(Ck.classify(p.text), true, {
+                title: p.text, subtitle: win.delArm.armed === k ? I18n.tr("Nhấn Delete lần nữa để xoá") : withTags(I18n.tr("Đã ghim · Ctrl+P bỏ ghim · Ctrl+E sửa · Ctrl+T thẻ"), Clipboard.pinTags(p)),
+                icon: win.delArm.armed === k ? "warning" : "push_pin", pin: p, key: k, run: () => Clipboard.copyPin(p) }));
             return paused.concat(pinned).concat(Fz.rank(tq.text, Clipboard.entries.filter(e => tagged(Clipboard.entryTags(e))), e => [e.isImage ? "ảnh image " + e.preview : e.preview], () => 0, true).slice(0, 50).map(e => {
                 const row = {
                     title: e.isImage ? I18n.tr("Ảnh") : e.preview, icon: "content_paste",
@@ -550,13 +554,13 @@ DrawerWindow {
             const c = win.selRow?.clip;
             if (!c || c.isImage || decoder.running) return;
             decoder.line = c.line;
+            decoder.command = Proc.run(Clipboard.readCmd(c, 20000));
             decoder.running = true;
         }
     }
     Process {
         id: decoder
         property string line: ""
-        command: ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 20000', "sh", Cb.idOnly(line)]
         stdout: StdioCollector { onStreamFinished: win.decoded = { line: decoder.line, text: text } }
     }
     property var editRow: null
@@ -568,7 +572,7 @@ DrawerWindow {
             editNote = "";
             editKind = kind;
             editRow = r;
-            editArea.text = (r.pin ? Clipboard.pinTags(r.pin.text) : Clipboard.entryTags(r.clip)).join(" ");
+            editArea.text = (r.pin ? Clipboard.pinTags(r.pin) : Clipboard.entryTags(r.clip)).join(" ");
         } else {
             if (!Cb.editable(selText)) {
                 editNote = selText === "" ? I18n.tr("Đang đọc nội dung, thử lại") : I18n.tr("Mục quá dài để sửa ở đây");
@@ -587,10 +591,10 @@ DrawerWindow {
         const r = editRow;
         if (save && r && editKind === "tags") {
             const t = Tg.parseTags(editArea.text);
-            if (r.pin) Clipboard.setPinTags(r.pin.text, t);
+            if (r.pin) Clipboard.setPinTags(r.pin, t);
             else Clipboard.setEntryTags(r.clip, t);
         } else if (save && r && editArea.text !== selTextOf(r)) {
-            if (r.pin) Clipboard.savePinEdit(r.pin.text, editArea.text);
+            if (r.pin) Clipboard.savePinEdit(r.pin, editArea.text);
             else Clipboard.saveEdit(r.clip, editArea.text);
         }
         editRow = null;
@@ -806,7 +810,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_Delete && win.mode === "clipboard") {
                         const r = win.results[win.sel];
                         if (win.confirmed(Cb.deleteKey(r), e.isAutoRepeat)) {
-                            if (r?.pin) Clipboard.unpin(r.pin.text);
+                            if (r?.pin) Clipboard.unpin(r.pin);
                             else if (r?.clip) Clipboard.remove(r.clip);
                         }
                         e.accepted = true;
@@ -836,7 +840,7 @@ DrawerWindow {
                     else if (e.key === Qt.Key_T && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") { win.startEdit("tags"); e.accepted = true; }
                     else if (e.key === Qt.Key_P && (e.modifiers & Qt.ControlModifier) && win.mode === "clipboard") {
                         const r = win.results[win.sel];
-                        if (r?.pin) Clipboard.unpin(r.pin.text);
+                        if (r?.pin) Clipboard.unpin(r.pin);
                         else if (r?.clip) Clipboard.pin(r.clip);
                         e.accepted = true;
                     }

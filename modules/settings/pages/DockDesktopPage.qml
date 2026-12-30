@@ -73,6 +73,7 @@ ColumnLayout {
                 ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
             }
             SettingRow {
+                enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4
                 icon: "preview"; title: I18n.tr("Xem trước cửa sổ khi rê icon")
                 description: I18n.tr("Các cửa sổ của app mọc ra từ dock; có ảnh khi biết cửa sổ nằm đâu trên màn (cửa sổ nổi, cửa sổ gần kín màn), còn lại là thẻ icon")
                 CfgSwitch { key: "dock.windowPreviews"; def: true }
@@ -122,7 +123,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "partly_cloudy_day"; title: I18n.tr("Thời tiết"); description: Weather.city ? I18n.tr("Thành phố: ") + Weather.city : I18n.tr("Widget thời tiết cần đặt thành phố ở Thông báo & Nguồn → Thời tiết")
+                icon: "partly_cloudy_day"; title: I18n.tr("Thời tiết"); description: Weather.city ? I18n.tr("Thành phố: ") + Weather.city : I18n.tr("Widget thời tiết cần đặt thành phố ở Cài đặt → Chung → Thời tiết")
             }
             SettingRow {
                 icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và module sóng nhạc; nhiều cột tốn CPU hơn")
@@ -153,7 +154,7 @@ ColumnLayout {
                     readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
                     readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
-                        && Quickshell.screens.every(s => (Theme.barOn && Theme.barEdgeFor(s.name) === modelData.k) || (Config.get("dock.enabled", true) && Theme.dockEdgeFor(s.name) === modelData.k))
+                        && Quickshell.screens.every(s => (Theme.barOnScreen(s.name) && Theme.barEdgeFor(s.name) === modelData.k) || (Theme.dockOnScreen(s.name) && Theme.dockEdgeFor(s.name) === modelData.k))
                     enabled: !blocked
                     opacity: blocked ? 0.5 : 1
                     icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t

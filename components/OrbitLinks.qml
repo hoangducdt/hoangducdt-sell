@@ -16,12 +16,20 @@ Canvas {
     renderStrategy: Canvas.Cooperative
     readonly property bool live: running && visible && links.length > 0
     onLiveChanged: requestPaint()
+    onLinksChanged: if (live) requestPaint()
+    onCxChanged: if (live) requestPaint()
+    onCyChanged: if (live) requestPaint()
+    onCrChanged: if (live) requestPaint()
+    Connections {
+        target: Theme
+        function onCalmChanged(): void { if (root.live) root.requestPaint(); }
+    }
     Timer {
         interval: 40
         repeat: true
-        running: root.live
+        running: root.live && !Theme.calm
         onTriggered: {
-            if (!Theme.calm) root.t = (root.t + 40 / 1600) % 1;
+            root.t = (root.t + 40 / 1600) % 1;
             root.requestPaint();
         }
     }

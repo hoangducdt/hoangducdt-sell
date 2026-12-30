@@ -82,3 +82,22 @@ test("pause keeps the time left; resume moves the end time on; a paused plan nev
     assert.deepEqual(P.restore(JSON.parse(JSON.stringify(q))), q);
     assert.equal(P.restore({ action: "poweroff", paused: true, left: -1, total: 600 }), null);
 });
+
+test("step: overdue (asleep, shell off) and never warned → warn now and give a minute more; lock still at once (B14)", () => {
+    for (const a of ["poweroff", "reboot", "suspend"]) {
+        const s = P.plan(a, 1, T0), now = s.endsAt + 120e3;
+        const r = P.step(s, now, false);
+        assert.equal(r.fire, false, a + " fired with no warning");
+        assert.equal(r.warn, true, a);
+        assert.equal(r.endsAt, now + 60e3, a);
+        const later = Object.assign({}, s, { endsAt: r.endsAt });
+        assert.equal(P.step(later, now + 30e3, true).fire, false);
+        assert.equal(P.step(later, now + 60e3, true).fire, true, a + " after the minute");
+    }
+    assert.equal(P.step(P.plan("reboot", 1, T0), T0 + 60e3 + 4 * 60e3, true).fire, true, "warned before: as it was");
+    const lock = P.step(P.plan("lock", 1, T0), T0 + 60e3 + 120e3, false);
+    assert.equal(lock.fire, true);
+    assert.equal(lock.endsAt, undefined);
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/PowerTimer.qml"), "utf8");
+    assert.match(src, /if \(r\.endsAt\) \{ root\.plan = Object\.assign\(\{\}, root\.plan, \{ endsAt: r\.endsAt \}\); root\.save\(\); \}/);
+});

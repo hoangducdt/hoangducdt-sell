@@ -56,6 +56,22 @@ test("fit: the image inside the area (never enlarged), centred; screen ↔ image
     assert.equal(A.fit(400, 300, 1000, 800).scale, 1);
 });
 
+test("SAVE_SH: a picture from the runtime folder (the clipboard) is saved under Pictures/Screenshots, not in a folder gone at shutdown; others next to the original", () => {
+    const { execFileSync } = require("node:child_process"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "annsave-"));
+    try {
+        fs.mkdirSync(path.join(d, "run")); fs.mkdirSync(path.join(d, "pics"));
+        const run = (p, rt) => execFileSync("sh", ["-c", A.SAVE_SH, "sh", A.outName(p), rt], { encoding: "utf8", env: { ...process.env, HOME: d, XDG_PICTURES_DIR: "", PATH: "/usr/bin:/bin" } });
+        assert.equal(run(path.join(d, "run", "sell-clip-7.png"), path.join(d, "run")), path.join(d, "Pictures", "Screenshots", "sell-clip-7-chu-thich.png"));
+        assert.ok(fs.statSync(path.join(d, "Pictures", "Screenshots")).isDirectory());
+        assert.equal(run(path.join(d, "pics", "a.png"), path.join(d, "run")), path.join(d, "pics", "a-chu-thich.png"));
+        fs.writeFileSync(path.join(d, "pics", "a-chu-thich.png"), "");
+        assert.equal(run(path.join(d, "pics", "a.png"), path.join(d, "run")), path.join(d, "pics", "a-chu-thich (1).png"), "never over an earlier one");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const w = fs.readFileSync(path.join(__dirname, "../modules/annotate/Annotate.qml"), "utf8");
+    assert.match(w, /\["sh", "-c", A\.SAVE_SH, "sh", A\.outName\(win\.file\), Paths\.runtimeDir\]/);
+});
+
 test("outName: <name>-chu-thich.png next to the original", () => {
     assert.equal(A.outName("/p/Screenshots/shot 1.png"), "/p/Screenshots/shot 1-chu-thich.png");
     assert.equal(A.outName("/p/a.jpg"), "/p/a-chu-thich.png");

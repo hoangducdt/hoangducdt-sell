@@ -741,13 +741,13 @@ test("audit 6.160.8 R1-13: Reinstall after a failed build turns on the drives th
     try {
         const log = path.join(d, "log"), bin = path.join(d, "bin");
         fs.mkdirSync(bin);
-        for (const c of ["sell-onedrive", "systemctl"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`, { mode: 0o755 });
+        for (const c of ["sell-drive", "systemctl"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(d, "build.sh"), `echo build >> "${log}"\n`);
         const pend = path.join(d, "pending");
         fs.writeFileSync(pend, "/d/Mây G\n");
         const go = argv => spawnSync(argv[0], argv.slice(1), { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: d } });
         assert.equal(go(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", pend, "/d/Mây G")).status, 0);
-        assert.equal(fs.readFileSync(log, "utf8"), "build\nsell-onedrive --account gdrive folder /d/Mây G\nsystemctl --user enable --now sell-gdrive.service\n");
+        assert.equal(fs.readFileSync(log, "utf8"), "build\nsell-drive --account gdrive folder /d/Mây G\nsystemctl --user enable --now sell-gdrive.service\n");
         assert.throws(() => fs.readFileSync(pend), { code: "ENOENT" }, "the marker goes once on");
         fs.writeFileSync(log, "");
         fs.writeFileSync(path.join(d, "build.sh"), "exit 3\n");
@@ -914,4 +914,28 @@ test("Google Drive: the privacy notice opens the policy page in the interface's 
     const ui = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/CloudDriveSection.qml"), "utf8");
     assert.match(ui, /visible: odSection\.privacyUrl !== ""/);
     assert.match(ui, /openUrlExternally\(odSection\.privacyUrl\)/);
+});
+
+test("the drive binary is found as sell-drive, and as sell-onedrive on a machine not yet rebuilt since the rename; ~/.local/bin is looked in when it is not on PATH", () => {
+    const { spawnSync } = require("node:child_process");
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    for (const name of ["sell-drive", "sell-onedrive"]) {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "od-name-"));
+        try {
+            const log = path.join(d, "log"), bin = path.join(d, ".local/bin"), tools = path.join(d, "tools");
+            fs.mkdirSync(bin, { recursive: true });
+            fs.mkdirSync(tools);
+            fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${log}"\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(tools, "systemctl"), "#!/bin/sh\n", { mode: 0o755 });
+            const env = { PATH: tools + ":/usr/bin:/bin", HOME: d, XDG_CONFIG_HOME: path.join(d, "cfg") };
+            const sh = c => spawnSync(c[0], c.slice(1), { encoding: "utf8", env });
+            assert.equal(sh(S.disableCommand("sell-onedrive.service", "onedrive")).status, 0, name);
+            assert.equal(fs.readFileSync(log, "utf8"), `${name} --account onedrive unbackup\n`, name);
+            assert.equal(sh(["sh", "-c", S.ACCOUNTS.onedrive.installed]).status, 0, name);
+            fs.writeFileSync(log, "");
+            fs.writeFileSync(path.join(d, "build.sh"), "exit 0\n");
+            assert.equal(sh(S.reinstallCommand(path.join(d, "build.sh"), "gdrive", "sell-gdrive.service", path.join(d, "p"), "/d/G")).status, 0, name);
+            assert.equal(fs.readFileSync(log, "utf8"), `${name} --account gdrive folder /d/G\n`, name);
+        } finally { fs.rmSync(d, { recursive: true }); }
+    }
 });

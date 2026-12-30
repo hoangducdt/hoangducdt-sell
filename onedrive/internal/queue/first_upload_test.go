@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"path/filepath"
-	"sell-onedrive/internal/content"
+	"sell-drive/internal/content"
 	"strings"
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestRenameDuringFirstUploadKept(t *testing.T) {

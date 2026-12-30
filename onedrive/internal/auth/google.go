@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/remote"
 )
 
 const DriveScope = "https://www.googleapis.com/auth/drive"

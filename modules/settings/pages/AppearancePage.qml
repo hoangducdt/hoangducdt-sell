@@ -36,10 +36,10 @@ ColumnLayout {
             }
             SettingRow {
                 visible: AutoMode.mode === "schedule"
-                icon: "schedule"; title: I18n.tr("Giờ đổi"); description: I18n.tr("Giờ sáng → giờ tối (HH:MM)")
-                TextBox { boxWidth: 90; text: Config.get("appearance.auto.light", "07:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.light", t); } }
+                icon: "schedule"; title: I18n.tr("Giờ đổi"); description: lightAt.hint || darkAt.hint || I18n.tr("Giờ sáng → giờ tối (HH:MM)")
+                TimeBox { id: lightAt; value: Config.get("appearance.auto.light", "07:00"); onPicked: t => Config.set("appearance.auto.light", t) }
                 StyledText { text: "→" }
-                TextBox { boxWidth: 90; text: Config.get("appearance.auto.dark", "19:00"); onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("appearance.auto.dark", t); } }
+                TimeBox { id: darkAt; value: Config.get("appearance.auto.dark", "19:00"); onPicked: t => Config.set("appearance.auto.dark", t) }
             }
 
             SectionTitle { text: "Màu sắc" }

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/gdrivetest"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/gdrivetest"
+	"sell-drive/internal/remote"
 )
 
 type memKeyring struct {

@@ -74,10 +74,10 @@ ColumnLayout {
             }
             SettingRow {
                 visible: Notifs.quietCfg.enabled === true
-                icon: "schedule"; title: I18n.tr("Từ → đến")
-                TextBox { boxWidth: 90; text: Notifs.quietCfg.from ?? "22:00"; onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("notifications.quiet.from", t); } }
+                icon: "schedule"; title: I18n.tr("Từ → đến"); description: quietFrom.hint || quietTo.hint
+                TimeBox { id: quietFrom; value: Notifs.quietCfg.from ?? "22:00"; onPicked: t => Config.set("notifications.quiet.from", t) }
                 StyledText { text: "→" }
-                TextBox { boxWidth: 90; text: Notifs.quietCfg.to ?? "07:00"; onCommitted: t => { if (/^\d{1,2}:\d{2}$/.test(t)) Config.set("notifications.quiet.to", t); } }
+                TimeBox { id: quietTo; value: Notifs.quietCfg.to ?? "07:00"; onPicked: t => Config.set("notifications.quiet.to", t) }
             }
             SettingRow {
                 icon: "picture_in_picture"; title: I18n.tr("Vị trí popup"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")

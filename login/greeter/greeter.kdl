@@ -1,0 +1,7 @@
+prefer-no-csd
+hotkey-overlay { skip-at-startup; }
+xwayland-satellite { off; }
+animations { off; }
+layout { background-color "#000000"; }
+input { disable-power-key-handling; }
+binds {}

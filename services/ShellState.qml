@@ -37,6 +37,7 @@ Singleton {
     property string panelScreen: ""
     property string launcherPrefix: ""
     property bool settingsOpen: false
+    property bool lockSecure: false
     property bool locked: false
     property bool magnified: false
     property real lockedAt: 0

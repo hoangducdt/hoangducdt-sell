@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var ErrQuota = errors.New("queue: OneDrive is full")

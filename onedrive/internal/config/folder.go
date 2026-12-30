@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"sell-onedrive/internal/place"
+	"sell-drive/internal/place"
 )
 
 func SetMountDir(getenv func(string) string, account, dir string) error {

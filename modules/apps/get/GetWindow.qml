@@ -1,0 +1,234 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.theme
+import qs.services
+import qs.components
+import "../pdf"
+import "../files"
+import "../../../lib/downloads.js" as D
+import "../../../lib/sysinfo.js" as Sys
+import "../../../lib/opener.js" as Opener
+import "../../../lib/proc.js" as Proc
+
+FloatingWindow {
+    id: win
+
+    readonly property var given: D.given(k => Quickshell.env(k))
+    property string view: "all"
+    readonly property var rows: D.shown(link.jobs, view)
+    property int chosen: 0
+    property string note: ""
+    property string sheet: ""
+    property int relinking: 0
+    property string into: ""
+    readonly property real rate: D.totalRate(link.jobs)
+    function focusAddress(): void { address.input.forceActiveFocus(); address.input.selectAll(); }
+
+    title: I18n.tr("Tải xuống") + (rate > 0 ? " — " + Sys.formatBytes(rate) + "/s" : "")
+    implicitWidth: 760
+    implicitHeight: 620
+    minimumSize: Qt.size(420, 320)
+    color: Theme.colors.m3surface
+    onClosed: Qt.quit()
+
+    function say(text: string): void { note = text; noteTimer.restart(); }
+    function add(text: string, hash: string, dir: string): int {
+        const l = D.links(text);
+        if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return 0; }
+        for (const url of l) link.send({ op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir });
+        return l.length;
+    }
+    function begin(text: string): void { sheet = "add"; address.text = text; into = ""; sum.text = ""; focusAddress(); }
+    function beginPaste(): void { const l = D.links(Quickshell.clipboardText); begin(l.join("\n")); if (!l.length) say(I18n.tr("Clipboard không có liên kết")); }
+    function finish(): void {
+        if (sheet === "add") {
+            const f = D.addForm(address.text, sum.text);
+            if (f.badHash) { say(I18n.tr("Mã kiểm không phải SHA-256 hay SHA-512: sửa hoặc xoá mã rồi tải")); return; }
+            if (!add(address.text, f.hash, into)) return;
+        }
+        else if (sheet === "relink") {
+            const l = D.links(address.text);
+            if (!l.length) { say(I18n.tr("Không thấy liên kết http hay https nào")); return; }
+            link.send({ op: "relink", id: relinking, url: l[0] });
+        }
+        leaveSheet();
+    }
+    function leaveSheet(): void { sheet = ""; keys.forceActiveFocus(); }
+    function ask(job: var, what: string): void {
+        if (!job) return;
+        if (what === "open") Quickshell.execDetached(["xdg-open", job.dir + "/" + job.name]);
+        else if (what === "folder") Quickshell.execDetached(Opener.dirArgv(job.dir));
+        else if (what === "relink") { relinking = job.id; sheet = "relink"; address.text = ""; focusAddress(); }
+        else link.send({ op: what, id: job.id });
+    }
+    function current(): var { return rows.find(j => j.id === chosen) ?? null; }
+    function move(by: int): void {
+        if (!rows.length) return;
+        const at = rows.findIndex(j => j.id === chosen), to = at < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, at + by));
+        chosen = rows[to].id;
+        list.positionViewAtIndex(to, ListView.Contain);
+    }
+    function toggle(): void { const j = current(); if (j) { const a = D.actions(j); ask(j, a.includes("resume") ? "resume" : a[0]); } }
+    function pickDir(then: var): void { FilePicker.pick({ title: I18n.tr("Chọn thư mục tải về"), folder: true, start: (into || link.settings.dir) + "/" }, p => { if (p) then(p); }); }
+
+    Component.onCompleted: { for (const url of given) link.send({ op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
+
+    GetLink { id: link; onRefused: why => { const t = D.refusalText(why); if (t) win.say(I18n.tr(t)); } }
+    Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
+    Process {
+        id: raiser
+        command: Proc.run(["niri", "msg", "--json", "windows"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const w = JSON.parse(text).find(x => x.app_id === "dev.hoangducdt.sell.get");
+                    if (w) Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(w.id)]);
+                } catch (e) { console.warn("niri:", e); }
+            }
+        }
+    }
+    IpcHandler {
+        target: "downloads"
+        function raise(): string { raiser.running = true; return "ok"; }
+        function add(url: string): string { return win.add(url, "", "") ? "ok" : "no"; }
+        function act(id: int, what: string): string { win.ask(link.jobs.find(j => j.id === id), what); return "ok"; }
+        function set(settings: string): string { try { link.send(Object.assign(JSON.parse(settings), { op: "set" })); return "ok"; } catch (e) { return "no"; } }
+        function state(): string { return JSON.stringify({ jobs: link.jobs, settings: link.settings, failure: link.failure, ready: link.ready, sheet: win.sheet, note: win.note, chosen: win.chosen, view: win.view }); }
+    }
+
+    Item {
+        id: keys
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: e => {
+            const ctrl = e.modifiers & Qt.ControlModifier, k = e.key;
+            if (k === Qt.Key_Escape && win.sheet) win.leaveSheet();
+            else if (ctrl && (k === Qt.Key_W || k === Qt.Key_Q)) Qt.quit();
+            else if (win.sheet) return;
+            else if (ctrl && k === Qt.Key_V) win.beginPaste();
+            else if (ctrl && k === Qt.Key_N) win.begin("");
+            else if (ctrl) return;
+            else if (k === Qt.Key_Down || k === Qt.Key_J) win.move(1);
+            else if (k === Qt.Key_Up || k === Qt.Key_K) win.move(-1);
+            else if (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) win.toggle();
+            else if (k === Qt.Key_Delete) win.ask(win.current(), "remove");
+            else return;
+            e.accepted = true;
+        }
+        DropArea {
+            id: drop
+            anchors.fill: parent
+            onDropped: d => {
+                const text = d.hasUrls ? d.urls.map(u => String(u)).join("\n") : d.text;
+                if (D.links(text).length) { d.accept(Qt.CopyAction); win.begin(D.links(text).join("\n")); }
+            }
+        }
+
+        RowLayout {
+            id: bar
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
+            spacing: Theme.spacing.small
+            Chip { icon: "add_link"; text: I18n.tr("Thêm liên kết"); selected: true; onClicked: win.beginPaste() }
+            Item { Layout.fillWidth: true }
+            Repeater {
+                model: D.VIEWS
+                Chip {
+                    required property string modelData
+                    text: modelData === "all" ? I18n.tr("Tất cả") : modelData === "active" ? I18n.tr("Đang tải") : I18n.tr("Đã xong")
+                    selected: win.view === modelData
+                    onClicked: win.view = modelData
+                }
+            }
+            IconButton { icon: "mop"; tooltip: I18n.tr("Dọn các mục đã xong khỏi danh sách, giữ tệp"); enabled: link.jobs.some(j => j.state === "done"); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "clear" }) }
+            IconButton { icon: "tune"; tooltip: I18n.tr("Cài đặt tải xuống"); onClicked: win.sheet = "tune" }
+        }
+        StyledText {
+            id: unsaved
+            visible: link.unsaved
+            height: visible ? implicitHeight : 0
+            anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
+            wrapMode: Text.Wrap; color: Theme.colors.m3error
+            text: I18n.tr("Chưa ghi được danh sách tải xuống ổ đĩa, có thể ổ đã đầy. Đang thử lại; tắt máy lúc này thì thay đổi vừa rồi sẽ mất.")
+        }
+        ListView {
+            id: list
+            anchors { left: parent.left; right: parent.right; top: unsaved.bottom; bottom: parent.bottom; margins: Theme.padding.normal }
+            clip: true
+            spacing: Theme.spacing.small
+            boundsBehavior: Flickable.StopAtBounds
+            model: win.rows.length
+            delegate: GetRow {
+                required property int index
+                width: list.width
+                job: win.rows[index] ?? ({ state: "queued", size: -1, got: 0 })
+                chosen: job.id === win.chosen
+                onPicked: { win.chosen = job.id; keys.forceActiveFocus(); }
+                onAsked: what => win.ask(job, what)
+            }
+        }
+        Column {
+            visible: !win.rows.length
+            anchors.centerIn: parent
+            width: Math.min(420, parent.width - 40)
+            spacing: Theme.spacing.normal
+            MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: link.failure ? "error" : "download"; font.pixelSize: 56; color: link.failure ? Theme.colors.m3error : Theme.colors.m3outline }
+            StyledText {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
+                text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
+            }
+            Chip { visible: link.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: link.restart() }
+        }
+        Rectangle { visible: drop.containsDrag; anchors.fill: parent; color: "transparent"; border.width: 3; border.color: Theme.colors.m3primary }
+
+        PdfCard {
+            open: win.sheet === "add" || win.sheet === "relink"
+            title: win.sheet === "relink" ? I18n.tr("Thay liên kết") : I18n.tr("Thêm liên kết")
+            accept: win.sheet === "relink" ? I18n.tr("Tải tiếp") : I18n.tr("Tải xuống")
+            ready: win.sheet === "add" ? D.addForm(address.text, sum.text).ready : D.links(address.text).length > 0
+            onAccepted: win.finish()
+            onClosed: win.leaveSheet()
+            DialogField { id: address; width: parent.width; hint: "https://"; onAccepted: win.finish(); onEscaped: win.leaveSheet() }
+            StyledText {
+                visible: win.sheet === "add" && D.links(address.text).length > 1
+                text: I18n.tr("%1 liên kết").arg(D.links(address.text).length); size: "small"; color: Theme.colors.m3onSurfaceVariant
+            }
+            StyledText {
+                visible: win.sheet === "relink"; width: parent.width; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: I18n.tr("Lấy lại liên kết mới của đúng tệp này rồi dán vào. Phần đã tải được giữ và kiểm lại trước khi tải tiếp.")
+            }
+            DialogField {
+                id: sum
+                visible: win.sheet === "add" && D.addForm(address.text, text).hashShown
+                width: parent.width; bad: D.addForm(address.text, text).badHash
+                hint: I18n.tr("Mã SHA-256 hoặc SHA-512 để kiểm (không bắt buộc)")
+                onAccepted: win.finish(); onEscaped: win.leaveSheet()
+            }
+            Chip { visible: win.sheet === "add"; maxWidth: 400; icon: "folder"; text: win.into || link.settings.dir; onClicked: win.pickDir(p => win.into = p) }
+        }
+        PdfCard {
+            open: win.sheet === "tune"
+            title: I18n.tr("Cài đặt tải xuống")
+            instant: true
+            accept: I18n.tr("Xong")
+            onAccepted: win.leaveSheet()
+            onClosed: win.leaveSheet()
+            GetChoice { title: I18n.tr("Giới hạn tốc độ"); choices: D.LIMITS; value: link.settings.limit; nameOf: v => v ? Sys.formatBytes(v) + "/s" : I18n.tr("Không giới hạn"); onChosen: v => link.send({ op: "set", limit: v }) }
+            GetChoice { title: I18n.tr("Số tệp tải cùng lúc"); choices: D.ACTIVE; value: link.settings.active; onChosen: v => link.send({ op: "set", active: v }) }
+            GetChoice { title: I18n.tr("Số phần của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
+            StyledText { text: I18n.tr("Thư mục tải về"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            Chip { maxWidth: 400; icon: "folder"; text: link.settings.dir; onClicked: win.pickDir(p => link.send({ op: "set", dir: p })) }
+        }
+        StyledRect {
+            visible: win.note !== ""
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.padding.large }
+            z: 60
+            width: Math.min(parent.width - 40, said.implicitWidth + Theme.padding.large * 2)
+            height: said.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.normal
+            color: Theme.colors.m3inverseSurface
+            StyledText { id: said; anchors.centerIn: parent; width: Math.min(implicitWidth, win.width - 40 - Theme.padding.large * 2); text: win.note; wrapMode: Text.Wrap; color: Theme.colors.m3inverseOnSurface }
+        }
+    }
+}

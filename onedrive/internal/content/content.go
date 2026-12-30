@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var (
@@ -90,7 +90,7 @@ func New(dir string, s *store.Store, g remote.Drive, o Options) (*Cache, error) 
 	}
 	tag := filepath.Join(dir, "CACHEDIR.TAG")
 	if _, err := os.Stat(tag); errors.Is(err, os.ErrNotExist) {
-		_ = os.WriteFile(tag, []byte("Signature: 8a477f597d28d172789f06886806bc55\n# sell-onedrive: OneDrive file contents (what is not sent yet is in the drive too)\n"), 0o600)
+		_ = os.WriteFile(tag, []byte("Signature: 8a477f597d28d172789f06886806bc55\n# sell-drive: cloud drive file contents (what is not sent yet is in the drive too)\n"), 0o600)
 	}
 	if err := sameContents(dir, s); err != nil {
 		return nil, err

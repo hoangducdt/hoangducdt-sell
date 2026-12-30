@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Player (Sell)
+Name[vi]=Trình phát (Sell)
+Name[zh_CN]=播放器 (Sell)
+Comment=Play videos and music
+Comment[vi]=Phát video và nhạc
+Comment[zh_CN]=播放视频和音乐
+Exec=@APP@ play %F
+Icon=dev.hoangducdt.sell.play
+Terminal=false
+Categories=AudioVideo;Audio;Video;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/vnd.avi;video/x-ms-wmv;video/x-flv;video/mpeg;video/mp2t;video/ogg;video/3gpp;audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/mp4;audio/x-m4a;audio/aac;audio/x-wav;audio/vnd.wave;audio/x-ms-wma;audio/x-aiff;audio/x-ape;audio/x-wavpack;audio/x-matroska;
+StartupNotify=true
+X-Sell-App=true

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"sell-onedrive/internal/place"
+	"sell-drive/internal/place"
 )
 
 func TestSetMountDir(t *testing.T) {

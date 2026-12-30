@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func TestSizeChangeDeletesSession(t *testing.T) {

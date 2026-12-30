@@ -195,7 +195,7 @@ ColumnLayout {
                     Chip { visible: act.running; text: I18n.tr("Dừng"); icon: "stop"; onClicked: Ai.stopCommand(act.runKey) }
                     StyledText {
                         visible: act.done || act.running || !Ai.allowActions
-                        text: act.running ? I18n.tr("Đang chạy…") : act.done ? (act.isRun ? (act.code === 0 ? I18n.tr("Xong ✓") : I18n.tr("Mã lỗi ") + act.code) : I18n.tr("Đã làm ✓")) : I18n.tr("Đang tắt quyền thao tác")
+                        text: act.running ? I18n.tr("Đang chạy…") : act.done ? (act.isRun ? (act.run?.stopped ? I18n.tr("Đã dừng") : act.code === 0 ? I18n.tr("Xong ✓") : I18n.tr("Mã lỗi ") + act.code) : I18n.tr("Đã làm ✓")) : I18n.tr("Đang tắt quyền thao tác")
                         size: "small"
                         color: Theme.colors.m3onTertiaryContainer
                     }
@@ -242,7 +242,7 @@ ColumnLayout {
                 Chip {
                     visible: act.done && act.isRun && act.output !== ""
                     text: I18n.tr("Gửi kết quả cho AI"); icon: "reply"
-                    onClicked: Ai.send("Kết quả lệnh `" + act.action.value + "` (mã " + act.code + "):\n```\n" + act.output + "\n```", [])
+                    onClicked: Ai.send(I18n.tr("Kết quả lệnh `%1` (mã %2):").replace("%2", String(act.code)).replace("%1", () => act.action.value) + "\n```\n" + act.output + "\n```", [])
                 }
             }
         }

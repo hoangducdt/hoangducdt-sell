@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 func (e *env) byPath(t *testing.T, p string) *store.Item {

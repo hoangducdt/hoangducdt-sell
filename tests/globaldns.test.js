@@ -166,3 +166,23 @@ test("resolved(): resolvectl status's Global DNS servers and DoT mode; notApplie
     assert.equal(G.notApplied(file, null), false, "resolved not in use: nothing to say");
     assert.equal(G.notApplied(G.parse(""), G.resolved(none)), false, "no shared DNS chosen");
 });
+
+const ADDRESS_CASES = {
+    good: ["1.1.1.1", "255.255.255.255", "0.0.0.0", "10.0.0.1#dns.example", "::1", "fd00::1", "2606:4700:4700::1111#cloudflare-dns.com",
+        "2606:4700:4700:0:0:0:0:1111", "1:2:3:4:5:6:7::", "::ffff:1"],
+    bad: ["999.1.1.1", "256.0.0.1", "08.8.8.8", "010.1.1.1", "1.1.1", "1.1.1.1.1", ":::", "1:2::3::4", "1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7", "12345::1", "g::1", ":1::2", "1::2:", "::#name"],
+};
+
+test("next('custom') and nm-dns.sh agree on which addresses are real: one table for both (F2)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-nmdns-")), conf = path.join(d, "conf.d", "zz-hoangducdt-dns.conf");
+    try {
+        for (const a of ADDRESS_CASES.good) {
+            assert.notEqual(G.next("custom", [], a), null, "js good " + a);
+            assert.equal(helper(["set", a, "0"], conf).status, 0, "helper good " + a);
+        }
+        for (const a of ADDRESS_CASES.bad) {
+            assert.equal(G.next("custom", [], a), null, "js bad " + a);
+            assert.notEqual(helper(["set", a, "0"], conf).status, 0, "helper bad " + a);
+        }
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

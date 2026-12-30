@@ -30,7 +30,7 @@ Singleton {
         if (worker.running || queue.length === 0) return;
         const path = queue[0];
         worker.current = path;
-        worker.command = ["sh", "-c", 'mkdir -p "$3" && { test -s "$2" || ffmpegthumbnailer -i "$1" -o "$2" -s 480 -t 10% >/dev/null 2>&1; }; test -s "$2"', "sh", path, fileFor(path), dir];
+        worker.command = ["bash", "-c", 'mkdir -p "$3" && { test -s "$2" || { . "$4/scripts/lib.sh" && sell_frame_of "$1" "$2" 480; }; }; test -s "$2"', "bash", path, fileFor(path), dir, Quickshell.shellDir];
         worker.running = true;
     }
 

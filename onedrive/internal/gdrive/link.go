@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"sell-onedrive/internal/names"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/names"
+	"sell-drive/internal/remote"
 )
 
 func linkPage(id string) []byte {

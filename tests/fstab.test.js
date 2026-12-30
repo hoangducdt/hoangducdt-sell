@@ -124,3 +124,26 @@ test("drives: installed as a root helper with its own polkit action, removed on 
     assert.match(inst, /"\$sys\/usr\/lib\/hoangducdt\/drives"/);
     assert.match(fs.readFileSync(path.join(__dirname, "../packages/polkit/org.hoangducdt.sell.policy"), "utf8"), /exec\.path">\/usr\/lib\/hoangducdt\/drives</);
 });
+
+test("drives.sh add: an empty new drive is given to the user with a spec the real chown takes, and a failure is said (B16)", () => {
+    const s = sandbox();
+    try {
+        const mine = path.join(s.d, "mine");
+        fs.writeFileSync(mine, "");
+        const stub = path.join(s.d, "sys");
+        fs.writeFileSync(stub, fs.readFileSync(stub, "utf8").replace('case "$*" in', `case "$1" in chown) shift; chown "$1" -- "${mine}" || exit $?; exit 0;; esac\ncase "$*" in`));
+        const uid = String(process.getuid());
+        const go = () => spawnSync("bash", [path.join(__dirname, "../scripts/drives.sh"), "add", "cccc-dddd", "/mnt/NoSuchDiskHere"], { encoding: "utf8",
+            env: { ...process.env, DRIVES_FSTAB: s.fstab, DRIVES_BYUUID: path.join(s.d, "by-uuid"), DRIVES_RUN: stub, PKEXEC_UID: uid } });
+        let r = go();
+        assert.strictEqual(r.status, 0, r.stderr);
+        if (Number(uid) >= 1000) {
+            assert.match(s.calls(), new RegExp("chown " + uid + ":" + process.getgid() + " -- /mnt/NoSuchDiskHere"));
+            assert.strictEqual(r.stderr, "", "the real chown took the spec");
+        }
+        fs.writeFileSync(s.fstab, FSTAB);
+        fs.writeFileSync(stub, fs.readFileSync(stub, "utf8").replace(/chown\) shift;.*?exit 0;;/, "chown) exit 1;;"));
+        r = go();
+        if (Number(uid) >= 1000) assert.match(r.stderr, /drives: .*could not be given to you/, "a failed chown is not swallowed: " + r.status + " " + r.stderr);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});

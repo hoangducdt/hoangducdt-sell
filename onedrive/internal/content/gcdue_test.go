@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/store"
 )
 
 func TestGCSkippedWhileNothingCanBeOverTheLimit(t *testing.T) {

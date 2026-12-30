@@ -100,7 +100,8 @@ test("copyText does not put the text in argv", () => {
         assert.equal(fs.readFileSync(path.join(d, "in"), "utf8"), "s3cret -- line\nzwei");
         assert.doesNotMatch(fs.readFileSync(path.join(d, "argv"), "utf8"), /s3cret/);
         const src = fs.readFileSync(path.join(__dirname, "..", "services", "Clipboard.qml"), "utf8");
-        assert.match(src, /function copyText\(text: string\): void \{ Quickshell\.execDetached\(C\.copyTextCmd\(text\)\); \}/);
+        assert.match(src, /function copyText\(text: string\): void \{\s*const p = pipe\.createObject\(root, \{ command: C\.copyTextArgv\(\), input: String\(text\), once: true \}\);/, "copyText writes the text on stdin: no 128 KiB limit (B4)");
+        assert.deepEqual(C.copyTextArgv(), ["wl-copy"]);
         const left = require("node:child_process").execSync("git ls-files '*.qml'", { cwd: path.join(__dirname, ".."), encoding: "utf8" }).trim().split("\n")
             .filter(f => /\[\s*"wl-copy"\s*,\s*"--"/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")));
         assert.deepEqual(left, []);

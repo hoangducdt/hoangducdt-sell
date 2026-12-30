@@ -1,0 +1,49 @@
+package fetch
+
+import (
+	"context"
+	"sync"
+	"time"
+)
+
+type Bucket struct {
+	mu   sync.Mutex
+	rate int64
+	next time.Time
+}
+
+func (b *Bucket) SetRate(bytesPerSecond int64) {
+	b.mu.Lock()
+	b.rate, b.next = max(0, bytesPerSecond), time.Time{}
+	b.mu.Unlock()
+}
+
+func (b *Bucket) Wait(ctx context.Context, n int) error {
+	b.mu.Lock()
+	if b.rate == 0 {
+		b.mu.Unlock()
+		return ctx.Err()
+	}
+	now := time.Now()
+	if b.next.Before(now) {
+		b.next = now
+	}
+	pause := b.next.Sub(now)
+	b.next = b.next.Add(time.Duration(float64(n) / float64(b.rate) * float64(time.Second)))
+	b.mu.Unlock()
+	return sleep(ctx, pause)
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	if d <= 0 {
+		return ctx.Err()
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}

@@ -18,7 +18,7 @@ import "../../lib/reveal.js" as Rv
 
 DrawerWindow {
     id: win
-    readonly property var place: Theme.panelPlaceFor(screen.name, "end", true)
+    readonly property var place: Theme.panelPlaceFor(screen ? screen.name : "", "end", true)
 
     open: ShellState.openPanel === "network"
     readonly property string mode: ShellState.networkMode
@@ -107,7 +107,7 @@ DrawerWindow {
         : (connectedDev ? connectedDev.name : (poweredOn ? I18n.tr("Chưa kết nối") : I18n.tr("Bluetooth đang tắt")))
     readonly property string coreSub: wifi
         ? (centreNet ? (centreNet.key === primaryKey ? I18n.tr("Internet · ") : "") + (centreNet.lan ? I18n.tr("mạng dây") : centreNet.sub) : (scanning ? I18n.tr("Đang quét…") : ""))
-        : (connectedDev?.batteryAvailable ? "Pin " + Math.round(connectedDev.battery * 100) + "%" : (scanning ? I18n.tr("Đang quét…") : ""))
+        : (connectedDev?.batteryAvailable ? I18n.tr("Pin %1%").arg(Math.round(connectedDev.battery * 100)) : (scanning ? I18n.tr("Đang quét…") : ""))
     readonly property var netBase: {
         {
             const prim = Network.primary;

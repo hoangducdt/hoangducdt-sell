@@ -1,0 +1,27 @@
+[Unit]
+Description=Sell sign-in screen
+Conflicts=getty@tty1.service sell-login-rescue.service
+After=systemd-user-sessions.service systemd-logind.service getty@tty1.service plymouth-quit.service
+StartLimitIntervalSec=0
+
+[Service]
+User=sell-greeter
+PAMName=sell-login-greeter
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SEAT=seat0 XDG_VTNR=1 XDG_SESSION_TYPE=wayland HOME=/var/lib/sell-greeter
+ExecStartPre=+/usr/lib/hoangducdt/login/sell-login-pam front
+ExecStart=/usr/lib/hoangducdt/login/sell-greeter
+ExecStopPost=+-/usr/lib/hoangducdt/login/sell-login-pam reset
+StateDirectory=sell-greeter
+StateDirectoryMode=0750
+LimitCORE=0
+NoNewPrivileges=yes
+TimeoutStartSec=10
+TimeoutStopSec=5

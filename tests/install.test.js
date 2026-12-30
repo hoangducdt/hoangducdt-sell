@@ -11,9 +11,11 @@ function sandbox(extra) {
     fs.writeFileSync(path.join(home, ".config/niri/config.kdl"), "// user config\n");
     for (const c of ["pacman", "systemctl", "niri"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Si" ] && exit 0\n[ "${c} $1" = "pacman -T" ] && exit 127\n[ "${c} $1" = "systemctl is-active" ] && exit 3\nexit 0\n`, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\n[ "$1" = -k ] && { echo "sudo -k" >> "${log}"; exit 0; }\nexec "$@"\n`, { mode: 0o755 });
-    for (const [n, body] of Object.entries(extra || {})) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys") } });
-    return { d, home, log, run, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
+    const all = Object.assign({ "file-portal": '[ "$1" = status ] && echo off; exit 0', "helper-build": '[ "$1" = --check ] && echo ok; exit 0' }, extra || {});
+    for (const [n, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, n), "#!/bin/sh\necho \"" + n + " $*\" >> \"" + log + "\"\n" + body + "\n", { mode: 0o755 });
+    const builds = Object.fromEntries(["FILES", "CLIP", "GET", "NIGHT"].map(t => [`SELL_${t}_BUILD`, path.join(bin, "helper-build")]));
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...builds, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: path.join(d, "sys"), SELL_FILE_PORTAL: path.join(bin, "file-portal") } });
+    return { d, home, log, run, builds, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "" };
 }
 
 test("install.sh: packages lists parse (no comments or blanks), every optional group described", () => {
@@ -286,19 +288,19 @@ function odSandbox(state, buildExit = 0) {
     const s = sandbox();
     const fake = path.join(s.d, "od-build");
     fs.writeFileSync(fake, `#!/bin/sh\necho "od-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env,
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...s.builds,
         PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
         SELL_SYSROOT: path.join(s.d, "sys"), SELL_ONEDRIVE_BUILD: fake } });
     return Object.assign(s, { run });
 }
 
-test("install.sh --groups onedrive: go / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
+test("install.sh --groups onedrive: go (required) / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
     const s = odSandbox("missing");
     try {
         const r = s.run("--yes", "--groups", "onedrive");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         const calls = s.calls();
-        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b.*fuse3.*nautilus-python.*xdg-user-dirs/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3.*nautilus-python.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
         assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
@@ -325,7 +327,7 @@ test("install.sh --groups gdrive / onedrive,gdrive: one build, each chosen drive
             const r = s.run("--yes", "--groups", g);
             assert.equal(r.status, 0, r.stderr + r.stdout);
             assert.equal((s.calls().match(/^od-build $/gm) || []).length, 1, g);
-            assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b.*fuse3/);
+            assert.match(s.calls(), /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3/);
             assert.equal(/enable --now sell-onedrive\.service/.test(s.calls()), one, g);
             assert.equal(/enable --now sell-gdrive\.service/.test(s.calls()), google, g);
             assert.equal(/OneDrive/.test(r.stdout), one, g + ": " + r.stdout);
@@ -509,5 +511,90 @@ test("README names every root helper install.sh copies (R4#8); no stray file at 
         assert.ok(text.includes("var-lib-docker.mount"), f);
     }
     const top = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).stdout.split("\n").filter(f => f && !f.includes("/"));
-    assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z_]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml)$/.test(f)), []);
+    assert.deepEqual(top.filter(f => !/^(\.[\w.-]+|[A-Z_]+(\.(En|Zh))?\.md|LICENSE|package\.json|ruff\.toml|eslint\.config\.js|shell\.qml|app-[a-z]+\.qml)$/.test(f)), []);
+});
+
+function helperSandbox(tool, state, buildExit = 0) {
+    const s = sandbox();
+    const fake = path.join(s.d, tool + "-build");
+    fs.writeFileSync(fake, `#!/bin/sh\necho "${tool}-build $*" >> "${s.log}"\n[ "$1" = --check ] && { echo ${state}; exit 0; }\necho "build failed: go: network down"\nexit ${buildExit}\n`, { mode: 0o755 });
+    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...s.builds,
+        PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"),
+        SELL_SYSROOT: path.join(s.d, "sys"), [`SELL_${tool.toUpperCase()}_BUILD`]: fake } });
+    return Object.assign(s, { run });
+}
+
+for (const tool of ["files", "clip", "get", "night"]) {
+    test(`install.sh: ${tool}: the helper is built on a fresh install and rebuilt when stale (the file chooser and the clipboard store need it), go is required`, () => {
+        assert.match(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8"), /^go$/m);
+        for (const [state, built] of [["stale", true], ["missing", true], ["ok", false]]) {
+            const s = helperSandbox(tool, state);
+            try {
+                const r = s.run("--yes", "--groups", "none", "--no-services");
+                assert.equal(r.status, 0, r.stderr + r.stdout);
+                assert.equal(s.calls().split("\n").includes(tool + "-build "), built, state + "\n" + s.calls());
+            } finally { fs.rmSync(s.d, { recursive: true }); }
+        }
+    });
+
+    test(`install.sh: ${tool}: a failed rebuild of the helper is told and the install goes on`, () => {
+        const s = helperSandbox(tool, "stale", 5);
+        try {
+            const r = s.run("--yes", "--groups", "none", "--no-services");
+            assert.equal(r.status, 0, r.stderr + r.stdout);
+            assert.match(r.stdout + r.stderr, /network down/);
+            assert.ok(fs.existsSync(path.join(s.home, ".config/quickshell/hoangducdt")), "stopped before linking the shell");
+        } finally { fs.rmSync(s.d, { recursive: true }); }
+    });
+
+    test(`install.sh --uninstall: ${tool}: the helper goes (${tool}-build.sh --uninstall), nothing when it was never built`, () => {
+        for (const [state, removed] of [["ok", true], ["missing", false]]) {
+            const s = helperSandbox(tool, state);
+            try {
+                s.run("--yes", "--groups", "none", "--no-services");
+                const r = s.run("--uninstall");
+                assert.equal(r.status, 0, r.stderr + r.stdout);
+                assert.equal(s.calls().split("\n").includes(tool + "-build --uninstall"), removed, state);
+            } finally { fs.rmSync(s.d, { recursive: true }); }
+        }
+    });
+}
+
+test("install.sh --uninstall: the Sell file chooser is handed back to the system first, only when it is on", () => {
+    const on = sandbox({ "file-portal": '[ "$1" = status ] && echo on; exit 0' });
+    try {
+        assert.equal(on.run("--uninstall").status, 0);
+        assert.match(on.calls(), /^file-portal off$/m);
+    } finally { fs.rmSync(on.d, { recursive: true, force: true }); }
+    const off = sandbox();
+    try {
+        assert.equal(off.run("--uninstall").status, 0);
+        assert.doesNotMatch(off.calls(), /^file-portal off$/m);
+    } finally { fs.rmSync(off.d, { recursive: true, force: true }); }
+});
+
+test("install.sh: go is not installed when the package carries the binaries built from it (hoangducdt-sell-bin / -git); the login manager still asks for it", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pre-"));
+    try {
+        const list = (what, pre) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--list", what],
+            { encoding: "utf8", env: { ...process.env, SELL_PREBUILT: pre } }).stdout.trim().split("\n");
+        const none = path.join(d, "none");
+        assert.ok(list("required", none).includes("go"));
+        assert.ok(list("onedrive", none).includes("go"));
+        const want = s => spawnSync("bash", [path.join(root, "scripts", s), "--want"], { encoding: "utf8" }).stdout;
+        for (const [n, s] of [["sell-files", "files-build.sh"], ["sell-clip", "clip-build.sh"], ["sell-get", "get-build.sh"], ["sell-night", "night-build.sh"], ["sell-drive", "onedrive-build.sh"]]) {
+            fs.writeFileSync(path.join(d, n), "#!/bin/sh\n", { mode: 0o755 });
+            assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " without its .version: go is still needed");
+            fs.writeFileSync(path.join(d, n + ".version"), "other\n");
+            assert.ok(list(n === "sell-drive" ? "onedrive" : "required", d).includes("go"), n + " built from other sources: go is still needed");
+            fs.writeFileSync(path.join(d, n + ".version"), want(s));
+        }
+        assert.ok(!list("required", d).includes("go"));
+        assert.ok(list("required", d).includes("quickshell"));
+        assert.ok(!list("onedrive", d).includes("go"));
+        assert.ok(!list("gdrive", d).includes("go"));
+        assert.ok(list("loginmanager", d).includes("go"));
+        fs.rmSync(path.join(d, "sell-clip"));
+        assert.ok(list("required", d).includes("go"), "one binary missing: go is needed to build it");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

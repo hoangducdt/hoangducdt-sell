@@ -139,12 +139,15 @@ static void flush(struct sc *s, unsigned long long now) {
     s->n = 0;
 }
 
-static void tick_at(const VkPresentInfoKHR *info, unsigned long long now) {
+static int shown(VkResult r) { return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR; }
+
+static void tick_at(const VkPresentInfoKHR *info, VkResult all, unsigned long long now) {
     if (!info || !info->swapchainCount) return;
     pthread_mutex_lock(&lock);
     if (excluded < 0) read_identity();
-    if (!excluded) {
-        struct sc *s = sc_get(info->pSwapchains[0], now);
+    for (uint32_t i = 0; !excluded && i < info->swapchainCount; i++) {
+        if (!shown(info->pResults ? info->pResults[i] : all)) continue;
+        struct sc *s = sc_get(info->pSwapchains[i], now);
         if (s->last && now - s->last > PAUSE_NS) { s->first = s->flushed = now; s->n = 0; s->last = 0; }
         if (s->last) {
             unsigned long long d = (now - s->last) / 1000ull;
@@ -164,7 +167,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_QueuePresentKHR(VkQueue q, const VkPr
     pthread_mutex_unlock(&lock);
     if (!next) return VK_ERROR_DEVICE_LOST;
     VkResult r = next(q, info);
-    tick_at(info, now_ns());
+    tick_at(info, r, now_ns());
     return r;
 }
 
@@ -179,10 +182,16 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_CreateInstance(const VkInstanceCreate
     if (!create) return VK_ERROR_INITIALIZATION_FAILED;
     VkResult r = create(ci, a, out);
     if (r != VK_SUCCESS) return r;
+    PFN_vkDestroyInstance destroy = (PFN_vkDestroyInstance)gipa(*out, "vkDestroyInstance");
     pthread_mutex_lock(&lock);
     struct inst *slot = inst_slot();
-    if (slot) { slot->key = key_of(*out); slot->handle = *out; slot->gipa = gipa; slot->destroy = (PFN_vkDestroyInstance)gipa(*out, "vkDestroyInstance"); }
+    if (slot) { slot->key = key_of(*out); slot->handle = *out; slot->gipa = gipa; slot->destroy = destroy; }
     pthread_mutex_unlock(&lock);
+    if (!slot) {
+        if (destroy) destroy(*out, a);
+        *out = VK_NULL_HANDLE;
+        return VK_ERROR_OUT_OF_HOST_MEMORY;
+    }
     return VK_SUCCESS;
 }
 
@@ -211,14 +220,19 @@ static VKAPI_ATTR VkResult VKAPI_CALL sell_CreateDevice(VkPhysicalDevice pd, con
     if (!create) return VK_ERROR_INITIALIZATION_FAILED;
     VkResult r = create(pd, ci, a, out);
     if (r != VK_SUCCESS) return r;
+    PFN_vkDestroyDevice destroy = (PFN_vkDestroyDevice)gdpa(*out, "vkDestroyDevice");
     pthread_mutex_lock(&lock);
     struct dev *slot = dev_slot();
     if (slot) {
-        slot->key = key_of(*out); slot->gdpa = gdpa;
-        slot->destroy = (PFN_vkDestroyDevice)gdpa(*out, "vkDestroyDevice");
+        slot->key = key_of(*out); slot->gdpa = gdpa; slot->destroy = destroy;
         slot->present = (PFN_vkQueuePresentKHR)gdpa(*out, "vkQueuePresentKHR");
     }
     pthread_mutex_unlock(&lock);
+    if (!slot) {
+        if (destroy) destroy(*out, a);
+        *out = VK_NULL_HANDLE;
+        return VK_ERROR_OUT_OF_HOST_MEMORY;
+    }
     return VK_SUCCESS;
 }
 

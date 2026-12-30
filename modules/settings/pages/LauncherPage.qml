@@ -175,9 +175,41 @@ ColumnLayout {
                 CfgSwitch { key: "clipboard.confirmDelete"; def: false }
             }
             SettingRow {
+                icon: "inventory_2"; title: I18n.tr("Kho clipboard của Sell")
+                description: Clipboard.switchError !== "" ? I18n.tr(Clipboard.switchError)
+                    : Clipboard.switching ? I18n.tr("Đang dựng kho và chép lịch sử sang…")
+                    : Clipboard.sell && Clipboard.oldHistory && Clipboard.switchLeft < 0 ? I18n.tr("Chưa xác minh được mục nào không chuyển sang kho; xoá lịch sử cũ có thể mất dữ liệu")
+                    : Clipboard.sell && Clipboard.oldHistory && Clipboard.switchLeft > 0 ? I18n.tr("%1 mục cũ không chuyển sang được (quá lớn hoặc vượt giới hạn lịch sử); xoá lịch sử cũ sẽ mất chúng").arg(Clipboard.switchLeft)
+                    : Clipboard.sell && Clipboard.damaged > 0 ? I18n.tr("%1 mục hỏng, không đọc được").arg(Clipboard.damaged)
+                    : I18n.tr("Thay cliphist: giữ cả ảnh lớn hơn 5 MB, có thể mã hoá từng mục ngay khi chép. Lịch sử, ghim và thẻ được chép sang; dữ liệu cũ giữ nguyên tới khi bạn xoá")
+                Component.onCompleted: Clipboard.lookOld()
+                RowLayout {
+                    spacing: Theme.spacing.small
+                    InstallChip {
+                        visible: Clipboard.needGo
+                        packages: ["go"]
+                        onInstalled: Clipboard.useStore(true)
+                    }
+                    Chip {
+                        id: dropOld
+                        property bool sure: false
+                        visible: Clipboard.sell && Clipboard.oldHistory
+                        text: sure ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá lịch sử cũ"); icon: sure ? "warning" : "delete"
+                        onClicked: { if (sure) Clipboard.dropOld(); sure = !sure; }
+                        Timer { running: dropOld.sure; interval: 4000; onTriggered: dropOld.sure = false }
+                    }
+                    StyledSwitch {
+                        real: Clipboard.sell || Clipboard.switching
+                        enabled: !Clipboard.switching && (Clipboard.sell ? Clipboard.canLeave : ClipCrypt.ready)
+                        onToggled: Clipboard.useStore(checked)
+                    }
+                }
+            }
+            SettingRow {
                 icon: "enhanced_encryption"; title: I18n.tr("Mã hoá lịch sử khi lưu đĩa")
                 description: ClipCrypt.on && ClipCrypt.error !== "" ? I18n.tr(ClipCrypt.error)
                     : ClipCrypt.on && !ClipCrypt.ready ? I18n.tr("Đang mở lịch sử đã mã hoá…")
+                    : Clipboard.sell ? I18n.tr("Từng mục được mã hoá trên đĩa ngay khi chép; khoá giữ trong ví khoá của hệ thống")
                     : I18n.tr("Lịch sử chỉ nằm trong RAM khi đang dùng; trên đĩa là tệp mã hoá, khoá giữ trong ví khoá của hệ thống. Lưu mỗi 10 phút, khi khoá màn và trước khi ngủ")
                 RowLayout {
                     spacing: Theme.spacing.small

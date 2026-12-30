@@ -13,13 +13,13 @@ import (
 	"syscall"
 	"time"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/fusefs"
-	"sell-onedrive/internal/ipc"
-	"sell-onedrive/internal/queue"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/fusefs"
+	"sell-drive/internal/ipc"
+	"sell-drive/internal/queue"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 const (

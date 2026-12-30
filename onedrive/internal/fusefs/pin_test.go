@@ -7,8 +7,8 @@ import (
 	"syscall"
 	"testing"
 
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/queue"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/queue"
 )
 
 func (e *env) runQueue(t *testing.T) queue.Stats {

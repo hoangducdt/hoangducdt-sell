@@ -16,9 +16,9 @@ import (
 	"syscall"
 	"time"
 
-	"sell-onedrive/internal/auth"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/remote"
+	"sell-drive/internal/auth"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/remote"
 )
 
 const usage = "usage: gdrive-probe login CLIENT.json | check CLIENT.json | logout"

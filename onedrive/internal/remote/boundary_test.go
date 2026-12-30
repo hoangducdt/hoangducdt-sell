@@ -9,7 +9,7 @@ import (
 )
 
 func TestSharedPartsKnowNoProvider(t *testing.T) {
-	banned := []string{"net/http", "sell-onedrive/internal/graph", "sell-onedrive/internal/auth", "sell-onedrive/internal/quickxor"}
+	banned := []string{"net/http", "sell-drive/internal/graph", "sell-drive/internal/auth", "sell-drive/internal/quickxor"}
 	for _, pkg := range []string{"remote", "delta", "queue", "content", "daemon", "fusefs", "store", "ipc"} {
 		files, err := filepath.Glob("../" + pkg + "/*.go")
 		if err != nil || len(files) == 0 {

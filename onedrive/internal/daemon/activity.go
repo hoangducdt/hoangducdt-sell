@@ -4,7 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/store"
 )
 
 const recentMax = 100

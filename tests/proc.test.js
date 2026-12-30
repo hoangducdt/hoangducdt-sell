@@ -8,7 +8,7 @@ test("guarded: the command dies with the shell (setpriv --pdeathsig)", () => {
     assert.deepEqual(P.guarded(["nmcli", "monitor"]), ["setpriv", "--pdeathsig", "TERM", "nmcli", "monitor"]);
 });
 
-const LONG = /event-stream|"monitor"|--watch|infinity|"cava"|wlsunset|while :|bluetoothctl|voice-rec\.py|recorder|"setsid"/;
+const LONG = /event-stream|"monitor"|--watch|infinity|"cava"|night-build|while :|bluetoothctl|voice-rec\.py|recorder|"setsid"/;
 test("every long-running Process command is guarded", () => {
     const files = [];
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".qml")) files.push(p); } };
@@ -63,4 +63,22 @@ test("a watcher that keeps ending is started again ever more slowly (audit 12 R5
         assert.match(src, /restartPlan\(\{ fails, since \}/, f);
         assert.doesNotMatch(src, /id: retry; interval:/, f);
     }
+});
+
+
+test("helperArgv: built first, run with its arguments; the reason is kept when it cannot be built, an older one still runs", () => {
+    const os = require("node:os"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell helper-"));
+    try {
+        const build = path.join(d, "build.sh"), bin = path.join(d, "bin");
+        const run = () => { const a = P.helperArgv(build, bin, ["talk", "a b"]); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }); };
+        fs.writeFileSync(build, "echo missing go; exit 4");
+        assert.deepEqual([run().status, run().stderr], [4, "missing go\n"]);
+        fs.writeFileSync(bin, '#!/bin/sh\nprintf "%s|" "$@"', { mode: 0o755 });
+        assert.equal(run().stdout, "talk|a b|");
+        fs.writeFileSync(build, "echo ok");
+        assert.deepEqual([run().stdout, run().stderr], ["talk|a b|", ""]);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    assert.equal(P.binDir("relative", "/h"), "/h/.local/bin");
+    assert.equal(P.binDir("/opt/b", "/h"), "/opt/b");
 });

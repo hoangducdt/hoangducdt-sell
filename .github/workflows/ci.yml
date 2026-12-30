@@ -13,7 +13,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which niri ffmpeg jq diffutils gcc vulkan-headers fd plocate poppler-glib python-gobject python-cairo
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -35,38 +35,45 @@ jobs:
       - name: JavaScript (ESLint — eslint.config.js)
         run: npm install --no-save --no-audit --no-fund --ignore-scripts eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
       - name: Shell (shellcheck, errors and warnings)
-        run: shellcheck -S warning scripts/*.sh dev/*.sh dev/fake-cups/* .githooks/*
+        run: shellcheck -S warning scripts/*.sh dev/*.sh dev/login-vm/*.sh dev/fake-cups/* .githooks/* login/greeter/sell-greeter login/sessions/sell-safe
       - name: Python (ruff — ruff.toml)
         run: ruff check .
       - name: C (gcc warnings as errors; dev/vinput.c needs generated Wayland headers, built by dev/vinput-build.sh)
         run: for f in native/fps-layer/sell_fps.c tests/c/fps_layer_harness.c; do gcc -std=gnu11 -Wall -Wextra -Werror -fsyntax-only -Inative/fps-layer "$f" || exit 1; done
+      - name: C with the analyzer (sign-in helper)
+        run: gcc -std=gnu17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=3 -fanalyzer -o /dev/null login/pam/sell-login-pam.c -lpam -lsystemd
       - name: Workflows (actionlint)
         run: actionlint
   go:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [onedrive, files, clip, get, night, login]
     container:
       image: archlinux:latest
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs
+        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs dbus
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: gofmt
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: go vet
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go vet ./...
       - name: staticcheck
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - name: go test
-        working-directory: onedrive
+        working-directory: ${{ matrix.module }}
         run: go test -race ./...
       - name: mount tests ran (not skipped for want of FUSE)
+        if: matrix.module == 'onedrive'
         working-directory: onedrive
         run: |
-          go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-onedrive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
+          go test -count=1 -v -run 'TestGoogleDriveMount|TestMountGoneEndsRun' ./cmd/sell-drive > "$RUNNER_TEMP/mount.log" 2>&1 || { cat "$RUNNER_TEMP/mount.log"; exit 1; }
           if grep -- '--- SKIP' "$RUNNER_TEMP/mount.log"; then exit 1; fi
   shell:
     runs-on: ubuntu-latest

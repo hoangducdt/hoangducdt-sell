@@ -28,6 +28,7 @@ test("every IconImage has a size when it is created (no 0-size first load: 4.26)
 });
 
 const FULL_SIZE = {
+    "modules/apps/view/PictureView.qml": "a viewer zooms into the picture's own pixels",
     "modules/annotate/Annotate.qml": "the picture is cropped and saved at its own resolution",
     "modules/colorpick/ColorPickOverlay.qml": "the picker samples the screenshot's real pixels",
     "modules/ocrtranslate/OcrTranslateOverlay.qml": "the screen frozen at its own resolution, shown 1:1",

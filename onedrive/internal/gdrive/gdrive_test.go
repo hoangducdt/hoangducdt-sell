@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"sell-onedrive/internal/content"
-	"sell-onedrive/internal/delta"
-	"sell-onedrive/internal/gdrive"
-	"sell-onedrive/internal/gdrivetest"
-	"sell-onedrive/internal/graph"
-	"sell-onedrive/internal/queue"
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/content"
+	"sell-drive/internal/delta"
+	"sell-drive/internal/gdrive"
+	"sell-drive/internal/gdrivetest"
+	"sell-drive/internal/graph"
+	"sell-drive/internal/queue"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var ctx = context.Background()

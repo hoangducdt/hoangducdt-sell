@@ -103,11 +103,33 @@ test("Lock: unlock waits for the fade-out, which a lock change cancels", () => {
     const fs = require("node:fs");
     const src = fs.readFileSync(__dirname + "/../modules/lock/Lock.qml", "utf8");
     const surf = fs.readFileSync(__dirname + "/../modules/lock/LockSurface.qml", "utf8");
-    assert.equal((src.match(/root\.unlockNow\(\)/g) || []).length, 2);
+    assert.equal((src.match(/root\.unlockNow\(\)/g) || []).length, 3);
     assert.doesNotMatch(src, /Success\) \{[^}]*ShellState\.locked = false/);
     assert.match(src, /id: leaveTimer; interval: Theme\.duration\([^)]*\); onTriggered: \{ root\.reset\(\); ShellState\.locked = false; \}/);
     assert.match(src, /function onLockedChanged\(\) \{\s*leaveTimer\.stop\(\);\s*root\.leaving = false;/);
     assert.match(src, /if \(busy \|\| leaving \|\| !pw\) return;/);
     assert.match(surf, /function onLeavingChanged\(\)/);
     assert.match(surf, /LK\.fieldState\(/);
+});
+
+test("signedInAgain: only a mark newer than the lock and at most ten seconds old opens it", () => {
+    const L = require("../lib/lock.js");
+    assert.equal(L.uptime("1234.56 99.0\n"), 1234.56);
+    assert.equal(L.uptime(""), 0);
+    assert.equal(L.signedInAgain("105.00\n", 100, 106), true);
+    assert.equal(L.signedInAgain("99.00\n", 100, 106), false, "written before the lock");
+    assert.equal(L.signedInAgain("100.00\n", 100, 106), false);
+    assert.equal(L.signedInAgain("105.00\n", 100, 115.1), false, "too old");
+    assert.equal(L.signedInAgain("107.00\n", 100, 106), false, "from the future");
+    assert.equal(L.signedInAgain("105.00\n", 0, 106), false, "no known time of the lock");
+    for (const bad of ["", "x", "105", "105.00 1", "-105.00", null]) assert.equal(L.signedInAgain(bad, 100, 106), false, String(bad));
+    assert.equal(L.markPath("7"), "/run/sell-login-unlock/7");
+    for (const bad of ["", "../7", "a/b", undefined, null]) assert.equal(L.markPath(bad), "");
+});
+
+test("riseOver: the card moves up just enough to clear the on-screen keyboard, never off the top", () => {
+    const L = require("../lib/lock.js");
+    assert.equal(L.riseOver(100, 200, 600), 0);
+    assert.equal(L.riseOver(400, 300, 600), 116);
+    assert.equal(L.riseOver(100, 500, 300), 92);
 });

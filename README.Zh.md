@@ -88,7 +88,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）和 `docker-dir`（Docker 数据文件夹）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 或 `loginmanager` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）、`docker-dir`（Docker 数据文件夹）、`printers`（添加、重命名、移除打印机）和 `login-ctl`（安装、开启、关闭 Sell 登录管理器）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |
@@ -97,17 +97,22 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 
 | 组 | 内容 |
 | --- | --- |
-| `record` | 录屏、截图编辑（wf-recorder、gpu-screen-recorder、swappy） |
+| `record` | 录屏、录制区域（slurp）、用外部工具编辑截图（wf-recorder、gpu-screen-recorder、swappy） |
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
+| `loginmanager` | Sell 自己的登录管理器（实验性，在本机编译：go、gcc、jq） |
 | `voice` | 语音转文字：AI 标签页和向应用听写（本机运行 whisper.cpp，用 wtype 输入） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
 | `files` | 启动器 `@` 中的文件搜索：plocate（索引，快速；安装后运行 `sudo updatedb` 并启用 `plocate-updatedb.timer`）或 fd |
+| `photos` | 文件管理器：照片拍摄日期和无损旋转 JPEG（exiv2、jpegtran） |
+| `archives` | 文件管理器：在沙箱中压缩、解压（bubblewrap），打开加密的 7z / rar（7zip） |
+| `pdf` | Sell 的 PDF 阅读器（poppler-glib、python-gobject、python-cairo），在沙箱中读取文件（bubblewrap） |
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 | `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
+| `cliphist` | 旧式剪贴板历史：只在保留尚未迁移到 Sell 剪贴板存储的旧历史时需要 |
 
 `scripts/install.sh` 的选项：
 
@@ -149,16 +154,20 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 
 ### 仅从 AUR 软件包安装外壳（不使用 dot）
 
-软件包 `hoangducdt-sell-git`（跟随 `main` 分支）把外壳放到 `/usr/share/hoangducdt-sell`；必需的软件包是它的依赖，
-可选分组是它的 `optdepends`。PKGBUILD 在仓库中（`packaging/aur/`，由 `node scripts/gen-aur.js` 生成）——
+软件包 `hoangducdt-sell-bin`（跟随发布版本）自带在 GitHub Actions 上为 x86_64 和 aarch64 构建的 `sell-files`、`sell-clip`、`sell-get`、`sell-night`、`sell-drive`，因此不下载 `go`；它的 PKGBUILD 附在 GitHub 的每个发布版本中。软件包 `hoangducdt-sell-git`（跟随 `main`
+分支）在打包时于本机构建这些二进制（`go` 只是 `makedepends`，之后可以卸载）。两者都把外壳放到
+`/usr/share/hoangducdt-sell`；必需的软件包是它的依赖，可选分组是它的 `optdepends`。PKGBUILD 在仓库中（`packaging/aur/`，由 `node scripts/gen-aur.js` 生成）——
 在发布到 AUR 之前，请手动构建：
 
 ```sh
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # 构建 + 安装（拉取依赖）
 hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/hoangducdt、在 niri 中自动启动、服务
-hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 go、fuse3、nautilus-python 后在本机构建
+hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 fuse3、nautilus-python；sell-drive 已随软件包提供
 ```
+
+`-bin` 软件包上架 AUR 之前：从 GitHub 发布页下载 `PKGBUILD-hoangducdt-sell-bin`，在空文件夹中保存为
+`PKGBUILD`，然后在该处运行 `makepkg -si`（不需要 `go`）。
 
 随系统更新（软件包上架 AUR 后用 `paru -Syu`，或再次 `makepkg -si`）。从软件包安装的版本没有 git，
 所以 设置 → 关于 中的“新功能”不显示。

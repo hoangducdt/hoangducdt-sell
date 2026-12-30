@@ -1,4 +1,4 @@
-module sell-onedrive
+module sell-drive
 
 go 1.26.0
 

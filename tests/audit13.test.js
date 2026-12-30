@@ -89,7 +89,7 @@ Window {
 test("clipboard: deleting or wiping saves the encrypted copy again once the list is changed (S1#16)", () => {
     const q = read("services/Clipboard.qml");
     for (const fn of ["remove", "wipe"]) assert.match(q.slice(q.indexOf(`function ${fn}(`)), /^[^}]*?\{[\s\S]*?\bclean\(\["sh", "-c"/, fn);
-    assert.match(q, /id: cleaner\s+onExited: \{ if \(root\.cleaning\.length\) Qt\.callLater\(root\.cleanNext\); else ClipCrypt\.save\(\); \}/);
+    assert.match(q, /id: cleaner\s+onExited: \{ if \(root\.cleaning\.length\) Qt\.callLater\(root\.cleanNext\); else \{ ClipCrypt\.save\(\); /);
 });
 
 test("clipboard: no text of an entry is in a command's arguments (S2#7)", () => {
@@ -340,4 +340,29 @@ test("labels that say the state wrap to two lines instead of being cut (S4#11)",
     const net = read("modules/network/NetworkPopup.qml");
     assert.match(net.slice(net.indexOf("text: win.coreTitle")), /^text: win\.coreTitle\s+font\.weight: Font\.DemiBold\s+wrapMode: Text\.Wrap\s+maximumLineCount: 2/);
     assert.match(read("modules/syspanel/QuickToggle.qml"), /wrapMode: Text\.Wrap/);
+});
+
+test("AI: Stop ends the command itself, not only the outer shell, and the output so far comes back (B2)", { skip: process.platform !== "linux" }, async () => {
+    const A = require("../lib/ai.js"), P = require("../lib/proc.js");
+    const { spawn } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "aistop-"));
+    try {
+        const f = path.join(d, "ticks");
+        const a = P.guarded(A.runArgv('echo first; while :; do echo x >> "' + f + '"; sleep 0.1; done', 60));
+        const child = spawn(a[0], a.slice(1), { stdio: ["ignore", "pipe", "ignore"] });
+        let out = ""; child.stdout.on("data", b => { out += b; });
+        const ended = new Promise(r => child.on("exit", code => r(code)));
+        await new Promise(r => setTimeout(r, 600));
+        const s = A.stopArgv(child.pid);
+        assert.equal(spawnSync(s[0], s.slice(1)).status, 0);
+        await ended;
+        await new Promise(r => setTimeout(r, 300));
+        const n = fs.readFileSync(f, "utf8").length;
+        await new Promise(r => setTimeout(r, 600));
+        assert.equal(fs.readFileSync(f, "utf8").length, n, "the command kept writing after Stop");
+        assert.match(out, /^first/, "the output before Stop is kept");
+        assert.equal(A.stopArgv(0), null);
+        assert.equal(A.stopArgv(1), null);
+        assert.match(read("services/Ai.qml"), /const a = A\.stopArgv\(runs\[key\]\?\.pid \?\? 0\);\s*if \(a\) \{ setRun\(key, \{ stopped: true \}\); Quickshell\.execDetached\(a\); \}/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

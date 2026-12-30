@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"sell-onedrive/internal/remote"
-	"sell-onedrive/internal/store"
+	"sell-drive/internal/remote"
+	"sell-drive/internal/store"
 )
 
 var ErrUnsupported = errors.New("this cloud drive cannot do that")

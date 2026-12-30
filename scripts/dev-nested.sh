@@ -15,6 +15,13 @@ if [ "${1:-}" = --env ]; then
   printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
   exit 0
 fi
+if [ "${1:-}" = --vinput ]; then
+  shift
+  eval "$("$0" --env)"
+  size="$(niri msg -j outputs | jq -r '[.[].logical] | "\(map(.x + .width) | max) \(map(.y + .height) | max)"')"
+  read -r w h <<< "$size"
+  exec "$D/vinput" "$w" "$h" "$@"
+fi
 if [ "${1:-}" = --stop-all ]; then
   rc=0
   while read -r u _; do

@@ -1,0 +1,19 @@
+[Unit]
+Description=Sell automatic sign-in
+After=systemd-user-sessions.service systemd-logind.service plymouth-quit.service
+Before=sell-login.service
+ConditionPathExists=/etc/sell-login.conf
+RefuseManualStart=yes
+RefuseManualStop=yes
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/hoangducdt/login/sell-login-pam boot
+KillMode=process
+RuntimeDirectory=sell-login-pam
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=20
+
+[Install]
+WantedBy=graphical.target

@@ -305,6 +305,10 @@ dashboard.perf.rows
 dashboard.perf.layout
 dashboard.perf.looks
 dashboard.perf.iface
+dashboard.perf.group
+dashboard.perf.sort
+dashboard.perf.span
+dashboard.perf.record
 dashboard.pins
 wallpaper.enabled
 wallpaper.dirs

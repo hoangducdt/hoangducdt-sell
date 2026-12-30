@@ -99,7 +99,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Bước | Việc làm |
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
-| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn) và `docker-dir` (thư mục dữ liệu Docker) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Trợ giúp hệ thống | chỉ với nhóm `login` hoặc `loginmanager`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn), `docker-dir` (thư mục dữ liệu Docker), `printers` (thêm, đổi tên, bỏ máy in) và `login-ctl` (cài, bật, tắt trình đăng nhập của Sell) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |
@@ -108,17 +108,22 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 
 | Nhóm | Nội dung |
 | --- | --- |
-| `record` | quay màn hình, chỉnh ảnh chụp (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | quay màn hình, quay một vùng (slurp), chỉnh ảnh chụp bằng công cụ ngoài (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
+| `loginmanager` | trình đăng nhập riêng của Sell (thử nghiệm, biên dịch trên máy: go, gcc, jq) |
 | `voice` | nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
 | `look` | theme GTK / con trỏ dùng chung với shell |
 | `files` | tìm tệp trong launcher `@`: plocate (chỉ mục, nhanh; sau khi cài chạy `sudo updatedb` và bật `plocate-updatedb.timer`) hoặc fd |
+| `photos` | trình quản lý tệp: ngày chụp ảnh và xoay ảnh JPEG không mất chất lượng (exiv2, jpegtran) |
+| `archives` | trình quản lý tệp: nén, giải nén trong hộp cát (bubblewrap), mở 7z / rar có mật khẩu (7zip) |
+| `pdf` | trình xem PDF của Sell (poppler-glib, python-gobject, python-cairo), đọc tệp trong hộp cát (bubblewrap) |
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
 | `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: như OneDrive (cùng chương trình và gói), Docs / Sheets / Slides mở trong trình duyệt; đăng nhập trong Cài đặt |
+| `cliphist` | lịch sử clipboard kiểu cũ: chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho clipboard của Sell |
 
 Tuỳ chọn của `scripts/install.sh`:
 
@@ -162,16 +167,21 @@ Bộ cài không sửa phần cấu hình của bạn: nó chỉ thêm 6 dòng `
 
 ### Chỉ cài shell từ gói AUR (không dùng dot)
 
-Gói `hoangducdt-sell-git` (theo nhánh `main`) đặt shell vào `/usr/share/hoangducdt-sell`, gói bắt buộc là
-phụ thuộc, nhóm tuỳ chọn là `optdepends`. PKGBUILD nằm trong repo (`packaging/aur/`, sinh bằng
+Gói `hoangducdt-sell-bin` (theo bản phát hành) mang sẵn `sell-files`, `sell-clip`, `sell-get`, `sell-night`, `sell-drive` dựng trên GitHub Actions
+cho x86_64 và aarch64, nên không tải `go`; PKGBUILD của nó đính kèm mỗi bản phát hành trên GitHub. Gói
+`hoangducdt-sell-git` (theo nhánh `main`) dựng các binary đó trên máy lúc đóng gói (`go` chỉ là `makedepends`, gỡ được
+sau đó). Cả hai đặt shell vào `/usr/share/hoangducdt-sell`, gói bắt buộc là phụ thuộc, nhóm tuỳ chọn là `optdepends`. PKGBUILD nằm trong repo (`packaging/aur/`, sinh bằng
 `node scripts/gen-aur.js`) — chưa đăng lên AUR thì build tay:
 
 ```sh
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + cài (kéo các phụ thuộc)
 hoangducdt-sell-setup       # mỗi người dùng một lần: liên kết ~/.config/quickshell/hoangducdt, tự chạy trong niri, dịch vụ
-hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài go, fuse3, nautilus-python rồi build tại máy
+hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài fuse3, nautilus-python; sell-drive có sẵn trong gói
 ```
+
+Gói `-bin` khi chưa lên AUR: tải `PKGBUILD-hoangducdt-sell-bin` ở trang bản phát hành trên GitHub, lưu thành
+`PKGBUILD` trong một thư mục trống rồi chạy `makepkg -si` ở đó (không cần `go`).
 
 Cập nhật cùng hệ thống (`paru -Syu` khi gói đã lên AUR, hoặc `makepkg -si` lại). Bản cài từ gói không có git
 nên "Có gì mới" ở Cài đặt → Giới thiệu không hiện.
