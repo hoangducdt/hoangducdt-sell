@@ -19,15 +19,15 @@ mindmap
       IPC qs ipc call
     modules/
       bar · dock · corners – bar has a taskbar, module drawers, a notification bell, OneDrive and Google Drive tray icons, custom command modules, Columns workspace face – niri column map · edgehints: off-screen column arrows at screen edges · world clock · screen-share menu: switch niri dynamic cast target · dock: window previews on hover
-      dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent
+      dashboard · media · network · bluetooth – pairing devices: PairDialog, PIN / confirm code for BtAgent · performance: PerfView, PerfSparkline, PerfCores, PerfHardware, PerfServices, PerfProcs
       breaks – full-screen break, app time limit
       launcher – quick AI translate, command palette: niri actions + Settings rows · switcher · quickactions – timer + Pomodoro + stopwatch + alarms + source time, notes with checkboxes, QR code
       notifications · undo – Undo bar · osd · dictation – the listening pill · osk – on-screen keyboard · tray · outside – click another monitor → close
       couch – couch mode: full-screen menu for the gamepad · gamehud – Game HUD: game stats panel on the Overlay layer, click-through · crosshair – crosshair overlay: 0;P;… codes
-      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files · edit – text editor: text in lib/textbuf.js, draws the visible lines, every command in lib/editcmds.js, reads / writes through scripts/edit-io.sh · play – video and music player: QtMultimedia, logic in lib/player.js, MPRIS through sell-files mpris · pdf – PDF viewer: logic in lib/pdf.js, the file is read by scripts/pdf-worker.py in a sandbox
+      apps/ – apps with their own window and process, rooted at app-name.qml: view – picture viewer · files – file manager: Windows 11 style tabs, talks to sell-files, archives ArchiveDialog + PackDialog · edit – text editor & diff: lib/textbuf.js, lib/editcmds.js, DiffTools.qml 2/3 panes + folders + Git, reads / writes through scripts/edit-io.sh · play – video and music player: Engine.qml on mpv + lib/playengine.js, conversion lib/playconvert.js, LAN LanLink.qml, MPRIS through sell-files mpris · pdf – PDF viewer: lib/pdf.js, scripts/pdf-worker.py in a sandbox · get – download manager: GetWindow, GetChoice, GetRow talking to sell-get
       lock – password + fingerprint · session · polkit
       desktop · widgets – EditSurface: one editor for the desktop + lock screen · wallpaper · background
-      settings/pages
+      settings/pages – includes AudioPage: AudioMeterBar, AudioChannelsRow, recording, PipeWire device profiles
       ai · syspanel · colorpick · ocrtranslate · magnifier · cheatsheet · annotate – screenshot annotation
     services/
       Niri · Audio · Network · NetProfiles – IP, DNS, MTU per wired / in-use Wi-Fi profile, the card name via the lan-name helper · NetUsage – network data by day and month, monthly limit · CloudDrive – one of Sell's cloud drives: the sell-drive daemon over its socket, twice: OneDriveSell, GoogleDriveSell · OllamaLocal – the local Ollama: service, models – only when installed · Backup – the scheduled restic backup: schedule, run now, restore – only when installed · Firewall – the ufw firewall: on / off, ports through the firewall helper – only when installed · Account – the account: password, name, shell via passwd / chfn / chsh, SDDM automatic login via the autologin helper · Lid – closing a laptop lid via the lid helper, saved for the installer via dot-options · DataDrives – data drives mounted at start: /etc/fstab via the drives helper · SteamLibs – Steam game libraries: libraryfolders.vdf via app-cfg-write · SysCfg – system language, console keyboard, Secure Boot, system services · VpnExtra – one DNS for every connection via the nm-dns helper and systemd-resolved, saved for the installer via dot-options, proxy per VPN · Location – location switch · RemoteDesktop – wayvnc · AutoRotate – auto-rotation · NiriBinds – user binds per file · Osk – on-screen keyboard via wtype · Hooks – user commands on events · Media · PwLists – PipeWire lists copied by handler — 4.17
@@ -60,9 +60,10 @@ mindmap
       features – switch AI, dashboard, quick tools, keyboard shortcuts on/off as a whole
       widgetedit – widget editor geometry: drag, resize, grid snapping, px ↔ ratio
       gamehud – FPS, AVG, 1 % / 0.1 % low as MangoHud, game chosen by the focused window
+      audioports · audiometer · perfextra · editdiff · playengine · playconvert · playlan · downloads · filearchive – pure logic for audio, performance, diff, player, downloads, archives
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
-      app – opens one of Sell's apps · desktop-entries – the apps' application entries and icons
+      app – opens one of Sell's apps · diff – opens 2/3-file or folder diff and acts as Git difftool / mergetool · browser-link – install / remove Native Messaging & browser extension package · audio-meter.py – live per-stream VU meter via parec · desktop-entries – the apps' application entries and icons
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone · mouse-dpi – reads a Razer mouse's DPI level
       onedrive-build – build sell-drive, install the Nautilus menu and two user services: OneDrive, Google Drive
       files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · night-build – build sell-night · go-build: Go build with the user's go settings turned off, shared; takes a prebuilt binary in bin/ that matches the source · prebuild: prebuilds sell-files, sell-clip, sell-get, sell-night, sell-drive for the packages · login-build, login-look, login-ctl – build the login manager, collect UI files and install the manager
@@ -77,9 +78,11 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     files/
-      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create and extract through bsdtar / 7z inside bwrap · mpris: the player's MPRIS name
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives (archive.Book) through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery (SSDP, mDNS) and local HTTP streaming · mpris: the player's MPRIS name
     get/
-      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits
+      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer
+    browser/
+      Manifest V3 browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
     night/
       sell-night – night light over the wlr-gamma-control protocol · way: Wayland · colour: temperature to colour table · plan: the schedule
     clip/
@@ -130,16 +133,19 @@ flowchart TD
     OD -->|"queue: PUT, upload sessions, PATCH, DELETE; check cTag before writing"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: optional"] --> OD
     SVC["systemd user service: sell-onedrive.service, sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"mount each drive's folder"| OD
-    APPP["app-play.qml: lib/player.js"] -->|"line-by-line JSON: state out, commands back"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
+    APPP["app-play.qml: Engine.qml (mpv), lib/play*.js"] -->|"line-by-line JSON: state out, commands back"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
+    APPP -->|"line-by-line JSON: discover & cast DLNA / Chromecast"| LAN["sell-files lan: files/internal/lan"]
     MPR -->|"media card, media keys"| MEDIA["services/Media.qml, other apps"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"open, draw pages, text, find, copy; BMP images out to XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: poppler-glib inside bwrap: sees only that one file, no network"]
     PRN["services/Printers.qml: lib/printers.js"] -->|"finding: ippfind; own options: lpoptions"| CUPS["CUPS"]
     PRN -->|"add, rename, remove: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"JSON lines: temperature, schedule"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
-    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → finished file, notify-send"]
-    PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"only while the view is open: top + ps every 3 s, nvidia-smi pmon or /proc/PID/fdinfo"| PERFT["app table: CPU, RAM, GPU, VRAM"]
-    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]
-    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir, pack, extract; progress, name clash questions"| FM
+    BEXT["browser/ extension (scripts/browser-link.sh)"] -->|"Native Messaging: sell-get browser"| GETD
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart, media → yt-dlp, notify-send"]
+    PERF["modules/dashboard/Perf*.qml: lib/processes.js, lib/gpuprocs.js, lib/perfextra.js"] -->|"only while the view is open: /proc, /sys, lsblk, busctl SMART, nvidia-smi, systemctl, top + ps"| PERFT["performance: CPU/RAM/disks/net/GPU/fans, app table, services"]
+    AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl, scripts/audio-meter.py (parec)"| SYS
+    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open, save, stamp, hex, sums; keep, start; scripts/diff.sh for CLI / Git"| EIO["scripts/edit-io.sh"]
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir, pack, extract, archive.Book; progress, name clash questions"| FM
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
     APPF -->|"eject from the sidebar: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab with user)"| DRV["USB and network drives"]
