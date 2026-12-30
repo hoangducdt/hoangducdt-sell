@@ -262,7 +262,7 @@ ColumnLayout {
         }
     }
     SettingRow {
-        icon: "gradient"; title: I18n.tr("Nền mờ khi mở overview niri"); description: I18n.tr("Cần include niri/sell.kdl (layer-rule)")
+        icon: "gradient"; title: I18n.tr("Nền mờ khi mở overview niri"); description: I18n.tr("Cần include sell-binds.kdl trong config niri (shell sinh tệp này, có sẵn layer-rule)")
         CfgSwitch { key: "wallpaper.backdrop"; def: true }
     }
 }

@@ -129,3 +129,10 @@ test("a command waiting on the window-session save is kept while a save is alrea
 test("wallpaper resolution over IPC: a value that is not JSON is refused with a reason, not a thrown error (F8)", () => {
     assert.match(read("shell.qml"), /function resolution\(screens: string, value: string\): string \{\s*let v;\s*try \{ v = JSON\.parse\(value\); \} catch \(e\) \{ return "bad value: " \+ e\.message; \}/);
 });
+
+test("no screen tells people to include niri/sell.kdl itself: the shell writes sell-binds.kdl from it (F7)", () => {
+    const qml = [];
+    const walk = d => { for (const e of fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (f.endsWith(".qml")) qml.push(read(f)); } };
+    walk("modules");
+    for (const s of [...qml, read("lib/i18n.js")]) assert.doesNotMatch(s, /include niri\/sell\.kdl|Đọc từ niri\/sell\.kdl/);
+});
