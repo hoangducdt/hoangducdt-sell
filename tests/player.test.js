@@ -11,6 +11,7 @@ test("kindOf: videos, music and the rest", () => {
     assert.equal(P.kindOf("/a/b.txt"), "");
     assert.equal(P.kindOf("/a/.mp4"), "");
     assert.ok(P.filters("video").includes("*.mp4") && !P.filters("video").includes("*.mp3"));
+    assert.ok(P.filters("").includes("*.iso") && !P.filters("video").includes("*.iso"));
     assert.ok(P.filters("").includes("*.mp4") && P.filters("").includes("*.mp3"));
 });
 
