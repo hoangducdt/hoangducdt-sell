@@ -111,3 +111,27 @@ test("dragging out of an archive: the picked entries travel together, nothing tw
     assert.deepEqual(A.dragged("d", ["d", "d/a.txt", "da.txt"]), ["d", "da.txt"]);
     assert.equal(A.openLine(8, "/a.zip", [], "/c", ""), "");
 });
+
+test("archive viewer: a zip's note is sent to be written; other kinds are not asked", () => {
+    assert.deepEqual(JSON.parse(A.noteLine(4, "/a/gói.zip", "ghi chú\nmới", "")), { id: 4, op: "archiveNote", path: "/a/gói.zip", note: "ghi chú\nmới", secret: "" });
+    assert.equal(A.noteLine(4, "rel.zip", "x", ""), "");
+    assert.ok(A.notable("/a/X.ZIP") && !A.notable("/a/b.7z") && !A.notable("/a/b.tar.gz"));
+});
+
+test("archive viewer: extracting everything asks for each top-level item once", () => {
+    const entries = [{ path: "a" , dir: true }, { path: "a/b.txt" }, { path: "c.txt" }, { path: "d/e/f.txt" }];
+    assert.deepEqual(A.topLevel(entries), ["a", "c.txt", "d"]);
+    assert.deepEqual(A.topLevel([]), []);
+});
+
+test("archive viewer: everything shown can be picked at once", () => {
+    assert.deepEqual(A.pickAll([{ path: "a" }, { path: "b/c" }], { x: true }), { x: true, a: true, "b/c": true });
+});
+
+test("archive viewer: properties count files and folders, sizes and how well it packed", () => {
+    const s = A.summary([{ path: "a", dir: true }, { path: "a/b", size: 1000, packed: 250 }, { path: "c", size: 1000, packed: 0 }]);
+    assert.deepEqual(s, { files: 2, dirs: 1, size: 2000, packed: 250 });
+    assert.equal(A.ratio(1000, 250), "25%");
+    assert.equal(A.ratio(0, 0), "");
+    assert.equal(A.ratio(1000, 0), "");
+});
