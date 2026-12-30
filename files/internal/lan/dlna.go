@@ -6,11 +6,21 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 )
+
+func isLoopbackHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(h)
+	return err == nil && ip.Unmap().IsLoopback()
+}
 
 type Entry struct {
 	ID     string `json:"id"`
@@ -111,6 +121,9 @@ func Browse(d Device, folder string) ([]Entry, error) {
 				u := strings.TrimSpace(r.URL)
 				p, err := url.Parse(u)
 				if err != nil || (p.Scheme != "http" && p.Scheme != "https" && p.Scheme != "rtsp") {
+					continue
+				}
+				if !isLoopbackHost(d.Host) && isLoopbackHost(p.Hostname()) {
 					continue
 				}
 				mime := ""

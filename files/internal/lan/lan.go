@@ -91,6 +91,9 @@ func searchSSDP(ctx context.Context, tell func(Device)) {
 		if err != nil {
 			return
 		}
+		if !isLanIP(from.IP) {
+			continue
+		}
 		loc := location(string(buf[:n]))
 		if asked[loc] || !ownAddress(loc, from.IP.String()) || len(asked) >= 64 {
 			continue
@@ -117,6 +120,10 @@ func location(answer string) string {
 		}
 	}
 	return ""
+}
+
+func isLanIP(ip net.IP) bool {
+	return ip != nil && !ip.IsLoopback() && (ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
 func ownAddress(loc, ip string) bool {
@@ -230,6 +237,9 @@ func searchCast(ctx context.Context, tell func(Device)) {
 				n, from, err := conn.ReadFromUDP(buf)
 				if err != nil {
 					return
+				}
+				if !isLanIP(from.IP) {
+					continue
 				}
 				for _, d := range castAnswers(buf[:n], from.IP.String()) {
 					tell(d)

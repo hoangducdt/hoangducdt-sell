@@ -124,3 +124,10 @@ test("shared folder: a mounted one is used as it is, another is mounted without 
     assert.strictEqual(go("smb://nas/phim/a.mkv", { BAD: "1" }).status, 3);
     assert.strictEqual(L.shareArgv("https://a/b/c"), null);
 });
+
+test("edgesArgv: local paths use file: prefix so colons are not treated as protocols", () => {
+    const argv = E.edgesArgv("/tmp/ep:1.mkv", 10);
+    assert.strictEqual(argv[argv.indexOf("-i") + 1], "file:/tmp/ep:1.mkv");
+    const netArgv = E.edgesArgv("https://example.com/a.m3u8", 0);
+    assert.strictEqual(netArgv[netArgv.indexOf("-i") + 1], "https://example.com/a.m3u8");
+});

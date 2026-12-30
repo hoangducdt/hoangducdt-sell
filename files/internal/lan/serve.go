@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -103,15 +105,22 @@ func judge(raw []byte, kind, ext string) (probe, error) {
 }
 
 type host struct {
-	path   string
-	p      probe
-	guest  string
-	token  string
-	server *http.Server
-	base   string
+	path     string
+	p        probe
+	guest    netip.Addr
+	cast     bool
+	token    string
+	fileName string
+	sem      chan struct{}
+	server   *http.Server
+	base     string
 }
 
-func serve(path string, p probe, guest string) (*host, error) {
+func serve(path string, p probe, guest string, kind string) (*host, error) {
+	guestIP, err := netip.ParseAddr(guest)
+	if err != nil {
+		return nil, err
+	}
 	probeConn, err := net.Dial("udp4", net.JoinHostPort(guest, "9"))
 	if err != nil {
 		return nil, err
@@ -126,14 +135,24 @@ func serve(path string, p probe, guest string) (*host, error) {
 	}
 	key := make([]byte, 16)
 	_, _ = rand.Read(key)
-	h := &host{path: path, p: p, guest: guest, token: hex.EncodeToString(key), base: "http://" + l.Addr().String()}
+	fileName := map[bool]string{true: filepath.Base(path), false: "sell" + map[bool]string{true: ".mp3", false: ".mp4"}[p.Audio]}[p.Direct]
+	h := &host{
+		path:     path,
+		p:        p,
+		guest:    guestIP.Unmap(),
+		cast:     kind == "chromecast",
+		token:    hex.EncodeToString(key),
+		fileName: fileName,
+		sem:      make(chan struct{}, 2),
+		base:     "http://" + l.Addr().String(),
+	}
 	h.server = &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = h.server.Serve(l) }()
 	return h, nil
 }
 
 func (h *host) url(from int64) string {
-	u := h.base + "/" + h.token + "/" + url.PathEscape(map[bool]string{true: filepath.Base(h.path), false: "sell" + map[bool]string{true: ".mp3", false: ".mp4"}[h.p.Audio]}[h.p.Direct])
+	u := h.base + "/" + h.token + "/" + url.PathEscape(h.fileName)
 	if !h.p.Direct && from > 0 {
 		u += "?from=" + strconv.FormatInt(from, 10)
 	}
@@ -142,12 +161,16 @@ func (h *host) url(from int64) string {
 
 func (h *host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	from, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if from != h.guest || !strings.HasPrefix(r.URL.Path, "/"+h.token+"/") || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+	fromIP, err := netip.ParseAddr(from)
+	expected := "/" + h.token + "/" + h.fileName
+	if err != nil || fromIP.Unmap() != h.guest || subtle.ConstantTimeCompare([]byte(r.URL.Path), []byte(expected)) != 1 || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Content-Type", h.p.Mime)
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	if h.cast {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
 	w.Header().Set("transferMode.dlna.org", "Streaming")
 	if h.p.Direct {
 		f, err := os.Open(h.path)
@@ -165,7 +188,15 @@ func (h *host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.ServeContent(w, r, "", s.ModTime(), f)
 		return
 	}
+	w.Header().Set("Accept-Ranges", "none")
 	if r.Method == http.MethodHead {
+		return
+	}
+	select {
+	case h.sem <- struct{}{}:
+		defer func() { <-h.sem }()
+	default:
+		http.Error(w, "", http.StatusServiceUnavailable)
 		return
 	}
 	at, _ := strconv.ParseInt(r.URL.Query().Get("from"), 10, 64)

@@ -93,7 +93,7 @@ func (s *session) cast(ctx context.Context, r request) {
 			s.fail("file", err)
 			return
 		}
-		h, err := serve(r.Path, p, d.Host)
+		h, err := serve(r.Path, p, d.Host, d.Kind)
 		if err != nil {
 			s.fail("network", err)
 			return

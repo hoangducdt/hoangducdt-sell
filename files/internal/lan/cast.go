@@ -203,6 +203,11 @@ func (c *caster) ask(to, space string, body map[string]any, wait time.Duration) 
 	c.mu.Unlock()
 	body["requestId"] = id
 	c.send(to, space, body)
+	defer func() {
+		c.mu.Lock()
+		delete(c.wait, id)
+		c.mu.Unlock()
+	}()
 	select {
 	case r := <-ch:
 		switch r.Type {
@@ -218,7 +223,10 @@ func (c *caster) ask(to, space string, body map[string]any, wait time.Duration) 
 }
 
 func (c *caster) load(m Media) error {
-	if c.route == "" {
+	c.mu.Lock()
+	route := c.route
+	c.mu.Unlock()
+	if route == "" {
 		r, err := c.ask("receiver-0", nsReceiver, map[string]any{"type": "LAUNCH", "appId": castApp}, 20*time.Second)
 		if err != nil {
 			return err
@@ -234,25 +242,26 @@ func (c *caster) load(m Media) error {
 			if a.ID == castApp {
 				c.mu.Lock()
 				c.route = a.Route
+				route = a.Route
 				c.mu.Unlock()
 			}
 		}
-		if c.route == "" {
+		if route == "" {
 			return ErrAnswer
 		}
-		c.send(c.route, nsConnect, map[string]any{"type": "CONNECT"})
+		c.send(route, nsConnect, map[string]any{"type": "CONNECT"})
 	}
 	kind := "BUFFERED"
 	if m.Live {
 		kind = "LIVE"
 	}
-	_, err := c.ask(c.route, nsMedia, map[string]any{"type": "LOAD", "autoplay": true, "currentTime": 0, "media": map[string]any{"contentId": m.URL, "contentType": m.Mime, "streamType": kind, "metadata": map[string]any{"metadataType": 0, "title": m.Title}}}, 30*time.Second)
+	_, err := c.ask(route, nsMedia, map[string]any{"type": "LOAD", "autoplay": true, "currentTime": 0, "media": map[string]any{"contentId": m.URL, "contentType": m.Mime, "streamType": kind, "metadata": map[string]any{"metadataType": 0, "title": m.Title}}}, 30*time.Second)
 	return err
 }
 
 func (c *caster) do(what string, to float64) error {
 	c.mu.Lock()
-	media := c.media
+	media, route := c.media, c.route
 	c.mu.Unlock()
 	body := map[string]any{"mediaSessionId": media}
 	switch what {
@@ -266,7 +275,7 @@ func (c *caster) do(what string, to float64) error {
 	default:
 		return nil
 	}
-	_, err := c.ask(c.route, nsMedia, body, 10*time.Second)
+	_, err := c.ask(route, nsMedia, body, 10*time.Second)
 	return err
 }
 
@@ -287,7 +296,10 @@ func (c *caster) status() (Status, error) {
 }
 
 func (c *caster) close() {
-	if c.route != "" {
+	c.mu.Lock()
+	route := c.route
+	c.mu.Unlock()
+	if route != "" {
 		_, _ = c.ask("receiver-0", nsReceiver, map[string]any{"type": "STOP"}, 2*time.Second)
 	}
 	c.conn.Close()
