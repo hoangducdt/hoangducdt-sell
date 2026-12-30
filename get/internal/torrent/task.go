@@ -3,8 +3,12 @@ package torrent
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -111,6 +115,7 @@ type Task struct {
 	send      func(map[string]any) error
 	renames   map[string]string
 	saveEvery time.Duration
+	Get       func(ctx context.Context, link, to string) error
 }
 
 func NewTask(f fetch.File, e *Engine, s Settings, changed func()) *Task {
@@ -132,6 +137,57 @@ func IsFile(path string) bool {
 	}
 	st, err := os.Stat(path)
 	return err == nil && st.Mode().IsRegular() && st.Size() <= 64<<20
+}
+
+const mostTorrent = 64 << 20
+
+func IsRemote(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && strings.EqualFold(path.Ext(u.Path), ".torrent")
+}
+
+func GetTorrent(ctx context.Context, client *http.Client, link, to string) error {
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(r)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, mostTorrent+1))
+	if err != nil {
+		return err
+	}
+	if len(raw) > mostTorrent {
+		return errors.New("torrent file too big")
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
+		return err
+	}
+	return write(to, raw)
+}
+
+func (t *Task) source(ctx context.Context, f fetch.File) (string, string, error) {
+	switch {
+	case IsMagnet(f.URL):
+		return "magnet", f.URL, nil
+	case IsFile(f.URL):
+		return "file", f.URL, nil
+	case IsRemote(f.URL) && t.Get != nil:
+		local := filepath.Join(t.e.Dir(), strconv.FormatInt(f.Torrent.Key, 10)+".torrent")
+		if !IsFile(local) {
+			if err := t.Get(ctx, f.URL, local); err != nil {
+				return "", "", trouble(fetch.Network, err.Error())
+			}
+		}
+		return "file", local, nil
+	}
+	return "", "", trouble(Bad, "source")
 }
 
 func (t *Task) File() fetch.File {
@@ -250,13 +306,11 @@ func (t *Task) Run(ctx context.Context) error {
 	defer stop()
 	order := map[string]any{"op": "add", "id": key, "dir": f.Dir, "meta_timeout": max(5, t.s.MetaTimeout),
 		"sequential": f.Torrent.Sequential, "allocate": t.s.Allocate, "trackers": t.s.Trackers, "peers": t.s.Peers}
-	if IsMagnet(f.URL) {
-		order["magnet"] = f.URL
-	} else if IsFile(f.URL) {
-		order["file"] = f.URL
-	} else {
-		return trouble(Bad, "source")
+	kind, where, err := t.source(ctx, f)
+	if err != nil {
+		return err
 	}
+	order[kind] = where
 	if err := t.send(order); err != nil {
 		return failure(err)
 	}
@@ -448,4 +502,5 @@ func Drop(dir string, f fetch.File) {
 		return
 	}
 	os.Remove(filepath.Join(dir, strconv.FormatInt(f.Torrent.Key, 10)+".resume"))
+	os.Remove(filepath.Join(dir, strconv.FormatInt(f.Torrent.Key, 10)+".torrent"))
 }

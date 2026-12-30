@@ -181,7 +181,7 @@ func (h *hub) obey(o order) any {
 			dir = *o.Dir
 		}
 		var id int64
-		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) {
+		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) || torrent.IsRemote(o.URL) {
 			id, err = h.q.AddTorrent(o.URL, dir, o.Pick)
 		} else {
 			id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media)

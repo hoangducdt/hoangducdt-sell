@@ -22,7 +22,7 @@ func TestTorrentSourcesAreCheckedAndAddedOnce(t *testing.T) {
 	if err := os.WriteFile(file, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"magnet:?dn=x", "relative.torrent", filepath.Join(t.TempDir(), "none.torrent"), "https://a/b.torrent"} {
+	for _, bad := range []string{"magnet:?dn=x", "relative.torrent", filepath.Join(t.TempDir(), "none.torrent"), "https://a/b.iso", "ftp://a/b.torrent"} {
 		if _, err := q.AddTorrent(bad, "", false); !errors.Is(err, ErrLink) {
 			t.Errorf("%q gave %v", bad, err)
 		}
@@ -34,6 +34,10 @@ func TestTorrentSourcesAreCheckedAndAddedOnce(t *testing.T) {
 	}
 	if _, err := q.AddTorrent(magnet, "", false); !errors.Is(err, ErrTwice) {
 		t.Fatalf("twice: %v", err)
+	}
+	web, err := q.AddTorrent("https://a.example/t%E1%BA%ADp/Phim%20m%E1%BB%9Bi.torrent?k=1", "", false)
+	if err != nil {
+		t.Fatal(err)
 	}
 	other, err := q.AddTorrent(file, "", false)
 	if err != nil {
@@ -47,7 +51,7 @@ func TestTorrentSourcesAreCheckedAndAddedOnce(t *testing.T) {
 			t.Fatalf("%d not marked as a torrent", j.ID)
 		}
 	}
-	if names[id] != "hay" || names[other] != "Phim hay" {
+	if names[id] != "hay" || names[other] != "Phim hay" || names[web] != "Phim mới" {
 		t.Fatalf("names %v", names)
 	}
 	files, err := q.Files(id)
