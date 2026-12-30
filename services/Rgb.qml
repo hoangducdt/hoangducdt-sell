@@ -92,11 +92,11 @@ Singleton {
             const own = R.overAll(root.devices, root.saved, GameProfiles.rgb);
             const settings = root.restore ? R.withCurrent(root.devices, own) : own;
             const theme = root.followTheme ? String(Theme.colors.m3primary) : "";
-            const off = root.dark ? R.offArgv(root.devices) : null;
-            const steps = root.dark ? (off ? [{ key: "", mode: "", argv: off }] : null) : R.applySteps(root.devices, settings, theme, root.colorNeed);
+            const steps = root.stepsFor(root.dark, settings, theme);
             if (!steps) { root.restore = false; return; }
             if (applier.running) { applyLater.restart(); return; }
             root.restore = false;
+            root.stepDark = root.dark;
             root.stepSettings = settings;
             root.stepTheme = theme;
             root.steps = steps;
@@ -110,7 +110,11 @@ Singleton {
     property var steps: []
     property int stepAt: 0
     property bool stepRetried: false
+    property bool stepDark: false
     property var stepSettings: ({})
+    function stepsFor(dark: bool, settings: var, theme: string): var {
+        return dark ? R.offSteps(devices, colorNeed) : R.applySteps(devices, settings, theme, colorNeed);
+    }
     property string stepTheme: ""
     function runStep(): void {
         applier.command = Proc.run(steps[stepAt].argv);
@@ -124,7 +128,7 @@ Singleton {
             need[R.needKey(step.key, step.mode)] = range;
             colorNeed = need;
             stepRetried = true;
-            steps = R.applySteps(devices, stepSettings, stepTheme, colorNeed) || [];
+            steps = stepsFor(stepDark, stepSettings, stepTheme) || [];
             if (stepAt < steps.length) { runStep(); return; }
         }
         const e = R.applyResult(code, err);

@@ -186,17 +186,21 @@ test("colorRange: reads how many colors openrgb wants from its complaint", () =>
     assert.equal(R.colorRange("Please provide between 0 and 0 colors"), null);
 });
 
-test("offArgv: every device to Off when it has it, else Static black", () => {
+test("offSteps: every device to Off when it has it, else Static black, one call each so one refusal leaves no light on", () => {
     const devs = R.parseDevices(LD);
-    const argv = R.offArgv(devs);
-    assert.deepEqual(argv.slice(0, 2), ["openrgb", "--nodetect"]);
+    const steps = R.offSteps(devs);
+    for (const st of steps) assert.deepEqual(st.argv.slice(0, 2), ["openrgb", "--nodetect"]);
     assert.deepEqual(R.listArgv(), ["openrgb", "--nodetect", "-ld"]);
-    const tail = argv.slice(2).join(" ");
-    assert.match(tail, /-d 4 -m Off/);
-    assert.match(tail, /-d 6 -m Off/);
-    assert.match(tail, /-d 0 -m Direct -c 000000/);
-    assert.match(tail, /-d 5 -m Direct -c 000000/);
-    assert.equal(R.offArgv([]), null);
+    const tails = steps.map(st => st.argv.slice(2).join(" "));
+    assert.ok(tails.includes("-d 4 -m Off"), tails.join(" | "));
+    assert.ok(tails.includes("-d 6 -m Off"));
+    assert.ok(tails.includes("-d 0 -m Direct -c 000000"));
+    assert.ok(tails.includes("-d 5 -m Direct -c 000000"));
+    assert.ok(steps.every(st => st.key && st.mode));
+    const d0 = devs.find(d => d.index === 0);
+    const need = { [R.needKey(d0.key, "Direct")]: { min: 2, max: 2 } };
+    assert.ok(R.offSteps(devs, need).map(st => st.argv.slice(2).join(" ")).includes("-d 0 -m Direct -c 000000,000000"));
+    assert.equal(R.offSteps([]), null);
 });
 
 test("withCurrent: devices with no setting keep the mode they had when read (unlock after going dark)", () => {
