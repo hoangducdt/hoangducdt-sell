@@ -16,6 +16,7 @@ import (
 
 	"sell-get/internal/fetch"
 	"sell-get/internal/media"
+	"sell-get/internal/torrent"
 )
 
 const (
@@ -40,11 +41,12 @@ type Job struct {
 }
 
 type Settings struct {
-	Dir    string            `json:"dir"`
-	Active int               `json:"active"`
-	Parts  int               `json:"parts"`
-	Limit  int64             `json:"limit"`
-	Words  map[string]string `json:"words,omitempty"`
+	Dir     string            `json:"dir"`
+	Active  int               `json:"active"`
+	Parts   int               `json:"parts"`
+	Limit   int64             `json:"limit"`
+	Words   map[string]string `json:"words,omitempty"`
+	Torrent torrent.Settings  `json:"torrent"`
 }
 
 func (s *Settings) mend() {
@@ -58,6 +60,7 @@ func (s *Settings) mend() {
 	if !filepath.IsAbs(s.Dir) {
 		s.Dir = ""
 	}
+	s.Torrent.Mend()
 }
 
 type saved struct {
@@ -72,7 +75,11 @@ type worker interface {
 	Durable() fetch.File
 }
 
-func drop(f fetch.File) {
+func (q *Queue) drop(f fetch.File) {
+	if f.Torrent != nil {
+		torrent.Drop(q.torrents.Dir(), f)
+		return
+	}
 	if f.Media != nil {
 		media.Drop(f)
 		return
@@ -94,6 +101,7 @@ type Queue struct {
 	fallback string
 	client   *http.Client
 	bucket   *fetch.Bucket
+	torrents *torrent.Engine
 	tune     fetch.Tuning
 	next     int64
 	jobs     []*Job
@@ -140,6 +148,8 @@ func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
 	}
 	q.next, q.settings = s.Next, s.Settings
 	q.settings.mend()
+	q.torrents = torrent.NewEngine(filepath.Join(filepath.Dir(path), "torrent"))
+	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
 	for _, j := range s.Jobs {
 		if j.State == Running || j.State == Waiting {
 			j.State = Queued
@@ -191,8 +201,14 @@ func (q *Queue) fill() {
 	if q.closing {
 		return
 	}
+	busy := 0
+	for _, r := range q.live {
+		if s, ok := r.task.(interface{ Seeding() bool }); !ok || !s.Seeding() {
+			busy++
+		}
+	}
 	for _, j := range q.jobs {
-		if len(q.live) >= q.settings.Active {
+		if busy >= q.settings.Active {
 			return
 		}
 		if j.State == Waiting && !time.Now().Before(j.due) {
@@ -209,8 +225,12 @@ func (q *Queue) fill() {
 		if j.Media != nil {
 			task = media.NewTask(j.File, q.settings.Limit, changed)
 		}
+		if j.Torrent != nil {
+			task = torrent.NewTask(j.File, q.torrents, q.settings.Torrent, changed)
+		}
 		j.State, j.Trouble, j.Detail = Running, "", ""
 		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}
+		busy++
 		q.wg.Add(1)
 		go q.run(ctx, j.ID, task)
 	}
@@ -253,7 +273,7 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 			told = &c
 		}
 	} else {
-		drop(task.File())
+		q.drop(task.File())
 	}
 	words := q.settings.Words
 	q.trim()
@@ -270,6 +290,9 @@ func (q *Queue) trim() {
 	for i := len(q.jobs) - 1; i >= 0; i-- {
 		if q.jobs[i].State == Done {
 			if ended++; ended > keepEnded {
+				if q.jobs[i].Torrent != nil {
+					q.drop(q.jobs[i].File)
+				}
 				q.jobs = slices.Delete(q.jobs, i, i+1)
 			}
 		}
@@ -370,8 +393,12 @@ func (q *Queue) Restart(id int64) error {
 }
 
 func (q *Queue) forget(j *Job) {
-	drop(j.File)
-	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media}
+	q.drop(j.File)
+	var tor *fetch.Torrent
+	if j.Torrent != nil {
+		tor = &fetch.Torrent{Key: j.Torrent.Key, Want: j.Torrent.Want, Sequential: j.Torrent.Sequential}
+	}
+	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
@@ -404,7 +431,7 @@ func (q *Queue) Remove(id int64) error {
 	if q.live[id] != nil {
 		q.halt(j)
 	} else {
-		drop(j.File)
+		q.drop(j.File)
 	}
 	q.fill()
 	q.mu.Unlock()
@@ -428,7 +455,12 @@ func (q *Queue) First(id int64) error {
 
 func (q *Queue) Clear() {
 	q.mu.Lock()
-	q.jobs = slices.DeleteFunc(q.jobs, func(j *Job) bool { return j.State == Done })
+	q.jobs = slices.DeleteFunc(q.jobs, func(j *Job) bool {
+		if j.State == Done && j.Torrent != nil {
+			q.drop(j.File)
+		}
+		return j.State == Done
+	})
 	q.mu.Unlock()
 	q.touched()
 }
@@ -437,6 +469,7 @@ func (q *Queue) Set(change func(*Settings)) {
 	q.mu.Lock()
 	change(&q.settings)
 	q.settings.mend()
+	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
 	q.bucket.SetRate(q.settings.Limit)
 	q.fill()
 	q.mu.Unlock()
@@ -458,6 +491,13 @@ type View struct {
 	Added   int64  `json:"added"`
 	Ended   int64  `json:"ended,omitempty"`
 	Media   bool   `json:"media,omitempty"`
+	Torrent bool   `json:"torrent,omitempty"`
+	Seeding bool   `json:"seeding,omitempty"`
+	Pick    bool   `json:"pick,omitempty"`
+	Peers   int    `json:"peers,omitempty"`
+	Seeds   int    `json:"seeds,omitempty"`
+	Up      int64  `json:"up,omitempty"`
+	Sent    int64  `json:"sent,omitempty"`
 }
 
 func (q *Queue) view(j *Job) View {
@@ -470,8 +510,19 @@ func (q *Queue) view(j *Job) View {
 	if j.State == Done {
 		got = f.Size
 	}
-	return View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
+	v := View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
 		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil}
+	if f.Torrent != nil {
+		v.Torrent, v.Seeding, v.Pick, v.Sent = true, f.Torrent.Finished, f.Torrent.Pick, f.Torrent.Uploaded
+		if r := q.live[j.ID]; r != nil {
+			if t, ok := r.task.(*torrent.Task); ok {
+				l := t.Live()
+				v.Peers, v.Seeds, v.Up = l.Peers, l.Seeds, l.UpRate
+				v.Rate = l.Rate
+			}
+		}
+	}
+	return v
 }
 
 func (q *Queue) List() ([]View, Settings) {
@@ -600,4 +651,5 @@ func (q *Queue) Close() {
 	q.wg.Wait()
 	q.saves.Wait()
 	q.Save()
+	q.torrents.Close()
 }

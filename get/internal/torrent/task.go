@@ -27,6 +27,43 @@ type Settings struct {
 	KeepTorrent bool     `json:"keepTorrent,omitempty"`
 	Trackers    []string `json:"trackers,omitempty"`
 	Peers       []string `json:"peers,omitempty"`
+	NoDHT       bool     `json:"noDHT,omitempty"`
+	NoLSD       bool     `json:"noLSD,omitempty"`
+	NoUTP       bool     `json:"noUTP,omitempty"`
+	Encryption  string   `json:"encryption"`
+	Port        int      `json:"port"`
+	Connections int      `json:"connections"`
+	Up          int64    `json:"up"`
+}
+
+func (s *Settings) Mend() {
+	if s.Encryption != "force" && s.Encryption != "off" {
+		s.Encryption = "allow"
+	}
+	if s.Connections < 20 || s.Connections > 2000 {
+		s.Connections = 500
+	}
+	if s.MetaTimeout < 5 || s.MetaTimeout > 300 {
+		s.MetaTimeout = 60
+	}
+	if s.Port < 0 || s.Port > 65535 {
+		s.Port = 0
+	}
+	s.Up = max(0, s.Up)
+	s.SeedRatio = min(max(0, s.SeedRatio), 10000)
+	s.SeedMinutes = min(max(0, s.SeedMinutes), 43200)
+	s.Trackers = slices.DeleteFunc(slices.Clone(s.Trackers), func(t string) bool { return !Announce(t) })
+}
+
+func Announce(link string) bool {
+	low := strings.ToLower(link)
+	return len(link) <= 2048 && !strings.ContainsAny(link, " \t\r\n") &&
+		(strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") || strings.HasPrefix(low, "udp://") || strings.HasPrefix(low, "wss://"))
+}
+
+func (s Settings) Config(down int64) map[string]any {
+	return map[string]any{"dht": !s.NoDHT, "lsd": !s.NoLSD, "utp": !s.NoUTP, "encryption": s.Encryption,
+		"port": s.Port, "connections": s.Connections, "up": s.Up, "down": max(0, down)}
 }
 
 type Live struct {
@@ -43,10 +80,16 @@ type Task struct {
 	moved   func()
 	wait    time.Duration
 	details chan Event
+	send    func(map[string]any) error
+	renames map[string]string
 }
 
 func NewTask(f fetch.File, e *Engine, s Settings, changed func()) *Task {
-	return &Task{f: f, e: e, s: s, moved: changed, wait: 10 * time.Second, details: make(chan Event, 1)}
+	t := &Task{f: f, e: e, s: s, moved: changed, wait: 10 * time.Second, details: make(chan Event, 1)}
+	if e != nil {
+		t.send = e.Send
+	}
+	return t
 }
 
 func IsMagnet(link string) bool {
@@ -107,16 +150,25 @@ func (t *Task) key() int64 {
 func (t *Task) Want(want []bool) error {
 	t.mu.Lock()
 	tor := t.f.Torrent
-	if tor == nil || len(tor.Files) == 0 || len(want) != len(tor.Files) {
+	if tor == nil || len(tor.Files) == 0 || len(want) != len(tor.Files) || !slices.Contains(want, true) {
 		t.mu.Unlock()
 		return ErrPath
 	}
 	tor.Want = slices.Clone(want)
 	tor.Finished = false
 	tor.Pick = false
-	order := map[string]any{"op": "want", "id": tor.Key, "want": tor.Want}
+	t.f.Size = 0
+	for i, e := range tor.Files {
+		if want[i] {
+			t.f.Size += e.Size
+		}
+	}
+	order := map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": t.renames}
 	t.mu.Unlock()
-	return t.e.Send(order)
+	if t.moved != nil {
+		t.moved()
+	}
+	return t.send(order)
 }
 
 func (t *Task) Sequential(on bool) error {
@@ -124,11 +176,11 @@ func (t *Task) Sequential(on bool) error {
 	t.f.Torrent.Sequential = on
 	key := t.f.Torrent.Key
 	t.mu.Unlock()
-	return t.e.Send(map[string]any{"op": "sequential", "id": key, "on": on})
+	return t.send(map[string]any{"op": "sequential", "id": key, "on": on})
 }
 
 func (t *Task) Detail(ctx context.Context) ([]Tracker, []Peer, error) {
-	if err := t.e.Send(map[string]any{"op": "detail", "id": t.key()}); err != nil {
+	if err := t.send(map[string]any{"op": "detail", "id": t.key()}); err != nil {
 		return nil, nil, err
 	}
 	select {
@@ -168,7 +220,7 @@ func (t *Task) Run(ctx context.Context) error {
 	} else {
 		return trouble(Bad, "source")
 	}
-	if err := t.e.Send(order); err != nil {
+	if err := t.send(order); err != nil {
 		return failure(err)
 	}
 	for {
@@ -189,7 +241,7 @@ func (t *Task) Run(ctx context.Context) error {
 
 func (t *Task) unload(ready chan struct{}, take func() []Event) {
 	key := t.key()
-	if t.e.Send(map[string]any{"op": "unload", "id": key}) != nil {
+	if t.send(map[string]any{"op": "unload", "id": key}) != nil {
 		return
 	}
 	deadline := time.After(t.wait)
@@ -315,6 +367,7 @@ func (t *Task) meta(m Meta) (error, bool) {
 		for i, p := range renames {
 			named[strconv.Itoa(i)] = p
 		}
+		t.renames = named
 		order = map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": named}
 	})
 	t.mu.Lock()
@@ -322,13 +375,13 @@ func (t *Task) meta(m Meta) (error, bool) {
 	pick := t.f.Torrent.Pick
 	t.mu.Unlock()
 	if !pick {
-		if err := t.e.Send(order); err != nil {
+		if err := t.send(order); err != nil {
 			return failure(err), true
 		}
 	}
 	f := t.File()
 	if t.s.KeepTorrent && IsMagnet(f.URL) {
-		_ = t.e.Send(map[string]any{"op": "keep", "id": f.Torrent.Key, "path": filepath.Join(f.Dir, name+".torrent")})
+		_ = t.send(map[string]any{"op": "keep", "id": f.Torrent.Key, "path": filepath.Join(f.Dir, name+".torrent")})
 	}
 	return nil, false
 }

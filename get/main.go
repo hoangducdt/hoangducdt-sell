@@ -20,6 +20,7 @@ import (
 	"sell-get/internal/fetch"
 	"sell-get/internal/media"
 	"sell-get/internal/queue"
+	"sell-get/internal/torrent"
 )
 
 const (
@@ -54,18 +55,82 @@ func downloads() string {
 }
 
 type order struct {
-	Op     string            `json:"op"`
-	ID     int64             `json:"id"`
-	URL    string            `json:"url"`
-	Dir    *string           `json:"dir"`
-	Name   string            `json:"name"`
-	Hash   string            `json:"hash"`
-	Visit  fetch.Visit       `json:"visit"`
-	Media  *fetch.Media      `json:"media"`
-	Active *int              `json:"active"`
-	Parts  *int              `json:"parts"`
-	Limit  *int64            `json:"limit"`
-	Words  map[string]string `json:"words"`
+	Op      string            `json:"op"`
+	ID      int64             `json:"id"`
+	URL     string            `json:"url"`
+	Dir     *string           `json:"dir"`
+	Name    string            `json:"name"`
+	Hash    string            `json:"hash"`
+	Visit   fetch.Visit       `json:"visit"`
+	Media   *fetch.Media      `json:"media"`
+	Active  *int              `json:"active"`
+	Parts   *int              `json:"parts"`
+	Limit   *int64            `json:"limit"`
+	Words   map[string]string `json:"words"`
+	Pick    bool              `json:"pick"`
+	Want    []bool            `json:"want"`
+	On      bool              `json:"on"`
+	Torrent *torrentSettings  `json:"torrent"`
+}
+
+type torrentSettings struct {
+	SeedRatio   *int     `json:"seedRatio"`
+	SeedMinutes *int     `json:"seedMinutes"`
+	MetaTimeout *int     `json:"metaTimeout"`
+	Allocate    *bool    `json:"allocate"`
+	KeepTorrent *bool    `json:"keepTorrent"`
+	Trackers    []string `json:"trackers"`
+	NoDHT       *bool    `json:"noDHT"`
+	NoLSD       *bool    `json:"noLSD"`
+	NoUTP       *bool    `json:"noUTP"`
+	Encryption  string   `json:"encryption"`
+	Port        *int     `json:"port"`
+	Connections *int     `json:"connections"`
+	Up          *int64   `json:"up"`
+}
+
+func keep[T any](to *T, from *T) {
+	if from != nil {
+		*to = *from
+	}
+}
+
+func (c *torrentSettings) apply(s *torrent.Settings) {
+	keep(&s.SeedRatio, c.SeedRatio)
+	keep(&s.SeedMinutes, c.SeedMinutes)
+	keep(&s.MetaTimeout, c.MetaTimeout)
+	keep(&s.Allocate, c.Allocate)
+	keep(&s.KeepTorrent, c.KeepTorrent)
+	keep(&s.NoDHT, c.NoDHT)
+	keep(&s.NoLSD, c.NoLSD)
+	keep(&s.NoUTP, c.NoUTP)
+	keep(&s.Port, c.Port)
+	keep(&s.Connections, c.Connections)
+	keep(&s.Up, c.Up)
+	if c.Trackers != nil {
+		s.Trackers = c.Trackers
+	}
+	if c.Encryption != "" {
+		s.Encryption = c.Encryption
+	}
+}
+
+func sources(links []string) []string {
+	out := make([]string, len(links))
+	for i, link := range links {
+		out[i] = link
+		if !strings.Contains(link, ":") && torrent.IsFile(absolute(link)) {
+			out[i] = absolute(link)
+		}
+	}
+	return out
+}
+
+func absolute(path string) string {
+	if p, err := filepath.Abs(path); err == nil {
+		return p
+	}
+	return path
 }
 
 type hub struct {
@@ -108,8 +173,27 @@ func (h *hub) obey(o order) any {
 			dir = *o.Dir
 		}
 		var id int64
-		if id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media); err == nil {
+		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) {
+			id, err = h.q.AddTorrent(o.URL, dir, o.Pick)
+		} else {
+			id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media)
+		}
+		if err == nil {
 			return map[string]any{"ev": "added", "id": id}
+		}
+	case "files":
+		var f queue.Files
+		if f, err = h.q.Files(o.ID); err == nil {
+			return map[string]any{"ev": "files", "id": o.ID, "files": f.Files, "want": f.Want, "got": f.Got, "pick": f.Pick, "sequential": f.Seq, "info": f.Info}
+		}
+	case "want":
+		err = h.q.Want(o.ID, o.Want)
+	case "sequential":
+		err = h.q.Sequential(o.ID, o.On)
+	case "detail":
+		trackers, peers, bad := h.q.Detail(o.ID)
+		if err = bad; err == nil {
+			return map[string]any{"ev": "detail", "id": o.ID, "trackers": trackers, "peers": peers}
 		}
 	case "look":
 		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() {
@@ -156,6 +240,9 @@ func (h *hub) obey(o order) any {
 			}
 			if o.Words != nil {
 				s.Words = o.Words
+			}
+			if o.Torrent != nil {
+				o.Torrent.apply(&s.Torrent)
 			}
 		})
 	default:
@@ -395,7 +482,7 @@ func main() {
 	case len(args) > 0 && args[0] == "browser":
 		err = browser(os.Stdin, os.Stdout)
 	case len(args) > 1 && args[0] == "add":
-		err = add(args[1:])
+		err = add(sources(args[1:]))
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sell-get:", err)
