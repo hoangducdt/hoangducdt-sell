@@ -234,6 +234,7 @@ FloatingWindow {
                             required property int index
                             readonly property real level: index === 0 ? win.eq.pre : win.eq.gains[index - 1] ?? 0
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             Layout.fillHeight: true
                             StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; size: "small"; text: (band.level > 0 ? "+" : "") + band.level }
                             VSlider {

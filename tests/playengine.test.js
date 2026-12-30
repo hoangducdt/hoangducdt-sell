@@ -59,9 +59,9 @@ test("messages: only Sell's own requests and known events are heard", () => {
 });
 
 test("address: network and disc addresses only, never a local path or an option", () => {
-    for (const a of ["https://a.b/c.m3u8", "rtsp://cam/1", "dvd://", "smb://nas/phim/a.mkv", "cdda://"]) assert.strictEqual(E.address(" " + a + " "), a);
+    for (const a of ["https://a.b/c.m3u8", "rtsp://cam/1", "dvd://", "smb://nas/phim/a.mkv", "smb://nas/phim/Phim hay.mkv", "cdda://"]) assert.strictEqual(E.address(" " + a + " "), a);
     assert.strictEqual(E.address("www.a.b/c"), "https://www.a.b/c");
-    for (const a of ["/etc/passwd", "file:///etc/passwd", "--script=x", "javascript://x", "https://a b", "memory://x", "edl://x"]) assert.strictEqual(E.address(a), "");
+    for (const a of ["/etc/passwd", "file:///etc/passwd", "--script=x", "javascript://x", "https://a b", "smb://na s/phim", "smb://nas/a\nb", "memory://x", "edl://x"]) assert.strictEqual(E.address(a), "");
 });
 
 test("given: paths and network addresses from the command line, nothing else", () => {

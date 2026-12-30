@@ -237,6 +237,7 @@ FloatingWindow {
         restored = true;
         if (given.length === 1 && L.shareArgv(given[0])) { wanted = given[0]; openAddress(given[0]); }
         else if (given.length) openAll(given);
+        else if (Number(Quickshell.env("SELL_APP_ARGC")) > 0) { trouble = I18n.tr("Địa chỉ này không mở được"); placed = true; }
     }
 
     Engine {
@@ -429,7 +430,7 @@ FloatingWindow {
 
         Column {
             anchors.centerIn: parent
-            visible: win.wanted === "" && win.file === ""
+            visible: win.wanted === "" && win.file === "" && win.trouble === ""
             spacing: Theme.spacing.large
             MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "play_circle"; font.pixelSize: 72; color: Theme.colors.m3outline }
             Chip { anchors.horizontalCenter: parent.horizontalCenter; icon: "folder_open"; text: I18n.tr("Chọn video hoặc nhạc"); onClicked: win.choose() }
