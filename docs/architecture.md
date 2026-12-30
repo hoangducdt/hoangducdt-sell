@@ -79,7 +79,7 @@ mindmap
     files/
       sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén qua bsdtar / 7z trong bwrap · mpris: tên MPRIS của trình phát
     get/
-      sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn
+      sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · torrent: torrent và magnet qua một tiến trình con libtorrent, session.py
     night/
       sell-night – ánh sáng đêm: nói giao thức wlr-gamma-control · way: Wayland · colour: nhiệt độ thành bảng màu · plan: lịch
     clip/
@@ -136,7 +136,7 @@ flowchart TD
     PRN["services/Printers.qml: lib/printers.js"] -->|"tìm: ippfind; tuỳ chọn riêng: lpoptions"| CUPS["CUPS"]
     PRN -->|"thêm, đổi tên, bỏ: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"dòng JSON: nhiệt độ, lịch"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
-    APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → tệp xong, notify-send"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → tệp xong, notify-send; torrent, magnet → python3 -I session.py (libtorrent), JSON từng dòng"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"chỉ khi màn mở: top + ps mỗi 3 giây, nvidia-smi pmon hoặc /proc/PID/fdinfo"| PERFT["bảng ứng dụng: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: bản chưa lưu, phiên"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir, pack, extract; tiến độ, hỏi khi trùng tên"| FM

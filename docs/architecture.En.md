@@ -79,7 +79,7 @@ mindmap
     files/
       sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create and extract through bsdtar / 7z inside bwrap · mpris: the player's MPRIS name
     get/
-      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits
+      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py
     night/
       sell-night – night light over the wlr-gamma-control protocol · way: Wayland · colour: temperature to colour table · plan: the schedule
     clip/
@@ -136,7 +136,7 @@ flowchart TD
     PRN["services/Printers.qml: lib/printers.js"] -->|"finding: ippfind; own options: lpoptions"| CUPS["CUPS"]
     PRN -->|"add, rename, remove: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"JSON lines: temperature, schedule"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
-    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → finished file, notify-send"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart → finished file, notify-send; torrent, magnet → python3 -I session.py (libtorrent), JSON lines"]
     PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"only while the view is open: top + ps every 3 s, nvidia-smi pmon or /proc/PID/fdinfo"| PERFT["app table: CPU, RAM, GPU, VRAM"]
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open, save, stamp, hex, sums; keep, start: unsaved copies, session"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON lines: list, watch, copy, move, rename, mkdir, pack, extract; progress, name clash questions"| FM
