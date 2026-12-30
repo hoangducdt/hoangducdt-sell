@@ -109,3 +109,27 @@ test("parseGitStatus + gitShowArgv: parses porcelain v1 and rejects path travers
     assert.deepEqual(D.gitShowArgv("/repo", "src/a.js"), ["git", "-C", "/repo", "show", "HEAD:src/a.js"]);
     assert.equal(D.gitShowArgv("/repo", "../etc/passwd"), null);
 });
+
+test("G1+G3: parseGitStatus handles -z NUL-delimited UTF-8 Vietnamese names and renames", () => {
+    const raw = "#root\n/repo\n#status\n?? tên tiếng Việt.txt\0R  mới.js\0cũ.js\0 M src/a.js\0";
+    const s = D.parseGitStatus(raw);
+    assert.equal(s.root, "/repo");
+    assert.equal(s.files.length, 3);
+    assert.equal(s.files[0].path, "tên tiếng Việt.txt");
+    assert.equal(s.files[1].path, "mới.js");
+    assert.equal(s.files[1].origPath, "cũ.js");
+    assert.equal(s.files[1].status, "renamed");
+    assert.equal(s.files[2].path, "src/a.js");
+});
+
+test("G2: parseConflicts + resolveConflict handle diff3/zdiff3 ||||||| base section", () => {
+    const lines = ["top", "<<<<<<< HEAD", "ours", "||||||| base", "orig", "=======", "theirs", ">>>>>>> feat", "bot"];
+    const cs = D.parseConflicts(lines);
+    assert.equal(cs.length, 1);
+    assert.deepEqual(cs[0].left, ["ours"]);
+    assert.deepEqual(cs[0].base, ["orig"]);
+    assert.deepEqual(cs[0].right, ["theirs"]);
+    assert.deepEqual(D.resolveConflict(lines, cs[0], "left"), ["top", "ours", "bot"]);
+    assert.deepEqual(D.resolveConflict(lines, cs[0], "base"), ["top", "orig", "bot"]);
+    assert.deepEqual(D.resolveConflict(lines, cs[0], "right"), ["top", "theirs", "bot"]);
+});

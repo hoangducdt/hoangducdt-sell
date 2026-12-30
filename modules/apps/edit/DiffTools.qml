@@ -70,11 +70,13 @@ StyledRect {
         gitProc.command = Proc.run(argv);
         gitProc.running = true;
     }
-    function compareGitFile(rel: string): void {
+    function compareGitFile(rel: string, headRel: string): void {
         if (!gitRoot || !rel || gitShowProc.running) return;
-        const argv = D.gitShowArgv(gitRoot, rel);
+        const refPath = headRel || rel;
+        const argv = D.gitShowArgv(gitRoot, refPath);
         if (!argv) return;
         gitShowProc.rel = rel;
+        gitShowProc.headRel = refPath;
         gitShowProc.command = Proc.run(argv);
         gitShowProc.running = true;
     }
@@ -113,12 +115,13 @@ StyledRect {
     Process {
         id: gitShowProc
         property string rel: ""
+        property string headRel: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 const full = root.gitRoot + "/" + gitShowProc.rel;
                 win.openFile(full);
                 const workDoc = win.docs.find(x => x.file === full);
-                const headDoc = win.openMemoryTab("HEAD: " + gitShowProc.rel, text, true);
+                const headDoc = win.openMemoryTab("HEAD: " + (gitShowProc.headRel || gitShowProc.rel), text, true);
                 if (workDoc && headDoc) win.startCompare(headDoc.key, workDoc.key);
             }
         }
@@ -246,7 +249,7 @@ StyledRect {
                             required property var modelData
                             Layout.fillWidth: true; spacing: 6
                             StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; font.family: Theme.monoFamily; text: modelData.code + " " + modelData.path }
-                            Chip { visible: modelData.status === "modified" || modelData.status === "conflict"; text: I18n.tr("So với HEAD"); onClicked: root.compareGitFile(modelData.path) }
+                            Chip { visible: modelData.status === "modified" || modelData.status === "renamed" || modelData.status === "conflict"; text: I18n.tr("So với HEAD"); onClicked: root.compareGitFile(modelData.path, modelData.origPath || "") }
                             Chip { visible: modelData.status === "conflict"; text: I18n.tr("Giải xung đột"); onClicked: { win.openFile(root.gitRoot + "/" + modelData.path); root.mode = "merge"; } }
                         }
                     }
@@ -273,6 +276,7 @@ StyledRect {
                     Layout.fillWidth: true; spacing: 6
                     StyledText { Layout.fillWidth: true; size: "small"; text: I18n.tr("Xung đột dòng ") + (modelData.start + 1) + " (" + modelData.leftLabel + " ↔ " + modelData.rightLabel + ")" }
                     Chip { text: I18n.tr("Chọn trái"); onClicked: win.replaceDocLines(win.doc, D.resolveConflict(win.doc.buf.lines, modelData, "left")) }
+                    Chip { visible: Array.isArray(modelData.base); text: I18n.tr("Chọn gốc"); onClicked: win.replaceDocLines(win.doc, D.resolveConflict(win.doc.buf.lines, modelData, "base")) }
                     Chip { text: I18n.tr("Chọn phải"); onClicked: win.replaceDocLines(win.doc, D.resolveConflict(win.doc.buf.lines, modelData, "right")) }
                     Chip { text: I18n.tr("Chọn cả hai"); onClicked: win.replaceDocLines(win.doc, D.resolveConflict(win.doc.buf.lines, modelData, "both")) }
                 }
