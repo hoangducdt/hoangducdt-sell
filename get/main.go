@@ -58,6 +58,7 @@ type order struct {
 	Dir    *string           `json:"dir"`
 	Name   string            `json:"name"`
 	Hash   string            `json:"hash"`
+	Visit  fetch.Visit       `json:"visit"`
 	Active *int              `json:"active"`
 	Parts  *int              `json:"parts"`
 	Limit  *int64            `json:"limit"`
@@ -104,7 +105,7 @@ func (h *hub) obey(o order) any {
 			dir = *o.Dir
 		}
 		var id int64
-		if id, err = h.q.Add(o.URL, dir, o.Name, o.Hash); err == nil {
+		if id, err = h.q.AddFrom(o.URL, dir, o.Name, o.Hash, o.Visit); err == nil {
 			return map[string]any{"ev": "added", "id": id}
 		}
 	case "pause":

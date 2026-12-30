@@ -58,6 +58,27 @@ type Part struct {
 	Seal   string `json:"seal,omitempty"`
 }
 
+type Visit struct {
+	Page   string `json:"page,omitempty"`
+	Agent  string `json:"agent,omitempty"`
+	Cookie string `json:"cookie,omitempty"`
+}
+
+func (v Visit) Valid() bool {
+	for _, s := range []string{v.Page, v.Agent, v.Cookie} {
+		if len(s) > 64<<10 || strings.ContainsFunc(s, func(r rune) bool { return r < ' ' || r == 0x7f }) {
+			return false
+		}
+	}
+	return v.Page == "" || ValidLink(v.Page)
+}
+
+func SameSite(a, b string) bool {
+	x, errX := url.Parse(a)
+	y, errY := url.Parse(b)
+	return errX == nil && errY == nil && x.Scheme == y.Scheme && strings.EqualFold(x.Host, y.Host)
+}
+
 type File struct {
 	URL      string `json:"url"`
 	Dir      string `json:"dir"`
@@ -70,6 +91,7 @@ type File struct {
 	ETag     string `json:"etag,omitempty"`
 	Modified string `json:"modified,omitempty"`
 	Hash     string `json:"hash,omitempty"`
+	Visit    Visit  `json:"visit,omitzero"`
 	Parts    []Part `json:"parts,omitempty"`
 }
 
@@ -254,6 +276,15 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 		return nil, fault(Status, "bad address")
 	}
 	r.Header.Set("User-Agent", "sell-get/1")
+	if f.Visit.Agent != "" {
+		r.Header.Set("User-Agent", f.Visit.Agent)
+	}
+	if f.Visit.Page != "" {
+		r.Header.Set("Referer", f.Visit.Page)
+	}
+	if f.Visit.Cookie != "" {
+		r.Header.Set("Cookie", f.Visit.Cookie)
+	}
 	r.Header.Set("Accept-Encoding", "identity")
 	if from >= 0 {
 		span := fmt.Sprintf("bytes=%d-", from)

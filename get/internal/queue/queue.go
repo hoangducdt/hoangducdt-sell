@@ -100,6 +100,7 @@ var (
 	ErrDir   = errors.New("dir")
 	ErrHash  = errors.New("hash")
 	ErrNone  = errors.New("none")
+	ErrVisit = errors.New("visit")
 )
 
 const (
@@ -216,7 +217,7 @@ func (q *Queue) run(ctx context.Context, id int64, task *fetch.Task) {
 		var tr *fetch.Trouble
 		switch {
 		case err == nil:
-			j.State, j.Ended = Done, time.Now().UnixMilli()
+			j.State, j.Ended, j.Visit = Done, time.Now().UnixMilli(), fetch.Visit{}
 		case errors.As(err, &tr) && tr.Code == fetch.Network && j.State == Running && j.Tries < mostTries:
 			if j.Got() > start {
 				j.Tries = 0
@@ -257,12 +258,19 @@ func (q *Queue) trim() {
 }
 
 func (q *Queue) Add(link, dir, name, hash string) (int64, error) {
+	return q.AddFrom(link, dir, name, hash, fetch.Visit{})
+}
+
+func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64, error) {
 	link, hash = strings.TrimSpace(link), strings.ToLower(strings.TrimSpace(hash))
 	if !fetch.ValidLink(link) {
 		return 0, ErrLink
 	}
 	if hash != "" && !fetch.ValidHash(hash) {
 		return 0, ErrHash
+	}
+	if !visit.Valid() {
+		return 0, ErrVisit
 	}
 	q.mu.Lock()
 	if dir == "" {
@@ -285,7 +293,7 @@ func (q *Queue) Add(link, dir, name, hash string) (int64, error) {
 		shown = fetch.NameFor("", link)
 	}
 	q.jobs = append(q.jobs, &Job{ID: id, State: Queued, Added: time.Now().UnixMilli(),
-		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash}})
+		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit}})
 	q.fill()
 	q.mu.Unlock()
 	q.touched()
@@ -340,7 +348,7 @@ func (q *Queue) Restart(id int64) error {
 
 func (q *Queue) forget(j *Job) {
 	j.File.Drop()
-	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash}
+	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
@@ -350,6 +358,9 @@ func (q *Queue) Relink(id int64, link string) error {
 	}
 	return q.edit(id, func(j *Job) {
 		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
+			if !fetch.SameSite(j.URL, link) {
+				j.Visit = fetch.Visit{}
+			}
 			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
 		}
 	})
