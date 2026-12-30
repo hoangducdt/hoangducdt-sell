@@ -116,7 +116,16 @@ test("aur: both packages ship sell-drive, so go is optional only for the login m
     for (const p of [files.PKGBUILD, binFiles("1.2.3", sums).PKGBUILD]) {
         const go = /^ {4}'go: (.*)'$/m.exec(p);
         assert.ok(go, "go is an optdepends");
-        assert.match(go[1], /^Trình đăng nhập/);
+        assert.match(go[1], /^the Sell login manager/);
         assert.doesNotMatch(go[1], /OneDrive/);
     }
+});
+
+test("aur: optdepends are told in English, one line for every optional group (F10a)", () => {
+    const { opt, GROUP_EN } = require("../scripts/gen-aur.js");
+    const groups = [...require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "packages/optional.txt"), "utf8").matchAll(/^## (\w+)/gm)].map(m => m[1]);
+    assert.deepEqual(Object.keys(GROUP_EN).sort(), groups.sort());
+    for (const [p, d] of opt) assert.doesNotMatch(d, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, p + ": " + d);
+    const p = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "packaging/aur/PKGBUILD"), "utf8");
+    assert.doesNotMatch(/optdepends=\(\n([\s\S]*?)\n\)/.exec(p)[1], /[ạảãầấậẩẫăằắặẳẵẹẻẽềếệểễịỉĩọỏõồốộổỗơờớợởỡụủũưừứựửữỳỵỷỹđ]/i);
 });

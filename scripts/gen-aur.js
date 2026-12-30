@@ -7,11 +7,29 @@ const NOT_ARCH = { mpvpaper: "video wallpapers (CachyOS repo, or the AUR on Arch
 const BUILD_ONLY = ["go"];
 const req = names(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8")).filter(p => !NOT_ARCH[p] && !BUILD_ONLY.includes(p));
 const opt = Object.entries(NOT_ARCH);
+const GROUP_EN = {
+    record: "screen recording and screenshot editing",
+    mirror: "mirror one screen onto another (wl-mirror)",
+    codes: "QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)",
+    login: "SDDM login screen and Plymouth boot splash in the theme of the shell",
+    loginmanager: "the Sell login manager (experimental): built on the machine",
+    voice: "speech to text: the AI tab and dictation into apps (whisper.cpp on the machine, wtype to type)",
+    input: "Vietnamese input: fcitx5 + Lotus (AUR, needs paru)",
+    look: "GTK / cursor themes shared with the shell",
+    files: "file search in the launcher (@): plocate (index, fast) or fd",
+    photos: "file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran)",
+    archives: "file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip)",
+    pdf: "the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)",
+    fingerprint: "unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)",
+    onedrive: "OneDrive: files download on open, keep on this device, free up space, Nautilus menu",
+    gdrive: "Google Drive: files download on open, keep on this device, free up space, Nautilus menu; Docs / Sheets / Slides open in the browser",
+    cliphist: "the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store",
+};
 let desc = "", group = "";
 const groupDesc = {};
 for (const l of fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8").split("\n")) {
     const g = /^## ([^|]*)\|\s*(.*)$/.exec(l);
-    if (g) { group = g[1].trim(); desc = g[2].trim(); groupDesc[group] = desc; continue; }
+    if (g) { group = g[1].trim(); desc = GROUP_EN[group] ?? g[2].trim(); groupDesc[group] = desc; continue; }
     const p = l.replace(/#.*/, "").trim().split(/\s+/)[0];
     const known = opt.find(([q]) => q === p);
     if (known) known[1] += "; " + desc;
@@ -155,4 +173,4 @@ function main() {
     }
 }
 if (require.main === module) main();
-module.exports = { files, binFiles, req, opt };
+module.exports = { files, binFiles, req, opt, GROUP_EN };
