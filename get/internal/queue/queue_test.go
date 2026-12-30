@@ -309,3 +309,21 @@ func TestAFilePutInPlaceOfTheUnfinishedOneIsNeverRemoved(t *testing.T) {
 		}
 	}
 }
+
+func TestStartingAgainCountsTheTriesFromNought(t *testing.T) {
+	s, link, _, q := setup(t)
+	s.status.Store(503)
+	id, _ := q.Add(link+"/a", "", "", "")
+	tries := func() int { q.mu.Lock(); defer q.mu.Unlock(); return q.find(id).Tries }
+	until(t, "some tries", func() bool { return state(q, id) == Waiting && tries() > 0 })
+	q.Pause(id)
+	until(t, "paused", func() bool { return state(q, id) == Paused })
+	s.status.Store(0)
+	s.hold.Store(true)
+	if err := q.Restart(id); err != nil {
+		t.Fatal(err)
+	}
+	if n := tries(); n != 0 {
+		t.Fatalf("Restart kept %d tries: the next errors give up sooner", n)
+	}
+}

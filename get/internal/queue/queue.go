@@ -333,7 +333,7 @@ func (q *Queue) Restart(id int64) error {
 	return q.edit(id, func(j *Job) {
 		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
 			q.forget(j)
-			j.State, j.Trouble, j.Detail, j.Ended = Queued, "", "", 0
+			j.State, j.Trouble, j.Detail, j.Ended, j.Tries = Queued, "", "", 0, 0
 		}
 	})
 }
