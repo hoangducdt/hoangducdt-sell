@@ -39,8 +39,16 @@ FloatingWindow {
     property var tops: [0, 0]
     property var lefts: [0, 0]
     property var pair: null
+    property var pair3: null
+    property string midKey: ""
+    property bool triple: false
+    property bool splitBefore: false
     property var differences: []
+    property var differencesRight: []
+    property var diffOpts: ({ ignoreSpace: false, ignoreBlank: false, ignorePattern: "" })
+    property var syncPoints: []
     readonly property var leftDoc: docOf(keys[0]) ?? docs[0] ?? null
+    readonly property var midDoc: docOf(midKey)
     readonly property var rightDoc: docOf(keys[1]) ?? leftDoc
     readonly property int current: docs.indexOf(doc)
     property bool loaded: false
@@ -48,8 +56,8 @@ FloatingWindow {
     property string note: ""
     property var toClose: null
     property var jump: null
-    readonly property var doc: split && pane === 1 ? rightDoc : leftDoc
-    readonly property var view: split && pane === 1 && right.item ? right.item : leftView.item
+    readonly property var doc: triple && pane === 2 ? midDoc : (split && pane === 1 ? rightDoc : leftDoc)
+    readonly property var view: triple && pane === 2 && midView.item ? midView.item : (split && pane === 1 && right.item ? right.item : leftView.item)
     readonly property var reasons: ({ changed: I18n.tr("Tệp đã đổi bên ngoài, chưa ghi đè"), binary: I18n.tr("Đây không phải tệp văn bản"), large: I18n.tr("Tệp quá lớn (trên 256 MB)"),
         denied: I18n.tr("Không có quyền đọc hoặc ghi ở đây"), folder: I18n.tr("Đây không phải một tệp"), letters: I18n.tr("Bảng mã này không hợp với chữ trong tệp"), failed: I18n.tr("Không ghi được"), draft: I18n.tr("Không đọc được bản chưa lưu"), busy: I18n.tr("Tệp đang được đọc lại, thử lưu sau") })
     signal done()
@@ -127,7 +135,7 @@ FloatingWindow {
         closed = B.remember(closed, d.file, 30);
         for (const f of floats) if (f.doc === d) tighten(f);
         const rest = docs.filter(x => x !== d), near = rest[Math.min(i, rest.length - 1)]?.key ?? "";
-        if (pair && pair.indexOf(d.key) >= 0) stopCompare();
+        if ((pair && pair.indexOf(d.key) >= 0) || (pair3 && pair3.indexOf(d.key) >= 0)) stopCompare();
         const now = keys.slice();
         docs = rest;
         keys = [now[0] === d.key ? near : now[0], now[1] === d.key ? "" : now[1]];
@@ -211,11 +219,71 @@ FloatingWindow {
         split = s.split;
         if (list.length) keys = [list[s.current].key, list[s.right]?.key ?? ""];
         pane = s.pane;
-        for (const p of given) openFile(p);
+        const cli = D.parseCliMode(Quickshell.env("SELL_DIFF_MODE"), given, Quickshell.env("SELL_DIFF_OUT"));
+        if (cli) {
+            if (cli.mode === "dirdiff") {
+                if (!docs.length) add();
+                diffTools.openDirs(cli.paths);
+            } else if (cli.mode === "diff") {
+                openFile(cli.paths[0]);
+                openFile(cli.paths[1]);
+                const da = docs.find(x => x.file === cli.paths[0]), db = docs.find(x => x.file === cli.paths[1]);
+                if (da && db) startCompare(da.key, db.key);
+            } else if (cli.mode === "diff3") {
+                openThreePanes(cli.paths[0], cli.paths[1], cli.paths[2]);
+            } else if (cli.mode === "merge") {
+                const mid = cli.out || cli.paths[0];
+                openThreePanes(cli.paths[1], mid, cli.paths[2]);
+                diffTools.openMergeCli(cli.paths[0], cli.paths[1], cli.paths[2], cli.out);
+            }
+        } else {
+            for (const p of given) openFile(p);
+        }
         if (!docs.length) add();
         loaded = true;
         keep();
         focusView();
+    }
+
+    function openThreePanes(a: string, b: string, c: string): void {
+        openFile(a);
+        openFile(b);
+        openFile(c);
+        const da = docs.find(x => x.file === a), db = docs.find(x => x.file === b), dc = docs.find(x => x.file === c);
+        if (da && db && dc) startCompare3(da.key, db.key, dc.key);
+    }
+    function setDiffOpt(k: string, v: var): void {
+        const next = Object.assign({}, diffOpts);
+        next[k] = v;
+        diffOpts = next;
+        compareNow();
+    }
+    function addSyncPointNow(): void {
+        if (!pair || !leftView.item || !right.item) return;
+        const la = leftView.item.main ? leftView.item.main.h.l : 0;
+        const lb = right.item.main ? right.item.main.h.l : 0;
+        syncPoints = D.addSyncPoint(syncPoints, la, lb);
+        compareNow();
+        say(I18n.tr("Đã đặt điểm đồng bộ") + " (" + (la + 1) + " ↔ " + (lb + 1) + ")");
+    }
+    function clearSyncPoints(): void {
+        syncPoints = [];
+        compareNow();
+    }
+    function savePatch(): void {
+        const a = pair && docOf(pair[0]), b = pair && docOf(pair[1]);
+        if (!a || !b || !a.ready || !b.ready) return;
+        const patch = D.unifiedPatch(a.buf.lines, b.buf.lines, nameOf(a), nameOf(b), 3);
+        if (!patch) { say(I18n.tr("Hai tệp giống nhau")); return; }
+        const startDir = a.file ? E.dirOf(a.file) : Paths.home;
+        FilePicker.pick({ title: I18n.tr("Lưu tệp vá"), start: startDir + "/diff.patch", save: true }, p => {
+            if (!p) return;
+            job.go([io, "save", p, "UTF-8", "0", "any"], patch, code => say(code ? reasons.failed : I18n.tr("Đã lưu tệp vá")));
+        });
+    }
+    function writeTextFile(path: string, content: string, okText: string): void {
+        if (!path) return;
+        job.go([io, "save", path, "UTF-8", "0", "any"], content, code => say(code ? reasons.failed : okText));
     }
 
     function compare(): void {
@@ -226,21 +294,57 @@ FloatingWindow {
             FilePicker.pick({ title: I18n.tr("Mở tệp"), start: mine.file ? E.dirOf(mine.file) + "/" : "" }, p => { if (!p) return; win.openFile(p); const d = win.docs.find(x => x.file === p); if (d && d !== mine) win.startCompare(mine.key, d.key); });
         });
     }
-    function startCompare(a: string, b: string): void { pair = [a, b]; keys = [a, b]; split = true; pane = 0; compareNow(); focusView(); }
-    function stopCompare(): void { pair = null; differences = []; keys = [keys[0], ""]; pane = 0; }
+    function startCompare(a: string, b: string): void { if (!pair) splitBefore = split; triple = false; pair3 = null; midKey = ""; differencesRight = []; syncPoints = []; pair = [a, b]; keys = [a, b]; split = true; pane = 0; compareNow(); focusView(); }
+    function startCompare3(a: string, b: string, c: string): void { if (!pair) splitBefore = split; pair = [a, b]; pair3 = [a, b, c]; keys = [a, c]; midKey = b; split = true; triple = true; pane = 2; syncPoints = []; compareNow(); focusView(); }
+    function stopCompare(): void { pair = null; pair3 = null; triple = false; midKey = ""; differences = []; differencesRight = []; syncPoints = []; keys = [keys[0], ""]; pane = 0; split = splitBefore; }
     function compareNow(): void {
+        const opts = Object.assign({}, diffOpts, { syncPoints });
+        if (triple && pair3) {
+            const a = docOf(pair3[0]), m = docOf(pair3[1]), r = docOf(pair3[2]);
+            if (!a || !m || !r || !a.ready || !m.ready || !r.ready) return;
+            differences = D.hunks(a.buf.lines, m.buf.lines, opts);
+            differencesRight = D.hunks(m.buf.lines, r.buf.lines, opts);
+            const total = differences.length + differencesRight.length;
+            say(total ? total + " " + I18n.tr("chỗ khác") : I18n.tr("Ba tệp giống nhau"));
+            return;
+        }
         const a = pair && docOf(pair[0]), b = pair && docOf(pair[1]);
         if (!a || !b || !a.ready || !b.ready) return;
-        differences = D.hunks(a.buf.lines, b.buf.lines);
+        differences = D.hunks(a.buf.lines, b.buf.lines, opts);
         say(differences.length ? differences.length + " " + I18n.tr("chỗ khác") : I18n.tr("Hai tệp giống nhau"));
     }
     function kindFor(side: int): var {
+        if (triple && pair3) {
+            const hl = differences, hr = differencesRight;
+            if (side === 0) return l => D.kindAt(hl, "a", l);
+            if (side === 2) return l => D.kindAt3(hl, hr, l);
+            if (side === 1) return l => D.kindAt(hr, "b", l);
+            return null;
+        }
         const d = side ? rightDoc : leftDoc;
         if (!pair || !d || d.key !== pair[side]) return null;
         const list = differences;
         return l => D.kindAt(list, side ? "b" : "a", l);
     }
     function follow(side: int): void {
+        if (triple && pair3) {
+            if (pane !== side) return;
+            const lv = leftView.item, mv = midView.item, rv = right.item;
+            if (!lv || !mv || !rv || !lv.act || !mv.act || !rv.act) return;
+            if (side === 0) {
+                const ml = D.twin(differences, "a", lv.topLine);
+                mv.goLine(ml); mv.shift = lv.shift;
+                rv.goLine(D.twin(differencesRight, "a", ml)); rv.shift = lv.shift;
+            } else if (side === 2) {
+                lv.goLine(D.twin(differences, "b", mv.topLine)); lv.shift = mv.shift;
+                rv.goLine(D.twin(differencesRight, "a", mv.topLine)); rv.shift = mv.shift;
+            } else if (side === 1) {
+                const ml = D.twin(differencesRight, "b", rv.topLine);
+                mv.goLine(ml); mv.shift = rv.shift;
+                lv.goLine(D.twin(differences, "b", ml)); lv.shift = rv.shift;
+            }
+            return;
+        }
         const from = side ? right.item : leftView.item, to = side ? leftView.item : right.item;
         if (!split || !from || !to || !from.act || !to.act) return;
         if (!pair) {
@@ -256,6 +360,13 @@ FloatingWindow {
         to.shift = from.shift;
     }
     function nextDifference(delta: int): void {
+        if (triple && pair3) {
+            const list = pane === 1 ? differencesRight : differences;
+            const side = pane === 0 ? "a" : "b";
+            const h = view ? D.near(list, side, view.main.h.l, delta) : null;
+            if (h) view.select({ a: { l: h[side], c: 0 }, b: { l: h[side], c: 0 } });
+            return;
+        }
         const side = pane === 1 ? "b" : "a", h = view ? D.near(differences, side, view.main.h.l, delta) : null;
         if (h) view.select({ a: { l: h[side], c: 0 }, b: { l: h[side], c: 0 } });
     }
@@ -265,9 +376,22 @@ FloatingWindow {
         if (!e) return;
         T.change(d.buf, [T.caret(e.from.l, e.from.c)], [e], () => [T.caret(e.from.l, e.from.c)], "");
         d.touched();
-        if (pair) compareNow();
+        if (pair || pair3) compareNow();
     }
     function applyDiffHunk(dir: string): void {
+        if (triple && pair3) {
+            const a = docOf(pair3[0]), m = docOf(pair3[1]), r = docOf(pair3[2]);
+            if (!a || !m || !r) return;
+            const line = view && view.main ? view.main.h.l : 0;
+            if (dir === "a->b") {
+                const h = D.hunkAt(differences, pane === 0 ? "a" : "b", line) || D.near(differences, pane === 0 ? "a" : "b", line, 1);
+                if (h) replaceDocLines(m, D.applyHunk(a.buf.lines, m.buf.lines, h, "a->b"));
+            } else {
+                const h = D.hunkAt(differencesRight, pane === 1 ? "b" : "a", line) || D.near(differencesRight, pane === 1 ? "b" : "a", line, 1);
+                if (h) replaceDocLines(m, D.applyHunk(m.buf.lines, r.buf.lines, h, "b->a"));
+            }
+            return;
+        }
         const a = pair && docOf(pair[0]), b = pair && docOf(pair[1]);
         if (!a || !b || !differences.length) return;
         const side = pane === 1 ? "b" : "a";
@@ -800,7 +924,7 @@ FloatingWindow {
             Loader {
                 id: leftView
                 active: !!win.leftDoc
-                width: win.split ? Math.floor((parent.width - 1) / 2) : parent.width
+                width: win.triple ? Math.floor((parent.width - 2) / 3) : (win.split ? Math.floor((parent.width - 1) / 2) : parent.width)
                 height: parent.height
                 focus: true
                 sourceComponent: win.leftDoc && win.leftDoc.hex ? hexPane : leftPane
@@ -825,9 +949,35 @@ FloatingWindow {
             }
             Rectangle { visible: win.split; x: leftView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
             Loader {
+                id: midView
+                active: win.triple && !!win.midDoc
+                x: leftView.width + 1
+                width: win.triple ? Math.floor((parent.width - 2) / 3) : 0
+                height: parent.height
+                sourceComponent: win.midDoc && win.midDoc.hex ? hexPane : midPane
+                onLoaded: win.focusView()
+            }
+            Component {
+                id: midPane
+                EditView {
+                    doc: win.midDoc
+                    side: 2
+                    options: win.options
+                    query: finder.open ? finder.query : null
+                    diff: win.kindFor(2)
+                    onActiveChanged: if (active) win.pane = 2
+                    onKey: id => win.run(id)
+                    onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
+                    onSaid: text => win.say(text)
+                    onScrolled: win.follow(2)
+                    onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
+                }
+            }
+            Rectangle { visible: win.triple; x: midView.x + midView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
+            Loader {
                 id: right
                 active: win.split && !!win.rightDoc
-                x: leftView.width + 1
+                x: win.triple ? midView.x + midView.width + 1 : leftView.width + 1
                 width: parent.width - x
                 height: parent.height
                 sourceComponent: win.rightDoc && win.rightDoc.hex ? hexPane : rightPane
