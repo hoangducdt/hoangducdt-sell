@@ -22,12 +22,41 @@ ColumnLayout {
     readonly property var streams: Audio.appStreams
 
     function label(n: var): string { return n.description || n.nickname || n.name; }
-    function runPactl(argv: var): void {
+    function meterOf(key: string): real { return levels[key] ?? 0; }
+    function setDragging(active: bool): void {
+        draggingCount = Math.max(0, draggingCount + (active ? 1 : -1));
+        if (draggingCount === 0 && pendingRefresh) {
+            pendingRefresh = false;
+            refreshTimer.restart();
+        }
+    }
+    function toggleChannels(key: string): void {
+        const next = Object.assign({}, unlockedChannels);
+        next[key] = !next[key];
+        unlockedChannels = next;
+    }
+    function runPactl(key: string, argv: var): void {
         if (!argv || !argv.length) return;
-        pactlAct.command = Proc.run(argv);
+        AP.enqueueCmd(cmdQueue, key, argv);
+        drainQueue();
+    }
+    function drainQueue(): void {
+        if (pactlAct.running) return;
+        const next = AP.nextCmd(cmdQueue);
+        if (!next) {
+            if (draggingCount > 0) pendingRefresh = true;
+            else refreshTimer.restart();
+            return;
+        }
+        pactlAct.command = Proc.run(next);
         pactlAct.running = true;
     }
-    function meterOf(key: string): real { return levels[key] ?? 0; }
+    function setIfChanged(prop: string, nextVal: var): void {
+        const raw = JSON.stringify(nextVal);
+        if (snapCache[prop] === raw) return;
+        snapCache[prop] = raw;
+        page[prop] = nextVal;
+    }
 
     spacing: Theme.spacing.small
 
@@ -44,8 +73,19 @@ ColumnLayout {
     property bool showMonitors: false
     property bool meterOn: true
     property var levels: ({})
+    property var unlockedChannels: ({})
+    property int draggingCount: 0
+    property bool pendingRefresh: false
+    property var cmdQueue: AP.createQueue()
+    property var snapCache: ({})
     readonly property var meterTargets: AM.targetsFor(audioTabs.current, sinkList, sourceList, streams, routes, recs, showMonitors)
-    onStreamsChanged: if (!pactlSnap.running) pactlSnap.running = true
+    onStreamsChanged: if (draggingCount === 0 && !pactlSnap.running) pactlSnap.running = true
+
+    Timer {
+        id: refreshTimer
+        interval: 200
+        onTriggered: if (page.draggingCount === 0 && !pactlSnap.running) pactlSnap.running = true
+    }
 
     Process {
         id: pactlSnap
@@ -53,19 +93,20 @@ ColumnLayout {
         command: Proc.run(AP.snapshotArgv())
         stdout: StdioCollector {
             onStreamFinished: {
+                if (page.draggingCount > 0) { page.pendingRefresh = true; return; }
                 const snap = AP.parseSnapshot(text);
-                page.ports = AP.outputs(snap.sinks);
-                page.inputPorts = AP.inputPorts(snap.sources);
-                page.appSinks = AP.sinks(snap.sinks);
-                page.sinkList = AP.sinkDetails(snap.sinks);
-                page.sourceList = AP.sourceDetails(snap.sources);
-                page.routes = AP.routeDetails(snap.sinks, snap.inputs);
-                page.recs = AP.recordings(snap.sources, snap.outputs);
-                page.cardList = AP.cards(snap.cards);
+                page.setIfChanged("ports", AP.outputs(snap.sinks));
+                page.setIfChanged("inputPorts", AP.inputPorts(snap.sources));
+                page.setIfChanged("appSinks", AP.sinks(snap.sinks));
+                page.setIfChanged("sinkList", AP.sinkDetails(snap.sinks));
+                page.setIfChanged("sourceList", AP.sourceDetails(snap.sources));
+                page.setIfChanged("routes", AP.routeDetails(snap.sinks, snap.inputs));
+                page.setIfChanged("recs", AP.recordings(snap.sources, snap.outputs));
+                page.setIfChanged("cardList", AP.cards(snap.cards));
             }
         }
     }
-    Process { id: pactlAct; onExited: pactlSnap.running = true }
+    Process { id: pactlAct; onExited: page.drainQueue() }
     Process {
         id: meterProc
         running: page.visible && page.meterOn && page.meterTargets.length > 0
@@ -199,7 +240,7 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: modelData.name === portRow.modelData.active ? "check" : ""
-                            onClicked: if (!pactlAct.running && modelData.name !== portRow.modelData.active) page.runPactl(AP.setArgv(portRow.modelData.sink, modelData.name))
+                            onClicked: if (modelData.name !== portRow.modelData.active) page.runPactl("port:" + portRow.modelData.sink, AP.setArgv(portRow.modelData.sink, modelData.name))
                         }
                     }
                 }
@@ -210,6 +251,7 @@ ColumnLayout {
                 ColumnLayout {
                     id: sinkCard
                     required property var modelData
+                    readonly property string chKey: "sink:" + modelData.name
                     Layout.fillWidth: true
                     spacing: 2
                     SettingRow {
@@ -223,7 +265,10 @@ ColumnLayout {
                     }
                     AudioChannelsRow {
                         channels: sinkCard.modelData.channels
-                        onApplied: pcts => page.runPactl(AP.setSinkVolumeArgv(sinkCard.modelData.name, pcts))
+                        unlocked: !!page.unlockedChannels[sinkCard.chKey]
+                        onToggled: page.toggleChannels(sinkCard.chKey)
+                        onDragStateChanged: active => page.setDragging(active)
+                        onApplied: pcts => page.runPactl(sinkCard.chKey, AP.setSinkVolumeArgv(sinkCard.modelData.name, pcts))
                     }
                     SettingRow {
                         visible: sinkCard.modelData.digital
@@ -242,7 +287,7 @@ ColumnLayout {
                                     onClicked: {
                                         const cur = sinkCard.modelData.formats.filter(f => f !== "pcm");
                                         const next = on ? cur.filter(f => f !== modelData.id) : cur.concat([modelData.id]);
-                                        page.runPactl(AP.setSinkFormatsArgv(sinkCard.modelData.index, next));
+                                        page.runPactl("fmt:" + sinkCard.modelData.index, AP.setSinkFormatsArgv(sinkCard.modelData.index, next));
                                     }
                                 }
                             }
@@ -338,7 +383,7 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: modelData.name === inPortRow.modelData.active ? "check" : ""
-                            onClicked: if (!pactlAct.running && modelData.name !== inPortRow.modelData.active) page.runPactl(AP.setSourcePortArgv(inPortRow.modelData.source, modelData.name))
+                            onClicked: if (modelData.name !== inPortRow.modelData.active) page.runPactl("inport:" + inPortRow.modelData.source, AP.setSourcePortArgv(inPortRow.modelData.source, modelData.name))
                         }
                     }
                 }
@@ -348,6 +393,7 @@ ColumnLayout {
                 ColumnLayout {
                     id: srcCard
                     required property var modelData
+                    readonly property string chKey: "src:" + modelData.name
                     Layout.fillWidth: true
                     spacing: 2
                     SettingRow {
@@ -357,7 +403,7 @@ ColumnLayout {
                         IconButton {
                             icon: srcCard.modelData.mute ? "mic_off" : "mic"
                             padding: 4
-                            onClicked: page.runPactl(AP.setSourceMuteArgv(srcCard.modelData.name, !srcCard.modelData.mute))
+                            onClicked: page.runPactl("srcmute:" + srcCard.modelData.name, AP.setSourceMuteArgv(srcCard.modelData.name, !srcCard.modelData.mute))
                         }
                     }
                     AudioMeterBar {
@@ -366,7 +412,10 @@ ColumnLayout {
                     }
                     AudioChannelsRow {
                         channels: srcCard.modelData.channels
-                        onApplied: pcts => page.runPactl(AP.setSourceVolumeArgv(srcCard.modelData.name, pcts))
+                        unlocked: !!page.unlockedChannels[srcCard.chKey]
+                        onToggled: page.toggleChannels(srcCard.chKey)
+                        onDragStateChanged: active => page.setDragging(active)
+                        onApplied: pcts => page.runPactl(srcCard.chKey, AP.setSourceVolumeArgv(srcCard.modelData.name, pcts))
                     }
                 }
             }
@@ -382,6 +431,7 @@ ColumnLayout {
                   id: appItem
                   required property var modelData
                   readonly property var route: page.routes[String(modelData.id)] ?? null
+                  readonly property string chKey: "app:" + String(modelData.id)
                   Layout.fillWidth: true
                   spacing: 2
                   SettingRow {
@@ -400,7 +450,10 @@ ColumnLayout {
                   }
                   AudioChannelsRow {
                     channels: appItem.route ? appItem.route.channels : []
-                    onApplied: pcts => { if (appItem.route) page.runPactl(AP.setSinkInputVolumeArgv(appItem.route.input, pcts)); }
+                    unlocked: !!page.unlockedChannels[appItem.chKey]
+                    onToggled: page.toggleChannels(appItem.chKey)
+                    onDragStateChanged: active => page.setDragging(active)
+                    onApplied: pcts => { if (appItem.route) page.runPactl(appItem.chKey, AP.setSinkInputVolumeArgv(appItem.route.input, pcts)); }
                   }
                   SettingRow {
                     visible: appItem.route !== null && page.appSinks.length > 0
@@ -412,7 +465,7 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: appItem.route && modelData.name === appItem.route.sink ? "check" : ""
-                            onClicked: if (!pactlAct.running && appItem.route && modelData.name !== appItem.route.sink) page.runPactl(AP.moveArgv(appItem.route.input, modelData.name))
+                            onClicked: if (appItem.route && modelData.name !== appItem.route.sink) page.runPactl("move:" + appItem.route.input, AP.moveArgv(appItem.route.input, modelData.name))
                         }
                     }
                   }
@@ -434,6 +487,7 @@ ColumnLayout {
                 ColumnLayout {
                     id: recItem
                     required property var modelData
+                    readonly property string chKey: "rec:" + String(modelData.index)
                     Layout.fillWidth: true
                     spacing: 2
                     SettingRow {
@@ -443,12 +497,13 @@ ColumnLayout {
                         ValueSlider {
                             from: 0; to: 150; suffix: "%"
                             value: recItem.modelData.volume
-                            onMoved: v => page.runPactl(AP.setSourceOutputVolumeArgv(recItem.modelData.index, [Math.round(v)]))
+                            onDraggingChanged: page.setDragging(dragging)
+                            onMoved: v => page.runPactl("recvol:" + recItem.modelData.index, AP.setSourceOutputVolumeArgv(recItem.modelData.index, [Math.round(v)]))
                         }
                         IconButton {
                             icon: recItem.modelData.mute ? "mic_off" : "mic"
                             padding: 4
-                            onClicked: page.runPactl(AP.setSourceOutputMuteArgv(recItem.modelData.index, !recItem.modelData.mute))
+                            onClicked: page.runPactl("recmute:" + recItem.modelData.index, AP.setSourceOutputMuteArgv(recItem.modelData.index, !recItem.modelData.mute))
                         }
                     }
                     AudioMeterBar {
@@ -457,7 +512,10 @@ ColumnLayout {
                     }
                     AudioChannelsRow {
                         channels: recItem.modelData.channels
-                        onApplied: pcts => page.runPactl(AP.setSourceOutputVolumeArgv(recItem.modelData.index, pcts))
+                        unlocked: !!page.unlockedChannels[recItem.chKey]
+                        onToggled: page.toggleChannels(recItem.chKey)
+                        onDragStateChanged: active => page.setDragging(active)
+                        onApplied: pcts => page.runPactl(recItem.chKey, AP.setSourceOutputVolumeArgv(recItem.modelData.index, pcts))
                     }
                     SettingRow {
                         visible: page.sourceList.length > 0
@@ -473,7 +531,7 @@ ColumnLayout {
                                     text: modelData.label
                                     icon: modelData.name === recItem.modelData.source ? "check" : (modelData.isMonitor ? "hearing" : "mic")
                                     selected: modelData.name === recItem.modelData.source
-                                    onClicked: if (!pactlAct.running && modelData.name !== recItem.modelData.source) page.runPactl(AP.moveSourceOutputArgv(recItem.modelData.index, modelData.name))
+                                    onClicked: if (modelData.name !== recItem.modelData.source) page.runPactl("recmove:" + recItem.modelData.index, AP.moveSourceOutputArgv(recItem.modelData.index, modelData.name))
                                 }
                             }
                         }
@@ -517,7 +575,7 @@ ColumnLayout {
                                     icon: modelData.name === cardItem.modelData.activeProfile ? "check" : ""
                                     selected: modelData.name === cardItem.modelData.activeProfile
                                     enabled: modelData.available || modelData.name === cardItem.modelData.activeProfile
-                                    onClicked: if (!pactlAct.running && modelData.name !== cardItem.modelData.activeProfile) page.runPactl(AP.setCardProfileArgv(cardItem.modelData.name, modelData.name))
+                                    onClicked: if (modelData.name !== cardItem.modelData.activeProfile) page.runPactl("prof:" + cardItem.modelData.name, AP.setCardProfileArgv(cardItem.modelData.name, modelData.name))
                                 }
                             }
                         }
@@ -535,7 +593,8 @@ ColumnLayout {
                                 decimals: 0
                                 suffix: " ms"
                                 value: modelData.latencyMs
-                                onMoved: v => page.runPactl(AP.setLatencyOffsetArgv(cardItem.modelData.name, modelData.name, Math.round(v)))
+                                onDraggingChanged: page.setDragging(dragging)
+                                onMoved: v => page.runPactl("lat:" + cardItem.modelData.name + ":" + modelData.name, AP.setLatencyOffsetArgv(cardItem.modelData.name, modelData.name, Math.round(v)))
                             }
                         }
                     }

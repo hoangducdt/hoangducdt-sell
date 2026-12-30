@@ -164,16 +164,18 @@ test("cards + setCardProfileArgv + setLatencyOffsetArgv", () => {
             "off": { description: "Off", priority: 0, available: true }
         },
         ports: {
-            "headphone-output": { description: "Headphone", latency_offset: 50000, availability: "available" },
-            "unused-port": { description: "Unused", latency_offset: 0, availability: "not available" }
+            "headphone-output": { description: "Headphone", latency_offset: "50000 usec", availability: "available" },
+            "line-output": { description: "Line Out", latency_offset: "-25000 usec", availability: "available" },
+            "unused-port": { description: "Unused", latency_offset: "0 usec", availability: "not available" }
         }
     }]);
     const list = P.cards(raw);
     assert.equal(list.length, 1);
     assert.equal(list[0].label, "Sony WH-1000XM5");
     assert.equal(list[0].profiles[0].name, "a2dp-sink");
-    assert.equal(list[0].ports.length, 1);
+    assert.equal(list[0].ports.length, 2);
     assert.equal(list[0].ports[0].latencyMs, 50);
+    assert.equal(list[0].ports[1].latencyMs, -25);
     assert.deepEqual(P.setCardProfileArgv("bluez_card.AA_BB", "headset-head-unit"), ["pactl", "set-card-profile", "bluez_card.AA_BB", "headset-head-unit"]);
     assert.deepEqual(P.setLatencyOffsetArgv("bluez_card.AA_BB", "headphone-output", 125), ["pactl", "set-port-latency-offset", "bluez_card.AA_BB", "headphone-output", "125000"]);
     assert.deepEqual(P.setLatencyOffsetArgv("bluez_card.AA_BB", "headphone-output", 9999), ["pactl", "set-port-latency-offset", "bluez_card.AA_BB", "headphone-output", "500000"]);
@@ -186,4 +188,14 @@ test("parseSnapshot splits all five pactl json sections", () => {
     assert.equal(snap.inputs, "[]");
     assert.equal(snap.outputs, '[{"index":4}]');
     assert.equal(snap.cards, '[{"index":5}]');
+});
+
+test("A2: command queue coalesces same-key slider updates and never drops final value", () => {
+    const q = P.createQueue();
+    P.enqueueCmd(q, "sink:a", ["pactl", "set-sink-volume", "a", "50%"]);
+    P.enqueueCmd(q, "sink:a", ["pactl", "set-sink-volume", "a", "80%"]);
+    P.enqueueCmd(q, "lat:c:p", ["pactl", "set-port-latency-offset", "c", "p", "10000"]);
+    assert.deepEqual(P.nextCmd(q), ["pactl", "set-sink-volume", "a", "80%"]);
+    assert.deepEqual(P.nextCmd(q), ["pactl", "set-port-latency-offset", "c", "p", "10000"]);
+    assert.equal(P.nextCmd(q), null);
 });

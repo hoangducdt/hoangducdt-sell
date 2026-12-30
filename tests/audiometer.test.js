@@ -41,3 +41,14 @@ test("targetsFor: selects only targets visible on the active tab", () => {
     assert.deepEqual(M.targetsFor(4, sinks, sources, streams, routes, recs, false), ["s:mic1", "s:sink1.monitor"]);
     assert.deepEqual(M.targetsFor(5, sinks, sources, streams, routes, recs, false), []);
 });
+
+test("A4: sell-meter peak detect stream does not trigger Privacy mic indicator", () => {
+    const Privacy = require("../lib/privacy.js");
+    const AS = require("../lib/audiostreams.js");
+    const links = [
+        { active: true, source: { cls: "Audio/Source" }, target: { cls: "Stream/Input/Audio", props: { "application.name": "sell-meter", "media.name": "Peak detect", "application.process.binary": "parec" } } },
+        { active: true, source: { cls: "Audio/Source" }, target: { cls: "Stream/Input/Audio", props: { "application.name": "OBS", "media.name": "Mic/Aux" } } }
+    ];
+    const u = Privacy.usage(links, [], AS.streamInfo);
+    assert.deepEqual(u.mic, ["OBS"]);
+});
