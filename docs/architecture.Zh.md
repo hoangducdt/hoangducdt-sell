@@ -80,7 +80,7 @@ mindmap
     files/
       sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包，archive.Book · lan: 发现 DLNA / Chromecast，SSDP、mDNS并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称 · disks: 通过 UDisks2 管理磁盘
     get/
-      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
+      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · torrent: 通过一个 libtorrent 子进程 session.py 下载种子和磁力链接 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
     browser/
       适用于 Edge、Brave、Firefox 的 Manifest V3 浏览器扩展：background.js、button.js、rules.js、popup – 携 cookie/referer 接管下载、检测 HLS/DASH 流、图片/视频悬浮下载按钮、右键菜单
     night/
@@ -143,7 +143,7 @@ flowchart TD
     PRN -->|"添加、重命名、移除：pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"逐行 JSON：色温、时间表"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
     BEXT["browser/ 浏览器扩展（scripts/browser-link.sh）"] -->|"Native Messaging：sell-get browser"| GETD
-    APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart，media → yt-dlp，notify-send"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart，media → yt-dlp，种子和磁力链接 → session.py（libtorrent），ftp → curl，notify-send"]
     PERF["modules/dashboard/Perf*.qml: lib/processes.js, lib/gpuprocs.js, lib/perfextra.js"] -->|"仅在视图打开时：/proc、/sys、lsblk、busctl SMART、nvidia-smi、systemctl、top + ps"| PERFT["性能：CPU/内存/磁盘/网络/GPU/风扇、应用表、服务"]
     AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl、scripts/audio-meter.py（parec）"| SYS
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open、save、stamp、hex、sums；keep、start；scripts/diff.sh 用于 CLI / Git"| EIO["scripts/edit-io.sh"]

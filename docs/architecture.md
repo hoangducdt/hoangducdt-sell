@@ -80,7 +80,7 @@ mindmap
     files/
       sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén và quản lý gói nén, archive.Book qua bsdtar / 7z trong bwrap · lan: tìm thiết bị DLNA / Chromecast, SSDP, mDNS, phát qua HTTP cục bộ · mpris: tên MPRIS của trình phát · disks: ổ đĩa qua UDisks2
     get/
-      sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · media: tải video / HLS / DASH qua yt-dlp · browser, pack: cầu Native Messaging và đóng gói tiện ích .crx / .xpi
+      sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · torrent: torrent và magnet qua một tiến trình con libtorrent, session.py · media: tải video / HLS / DASH qua yt-dlp · browser, pack: cầu Native Messaging và đóng gói tiện ích .crx / .xpi
     browser/
       tiện ích trình duyệt Manifest V3 cho Edge, Brave, Firefox: background.js, button.js, rules.js, popup – chuyển lượt tải kèm cookie/referer, phát hiện luồng HLS/DASH, nút tải trên ảnh/video, menu chuột phải
     night/
@@ -143,7 +143,7 @@ flowchart TD
     PRN -->|"thêm, đổi tên, bỏ: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"dòng JSON: nhiệt độ, lịch"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
     BEXT["browser/ tiện ích trình duyệt (scripts/browser-link.sh)"] -->|"Native Messaging: sell-get browser"| GETD
-    APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart, media → yt-dlp, notify-send"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON từng dòng: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart, media → yt-dlp, torrent và magnet → session.py (libtorrent), ftp → curl, notify-send"]
     PERF["modules/dashboard/Perf*.qml: lib/processes.js, lib/gpuprocs.js, lib/perfextra.js"] -->|"chỉ khi màn mở: /proc, /sys, lsblk, busctl SMART, nvidia-smi, systemctl, top + ps"| PERFT["hiệu năng: CPU/RAM/ổ đĩa/mạng/GPU/quạt, bảng ứng dụng, dịch vụ"]
     AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl, scripts/audio-meter.py (parec)"| SYS
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open, save, stamp, hex, sums; keep, start; scripts/diff.sh cho CLI / Git"| EIO["scripts/edit-io.sh"]
