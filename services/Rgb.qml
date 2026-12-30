@@ -49,7 +49,7 @@ Singleton {
     }
     onActiveChanged: {
         if (active) { status = "starting"; serverFails = 0; serverSince = Date.now(); server.running = true; firstList.restart(); }
-        else { serverAgain.stop(); server.running = false; firstList.stop(); devices = []; status = "idle"; }
+        else { serverAgain.stop(); server.running = false; firstList.stop(); applyLater.stop(); steps = []; stepAt = 0; devices = []; status = "idle"; }
     }
     property int serverFails: 0
     property real serverSince: 0
@@ -121,6 +121,7 @@ Singleton {
         applier.running = true;
     }
     function stepDone(code: int, err: string): void {
+        if (!active) { steps = []; return; }
         const step = steps[stepAt];
         const range = R.colorRange(err);
         if (step && step.key && range && !stepRetried) {

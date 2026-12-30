@@ -146,3 +146,12 @@ test("B20: openrgb writes its refusals to stdout, so the shell reads both stream
         assert.match(proc[0], /onExited: code => [^\n]*\w+Out\.text/, f);
     }
 });
+
+test("B20 (Codex): turning RGB off mid-apply drops the queued per-device calls, so no command runs after it", () => {
+    const qml = read("services/Rgb.qml");
+    const off = /onActiveChanged: \{[\s\S]*?else \{([^\n]*)\}/.exec(qml);
+    assert.ok(off, "the off branch");
+    assert.match(off[1], /applyLater\.stop\(\)/);
+    assert.match(off[1], /steps = \[\]/);
+    assert.match(qml, /function stepDone\(code: int, err: string\): void \{\s*if \(!active\) \{ steps = \[\]; return; \}/);
+});
