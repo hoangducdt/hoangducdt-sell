@@ -47,6 +47,12 @@ Singleton {
     function barEdgeFor(screenName: string): string {
         return Edge.barEdge(Config.forScreen("bar", screenName, "position", "top"));
     }
+    function barOnScreen(screenName: string): bool {
+        return barOn && Edge.allowedScreens(Config.screensOf("bar"), Quickshell.screens.map(s => s.name)).includes(screenName);
+    }
+    function dockOnScreen(screenName: string): bool {
+        return Config.get("dock.enabled", true) && Edge.allowedScreens(Config.screensOf("dock"), Quickshell.screens.map(s => s.name)).includes(screenName);
+    }
     function panelPlaceFor(screenName: string, side: string, fromBar: bool): var {
         return Edge.panelPlace(barOn ? barEdgeFor(screenName) : "top", side, fromBar);
     }

@@ -93,3 +93,15 @@ test("lock and login screens ask twice before reboot / power off; the greeter ru
     assert.match(lock, /onClicked: if \(!root\.preview\) root\.powerPress\(parent\.modelData\.id\)/);
     assert.match(greeter, /function power\(id: string\): void \{\s*if \(powerProc\.running \|\| !\["suspend", "reboot", "poweroff"\]\.includes\(id\)\) return;/);
 });
+
+test("a bar that goes away says so; hot corners give way only to a bar or dock that is on that screen (AGY-13)", () => {
+    assert.match(read("modules/bar/Bar.qml"), /Component\.onDestruction: ShellState\.setBarShown\(modelData\?\.name \?\? "", false\)/);
+    const t = read("theme/Theme.qml");
+    assert.match(t, /function barOnScreen[^}]*Edge\.allowedScreens\(Config\.screensOf\("bar"\)/);
+    assert.match(t, /function dockOnScreen[^}]*Edge\.allowedScreens\(Config\.screensOf\("dock"\)/);
+    for (const f of ["modules/corners/Corners.qml", "modules/settings/pages/DockDesktopPage.qml"]) {
+        assert.match(read(f), /Theme\.barOnScreen\(/, f);
+        assert.match(read(f), /Theme\.dockOnScreen\(/, f);
+        assert.doesNotMatch(read(f), /Config\.get\("dock\.enabled", true\) && Theme\.dockEdgeFor|Theme\.barOn \?/, f);
+    }
+});
