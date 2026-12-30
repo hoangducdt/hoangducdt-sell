@@ -59,6 +59,9 @@ depends=(
     'socat'
     'tela-circle-icon-theme-standard'
     'tela-circle-icon-theme-dracula'
+    'udisks2'
+    'dosfstools'
+    'exfatprogs'
 )
 optdepends=(
     'mpvpaper: video wallpapers (CachyOS repo, or the AUR on Arch)'
@@ -99,6 +102,10 @@ optdepends=(
     'fuse3: OneDrive: files download on open, keep on this device, free up space, Nautilus menu'
     'nautilus-python: OneDrive: files download on open, keep on this device, free up space, Nautilus menu'
     'cliphist: the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store'
+    'ntfs-3g: format drives as NTFS, btrfs, XFS and F2FS'
+    'btrfs-progs: format drives as NTFS, btrfs, XFS and F2FS'
+    'xfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
+    'f2fs-tools: format drives as NTFS, btrfs, XFS and F2FS'
 )
 makedepends=('git' 'go')
 provides=('hoangducdt-sell')

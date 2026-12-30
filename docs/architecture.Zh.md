@@ -24,7 +24,7 @@ mindmap
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · undo – 撤销提示条 · osd · dictation – 聆听提示条 · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       couch – 沙发模式：手柄用全屏菜单 · gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
-      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信，压缩包 ArchiveDialog + PackDialog · edit – 文本编辑器与对比：lib/textbuf.js、lib/editcmds.js、DiffTools.qml 双/三栏 + 目录 + Git，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：Engine.qml 使用 mpv + lib/playengine.js，转码 lib/playconvert.js，局域网 LanLink.qml，MPRIS 经 sell-files mpris · pdf – PDF 阅读器：lib/pdf.js，scripts/pdf-worker.py 在沙箱中读取 · get – 下载管理器：GetWindow、GetChoice、GetRow 与 sell-get 通信
+      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信，压缩包 ArchiveDialog + PackDialog · edit – 文本编辑器与对比：lib/textbuf.js、lib/editcmds.js、DiffTools.qml 双/三栏 + 目录 + Git，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：Engine.qml 使用 mpv + lib/playengine.js，转码 lib/playconvert.js，局域网 LanLink.qml，MPRIS 经 sell-files mpris · pdf – PDF 阅读器：lib/pdf.js，scripts/pdf-worker.py 在沙箱中读取 · get – 下载管理器：GetWindow、GetChoice、GetRow 与 sell-get 通信 · disks – 磁盘：格式化、分区、加密、磁盘镜像
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
       settings/pages – 含 AudioPage：AudioMeterBar、AudioChannelsRow、录音与 PipeWire 设备配置
@@ -71,14 +71,14 @@ mindmap
       packages/polkit root 辅助程序
       lint · smoke-headless · smoke-tour – 在无头 niri 中打开所有部分，CI · codeql – 在本机运行与 CI 相同的 CodeQL · quickshell-next – 每周 CI · gen-settings-index · gen-emoji – emoji 库 · gen-material-icons – 选择器用的图标名称 · icon-index – 查找图标文件 · link · install · i18n – vi/en/zh 消息
       gen-sounds · gen-sddm-bg · gen-wallpaper · gen-fetch-logos – 自制音效、登录背景、README 壁纸、fastfetch 动态 logo
-      real-tour – 通过 IPC + grim 在真实会话中打开每个部分，不改设置 · real-admin-apply · real-admin-check – 安装 root 助手 + polkit，由用户输入密码，把已安装的副本与仓库比对 · dev-nested · dev/headless – 无显示器的 niri 测试环境 · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量 · dev/netdrive-sftp – 沙箱中的真实 SFTP 挂载 · dev/wol-capture – 抓取 Wake-on-LAN 数据包 · dev/pipewire-private – 看不到真实声卡的独立 PipeWire · dev/mpris-fake – 假的 MPRIS 播放器
+      real-tour – 通过 IPC + grim 在真实会话中打开每个部分，不改设置 · real-admin-apply · real-admin-check – 安装 root 助手 + polkit，由用户输入密码，把已安装的副本与仓库比对 · dev-nested · dev/headless – 无显示器的 niri 测试环境 · dev/settings-cycle – 浏览设置时的警告 · readme-shots – README 截图 · dev/vinput – 虚拟鼠标 + 按键 · dev/upower-mock – 模拟 UPower · dev/onedrive-fake – 模拟 OneDrive / Google Drive 守护进程 · dev/anim-measure · dev/frame-log – 流畅度：Qt 日志，不截图 · dev/icon-probe – 引发警告的图标 · dev/aa-measure – 真机抗锯齿测量 · dev/netdrive-sftp – 沙箱中的真实 SFTP 挂载 · dev/wol-capture – 抓取 Wake-on-LAN 数据包 · dev/pipewire-private – 看不到真实声卡的独立 PipeWire · dev/mpris-fake – 假的 MPRIS 播放器 · fake-udisks – 私有总线上的模拟 UDisks2，用于测试磁盘应用
       git-guard + .githooks/ – 提交作者 hook · agent-room – 多 agent 讨论室
     site/
       公开网站，通过 pages.yml 发布到 GitHub Pages：content.js – 3 种语言的文字 · drive、privacy – 用于 Google OAuth 同意屏幕的 Sell Drive · style.css、app.js · 由 scripts/gen-site 构建，指南取自 README，配色取自 lib/palette
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
-      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包，archive.Book · lan: 发现 DLNA / Chromecast，SSDP、mDNS并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称
+      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包，archive.Book · lan: 发现 DLNA / Chromecast，SSDP、mDNS并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称 · disks: 通过 UDisks2 管理磁盘
     get/
       sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
     browser/
@@ -135,6 +135,8 @@ flowchart TD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
     APPP["app-play.qml: Engine.qml (mpv), lib/play*.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
     APPP -->|"逐行 JSON：发现并投屏 DLNA / Chromecast"| LAN["sell-files lan: files/internal/lan"]
+    APPD["app-disks.qml: disks/DisksWindow.qml, lib/disks.js"] -->|"逐行 JSON：输出所有磁盘快照，接收命令"| DSK["sell-files disks: files/internal/disks"]
+    DSK -->|"系统 D-Bus；拒绝运行系统的磁盘"| UDK["org.freedesktop.UDisks2"]
     MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"打开、绘制页面、文字、查找、复制；BMP 图像输出到 XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: bwrap 中的 poppler-glib：只能看到这一个文件，无网络"]
     PRN["services/Printers.qml: lib/printers.js"] -->|"查找：ippfind；个人选项：lpoptions"| CUPS["CUPS"]

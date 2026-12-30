@@ -2,57 +2,85 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/disks.js");
 
-const blk = {
-    path: "/org/freedesktop/UDisks2/block_devices/loop3",
-    device: "/dev/loop3",
-    id: "loop-3-id",
-    size: 134217728,
-    idUUID: "uuid-3",
-    isLoop: true,
-    loopBackingFile: "/tmp/test.img"
-};
+const M = D.MIB;
+const disk = { path: "/b/sdy", device: "/dev/sdy", id: "by-id-sdy", size: 600 * M, idUUID: "u0", tableType: "gpt" };
+const part = { path: "/b/sdy1", device: "/dev/sdy1", id: "p1", size: 200 * M, idUUID: "u1", idType: "ext4", idLabel: "Mot", hasFilesystem: true, isPartition: true, partTable: "/b/sdy", partFlags: 4, partType: "x", partName: "" };
+const view = { block: disk, segments: [{ kind: "part", blockPath: "/b/sdy1", offset: M, size: 200 * M, frac: 0.33 }, { kind: "free", offset: 201 * M, size: 398 * M, frac: 0.66 }] };
 
-test("guardOf + confirmTarget + confirmMatches require exact drive name", () => {
-    assert.deepEqual(D.guardOf(blk), { device: "/dev/loop3", id: "loop-3-id", size: 134217728, uuid: "uuid-3" });
-    assert.equal(D.confirmTarget(blk), "loop3");
-    assert.equal(D.confirmMatches("loop3", blk), true);
-    assert.equal(D.confirmMatches("loop30", blk), false);
-    assert.equal(D.confirmMatches("", blk), false);
-    assert.equal(D.diskTitle({ block: blk }), "test.img (loop3)");
+test("what destroys data needs the exact device name", () => {
+    for (const mode of D.TYPED) {
+        const form = { scheme: "gpt", fsType: "ext4", file: "/a.img" };
+        assert.equal(D.plan(mode, disk, form, view), null, mode);
+        assert.equal(D.plan(mode, disk, { ...form, typed: "sdy1" }, view), null, mode);
+        assert.ok(D.plan(mode, disk, { ...form, typed: " sdy " }, view), mode);
+    }
+    assert.equal(D.confirmMatches("", {}), false);
 });
 
-test("destructive request builders always embed Guard and enforce passphrase for LUKS", () => {
-    const fd = JSON.parse(D.formatDiskLine(1, blk, "gpt", true));
-    assert.equal(fd.op, "formatDisk");
-    assert.equal(fd.eraseZero, true);
-    assert.equal(fd.guard.device, "/dev/loop3");
-
-    assert.equal(D.formatPartLine(2, blk, "ext4", "Data", true, "", false), "");
-    const fp = JSON.parse(D.formatPartLine(2, blk, "ext4", "Data", true, "secret", false));
-    assert.equal(fp.luks, true);
-    assert.equal(fp.passphrase, "secret");
-    assert.equal(fp.guard.uuid, "uuid-3");
-
-    const cp = JSON.parse(D.createPartLine(3, blk, 1048576, 67108864, "", "data", "btrfs", "Work", false, "", false));
-    assert.equal(cp.op, "createPartition");
-    assert.equal(cp.fsType, "btrfs");
-    assert.equal(cp.guard.size, 134217728);
-
-    const dp = JSON.parse(D.deletePartLine(4, blk));
-    assert.equal(dp.op, "deletePartition");
-    assert.equal(dp.guard.id, "loop-3-id");
-
-    const rst = JSON.parse(D.restoreLine(5, blk, "/tmp/in.img"));
-    assert.equal(rst.op, "restoreImage");
-    assert.equal(rst.guard.device, "/dev/loop3");
+test("what writes carries the identity of the device", () => {
+    const r = JSON.parse(D.request(7, "formatDisk", disk, { scheme: "gpt" }));
+    assert.deepEqual(r, { id: 7, op: "formatDisk", scheme: "gpt", path: "/b/sdy", guard: { device: "/dev/sdy", id: "by-id-sdy", size: 600 * M, uuid: "u0" } });
+    assert.equal(JSON.parse(D.request(8, "mount", part)).guard, undefined);
+    for (const op of ["createPartition", "deletePartition", "editPartition", "resizePartition", "restoreImage", "formatPartition", "benchmark"]) assert.ok(JSON.parse(D.request(1, op, part)).guard, op);
 });
 
-test("segmentLabel, errorKey, and non-destructive builders", () => {
-    assert.equal(D.segmentLabel({ kind: "free" }, {}), "Trống");
-    assert.equal(D.segmentLabel({ kind: "part", blockPath: "/p1" }, { "/p1": { partNumber: 1, idType: "ext4", idLabel: "Home" } }), "Home · ext4");
-    assert.equal(D.errorKey("protected"), "Ổ đĩa đang được bảo vệ (chứa hệ thống hoặc swap đang bật)");
-    assert.equal(JSON.parse(D.swapLine(6, "/p2", true)).op, "swapStart");
-    assert.equal(JSON.parse(D.crypttabLine(7, "/p2", true)).op, "setCrypttab");
-    assert.equal(JSON.parse(D.smartTestLine(8, "/d1", "short")).kind, "short");
-    assert.equal(JSON.parse(D.driveConfigLine(9, "/d1", false, true)).writeCache, true);
+test("a new password is typed twice", () => {
+    const f = { typed: "sdy1", fsType: "ext4", luks: true, pass: "a b", again: "a" };
+    assert.equal(D.plan("formatPart", part, f, view), null);
+    assert.equal(D.plan("formatPart", part, { ...f, again: "a b" }, view).passphrase, "a b");
+    assert.equal(D.plan("changePass", part, { old: "x", pass: "n", again: "m" }, view), null);
+    assert.equal(D.plan("changePass", part, { old: "x", pass: "n", again: "n" }, view).newPassphrase, "n");
+    assert.equal(D.plan("formatPart", part, { ...f, luks: false }, view).passphrase, "");
+});
+
+test("a new partition stays inside the free space", () => {
+    const f = { size: "100", room: 398 * M, offset: 201 * M, fsType: "xfs", kind: "" };
+    assert.equal(D.plan("createPart", disk, f, view).size, 100 * M);
+    assert.equal(D.plan("createPart", disk, { ...f, size: "4000" }, view), null);
+    assert.equal(D.plan("createPart", disk, { ...f, size: "x" }, view), null);
+    assert.deepEqual(D.plan("createPart", disk, { ...f, kind: "extended", luks: true, pass: "1", again: "1" }, view), { op: "createPartition", offset: 201 * M, size: 100 * M, kind: "extended", partType: "0x05" });
+});
+
+test("resize: up to the free space behind it, smaller only with a file system", () => {
+    assert.equal(D.roomAfter(view, part), 598 * M);
+    assert.equal(D.plan("resizePart", part, { size: "598" }, view).size, 598 * M);
+    assert.equal(D.plan("resizePart", part, { size: "599" }, view), null);
+    assert.equal(D.plan("resizePart", part, { size: "200" }, view), null);
+    assert.equal(D.plan("resizePart", part, { size: "100" }, view).size, 100 * M);
+    assert.equal(D.plan("resizePart", { ...part, hasFilesystem: false, idType: "crypto_LUKS" }, { size: "100" }, view), null);
+});
+
+test("edit sends only what changed", () => {
+    const same = { name: "", partType: "x", label: "Mot", boot: true };
+    assert.equal(D.plan("editPart", part, same, view), null);
+    assert.deepEqual(D.changes(part, { ...same, boot: false }), { flags: 0 });
+    assert.deepEqual(D.changes(part, { ...same, label: "Hai" }), { label: "Hai" });
+    assert.equal(D.partTypes(part, { "/b/sdy": { tableType: "dos" } }), D.DOS_TYPES);
+});
+
+test("the chosen drive and partition are kept by path, not by place in the list", () => {
+    const other = { block: { path: "/b/sda", device: "/dev/sda" }, segments: [] };
+    assert.equal(D.viewAt([other, view], "/b/sdy"), view);
+    assert.equal(D.viewAt([other], "/b/sdy"), other);
+    assert.equal(D.segmentAt(view, "part:/b/sdy1").blockPath, "/b/sdy1");
+    assert.equal(D.segmentAt(view, "gone").kind, "part");
+});
+
+test("map widths fill the row and stay readable", () => {
+    const w = D.widths([{ frac: 0.001 }, { frac: 0 }, { frac: 0.9 }], 508, 4, 64);
+    assert.equal(Math.round(w.reduce((a, b) => a + b)), 500);
+    assert.ok(w[0] >= 64 && w[1] >= 64 && w[2] > 300);
+    assert.equal(Math.round(D.widths(Array(20).fill({ frac: 0.05 }), 276, 4, 64)[0]), 10);
+    assert.deepEqual(D.widths([], 100, 4, 64), []);
+});
+
+test("words: errors, results, values", () => {
+    assert.equal(D.errorText("busy"), D.ERRORS.busy);
+    assert.equal(D.errorText("?"), "Thao tác ổ đĩa thất bại");
+    assert.equal(D.doneText({ op: "checkFS", clean: false }), "Hệ tệp có lỗi, nên bấm Sửa lỗi");
+    assert.equal(D.attrValue({ name: "temperature-celsius-2", pretty: 313150, prettyUnit: 4 }), "40 °C");
+    assert.equal(D.attrValue({ name: "power-on-hours", pretty: 32400000000, prettyUnit: 2 }), "9000 h");
+    assert.deepEqual(D.jobPart({ jobs: [{ operation: "format-mkfs", progress: 0.4, known: true }] }), { op: "format-mkfs", part: 0.4 });
+    assert.equal(D.defaultMount({ idLabel: "Dữ liệu", idUUID: "9" }), "/mnt/D__li_u");
+    assert.equal(D.defaultMount({ idLabel: "", idUUID: "9" }), "/mnt/9");
 });

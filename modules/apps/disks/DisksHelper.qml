@@ -12,6 +12,7 @@ Item {
     property var snapshot: null
     property var queue: []
     property bool dead: false
+    property string running: ""
 
     signal snapReceived(var snap)
     signal canFormatReceived(var cap)
@@ -27,9 +28,7 @@ Item {
         if (proc.started) proc.write(line + "\n");
         else queue = queue.concat([line]);
     }
-    function refresh(): void { send(D.refreshLine(nextId++)); }
-    function restart(): void { failure = ""; dead = false; proc.running = true; }
-
+    function ask(op: string, block: var, more: var): void { if (D.isLong(op) && !running) running = op; send(D.request(nextId++, op, block, more)); }
     function handle(line: string): void {
         let m;
         try { m = JSON.parse(line); } catch (e) { return; }
@@ -42,12 +41,15 @@ Item {
         } else if (m.ev === "smart") {
             smartReceived(m.drivePath || "", m.smart || null);
         } else if (m.ev === "benchmark") {
+            running = "";
             benchReceived(m.path || "", m.result || null);
         } else if (m.ev === "progress") {
             progressReceived(m.op || "", Number(m.done) || 0, Number(m.total) || 0);
         } else if (m.ev === "ok") {
+            if (m.op === running) running = "";
             opDone(m);
         } else if (m.ev === "error") {
+            if (m.op === running && m.code !== "task") running = "";
             opError(m.op || "", m.code || "failed", m.message || "");
         }
     }
@@ -69,6 +71,7 @@ Item {
         onExited: code => {
             started = false;
             root.dead = true;
+            root.running = "";
             const last = err.text.trim().split("\n").pop();
             root.failure = code === 4
                 ? I18n.tr("Chưa build được chương trình nền (cần Go)") + (last ? ": " + last : "")

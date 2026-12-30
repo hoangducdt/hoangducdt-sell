@@ -21,6 +21,11 @@ var protectedMounts = map[string]bool{
 	"/boot/efi": true,
 	"/efi":      true,
 	"/home":     true,
+	"/usr":      true,
+	"/var":      true,
+	"/opt":      true,
+	"/root":     true,
+	"/nix":      true,
 }
 
 func CheckOnlyEnv(onlyEnv, devPath string) error {
@@ -232,7 +237,7 @@ func VerifyWritable(snap *Snapshot, objPath, onlyEnv string) (*Block, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	if err := CheckOnlyEnv(onlyEnv, b.Device); err != nil {
+	if err := CheckOnlyEnv(onlyEnv, backing(snap, b).Device); err != nil {
 		return nil, err
 	}
 	if b.Protected {
@@ -257,27 +262,27 @@ func VerifyGuard(b *Block, g Guard) error {
 }
 
 var toolPackages = map[string]string{
-	"mkfs.ext4":    "e2fsprogs",
-	"mke2fs":       "e2fsprogs",
-	"e2fsck":       "e2fsprogs",
-	"resize2fs":    "e2fsprogs",
-	"mkfs.btrfs":   "btrfs-progs",
-	"btrfs":        "btrfs-progs",
-	"mkfs.xfs":     "xfsprogs",
-	"xfs_repair":   "xfsprogs",
-	"mkfs.vfat":    "dosfstools",
-	"mkfs.fat":     "dosfstools",
-	"fsck.fat":     "dosfstools",
-	"mkfs.exfat":   "exfatprogs",
-	"fsck.exfat":   "exfatprogs",
-	"mkfs.ntfs":    "ntfs-3g",
-	"mkntfs":       "ntfs-3g",
-	"ntfsfix":      "ntfs-3g",
-	"ntfsresize":   "ntfs-3g",
-	"mkfs.f2fs":    "f2fs-tools",
-	"fsck.f2fs":    "f2fs-tools",
-	"mkswap":       "util-linux",
-	"cryptsetup":   "cryptsetup",
+	"mkfs.ext4":  "e2fsprogs",
+	"mke2fs":     "e2fsprogs",
+	"e2fsck":     "e2fsprogs",
+	"resize2fs":  "e2fsprogs",
+	"mkfs.btrfs": "btrfs-progs",
+	"btrfs":      "btrfs-progs",
+	"mkfs.xfs":   "xfsprogs",
+	"xfs_repair": "xfsprogs",
+	"mkfs.vfat":  "dosfstools",
+	"mkfs.fat":   "dosfstools",
+	"fsck.fat":   "dosfstools",
+	"mkfs.exfat": "exfatprogs",
+	"fsck.exfat": "exfatprogs",
+	"mkfs.ntfs":  "ntfs-3g",
+	"mkntfs":     "ntfs-3g",
+	"ntfsfix":    "ntfs-3g",
+	"ntfsresize": "ntfs-3g",
+	"mkfs.f2fs":  "f2fs-tools",
+	"fsck.f2fs":  "f2fs-tools",
+	"mkswap":     "util-linux",
+	"cryptsetup": "cryptsetup",
 }
 
 func MissingPackage(tool string) string {

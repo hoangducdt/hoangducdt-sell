@@ -57,3 +57,8 @@ xdg-user-dirs
 ## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus; Docs / Sheets / Slides mở trong trình duyệt
 ## cliphist | Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell
 cliphist
+## disks | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS
+ntfs-3g
+btrfs-progs
+xfsprogs
+f2fs-tools

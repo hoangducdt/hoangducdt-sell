@@ -185,7 +185,7 @@ func TestRunBenchmarkFDOnTempImage(t *testing.T) {
 	if err := f.Truncate(4 << 20); err != nil {
 		t.Fatal(err)
 	}
-	res, err := RunBenchmarkFD(context.Background(), f, 4<<20, true, 4, 256<<10)
+	res, err := RunBenchmarkFD(context.Background(), f, 4<<20, true, 4, 256<<10, nil)
 	if err != nil {
 		t.Fatalf("benchmark failed: %v", err)
 	}

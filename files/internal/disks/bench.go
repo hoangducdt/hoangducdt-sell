@@ -20,7 +20,7 @@ type BenchResult struct {
 	AccessMs   float64       `json:"accessMs"`
 }
 
-func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool, samples int, sampleBytes int) (*BenchResult, error) {
+func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool, samples int, sampleBytes int, tell Progress) (*BenchResult, error) {
 	if size < 1<<20 {
 		return nil, ErrInvalid
 	}
@@ -33,6 +33,7 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 	if uint64(sampleBytes) > size/2 {
 		sampleBytes = int(size / 2)
 	}
+	sampleBytes &^= 4095
 	buf := make([]byte, sampleBytes)
 	res := &BenchResult{Samples: make([]BenchSample, 0, samples)}
 	span := int64(size) - int64(sampleBytes)
@@ -73,10 +74,13 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 			}
 		}
 		res.Samples = append(res.Samples, s)
+		if tell != nil {
+			tell(uint64(i+1), uint64(samples))
+		}
 	}
 
 	probe := make([]byte, 4096)
-	const probes = 20
+	const probes = 60
 	tAcc := time.Now()
 	for i := 0; i < probes; i++ {
 		if ctx.Err() != nil {
@@ -86,7 +90,7 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 		off &^= 4095
 		_, _ = f.ReadAt(probe, off)
 	}
-	res.AccessMs = float64(time.Since(tAcc).Milliseconds()) / float64(probes)
+	res.AccessMs = time.Since(tAcc).Seconds() * 1000 / float64(probes)
 	if len(res.Samples) > 0 {
 		res.AvgReadMBs = sumR / float64(len(res.Samples))
 		if writeMode {

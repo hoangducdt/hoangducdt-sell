@@ -59,6 +59,13 @@ type Drive struct {
 	WriteCacheSupported bool      `json:"writeCacheSupported"`
 	WriteCacheEnabled   bool      `json:"writeCacheEnabled"`
 	PmSupported         bool      `json:"pmSupported"`
+	ApmSupported        bool      `json:"apmSupported"`
+	AamSupported        bool      `json:"aamSupported"`
+	Standby             int32     `json:"standby"`
+	Apm                 int32     `json:"apm"`
+	Aam                 int32     `json:"aam"`
+	EraseMinutes        int32     `json:"eraseMinutes"`
+	EraseBetter         int32     `json:"eraseBetter"`
 	Smart               SmartInfo `json:"smart"`
 	Protected           bool      `json:"protected"`
 }
@@ -94,10 +101,28 @@ type Block struct {
 	SwapActive          bool     `json:"swapActive"`
 	IsLoop              bool     `json:"isLoop"`
 	LoopBackingFile     string   `json:"loopBackingFile"`
+	IsContainer         bool     `json:"isContainer"`
+	IsContained         bool     `json:"isContained"`
+	Fstab               *Fstab   `json:"fstab,omitempty"`
 	HasFstab            bool     `json:"hasFstab"`
 	HasCrypttab         bool     `json:"hasCrypttab"`
 	Protected           bool     `json:"protected"`
 	ProtectReason       string   `json:"protectReason,omitempty"`
+}
+
+type Fstab struct {
+	Dir     string `json:"dir"`
+	Options string `json:"options"`
+}
+
+type Job struct {
+	Path       string   `json:"path"`
+	Operation  string   `json:"operation"`
+	Progress   float64  `json:"progress"`
+	Known      bool     `json:"known"`
+	Rate       uint64   `json:"rate,omitempty"`
+	Cancelable bool     `json:"cancelable"`
+	Objects    []string `json:"objects"`
 }
 
 type Segment struct {
@@ -106,6 +131,7 @@ type Segment struct {
 	Size      uint64  `json:"size"`
 	Frac      float64 `json:"frac"`
 	BlockPath string  `json:"blockPath,omitempty"`
+	Within    bool    `json:"within,omitempty"`
 }
 
 type DiskView struct {
@@ -119,6 +145,7 @@ type Snapshot struct {
 	Drives map[string]*Drive `json:"drives"`
 	Blocks map[string]*Block `json:"blocks"`
 	Views  []DiskView        `json:"views"`
+	Jobs   []Job             `json:"jobs"`
 	Only   string            `json:"only,omitempty"`
 }
 
@@ -242,6 +269,19 @@ func hasConfigKind(v dbus.Variant, want string) bool {
 	return false
 }
 
+func fstabOf(v dbus.Variant) *Fstab {
+	list, _ := v.Value().([][]any)
+	for _, item := range list {
+		if len(item) != 2 || item[0] != "fstab" {
+			continue
+		}
+		if m, ok := item[1].(map[string]dbus.Variant); ok {
+			return &Fstab{Dir: cstr(m["dir"]), Options: cstr(m["opts"])}
+		}
+	}
+	return nil
+}
+
 func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant) *Snapshot {
 	snap := &Snapshot{
 		Drives: make(map[string]*Drive),
@@ -249,6 +289,16 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 	}
 	for op, ifaces := range objs {
 		p := string(op)
+		if jm, ok := ifaces["org.freedesktop.UDisks2.Job"]; ok {
+			j := Job{Path: p, Operation: strVal(jm, "Operation"), Progress: f64Val(jm, "Progress"), Known: boolVal(jm, "ProgressValid"), Rate: u64Val(jm, "Rate"), Cancelable: boolVal(jm, "Cancelable")}
+			list, _ := jm["Objects"].Value().([]dbus.ObjectPath)
+			for _, o := range list {
+				j.Objects = append(j.Objects, string(o))
+			}
+			if j.Operation != "cleanup" {
+				snap.Jobs = append(snap.Jobs, j)
+			}
+		}
 		if dm, ok := ifaces["org.freedesktop.UDisks2.Drive"]; ok {
 			d := &Drive{
 				Path:         p,
@@ -263,11 +313,27 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				Removable:    boolVal(dm, "Removable"),
 				Ejectable:    boolVal(dm, "Ejectable"),
 				CanPowerOff:  boolVal(dm, "CanPowerOff"),
+				Standby:      -1,
+				Apm:          -1,
+				Aam:          -1,
+			}
+			if conf, ok := dm["Configuration"].Value().(map[string]dbus.Variant); ok {
+				for k, to := range map[string]*int32{"ata-pm-standby": &d.Standby, "ata-apm-level": &d.Apm, "ata-aam-level": &d.Aam} {
+					if n, ok := conf[k].Value().(int32); ok {
+						*to = n
+					}
+				}
 			}
 			if ata, ok := ifaces["org.freedesktop.UDisks2.Drive.Ata"]; ok {
 				d.WriteCacheSupported = boolVal(ata, "WriteCacheSupported")
 				d.WriteCacheEnabled = boolVal(ata, "WriteCacheEnabled")
 				d.PmSupported = boolVal(ata, "PmSupported")
+				d.ApmSupported = boolVal(ata, "ApmSupported")
+				d.AamSupported = boolVal(ata, "AamSupported")
+				if !boolVal(ata, "SecurityFrozen") {
+					d.EraseMinutes = int32(i64Val(ata, "SecurityEraseUnitMinutes"))
+					d.EraseBetter = int32(i64Val(ata, "SecurityEnhancedEraseUnitMinutes"))
+				}
 				if boolVal(ata, "SmartSupported") {
 					k := f64Val(ata, "SmartTemperature")
 					tempC := 0
@@ -310,7 +376,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			}
 			snap.Drives[p] = d
 		}
-		if bm, ok := ifaces["org.freedesktop.UDisks2.Block"]; ok {
+		if bm, ok := ifaces["org.freedesktop.UDisks2.Block"]; ok && !boolVal(bm, "HintIgnore") {
 			b := &Block{
 				Path:                p,
 				Device:              cstr(bm["Device"]),
@@ -326,6 +392,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				HasFstab:            hasConfigKind(bm["Configuration"], "fstab"),
 				HasCrypttab:         hasConfigKind(bm["Configuration"], "crypttab"),
 			}
+			b.Fstab = fstabOf(bm["Configuration"])
 			if pt, ok := ifaces["org.freedesktop.UDisks2.PartitionTable"]; ok {
 				b.HasTable = true
 				b.TableType = strVal(pt, "Type")
@@ -340,6 +407,8 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				b.PartName = strVal(part, "Name")
 				b.PartUUID = strVal(part, "UUID")
 				b.PartTable = objPathVal(part, "Table")
+				b.IsContainer = boolVal(part, "IsContainer")
+				b.IsContained = boolVal(part, "IsContained")
 			}
 			if fs, ok := ifaces["org.freedesktop.UDisks2.Filesystem"]; ok {
 				b.HasFilesystem = true
@@ -360,47 +429,56 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			snap.Blocks[p] = b
 		}
 	}
+	sort.Slice(snap.Jobs, func(i, j int) bool { return snap.Jobs[i].Path < snap.Jobs[j].Path })
 	BuildViews(snap)
 	return snap
 }
 
 func BuildSegments(diskSize uint64, parts []*Block) []Segment {
-	if diskSize == 0 {
+	if diskSize < minFreeGap {
 		return nil
 	}
-	sorted := append([]*Block(nil), parts...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].PartOffset < sorted[j].PartOffset })
+	var top, deep []*Block
+	for _, p := range parts {
+		if p.IsContained {
+			deep = append(deep, p)
+		} else {
+			top = append(top, p)
+		}
+	}
+	end := diskSize
+	if end > headReserve {
+		end -= headReserve
+	}
+	return fill(headReserve, end, diskSize, top, deep, false)
+}
+
+func fill(from, to, disk uint64, parts, deep []*Block, within bool) []Segment {
 	var out []Segment
-	var cursor uint64 = headReserve
-	if len(sorted) > 0 && sorted[0].PartOffset < cursor {
-		cursor = sorted[0].PartOffset
-	}
-	for _, p := range sorted {
-		if p.PartOffset > cursor && p.PartOffset-cursor >= minFreeGap {
-			gap := p.PartOffset - cursor
-			out = append(out, Segment{Kind: "free", Offset: cursor, Size: gap, Frac: float64(gap) / float64(diskSize)})
-		}
-		sz := p.PartSize
-		if sz == 0 {
-			sz = p.Size
-		}
-		out = append(out, Segment{Kind: "part", Offset: p.PartOffset, Size: sz, Frac: float64(sz) / float64(diskSize), BlockPath: p.Path})
-		end := p.PartOffset + sz
-		if end > cursor {
-			cursor = end
+	parts = append([]*Block(nil), parts...)
+	sort.Slice(parts, func(i, j int) bool { return parts[i].PartOffset < parts[j].PartOffset })
+	gap := func(a, b uint64) {
+		if b > a && b-a >= minFreeGap {
+			out = append(out, Segment{Kind: "free", Offset: a, Size: b - a, Frac: float64(b-a) / float64(disk), Within: within})
 		}
 	}
-	limit := diskSize
-	if limit > headReserve {
-		limit -= headReserve
+	for _, p := range parts {
+		size := p.PartSize
+		if size == 0 {
+			size = p.Size
+		}
+		gap(from, p.PartOffset)
+		s := Segment{Kind: "part", Offset: p.PartOffset, Size: size, Frac: float64(size) / float64(disk), BlockPath: p.Path, Within: within}
+		if p.IsContainer {
+			s.Kind, s.Frac = "extended", 0
+		}
+		out = append(out, s)
+		if p.IsContainer {
+			out = append(out, fill(p.PartOffset+headReserve, p.PartOffset+size, disk, deep, nil, true)...)
+		}
+		from = max(from, p.PartOffset+size)
 	}
-	if limit > cursor && limit-cursor >= minFreeGap {
-		gap := limit - cursor
-		out = append(out, Segment{Kind: "free", Offset: cursor, Size: gap, Frac: float64(gap) / float64(diskSize)})
-	}
-	if len(out) == 0 && diskSize >= minFreeGap {
-		out = append(out, Segment{Kind: "free", Offset: headReserve, Size: diskSize - headReserve, Frac: 1})
-	}
+	gap(from, to)
 	return out
 }
 
@@ -415,12 +493,10 @@ func BuildViews(snap *Snapshot) {
 		if b.CryptoBackingDevice != "" {
 			continue
 		}
-		if b.IsLoop && b.LoopBackingFile == "" && b.Size == 0 {
+		if b.Size == 0 && (b.Drive == "" || b.IsLoop) {
 			continue
 		}
-		if b.Drive != "" || b.IsLoop || b.HasTable {
-			roots = append(roots, b)
-		}
+		roots = append(roots, b)
 	}
 	sort.Slice(roots, func(i, j int) bool { return roots[i].Device < roots[j].Device })
 	views := make([]DiskView, 0, len(roots))
@@ -430,6 +506,8 @@ func BuildViews(snap *Snapshot) {
 		var segs []Segment
 		if r.HasTable || len(ps) > 0 {
 			segs = BuildSegments(r.Size, ps)
+		} else if r.Size > 0 {
+			segs = []Segment{{Kind: "part", Size: r.Size, Frac: 1, BlockPath: r.Path}}
 		}
 		views = append(views, DiskView{
 			Drive:    snap.Drives[r.Drive],

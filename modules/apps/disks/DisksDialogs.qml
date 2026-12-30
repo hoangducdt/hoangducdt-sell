@@ -1,341 +1,168 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.components
+import "../pdf"
 import "../../../lib/disks.js" as D
 import "../../../lib/sysinfo.js" as Sys
 
-Item {
+PdfCard {
     id: root
 
     required property var helper
     property string mode: ""
-    property var targetBlock: null
-    property var targetDrive: null
-    property real freeOffset: 0
-    property real freeMaxSize: 0
-    property string scheme: "gpt"
-    property string fsType: "ext4"
-    property string labelText: ""
-    property string partNameText: ""
-    property string partTypeId: ""
-    property string flagsText: "0"
-    property string sizeMbText: ""
-    property bool eraseZero: false
-    property bool useLuks: false
-    property string passText: ""
-    property string newPassText: ""
-    property string confirmText: ""
-    property string imageFile: ""
-    property var capInfo: null
-    property var smartData: null
+    property var block: null
+    property var drive: null
+    property var view: null
+    property var blocks: ({})
+    property var form: ({})
+    property var can: null
+    property var smart: null
+    readonly property var wanted: open && mode !== "smart" ? D.plan(mode, block, form, view) : null
+    readonly property bool makes: mode === "createPart" && form.kind !== "extended" || mode === "formatPart"
+    readonly property bool typed: D.TYPED.indexOf(mode) >= 0
 
-    readonly property bool open: mode !== ""
-    readonly property bool needConfirm: mode === "formatDisk" || mode === "formatPart" || mode === "deletePart" || mode === "restoreImage" || mode === "benchWrite"
-    readonly property bool confirmed: !needConfirm || D.confirmMatches(confirmText, targetBlock)
-
-    visible: open
-    anchors.fill: parent
-    z: 60
-
-    function close(): void {
-        mode = "";
-        passText = "";
-        newPassText = "";
-        confirmText = "";
-        capInfo = null;
-    }
-
-    function openMode(m: string, blk: var, drv: var, off: real, maxSz: real): void {
-        targetBlock = blk || null;
-        targetDrive = drv || null;
-        freeOffset = off || 0;
-        freeMaxSize = maxSz || 0;
-        scheme = "gpt";
-        fsType = "ext4";
-        labelText = blk ? (blk.idLabel || "") : "";
-        partNameText = blk ? (blk.partName || "") : "";
-        partTypeId = blk ? (blk.partType || "") : "";
-        flagsText = blk ? String(blk.partFlags || 0) : "0";
-        sizeMbText = maxSz > 0 ? String(Math.floor(maxSz / (1024 * 1024))) : (blk ? String(Math.floor((blk.size || 0) / (1024 * 1024))) : "");
-        eraseZero = false;
-        useLuks = false;
-        passText = "";
-        newPassText = "";
-        confirmText = "";
-        imageFile = "";
-        capInfo = null;
+    function show(m: string, b: var, v: var, more: var): void {
+        const erase = m === "editPart";
+        block = b; view = v; drive = v ? v.drive : null; can = null; smart = null;
+        form = Object.assign({ scheme: "gpt", fsType: "ext4", label: erase && b ? b.idLabel || "" : "", name: b ? b.partName || "" : "", partType: b ? b.partType || "" : "", boot: D.bootable(b), size: "", erase: "", kind: "", luks: false, pass: "", again: "", old: "", typed: "",
+            file: "", on: true, dir: "", options: D.MOUNT_OPTIONS, standby: drive ? drive.standby : -1, apm: drive ? drive.apm : -1, aam: drive ? drive.aam : -1 }, more || {});
         mode = m;
-        if (m === "formatPart" || m === "createPart") checkFormatCap(fsType);
-        if (m === "smart" && drv) helper.send(D.smartDetailLine(helper.nextId++, drv.path));
+        open = true;
+        if (makes) look(form.fsType);
+        if (m === "smart") helper.send(D.request(helper.nextId++, "smartDetail", null, { drivePath: drive.path }));
+    }
+    function put(key: string, value: var): void { if (form[key] !== value) form = Object.assign({}, form, { [key]: value }); }
+    function look(fs: string): void {
+        can = null;
+        put("fsType", fs);
+        if (fs) helper.send(D.request(helper.nextId++, "canFormat", null, { fsType: fs }));
+    }
+    function quit(): void { open = false; form = ({}); mode = ""; }
+
+    title: I18n.tr(D.TITLES[mode] || "")
+    accept: mode === "smart" ? I18n.tr("Đóng") : typed && mode !== "benchWrite" ? I18n.tr("Xoá và tiếp tục") : I18n.tr("Thực hiện")
+    instant: mode === "smart"
+    ready: mode === "smart" || wanted !== null && !(makes && can && !can.available)
+    onClosed: quit()
+    onAccepted: {
+        const w = wanted;
+        if (w) helper.ask(w.op, mode === "power" || mode === "newImage" ? null : block, Object.assign(mode === "power" ? { drivePath: drive.path } : {}, w));
+        quit();
     }
 
-    function checkFormatCap(fs: string): void {
-        fsType = fs;
-        capInfo = null;
-        if (fs) helper.send(D.canFormatLine(helper.nextId++, fs));
+    StyledText {
+        width: parent.width
+        visible: root.block !== null && root.mode !== "newImage"
+        wrapMode: Text.Wrap
+        font.weight: Font.Medium
+        text: root.block ? D.diskTitle(root.view) + "  ·  " + D.shortName(root.block) + "  ·  " + Sys.formatBytes(root.mode === "createPart" ? root.form.room ?? 0 : root.block.size) + (root.block.idLabel ? "  ·  " + root.block.idLabel : "") : ""
     }
-
-    function submit(): void {
-        if (!confirmed) return;
-        const id = helper.nextId++;
-        if (mode === "formatDisk") {
-            helper.send(D.formatDiskLine(id, targetBlock, scheme, eraseZero));
-        } else if (mode === "formatPart") {
-            helper.send(D.formatPartLine(id, targetBlock, fsType, labelText, useLuks, passText, eraseZero));
-        } else if (mode === "createPart") {
-            const bytes = Math.min(freeMaxSize, Math.max(1048576, Math.floor((Number(sizeMbText) || 0) * 1024 * 1024)));
-            helper.send(D.createPartLine(id, targetBlock, freeOffset, bytes, partTypeId, partNameText, fsType, labelText, useLuks, passText, eraseZero));
-        } else if (mode === "deletePart") {
-            helper.send(D.deletePartLine(id, targetBlock));
-        } else if (mode === "editPart") {
-            helper.send(D.editPartLine(id, targetBlock.path, { name: partNameText, partType: partTypeId, flags: Number(flagsText) || 0, label: labelText }));
-        } else if (mode === "resizePart") {
-            const bytes = Math.max(1048576, Math.floor((Number(sizeMbText) || 0) * 1024 * 1024));
-            helper.send(D.resizePartLine(id, targetBlock, bytes));
-        } else if (mode === "unlock") {
-            helper.send(D.unlockLine(id, targetBlock.path, passText));
-        } else if (mode === "changePass") {
-            helper.send(D.changePassLine(id, targetBlock.path, passText, newPassText));
-        } else if (mode === "restoreImage") {
-            helper.send(D.restoreLine(id, targetBlock, imageFile));
-        } else if (mode === "benchWrite") {
-            helper.send(D.benchmarkLine(id, targetBlock, true));
+    ChoiceRow { visible: root.mode === "formatDisk"; choices: D.SCHEMES; value: root.form.scheme; onPicked: id => root.put("scheme", id) }
+    ChoiceRow {
+        visible: root.mode === "createPart" && !!root.block && root.block.tableType === "dos" && root.form.kind !== "logical"
+        choices: D.KINDS
+        value: root.form.kind
+        onPicked: id => root.put("kind", id)
+    }
+    LabeledField {
+        visible: root.mode === "createPart" || root.mode === "resizePart" || root.mode === "newImage"
+        title: root.mode === "resizePart" && root.block ? I18n.tr("Cỡ (MiB), nhiều nhất %1").arg(Math.floor(D.roomAfter(root.view, root.block) / D.MIB)) : I18n.tr("Cỡ (MiB)")
+        value: root.form.size ?? ""
+        onEdited: t => root.put("size", t)
+    }
+    StyledText {
+        width: parent.width
+        visible: root.mode === "resizePart" && !!root.block && !root.block.hasFilesystem && !!root.block.idType
+        wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+        text: I18n.tr("Phân vùng này chỉ nới rộng được, không thu nhỏ được.")
+    }
+    ChoiceRow { visible: root.makes; choices: root.mode === "createPart" ? D.FS_TYPES : D.FS_TYPES.filter(x => x.id); value: root.form.fsType; onPicked: id => root.look(id) }
+    StyledText {
+        width: parent.width
+        visible: root.makes && !!root.can && !root.can.available
+        wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+        text: root.can ? I18n.tr("Cần cài gói %1 để định dạng kiểu này").arg(root.can.package || root.can.missing || "") : ""
+    }
+    LabeledField { visible: root.makes && root.form.fsType !== "" || root.mode === "editPart" && !!root.block && root.block.hasFilesystem; title: I18n.tr("Nhãn"); value: root.form.label ?? ""; onEdited: t => root.put("label", t) }
+    LabeledField { visible: root.mode === "editPart" && !!root.block && D.partTypes(root.block, root.blocks) === D.GPT_TYPES; title: I18n.tr("Tên phân vùng"); value: root.form.name ?? ""; onEdited: t => root.put("name", t) }
+    ChoiceRow { visible: root.mode === "editPart"; title: I18n.tr("Loại phân vùng"); choices: D.partTypes(root.block, root.blocks); value: root.form.partType; onPicked: id => root.put("partType", id) }
+    Chip { visible: root.mode === "editPart"; text: I18n.tr("Khởi động được từ phân vùng này"); selected: !!root.form.boot; onClicked: root.put("boot", !root.form.boot) }
+    Chip { visible: root.makes && root.form.fsType !== "" && root.form.fsType !== "swap"; icon: "lock"; text: I18n.tr("Mã hoá bằng mật khẩu"); selected: !!root.form.luks; onClicked: root.put("luks", !root.form.luks) }
+    LabeledField { visible: root.mode === "changePass"; title: I18n.tr("Mật khẩu hiện tại"); hides: true; value: root.form.old ?? ""; onEdited: t => root.put("old", t) }
+    LabeledField {
+        visible: root.makes && !!root.form.luks || root.mode === "unlock" || root.mode === "changePass" || root.mode === "crypttab" && !!root.form.on
+        title: root.mode === "changePass" ? I18n.tr("Mật khẩu mới") : root.mode === "crypttab" ? I18n.tr("Mật khẩu để tự mở (để trống thì hỏi lúc khởi động)") : I18n.tr("Mật khẩu của ổ")
+        hides: true; value: root.form.pass ?? ""; onEdited: t => root.put("pass", t)
+    }
+    LabeledField {
+        visible: root.makes && !!root.form.luks || root.mode === "changePass"
+        title: I18n.tr("Gõ lại mật khẩu. Quên mật khẩu là mất dữ liệu.")
+        hides: true; bad: !!root.form.again && root.form.again !== root.form.pass; value: root.form.again ?? ""; onEdited: t => root.put("again", t)
+    }
+    ChoiceRow {
+        visible: root.mode === "formatDisk" || root.makes
+        title: I18n.tr("Xoá dữ liệu cũ")
+        choices: D.erases(root.mode, root.drive)
+        value: root.form.erase
+        onPicked: id => root.put("erase", id)
+    }
+    Row {
+        visible: root.mode === "restore" || root.mode === "newImage"
+        width: parent.width
+        spacing: Theme.spacing.small
+        Chip {
+            id: chooser
+            icon: "folder_open"
+            text: root.mode === "restore" ? I18n.tr("Chọn ảnh đĩa") : I18n.tr("Chọn nơi lưu")
+            onClicked: root.mode === "restore" ? FilePicker.pick({ title: I18n.tr("Chọn ảnh đĩa"), filters: [I18n.tr("Ảnh đĩa") + " | *.img *.iso *.raw *.xz *.gz *.zst *.bz2"] }, p => { if (p) root.put("file", p); })
+                                               : FilePicker.pick({ title: I18n.tr("Tạo ảnh đĩa mới"), save: true, start: "~/disk.img" }, p => { if (p) root.put("file", p); })
         }
-        close();
+        StyledText { width: parent.width - chooser.width - parent.spacing; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: root.form.file || I18n.tr("Chưa chọn tệp") }
     }
+    Chip { visible: root.mode === "fstab" || root.mode === "crypttab"; text: root.mode === "fstab" ? I18n.tr("Tự gắn mỗi lần khởi động") : I18n.tr("Tự mở khoá mỗi lần khởi động"); selected: !!root.form.on; onClicked: root.put("on", !root.form.on) }
+    LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Thư mục gắn"); value: root.form.dir ?? ""; onEdited: t => root.put("dir", t.trim()) }
+    LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Tuỳ chọn gắn"); value: root.form.options ?? ""; onEdited: t => root.put("options", t.trim()) }
+    ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.pmSupported; title: I18n.tr("Ngủ khi không dùng"); choices: D.STANDBY; value: root.form.standby; onPicked: id => root.put("standby", id) }
+    ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.apmSupported; title: I18n.tr("Mức điện năng"); choices: D.APM; value: root.form.apm; onPicked: id => root.put("apm", id) }
+    ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.aamSupported; title: I18n.tr("Độ ồn"); choices: D.AAM; value: root.form.aam; onPicked: id => root.put("aam", id) }
 
-    Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.4 }
-    MouseArea { anchors.fill: parent; onClicked: root.close() }
-
-    StyledRect {
-        anchors.centerIn: parent
-        width: Math.min(620, parent.width - Theme.spacing.large * 2)
-        height: Math.min(580, dlgCol.implicitHeight + Theme.padding.large * 2)
-        radius: Theme.rounding.large
-        color: Theme.colors.m3surfaceContainerHigh
-        MouseArea { anchors.fill: parent }
-
-        ColumnLayout {
-            id: dlgCol
-            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-            anchors.margins: Theme.padding.large
-            spacing: Theme.spacing.small
-
-            RowLayout {
-                Layout.fillWidth: true
-                StyledText {
-                    Layout.fillWidth: true; size: "larger"; font.weight: Font.Medium
-                    text: root.mode === "formatDisk" ? I18n.tr("Định dạng cả ổ đĩa")
-                        : root.mode === "createPart" ? I18n.tr("Tạo phân vùng mới")
-                        : root.mode === "formatPart" ? I18n.tr("Định dạng phân vùng")
-                        : root.mode === "deletePart" ? I18n.tr("Xoá phân vùng")
-                        : root.mode === "editPart" ? I18n.tr("Sửa thuộc tính phân vùng")
-                        : root.mode === "resizePart" ? I18n.tr("Đổi cỡ phân vùng")
-                        : root.mode === "unlock" ? I18n.tr("Mở khoá LUKS")
-                        : root.mode === "changePass" ? I18n.tr("Đổi mật khẩu LUKS")
-                        : root.mode === "restoreImage" ? I18n.tr("Phục hồi ảnh đĩa")
-                        : root.mode === "benchWrite" ? I18n.tr("Đo tốc độ đọc và ghi")
-                        : I18n.tr("Chi tiết SMART")
-                }
-                IconButton { icon: "close"; padding: 4; onClicked: root.close() }
-            }
-
-            Flow {
-                visible: root.mode === "formatDisk"
-                Layout.fillWidth: true; spacing: 6
-                Repeater {
-                    model: D.SCHEMES
-                    Chip {
-                        required property var modelData
-                        text: I18n.tr(modelData.label)
-                        selected: root.scheme === modelData.id
-                        onClicked: root.scheme = modelData.id
-                    }
-                }
-            }
-
-            Flow {
-                visible: root.mode === "formatPart" || root.mode === "createPart"
-                Layout.fillWidth: true; spacing: 6
-                Repeater {
-                    model: D.FS_TYPES
-                    Chip {
-                        required property var modelData
-                        text: modelData.label
-                        selected: root.fsType === modelData.id
-                        onClicked: root.checkFormatCap(modelData.id)
-                    }
-                }
-            }
-
-            StyledText {
-                visible: root.capInfo !== null && !root.capInfo.available
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
-                text: root.capInfo ? I18n.tr("Thiếu công cụ %1 — cần cài gói %2").arg(root.capInfo.missing || "").arg(root.capInfo.package || "") : ""
-            }
-
-            RowLayout {
-                visible: root.mode === "createPart" || root.mode === "resizePart"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { text: I18n.tr("Kích thước (MiB):"); size: "small" }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        font.family: Theme.monoFamily; text: root.sizeMbText
-                        onTextChanged: root.sizeMbText = text
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode === "formatPart" || root.mode === "createPart" || root.mode === "editPart"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { text: I18n.tr("Nhãn phân vùng:"); size: "small" }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        text: root.labelText; onTextChanged: root.labelText = text
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode === "editPart"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { text: I18n.tr("Tên GPT:"); size: "small" }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        text: root.partNameText; onTextChanged: root.partNameText = text
-                    }
-                }
-            }
-
-            Flow {
-                visible: root.mode === "editPart"
-                Layout.fillWidth: true; spacing: 6
-                Repeater {
-                    model: D.PART_TYPES
-                    Chip {
-                        required property var modelData
-                        text: modelData.label
-                        selected: root.partTypeId.toLowerCase() === modelData.id
-                        onClicked: root.partTypeId = modelData.id
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode === "formatDisk" || root.mode === "formatPart" || root.mode === "createPart"
-                Layout.fillWidth: true; spacing: 8
-                Chip { text: I18n.tr("Ghi đè toàn bộ bằng 0"); selected: root.eraseZero; onClicked: root.eraseZero = !root.eraseZero }
-                Chip { visible: root.mode === "formatPart" || root.mode === "createPart"; icon: "lock"; text: I18n.tr("Mã hoá LUKS2"); selected: root.useLuks; onClicked: root.useLuks = !root.useLuks }
-            }
-
-            RowLayout {
-                visible: root.useLuks || root.mode === "unlock" || root.mode === "changePass"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { text: root.mode === "changePass" ? I18n.tr("Mật khẩu cũ:") : I18n.tr("Mật khẩu LUKS:"); size: "small" }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        echoMode: TextInput.Password; text: root.passText; onTextChanged: root.passText = text
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode === "changePass"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { text: I18n.tr("Mật khẩu mới:"); size: "small" }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        echoMode: TextInput.Password; text: root.newPassText; onTextChanged: root.newPassText = text
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode === "restoreImage"
-                Layout.fillWidth: true; spacing: 8
-                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; text: root.imageFile || I18n.tr("Chưa chọn tệp ảnh") }
-                Chip {
-                    icon: "folder_open"; text: I18n.tr("Chọn ảnh .img")
-                    onClicked: FilePicker.pick({ title: I18n.tr("Chọn ảnh đĩa để phục hồi") }, p => { if (p) root.imageFile = p; })
-                }
-            }
-
-            ColumnLayout {
-                visible: root.mode === "smart"
-                Layout.fillWidth: true; spacing: 6
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 6
-                    StyledText {
-                        Layout.fillWidth: true; size: "small"
-                        text: root.smartData
-                            ? (I18n.tr("Nhiệt độ: ") + (root.smartData.tempC || "—") + " °C · "
-                               + I18n.tr("Giờ chạy: ") + (root.smartData.powerOnHours || 0) + " h · "
-                               + (root.smartData.failing ? I18n.tr("SMART: Cảnh báo") : I18n.tr("SMART: Tốt")))
-                            : I18n.tr("Đang đọc SMART…")
-                    }
-                    Chip { text: I18n.tr("Tự kiểm nhanh"); onClicked: if (root.targetDrive) root.helper.send(D.smartTestLine(root.helper.nextId++, root.targetDrive.path, "short")) }
-                    Chip { text: I18n.tr("Tự kiểm sâu"); onClicked: if (root.targetDrive) root.helper.send(D.smartTestLine(root.helper.nextId++, root.targetDrive.path, "extended")) }
-                    Chip { text: I18n.tr("Huỷ kiểm"); onClicked: if (root.targetDrive) root.helper.send(D.smartTestLine(root.helper.nextId++, root.targetDrive.path, "abort")) }
-                }
-                ListView {
-                    Layout.fillWidth: true; Layout.preferredHeight: 260; clip: true; spacing: 2
-                    model: root.smartData && root.smartData.attributes ? root.smartData.attributes : []
-                    delegate: RowLayout {
-                        required property var modelData
-                        width: ListView.view.width; height: 24; spacing: 8
-                        StyledText { Layout.fillWidth: true; elide: Text.ElideRight; size: "small"; font.family: Theme.monoFamily; text: (modelData.id ? modelData.id + " " : "") + modelData.name }
-                        StyledText { size: "small"; font.family: Theme.monoFamily; color: modelData.failing ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant; text: String(modelData.pretty) }
-                    }
-                }
-            }
-
-            ColumnLayout {
-                visible: root.needConfirm
-                Layout.fillWidth: true; spacing: 4
-                StyledText {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
-                    text: I18n.tr("Thao tác này sẽ ghi đè hoặc xoá dữ liệu. Gõ chính xác \"%1\" để xác nhận:").arg(D.confirmTarget(root.targetBlock))
-                }
-                StyledRect {
-                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainer
-                    TextInput {
-                        anchors.fill: parent; anchors.margins: 8; color: Theme.colors.m3onSurface
-                        font.family: Theme.monoFamily; text: root.confirmText; onTextChanged: root.confirmText = text
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: root.mode !== "smart"
-                Layout.fillWidth: true; spacing: 8
-                Item { Layout.fillWidth: true }
-                Chip { text: I18n.tr("Huỷ"); onClicked: root.close() }
-                Chip {
-                    text: I18n.tr("Thực hiện")
-                    selected: root.confirmed
-                    enabled: root.confirmed && (root.capInfo === null || root.capInfo.available)
-                    onClicked: root.submit()
-                }
+    Column {
+        visible: root.mode === "smart"
+        width: parent.width
+        spacing: Theme.spacing.small
+        StyledText {
+            width: parent.width; wrapMode: Text.Wrap
+            color: root.smart && root.smart.failing ? Theme.colors.m3error : Theme.colors.m3onSurface
+            text: !root.smart ? I18n.tr("Đang đọc…") : [root.smart.failing ? I18n.tr("Ổ sắp hỏng, sao lưu ngay") : I18n.tr("Ổ còn tốt"), root.smart.tempC ? root.smart.tempC + " °C" : "", root.smart.powerOnHours ? I18n.tr("Đã chạy %1 giờ").arg(root.smart.powerOnHours) : "",
+                root.smart.badSectors > 0 ? I18n.tr("%1 cung hỏng").arg(root.smart.badSectors) : "", root.smart.selftestStatus === "inprogress" ? I18n.tr("Đang tự kiểm, còn %1%").arg(root.smart.selftestPercent) : ""].filter(x => x).join("  ·  ")
+        }
+        Flow {
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: D.SELFTESTS
+                Chip { required property var modelData; text: modelData.label; onClicked: root.helper.ask("smartTest", null, { drivePath: root.drive.path, kind: modelData.id }) }
             }
         }
+        Repeater {
+            model: root.smart && root.smart.attributes || []
+            Item {
+                required property var modelData
+                width: parent.width
+                height: 24
+                StyledText { anchors { left: parent.left; right: value.left; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; size: "small"; text: I18n.tr(D.attrName(parent.modelData.name)) }
+                StyledText { id: value; anchors { right: parent.right; verticalCenter: parent.verticalCenter } size: "small"; color: parent.modelData.failing ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant; text: D.attrValue(parent.modelData, Sys.formatBytes) }
+            }
+        }
+    }
+
+    LabeledField {
+        visible: root.typed
+        title: I18n.tr(D.WARNINGS[root.mode] || "") + " " + I18n.tr("Gõ %1 để xác nhận.").arg(D.shortName(root.block))
+        hint: D.shortName(root.block)
+        bad: value !== "" && !D.confirmMatches(value, root.block)
+        value: root.form.typed ?? ""
+        onEdited: t => root.put("typed", t)
     }
 }

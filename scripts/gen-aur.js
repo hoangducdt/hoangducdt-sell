@@ -10,6 +10,7 @@ const opt = Object.entries(NOT_ARCH);
 const GROUP_EN = {
     record: "screen recording and screenshot editing",
     mirror: "mirror one screen onto another (wl-mirror)",
+    disks: "format drives as NTFS, btrfs, XFS and F2FS",
     codes: "QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)",
     login: "SDDM login screen and Plymouth boot splash in the theme of the shell",
     loginmanager: "the Sell login manager (experimental): built on the machine",

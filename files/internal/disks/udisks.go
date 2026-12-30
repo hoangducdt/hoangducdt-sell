@@ -1,11 +1,10 @@
 package disks
 
 import (
-	"context"
-	"errors"
-	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/godbus/dbus/v5"
@@ -92,9 +91,24 @@ func (c *Client) CanFormat(fsType string) (FormatCapability, error) {
 }
 
 func (c *Client) Mount(objPath string) (string, error) {
+	if err := c.allowed(objPath); err != nil {
+		return "", err
+	}
 	var mp string
-	err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Filesystem.Mount", 0, emptyOpts()).Store(&mp)
+	err := c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Mount", 0, emptyOpts()).Store(&mp)
 	return mp, err
+}
+
+func (c *Client) allowed(objPath string) error {
+	snap, err := c.Snapshot()
+	if err != nil {
+		return err
+	}
+	b, ok := snap.Blocks[objPath]
+	if !ok {
+		return ErrNotFound
+	}
+	return CheckOnlyEnv(c.onlyEnv, backing(snap, b).Device)
 }
 
 func (c *Client) Unmount(objPath string) error {
@@ -104,31 +118,30 @@ func (c *Client) Unmount(objPath string) error {
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Filesystem.Unmount", 0, emptyOpts()).Err
 }
 
-func (c *Client) PowerOff(drivePath string) error {
-	snap, err := c.Snapshot()
+func (c *Client) PowerOff(drivePath string, eject bool) error {
+	d, err := c.drive(drivePath)
 	if err != nil {
 		return err
-	}
-	d, ok := snap.Drives[drivePath]
-	if !ok {
-		return ErrNotFound
 	}
 	if d.Protected {
 		return ErrProtected
 	}
-	if c.onlyEnv != "" {
-		allowed := false
-		for _, b := range snap.Blocks {
-			if b.Drive == drivePath && CheckOnlyEnv(c.onlyEnv, b.Device) == nil {
-				allowed = true
-				break
+	snap, err := c.Snapshot()
+	if err != nil {
+		return err
+	}
+	for _, v := range snap.Views {
+		if v.Block.Drive == drivePath {
+			if _, err := c.release(v.Block.Path); err != nil {
+				return err
 			}
 		}
-		if !allowed {
-			return ErrNotAllowed
-		}
 	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(drivePath)).Call("org.freedesktop.UDisks2.Drive.PowerOff", 0, emptyOpts()).Err
+	method := "PowerOff"
+	if eject {
+		method = "Eject"
+	}
+	return c.at(drivePath).Call("org.freedesktop.UDisks2.Drive."+method, 0, emptyOpts()).Err
 }
 
 func (c *Client) LoopAttach(imgPath string, readOnly bool) (string, error) {
@@ -156,32 +169,35 @@ func (c *Client) LoopAttach(imgPath string, readOnly bool) (string, error) {
 }
 
 func (c *Client) LoopDetach(objPath string) error {
-	if _, _, err := c.writableBlock(objPath); err != nil {
+	if _, err := c.release(objPath); err != nil {
 		return err
 	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Loop.Delete", 0, emptyOpts()).Err
+	return c.at(objPath).Call("org.freedesktop.UDisks2.Loop.Delete", 0, emptyOpts()).Err
 }
 
-func (c *Client) FormatDisk(objPath, scheme string, eraseZero bool, g Guard) error {
-	if scheme != "gpt" && scheme != "dos" && scheme != "empty" {
+func (c *Client) FormatDisk(objPath, scheme, erase string, g Guard) error {
+	if scheme != "gpt" && scheme != "dos" && scheme != "empty" || !erases[erase] {
 		return ErrInvalid
 	}
-	if _, _, err := c.guardedBlock(objPath, g); err != nil {
+	if _, _, err := c.take(objPath, g); err != nil {
 		return err
 	}
 	opts := emptyOpts()
-	if eraseZero {
-		opts["erase"] = dbus.MakeVariant("zero")
+	opts["tear-down"] = dbus.MakeVariant(true)
+	if erase != "" {
+		opts["erase"] = dbus.MakeVariant(erase)
 	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.Format", 0, scheme, opts).Err
+	return c.at(objPath).Call("org.freedesktop.UDisks2.Block.Format", 0, scheme, opts).Err
 }
 
-func buildFormatOpts(fsType, label string, luks bool, passphrase string, eraseZero bool) map[string]dbus.Variant {
+var erases = map[string]bool{"": true, "zero": true, "ata-secure-erase": true, "ata-secure-erase-enhanced": true}
+
+func buildFormatOpts(fsType, label string, luks bool, passphrase string, erase string) map[string]dbus.Variant {
 	opts := emptyOpts()
 	if label != "" {
 		opts["label"] = dbus.MakeVariant(label)
 	}
-	if eraseZero {
+	if erase == "zero" {
 		opts["erase"] = dbus.MakeVariant("zero")
 	}
 	if fsType == "ext4" || fsType == "btrfs" || fsType == "xfs" || fsType == "f2fs" {
@@ -206,22 +222,33 @@ var allowedFS = map[string]bool{
 	"empty": true,
 }
 
-func (c *Client) FormatPartition(objPath, fsType, label string, luks bool, passphrase string, eraseZero bool, g Guard) error {
+func (c *Client) FormatPartition(objPath, fsType, label string, luks bool, passphrase string, erase string, g Guard) error {
 	if !allowedFS[fsType] {
 		return ErrInvalid
 	}
 	if luks && passphrase == "" {
 		return ErrInvalid
 	}
-	if _, _, err := c.guardedBlock(objPath, g); err != nil {
+	_, b, err := c.take(objPath, g)
+	if err != nil {
 		return err
 	}
-	opts := buildFormatOpts(fsType, label, luks, passphrase, eraseZero)
+	opts := buildFormatOpts(fsType, label, luks, passphrase, erase)
+	opts["tear-down"] = dbus.MakeVariant(true)
+	opts["update-partition-type"] = dbus.MakeVariant(b.IsPartition)
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.Format", 0, fsType, opts).Err
 }
 
-func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType, name, fsType, label string, luks bool, passphrase string, eraseZero bool, g Guard) (string, error) {
+func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType, name, kind, fsType, label string, luks bool, passphrase string, erase string, g Guard) (string, error) {
 	if size == 0 {
+		return "", ErrInvalid
+	}
+	opts := emptyOpts()
+	switch kind {
+	case "":
+	case "primary", "extended", "logical":
+		opts["partition-type"] = dbus.MakeVariant(kind)
+	default:
 		return "", ErrInvalid
 	}
 	if _, _, err := c.guardedBlock(tablePath, g); err != nil {
@@ -230,7 +257,7 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 	var created dbus.ObjectPath
 	obj := c.conn.Object(udisksBus, dbus.ObjectPath(tablePath))
 	if fsType == "" {
-		if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartition", 0, offset, size, partType, name, emptyOpts()).Store(&created); err != nil {
+		if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartition", 0, offset, size, partType, name, opts).Store(&created); err != nil {
 			return "", err
 		}
 		return string(created), nil
@@ -238,22 +265,37 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 	if !allowedFS[fsType] || (luks && passphrase == "") {
 		return "", ErrInvalid
 	}
-	fopts := buildFormatOpts(fsType, label, luks, passphrase, eraseZero)
-	if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartitionAndFormat", 0, offset, size, partType, name, emptyOpts(), fsType, fopts).Store(&created); err != nil {
+	fopts := buildFormatOpts(fsType, label, luks, passphrase, erase)
+	if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartitionAndFormat", 0, offset, size, partType, name, opts, fsType, fopts).Store(&created); err != nil {
 		return "", err
 	}
 	return string(created), nil
 }
 
 func (c *Client) DeletePartition(objPath string, g Guard) error {
-	if _, _, err := c.guardedBlock(objPath, g); err != nil {
+	snap, b, err := c.guardedBlock(objPath, g)
+	if err != nil {
 		return err
 	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Partition.Delete", 0, emptyOpts()).Err
+	if b.IsContainer {
+		for _, x := range snap.Blocks {
+			if x.IsContained && x.PartTable == b.PartTable {
+				if _, err := c.release(x.Path); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if _, _, err := c.take(objPath, g); err != nil {
+		return err
+	}
+	opts := emptyOpts()
+	opts["tear-down"] = dbus.MakeVariant(true)
+	return c.at(objPath).Call("org.freedesktop.UDisks2.Partition.Delete", 0, opts).Err
 }
 
-func (c *Client) EditPartition(objPath string, name, partType *string, flags *uint64, label *string) error {
-	if _, _, err := c.writableBlock(objPath); err != nil {
+func (c *Client) EditPartition(objPath string, name, partType *string, flags *uint64, label *string, g Guard) error {
+	if _, _, err := c.guardedBlock(objPath, g); err != nil {
 		return err
 	}
 	obj := c.conn.Object(udisksBus, dbus.ObjectPath(objPath))
@@ -281,44 +323,59 @@ func (c *Client) EditPartition(objPath string, name, partType *string, flags *ui
 }
 
 func (c *Client) ResizePartition(objPath string, newSize uint64, g Guard) error {
-	if newSize == 0 {
+	if newSize < 1<<20 {
 		return ErrInvalid
 	}
 	_, b, err := c.guardedBlock(objPath, g)
 	if err != nil {
 		return err
 	}
-	obj := c.conn.Object(udisksBus, dbus.ObjectPath(objPath))
-	if b.HasFilesystem && newSize < b.Size {
-		if err := obj.Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, newSize, emptyOpts()).Err; err != nil {
-			return err
-		}
-		return obj.Call("org.freedesktop.UDisks2.Partition.Resize", 0, newSize, emptyOpts()).Err
+	if !b.IsPartition || b.IsContainer {
+		return ErrInvalid
 	}
-	if err := obj.Call("org.freedesktop.UDisks2.Partition.Resize", 0, newSize, emptyOpts()).Err; err != nil {
+	obj := c.at(objPath)
+	resizeFS := func(size uint64) error {
+		return obj.Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, size, emptyOpts()).Err
+	}
+	resizePart := func(size uint64) error {
+		return obj.Call("org.freedesktop.UDisks2.Partition.Resize", 0, size, emptyOpts()).Err
+	}
+	if newSize < b.Size {
+		if !b.HasFilesystem && (b.IdUsage != "" || b.IdType != "") {
+			return ErrShrink
+		}
+		if !b.HasFilesystem {
+			return resizePart(newSize)
+		}
+		return c.unmounted(objPath, func() error {
+			if err := resizeFS(newSize); err != nil {
+				return err
+			}
+			return resizePart(newSize)
+		})
+	}
+	if err := resizePart(newSize); err != nil {
 		return err
 	}
 	if b.HasFilesystem {
-		return obj.Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, uint64(0), emptyOpts()).Err
+		return resizeFS(0)
 	}
 	return nil
 }
 
 func (c *Client) CheckFS(objPath string) (bool, error) {
-	if _, _, err := c.writableBlock(objPath); err != nil {
-		return false, err
-	}
 	var ok bool
-	err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Filesystem.Check", 0, emptyOpts()).Store(&ok)
+	err := c.unmounted(objPath, func() error {
+		return c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Check", 0, emptyOpts()).Store(&ok)
+	})
 	return ok, err
 }
 
 func (c *Client) RepairFS(objPath string) (bool, error) {
-	if _, _, err := c.writableBlock(objPath); err != nil {
-		return false, err
-	}
 	var ok bool
-	err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Filesystem.Repair", 0, emptyOpts()).Store(&ok)
+	err := c.unmounted(objPath, func() error {
+		return c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Repair", 0, emptyOpts()).Store(&ok)
+	})
 	return ok, err
 }
 
@@ -333,6 +390,9 @@ func (c *Client) Unlock(objPath, passphrase string) (string, error) {
 	if passphrase == "" {
 		return "", ErrInvalid
 	}
+	if err := c.allowed(objPath); err != nil {
+		return "", err
+	}
 	var clear dbus.ObjectPath
 	if err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Encrypted.Unlock", 0, passphrase, emptyOpts()).Store(&clear); err != nil {
 		return "", err
@@ -341,10 +401,8 @@ func (c *Client) Unlock(objPath, passphrase string) (string, error) {
 }
 
 func (c *Client) Lock(objPath string) error {
-	if _, _, err := c.writableBlock(objPath); err != nil {
-		return err
-	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Encrypted.Lock", 0, emptyOpts()).Err
+	_, err := c.release(objPath)
+	return err
 }
 
 func (c *Client) ChangePassphrase(objPath, oldPass, newPass string) error {
@@ -365,48 +423,28 @@ func (c *Client) SwapStart(objPath string) error {
 }
 
 func (c *Client) SwapStop(objPath string) error {
-	if _, _, err := c.writableBlock(objPath); err != nil {
+	if err := c.allowed(objPath); err != nil {
 		return err
 	}
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Swapspace.Stop", 0, emptyOpts()).Err
 }
 
-func (c *Client) SetCrypttab(objPath string, enable bool) error {
-	_, b, err := c.writableBlock(objPath)
-	if err != nil {
-		return err
-	}
-	if !b.IsEncrypted || b.IdUUID == "" {
-		return ErrInvalid
-	}
-	item := []any{
-		"crypttab",
-		map[string]dbus.Variant{
-			"name":            dbus.MakeVariant([]byte("luks-" + b.IdUUID + "\x00")),
-			"device":          dbus.MakeVariant([]byte("UUID=" + b.IdUUID + "\x00")),
-			"passphrase-path": dbus.MakeVariant([]byte("\x00")),
-			"options":         dbus.MakeVariant([]byte("nofail\x00")),
-		},
-	}
-	obj := c.conn.Object(udisksBus, dbus.ObjectPath(objPath))
-	if enable {
-		return obj.Call("org.freedesktop.UDisks2.Block.AddConfigurationItem", 0, item, emptyOpts()).Err
-	}
-	return obj.Call("org.freedesktop.UDisks2.Block.RemoveConfigurationItem", 0, item, emptyOpts()).Err
-}
-
 func (c *Client) SmartDetail(drivePath string) (SmartInfo, error) {
-	snap, err := c.Snapshot()
+	d, err := c.drive(drivePath)
 	if err != nil {
 		return SmartInfo{}, err
 	}
-	d, ok := snap.Drives[drivePath]
-	if !ok {
-		return SmartInfo{}, ErrNotFound
+	obj := c.at(drivePath)
+	iface := "org.freedesktop.UDisks2.Drive.Ata"
+	if d.Smart.Kind == "nvme" {
+		iface = "org.freedesktop.UDisks2.NVMe.Controller"
 	}
-	obj := c.conn.Object(udisksBus, dbus.ObjectPath(drivePath))
+	if d.Smart.Kind != "" && obj.Call(iface+".SmartUpdate", 0, emptyOpts()).Err == nil {
+		if d, err = c.drive(drivePath); err != nil {
+			return SmartInfo{}, err
+		}
+	}
 	if d.Smart.Kind == "ata" {
-		_ = obj.Call("org.freedesktop.UDisks2.Drive.Ata.SmartUpdate", 0, emptyOpts()).Err
 		var raw []struct {
 			ID         byte
 			Name       string
@@ -435,12 +473,14 @@ func (c *Client) SmartDetail(drivePath string) (SmartInfo, error) {
 			d.Smart.Attributes = attrs
 		}
 	} else if d.Smart.Kind == "nvme" {
-		_ = obj.Call("org.freedesktop.UDisks2.NVMe.Controller.SmartUpdate", 0, emptyOpts()).Err
 		var raw map[string]dbus.Variant
 		if err := obj.Call("org.freedesktop.UDisks2.NVMe.Controller.SmartGetAttributes", 0, emptyOpts()).Store(&raw); err == nil {
 			attrs := make([]SmartAttr, 0, len(raw))
-			for k, v := range raw {
-				attrs = append(attrs, SmartAttr{Name: k, Pretty: i64Val(map[string]dbus.Variant{k: v}, k)})
+			for _, k := range slices.Sorted(maps.Keys(raw)) {
+				v := raw[k]
+				if n, ok := number(v); ok {
+					attrs = append(attrs, SmartAttr{Name: k, Pretty: n})
+				}
 			}
 			d.Smart.Attributes = attrs
 		}
@@ -448,180 +488,84 @@ func (c *Client) SmartDetail(drivePath string) (SmartInfo, error) {
 	return d.Smart, nil
 }
 
+func number(v dbus.Variant) (int64, bool) {
+	switch x := v.Value().(type) {
+	case byte:
+		return int64(x), true
+	case uint16:
+		return int64(x), true
+	case uint32:
+		return int64(x), true
+	case uint64:
+		return int64(min(x, 1<<53)), true
+	case int32:
+		return int64(x), true
+	case int64:
+		return x, true
+	}
+	return 0, false
+}
+
 func (c *Client) SmartTest(drivePath, kind string) error {
-	snap, err := c.Snapshot()
+	d, err := c.drive(drivePath)
 	if err != nil {
 		return err
 	}
-	d, ok := snap.Drives[drivePath]
-	if !ok {
-		return ErrNotFound
-	}
-	obj := c.conn.Object(udisksBus, dbus.ObjectPath(drivePath))
 	iface := "org.freedesktop.UDisks2.Drive.Ata"
 	if d.Smart.Kind == "nvme" {
 		iface = "org.freedesktop.UDisks2.NVMe.Controller"
 	}
-	if kind == "abort" {
-		return obj.Call(iface+".SmartSelftestAbort", 0, emptyOpts()).Err
-	}
-	if kind != "short" && kind != "extended" {
-		return ErrInvalid
-	}
-	return obj.Call(iface+".SmartSelftestStart", 0, kind, emptyOpts()).Err
-}
-
-func (c *Client) DriveConfig(drivePath string, standbyNow bool, writeCache *bool) error {
-	snap, err := c.Snapshot()
-	if err != nil {
-		return err
-	}
-	if _, ok := snap.Drives[drivePath]; !ok {
-		return ErrNotFound
-	}
-	obj := c.conn.Object(udisksBus, dbus.ObjectPath(drivePath))
-	if standbyNow {
-		return obj.Call("org.freedesktop.UDisks2.Drive.Ata.PmStandby", 0, emptyOpts()).Err
-	}
-	if writeCache != nil {
-		cfg := map[string]dbus.Variant{"ata-write-cache-enabled": dbus.MakeVariant(*writeCache)}
-		return obj.Call("org.freedesktop.UDisks2.Drive.SetConfiguration", 0, cfg, emptyOpts()).Err
+	switch kind {
+	case "abort":
+		return c.at(drivePath).Call(iface+".SmartSelftestAbort", 0, emptyOpts()).Err
+	case "short", "extended":
+		return c.at(drivePath).Call(iface+".SmartSelftestStart", 0, kind, emptyOpts()).Err
 	}
 	return ErrInvalid
 }
 
-func (c *Client) BackupImage(ctx context.Context, objPath, outFile string, progress func(int64, uint64)) error {
-	if !filepath.IsAbs(outFile) {
-		return ErrInvalid
-	}
-	snap, err := c.Snapshot()
+func (c *Client) Standby(drivePath string) error {
+	d, err := c.drive(drivePath)
 	if err != nil {
 		return err
 	}
-	b, ok := snap.Blocks[objPath]
-	if !ok {
-		return ErrNotFound
+	if d.Protected {
+		return ErrProtected
 	}
-	var fd dbus.UnixFD
-	if err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.OpenForBackup", 0, emptyOpts()).Store(&fd); err != nil {
-		return err
-	}
-	src := os.NewFile(uintptr(fd), b.Device)
-	defer src.Close()
-	dst, err := os.OpenFile(outFile, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer dst.Close()
-	buf := make([]byte, 1<<20)
-	var done int64
-	for {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		n, rerr := src.Read(buf)
-		if n > 0 {
-			if _, werr := dst.Write(buf[:n]); werr != nil {
-				return werr
-			}
-			done += int64(n)
-			if progress != nil {
-				progress(done, b.Size)
-			}
-		}
-		if errors.Is(rerr, io.EOF) {
-			break
-		}
-		if rerr != nil {
-			return rerr
-		}
-	}
-	return dst.Sync()
+	return c.at(drivePath).Call("org.freedesktop.UDisks2.Drive.Ata.PmStandby", 0, emptyOpts()).Err
 }
 
-func (c *Client) RestoreImage(ctx context.Context, objPath, inFile string, g Guard, progress func(int64, uint64)) error {
-	if !filepath.IsAbs(inFile) {
-		return ErrInvalid
+func (c *Client) DriveConfig(drivePath string, writeCache *bool, standby, apm, aam *int32) error {
+	if _, err := c.drive(drivePath); err != nil {
+		return err
 	}
-	_, b, err := c.guardedBlock(objPath, g)
+	v, err := c.at(drivePath).GetProperty("org.freedesktop.UDisks2.Drive.Configuration")
 	if err != nil {
 		return err
 	}
-	src, err := os.Open(inFile)
-	if err != nil {
-		return err
+	conf, _ := v.Value().(map[string]dbus.Variant)
+	if conf == nil {
+		conf = emptyOpts()
 	}
-	defer src.Close()
-	st, err := src.Stat()
-	if err != nil {
-		return err
-	}
-	if uint64(st.Size()) > b.Size {
-		return ErrInvalid
-	}
-	var fd dbus.UnixFD
-	if err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.OpenForRestore", 0, emptyOpts()).Store(&fd); err != nil {
-		return err
-	}
-	dst := os.NewFile(uintptr(fd), b.Device)
-	defer dst.Close()
-	buf := make([]byte, 1<<20)
-	var done int64
-	for {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	for _, k := range []struct {
+		key  string
+		n    *int32
+		most int32
+	}{{"ata-pm-standby", standby, 255}, {"ata-apm-level", apm, 255}, {"ata-aam-level", aam, 254}} {
+		if k.n == nil {
+			continue
 		}
-		n, rerr := src.Read(buf)
-		if n > 0 {
-			if _, werr := dst.Write(buf[:n]); werr != nil {
-				return werr
-			}
-			done += int64(n)
-			if progress != nil {
-				progress(done, uint64(st.Size()))
-			}
+		if *k.n > k.most {
+			return ErrInvalid
 		}
-		if errors.Is(rerr, io.EOF) {
-			break
-		}
-		if rerr != nil {
-			return rerr
+		if *k.n < 0 {
+			delete(conf, k.key)
+		} else {
+			conf[k.key] = dbus.MakeVariant(*k.n)
 		}
 	}
-	return dst.Sync()
-}
-
-func (c *Client) Benchmark(ctx context.Context, objPath string, writeMode bool, g Guard) (*BenchResult, error) {
-	var b *Block
-	var err error
-	if writeMode {
-		_, b, err = c.guardedBlock(objPath, g)
-		if err != nil {
-			return nil, err
-		}
-		if len(b.MountPoints) > 0 || b.SwapActive {
-			return nil, ErrProtected
-		}
-	} else {
-		snap, serr := c.Snapshot()
-		if serr != nil {
-			return nil, serr
-		}
-		var ok bool
-		b, ok = snap.Blocks[objPath]
-		if !ok {
-			return nil, ErrNotFound
-		}
+	if writeCache != nil {
+		conf["ata-write-cache-enabled"] = dbus.MakeVariant(*writeCache)
 	}
-	opts := emptyOpts()
-	if writeMode {
-		opts["writable"] = dbus.MakeVariant(true)
-	}
-	var fd dbus.UnixFD
-	if err := c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.OpenForBenchmark", 0, opts).Store(&fd); err != nil {
-		return nil, err
-	}
-	f := os.NewFile(uintptr(fd), b.Device)
-	defer f.Close()
-	return RunBenchmarkFD(ctx, f, b.Size, writeMode, 16, 4<<20)
+	return c.at(drivePath).Call("org.freedesktop.UDisks2.Drive.SetConfiguration", 0, conf, emptyOpts()).Err
 }

@@ -2,12 +2,14 @@ package disks
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -19,310 +21,297 @@ type Request struct {
 	DrivePath  string  `json:"drivePath"`
 	Scheme     string  `json:"scheme"`
 	FsType     string  `json:"fsType"`
-	Label      string  `json:"label"`
+	Label      *string `json:"label"`
 	Name       *string `json:"name"`
 	PartType   *string `json:"partType"`
 	Flags      *uint64 `json:"flags"`
 	Offset     uint64  `json:"offset"`
 	Size       uint64  `json:"size"`
-	EraseZero  bool    `json:"eraseZero"`
+	Erase      string  `json:"erase"`
 	Luks       bool    `json:"luks"`
+	Enable     bool    `json:"enable"`
 	Passphrase string  `json:"passphrase"`
 	NewPass    string  `json:"newPassphrase"`
 	File       string  `json:"file"`
+	Dir        string  `json:"dir"`
+	Options    string  `json:"options"`
 	ReadOnly   bool    `json:"readOnly"`
 	WriteMode  bool    `json:"writeMode"`
 	Kind       string  `json:"kind"`
-	StandbyNow bool    `json:"standbyNow"`
 	WriteCache *bool   `json:"writeCache"`
+	Standby    *int32  `json:"standby"`
+	Apm        *int32  `json:"apm"`
+	Aam        *int32  `json:"aam"`
 	Guard      Guard   `json:"guard"`
 }
 
-func errCode(err error) string {
-	switch {
-	case err == nil:
-		return ""
-	case errors.Is(err, ErrProtected):
-		return "protected"
-	case errors.Is(err, ErrNotAllowed):
-		return "blocked"
-	case errors.Is(err, ErrMismatch):
-		return "mismatch"
-	case errors.Is(err, ErrNotFound):
-		return "notfound"
-	case errors.Is(err, ErrInvalid):
-		return "invalid"
-	default:
-		return "failed"
+type reply = map[string]any
+
+type server struct {
+	cli  *Client
+	enc  *json.Encoder
+	mu   sync.Mutex
+	last []byte
+	busy sync.Mutex
+	stop context.CancelFunc
+	held sync.Mutex
+	wait sync.WaitGroup
+}
+
+var quick = map[string]bool{"refresh": true, "canFormat": true, "smartDetail": true}
+
+func (s *server) send(v reply) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_ = s.enc.Encode(v)
+}
+
+func (s *server) show(always bool) error {
+	snap, err := s.cli.Snapshot()
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(snap)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !always && bytes.Equal(raw, s.last) {
+		return nil
+	}
+	s.last = raw
+	return s.enc.Encode(reply{"ev": "snapshot", "snapshot": json.RawMessage(raw)})
+}
+
+func (s *server) watch(ctx context.Context, signals <-chan *dbus.Signal) {
+	var due <-chan time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-signals:
+			if !ok {
+				return
+			}
+			if due == nil {
+				due = time.After(300 * time.Millisecond)
+			}
+		case <-due:
+			due = nil
+			_ = s.show(false)
+		}
+	}
+}
+
+func (s *server) cancel() {
+	s.held.Lock()
+	stop := s.stop
+	s.held.Unlock()
+	if stop != nil {
+		stop()
+	}
+}
+
+func (c *Client) cancelJobs(objPath string) {
+	snap, err := c.Snapshot()
+	if err != nil {
+		return
+	}
+	for _, j := range snap.Jobs {
+		for _, o := range j.Objects {
+			b := snap.Blocks[o]
+			if j.Cancelable && b != nil && (o == objPath || b.PartTable == objPath || b.CryptoBackingDevice == objPath) {
+				_ = c.at(j.Path).Call("org.freedesktop.UDisks2.Job.Cancel", 0, emptyOpts()).Err
+			}
+		}
 	}
 }
 
 func Serve(ctx context.Context, in io.Reader, out io.Writer) error {
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
 	conn, err := dbus.ConnectSystemBus()
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-
-	cli := NewClient(conn, os.Getenv("SELL_DISKS_ONLY"))
-	enc := json.NewEncoder(out)
-	var mu sync.Mutex
-	send := func(v map[string]any) {
-		mu.Lock()
-		defer mu.Unlock()
-		_ = enc.Encode(v)
+	s := &server{cli: NewClient(conn, os.Getenv("SELL_DISKS_ONLY")), enc: json.NewEncoder(out)}
+	defer s.wait.Wait()
+	defer s.cancel()
+	if err := conn.AddMatchSignal(dbus.WithMatchSender(udisksBus)); err != nil {
+		return err
 	}
-
-	if snap, err := cli.Snapshot(); err == nil {
-		send(map[string]any{"ev": "snapshot", "snapshot": snap})
-	} else {
-		send(map[string]any{"ev": "error", "code": errCode(err), "message": err.Error()})
+	signals := make(chan *dbus.Signal, 256)
+	conn.Signal(signals)
+	go s.watch(ctx, signals)
+	if err := s.show(true); err != nil {
+		s.send(reply{"ev": "error", "op": "refresh", "code": errCode(err), "message": err.Error()})
 	}
-
 	sc := bufio.NewScanner(in)
 	sc.Buffer(nil, 1<<20)
-	for sc.Scan() {
-		if ctx.Err() != nil {
-			break
-		}
+	for ctx.Err() == nil && sc.Scan() {
 		var r Request
 		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-			send(map[string]any{"ev": "error", "code": "invalid", "message": "bad json"})
+			s.send(reply{"ev": "error", "code": "invalid", "message": "bad json"})
 			continue
 		}
-		handleRequest(ctx, cli, r, send)
+		s.take(ctx, r)
 	}
 	return sc.Err()
 }
 
-func handleRequest(ctx context.Context, cli *Client, r Request, send func(map[string]any)) {
+func (s *server) take(ctx context.Context, r Request) {
 	fail := func(err error) {
-		send(map[string]any{"ev": "error", "id": r.ID, "op": r.Op, "code": errCode(err), "message": err.Error()})
+		s.send(reply{"ev": "error", "id": r.ID, "op": r.Op, "code": errCode(err), "message": err.Error()})
 	}
-	refresh := func() {
-		if snap, err := cli.Snapshot(); err == nil {
-			send(map[string]any{"ev": "snapshot", "snapshot": snap})
+	if r.Op == "cancel" {
+		s.cancel()
+		return
+	}
+	slow := !quick[r.Op]
+	if slow && !s.busy.TryLock() {
+		fail(ErrBusyTask)
+		return
+	}
+	task, stop := context.WithCancel(ctx)
+	if slow {
+		s.held.Lock()
+		s.stop = stop
+		s.held.Unlock()
+	}
+	s.wait.Add(1)
+	go func() {
+		defer s.wait.Done()
+		done := make(chan struct{})
+		if slow {
+			go func() {
+				select {
+				case <-task.Done():
+					s.cli.cancelJobs(r.Path)
+				case <-done:
+				}
+			}()
 		}
+		more, err := s.run(task, r)
+		close(done)
+		cancelled := task.Err() != nil
+		if slow {
+			s.held.Lock()
+			s.stop = nil
+			s.held.Unlock()
+			s.busy.Unlock()
+			_ = s.show(false)
+		}
+		stop()
+		if err != nil && cancelled {
+			s.send(reply{"ev": "error", "id": r.ID, "op": r.Op, "code": "cancelled", "message": ""})
+			return
+		}
+		if err != nil {
+			fail(err)
+			return
+		}
+		if more == nil {
+			more = reply{}
+		}
+		if more["ev"] == nil {
+			more["ev"] = "ok"
+		}
+		more["id"], more["op"] = r.ID, r.Op
+		s.send(more)
+	}()
+}
+
+func text(p *string) string {
+	if p == nil {
+		return ""
 	}
+	return *p
+}
+
+func (s *server) run(ctx context.Context, r Request) (reply, error) {
+	c := s.cli
+	tell := func(done, total uint64) {
+		s.send(reply{"ev": "progress", "id": r.ID, "op": r.Op, "done": done, "total": total})
+	}
+	at := func(key string, v any, err error) (reply, error) { return reply{key: v}, err }
 	switch r.Op {
 	case "refresh":
-		snap, err := cli.Snapshot()
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "snapshot", "id": r.ID, "snapshot": snap})
+		return nil, s.show(true)
 	case "canFormat":
-		capInfo, err := cli.CanFormat(r.FsType)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "canFormat", "id": r.ID, "cap": capInfo})
+		can, err := c.CanFormat(r.FsType)
+		return reply{"ev": "canFormat", "cap": can}, err
 	case "mount":
-		mp, err := cli.Mount(r.Path)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "mountPoint": mp})
-		refresh()
+		p, err := c.Mount(r.Path)
+		return at("mountPoint", p, err)
 	case "unmount":
-		if err := cli.Unmount(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.Unmount(r.Path)
 	case "powerOff":
-		if err := cli.PowerOff(r.DrivePath); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.PowerOff(r.DrivePath, false)
+	case "eject":
+		return nil, c.PowerOff(r.DrivePath, true)
 	case "loopAttach":
-		p, err := cli.LoopAttach(r.File, r.ReadOnly)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "path": p})
-		refresh()
+		p, err := c.LoopAttach(r.File, r.ReadOnly)
+		return at("path", p, err)
+	case "newImage":
+		p, err := c.NewImage(r.File, r.Size)
+		return at("path", p, err)
 	case "loopDetach":
-		if err := cli.LoopDetach(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.LoopDetach(r.Path)
 	case "formatDisk":
-		if err := cli.FormatDisk(r.Path, r.Scheme, r.EraseZero, r.Guard); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.FormatDisk(r.Path, r.Scheme, r.Erase, r.Guard)
 	case "formatPartition":
-		if err := cli.FormatPartition(r.Path, r.FsType, r.Label, r.Luks, r.Passphrase, r.EraseZero, r.Guard); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.FormatPartition(r.Path, r.FsType, text(r.Label), r.Luks, r.Passphrase, r.Erase, r.Guard)
 	case "createPartition":
-		pt := ""
-		if r.PartType != nil {
-			pt = *r.PartType
-		}
-		nm := ""
-		if r.Name != nil {
-			nm = *r.Name
-		}
-		p, err := cli.CreatePartition(r.Path, r.Offset, r.Size, pt, nm, r.FsType, r.Label, r.Luks, r.Passphrase, r.EraseZero, r.Guard)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "path": p})
-		refresh()
+		p, err := c.CreatePartition(r.Path, r.Offset, r.Size, text(r.PartType), text(r.Name), r.Kind, r.FsType, text(r.Label), r.Luks, r.Passphrase, r.Erase, r.Guard)
+		return at("path", p, err)
 	case "deletePartition":
-		if err := cli.DeletePartition(r.Path, r.Guard); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.DeletePartition(r.Path, r.Guard)
 	case "editPartition":
-		var lbl *string
-		if r.Label != "" {
-			l := r.Label
-			lbl = &l
-		}
-		if err := cli.EditPartition(r.Path, r.Name, r.PartType, r.Flags, lbl); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.EditPartition(r.Path, r.Name, r.PartType, r.Flags, r.Label, r.Guard)
 	case "resizePartition":
-		if err := cli.ResizePartition(r.Path, r.Size, r.Guard); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.ResizePartition(r.Path, r.Size, r.Guard)
 	case "checkFS":
-		ok, err := cli.CheckFS(r.Path)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "consistent": ok})
+		ok, err := c.CheckFS(r.Path)
+		return at("clean", ok, err)
 	case "repairFS":
-		ok, err := cli.RepairFS(r.Path)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "repaired": ok})
-		refresh()
+		ok, err := c.RepairFS(r.Path)
+		return at("clean", ok, err)
 	case "takeOwnership":
-		if err := cli.TakeOwnership(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
+		return nil, c.TakeOwnership(r.Path)
 	case "unlock":
-		p, err := cli.Unlock(r.Path, r.Passphrase)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op, "path": p})
-		refresh()
+		p, err := c.Unlock(r.Path, r.Passphrase)
+		return at("path", p, err)
 	case "lock":
-		if err := cli.Lock(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.Lock(r.Path)
 	case "changePassphrase":
-		if err := cli.ChangePassphrase(r.Path, r.Passphrase, r.NewPass); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
+		return nil, c.ChangePassphrase(r.Path, r.Passphrase, r.NewPass)
 	case "swapStart":
-		if err := cli.SwapStart(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.SwapStart(r.Path)
 	case "swapStop":
-		if err := cli.SwapStop(r.Path); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.SwapStop(r.Path)
+	case "setFstab":
+		return nil, c.SetFstab(r.Path, r.Enable, r.Dir, r.Options)
 	case "setCrypttab":
-		if err := cli.SetCrypttab(r.Path, r.Luks); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.SetCrypttab(r.Path, r.Enable, r.Passphrase)
 	case "smartDetail":
-		info, err := cli.SmartDetail(r.DrivePath)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "smart", "id": r.ID, "drivePath": r.DrivePath, "smart": info})
+		info, err := c.SmartDetail(r.DrivePath)
+		return reply{"ev": "smart", "drivePath": r.DrivePath, "smart": info}, err
 	case "smartTest":
-		if err := cli.SmartTest(r.DrivePath, r.Kind); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.SmartTest(r.DrivePath, r.Kind)
+	case "standby":
+		return nil, c.Standby(r.DrivePath)
 	case "driveConfig":
-		if err := cli.DriveConfig(r.DrivePath, r.StandbyNow, r.WriteCache); err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.DriveConfig(r.DrivePath, r.WriteCache, r.Standby, r.Apm, r.Aam)
 	case "backupImage":
-		err := cli.BackupImage(ctx, r.Path, r.File, func(done int64, total uint64) {
-			send(map[string]any{"ev": "progress", "id": r.ID, "op": r.Op, "done": done, "total": total})
-		})
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
+		bad, err := c.BackupImage(ctx, r.Path, r.File, tell)
+		return at("badBytes", bad, err)
 	case "restoreImage":
-		err := cli.RestoreImage(ctx, r.Path, r.File, r.Guard, func(done int64, total uint64) {
-			send(map[string]any{"ev": "progress", "id": r.ID, "op": r.Op, "done": done, "total": total})
-		})
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "ok", "id": r.ID, "op": r.Op})
-		refresh()
+		return nil, c.RestoreImage(ctx, r.Path, r.File, r.Guard, tell)
 	case "benchmark":
-		res, err := cli.Benchmark(ctx, r.Path, r.WriteMode, r.Guard)
-		if err != nil {
-			fail(err)
-			return
-		}
-		send(map[string]any{"ev": "benchmark", "id": r.ID, "path": r.Path, "result": res})
-	default:
-		fail(ErrInvalid)
+		res, err := c.Benchmark(ctx, r.Path, r.WriteMode, r.Guard, tell)
+		return reply{"ev": "benchmark", "path": r.Path, "result": res}, err
 	}
+	return nil, errors.Join(ErrInvalid)
 }
