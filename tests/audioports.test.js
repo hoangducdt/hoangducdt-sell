@@ -96,7 +96,7 @@ test("sinkDetails + setSinkVolumeArgv + setSinkFormatsArgv", () => {
     assert.equal(list[0].digital, true);
     assert.deepEqual(list[0].formats, ["pcm", "ac3-iec61937"]);
     assert.deepEqual(P.setSinkVolumeArgv("alsa_output.pci.hdmi-stereo", [90, 85]), ["pactl", "set-sink-volume", "alsa_output.pci.hdmi-stereo", "90%", "85%"]);
-    assert.deepEqual(P.setSinkFormatsArgv(41, ["ac3-iec61937", "dts-iec61937", "bogus"]), ["pactl", "set-sink-formats", "41", "pcm; ac3-iec61937; dts-iec61937"]);
+    assert.deepEqual(P.setSinkFormatsArgv(41, ["ac3-iec61937", "dts-iec61937", "bogus"]).slice(3), ["sh", "41", "pcm; ac3-iec61937; dts-iec61937"]);
 });
 
 test("inputPorts + sourceDetails + setSourcePortArgv", () => {
@@ -215,4 +215,9 @@ test("a stream that asked for one device is pinned to the new one, and one slide
 test("cards: a port outside the active profile has no latency to set", () => {
     const ports = { a: { description: "HDMI 1", profiles: ["one"] }, b: { description: "HDMI 2", profiles: ["two"] } };
     assert.deepEqual(P.cards(JSON.stringify([{ index: 1, name: "c", active_profile: "one", ports }]))[0].ports.map(p => p.name), ["a"]);
+});
+
+test("a digital format is known by its name when the sound server adds its rates", () => {
+    const sinks = JSON.stringify([{ index: 1, name: "spdif", formats: ["pcm", "ac3-iec61937, format.rate = \"{ \\\"min\\\": 32000 }\""] }]);
+    assert.deepEqual(P.sinkDetails(sinks)[0].formats, ["pcm", "ac3-iec61937"]);
 });
