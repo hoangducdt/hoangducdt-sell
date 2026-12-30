@@ -208,11 +208,12 @@ func (s *server) handle(r request) {
 		}
 		go func() {
 			list, err := listing.Read(dir, s.types())
-			if err != nil {
+			var part *listing.Partial
+			if err != nil && !errors.As(err, &part) {
 				bad(ops.Code(err))
 				return
 			}
-			s.send(reply{"ev": "list", "id": r.ID, "dir": paths.Encode(dir), "entries": list})
+			s.send(reply{"ev": "list", "id": r.ID, "dir": paths.Encode(dir), "entries": list, "partial": part != nil})
 		}()
 	case "watch":
 		if s.watch != nil {

@@ -34,6 +34,13 @@ type Entry struct {
 
 const statters = 16
 
+var readDir = func(f *os.File) ([]os.DirEntry, error) { return f.ReadDir(-1) }
+
+type Partial struct{ Err error }
+
+func (p *Partial) Error() string { return "partial: " + p.Err.Error() }
+func (p *Partial) Unwrap() error { return p.Err }
+
 func Read(dir string, types *Types) ([]Entry, error) {
 	return ReadWith(dir, types, cloud.OnFuse(dir))
 }
@@ -43,10 +50,10 @@ func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	names, err := f.ReadDir(-1)
+	names, cut := readDir(f)
 	f.Close()
-	if err != nil && len(names) == 0 {
-		return nil, err
+	if cut != nil && len(names) == 0 {
+		return nil, cut
 	}
 	hidden := hiddenList(dir)
 	all := make([]Entry, len(names))
@@ -75,6 +82,9 @@ func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
 		}
 	}
 	sortNames(out)
+	if cut != nil {
+		return out, &Partial{cut}
+	}
 	return out, nil
 }
 

@@ -11,7 +11,7 @@ Item {
     property string failure: ""
     readonly property bool alive: proc.running
 
-    signal listed(int id, string dir, var entries)
+    signal listed(int id, string dir, var entries, bool partial)
     signal failed(int id, string code)
     signal thumbMade(string path, string file)
     signal dirChanged(string dir)
@@ -44,7 +44,7 @@ Item {
         const m = FB.parse(line);
         if (!m) return;
         pending = FB.settled(pending, m);
-        if (m.ev === "list") listed(m.id, m.dir, m.entries || []);
+        if (m.ev === "list") listed(m.id, m.dir, m.entries || [], m.partial === true);
         else if (m.ev === "error") failed(m.id ?? 0, String(m.code || ""));
         else if (m.ev === "thumb") thumbMade(m.path, m.file || "");
         else if (m.ev === "changed") dirChanged(m.dir);

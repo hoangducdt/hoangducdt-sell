@@ -834,3 +834,14 @@ test("unpicked: what the chooser starts (a terminal, an app, gio open) does not 
     const m = fs.readFileSync(path.join(__dirname, "../modules/apps/files/EntryMenu.qml"), "utf8");
     assert.match(m, /if \(a\) Quickshell\.execDetached\(FB\.unpicked\(a\)\);/);
 });
+
+test("a folder read only in part shows what was read and says the list may be missing some (C2)", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const helper = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesHelper.qml"), "utf8");
+    const win = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    assert.match(helper, /signal listed\(int id, string dir, var entries, bool partial\)/);
+    assert.match(helper, /if \(m\.ev === "list"\) listed\(m\.id, m\.dir, m\.entries \|\| \[\], m\.partial === true\);/);
+    assert.match(win, /onListed: \(id, dir, list, partial\) => \{/);
+    assert.match(win, /if \(partial\) win\.say\(I18n\.tr\("Không đọc hết được thư mục này: danh sách có thể thiếu mục"\)\);/);
+    assert.match(fs.readFileSync(path.join(__dirname, "../files/main.go"), "utf8"), /"partial": part != nil/);
+});

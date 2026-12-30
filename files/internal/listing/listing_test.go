@@ -1,6 +1,7 @@
 package listing
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -147,5 +148,27 @@ func TestEntriesCarryTheTypesTheirTypeIsAKindOf(t *testing.T) {
 		if !slices.Equal(by[n], w) {
 			t.Errorf("%s: %v, want %v", n, by[n], w)
 		}
+	}
+}
+
+func TestAFolderReadOnlyInPartIsSaidToBeIncomplete(t *testing.T) {
+	d := t.TempDir()
+	for _, n := range []string{"a", "b", "c"} {
+		_ = os.WriteFile(filepath.Join(d, n), []byte("x"), 0o600)
+	}
+	cut := fmt.Errorf("readdirent: input/output error")
+	defer func(old func(*os.File) ([]os.DirEntry, error)) { readDir = old }(readDir)
+	readDir = func(f *os.File) ([]os.DirEntry, error) {
+		all, _ := f.ReadDir(-1)
+		return all[:2], cut
+	}
+	list, err := ReadWith(d, LoadTypes(nil), false)
+	var p *Partial
+	if len(list) != 2 || !errors.As(err, &p) || !errors.Is(err, cut) {
+		t.Fatalf("got %d entries, error %v: a cut-short read must say so", len(list), err)
+	}
+	readDir = func(*os.File) ([]os.DirEntry, error) { return nil, cut }
+	if list, err := ReadWith(d, LoadTypes(nil), false); list != nil || err != cut {
+		t.Fatal(list, err)
 	}
 }

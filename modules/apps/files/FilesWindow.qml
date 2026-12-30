@@ -263,10 +263,11 @@ FloatingWindow {
     FilesHelper {
         id: helper
         onCloudState: m => { if (win.cloudDrive) win.cloudSync = ODS.tray(ODS.fromStatus(m.status || {}), win.cloudDrive.account); }
-        onListed: (id, dir, list) => {
+        onListed: (id, dir, list, partial) => {
             if (id !== win.waiting) return;
             win.entries = list;
             win.shownDir = dir;
+            if (partial) win.say(I18n.tr("Không đọc hết được thư mục này: danh sách có thể thiếu mục"));
             if (win.wantPick) {
                 const i = list.findIndex(x => x.p === win.wantPick);
                 if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
