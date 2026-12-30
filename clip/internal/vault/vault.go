@@ -607,6 +607,7 @@ type Incoming struct {
 	Body   []byte
 	Pinned int64
 	Tags   []string
+	TooBig bool
 }
 
 type Imported struct {
@@ -646,6 +647,10 @@ func (v *Vault) Import(newestFirst iter.Seq2[Incoming, error]) (r Imported, err 
 	for in, err := range newestFirst {
 		if err != nil {
 			return r, err
+		}
+		if in.TooBig {
+			r.TooBig++
+			continue
 		}
 		h := sha256.Sum256(in.Body)
 		hash := hex.EncodeToString(h[:])

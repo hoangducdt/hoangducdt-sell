@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -249,5 +250,26 @@ func TestListGivesTheTextOfPins(t *testing.T) {
 	}
 	if strings.Contains(call(t, "", "list"), `"text":`) {
 		t.Fatal("the text given unasked")
+	}
+}
+
+func TestImportNeverHoldsALineLongerThanOneItemMayBe(t *testing.T) {
+	long := strings.Repeat("QUFB", 3000) + "\n"
+	r := bufio.NewReaderSize(strings.NewReader(long+"MQ==\n"), 16)
+	line, over, err := readLine(r, 100)
+	if !over || line != nil || err != nil {
+		t.Fatalf("a long line: %d bytes kept, over %v, %v", len(line), over, err)
+	}
+	line, over, err = readLine(r, 100)
+	if over || string(line) != "MQ==\n" || err != nil {
+		t.Fatalf("the next line: %q %v %v", line, over, err)
+	}
+	rig(t)
+	f := filepath.Join(t.TempDir(), "x.txt")
+	if err := os.WriteFile(f, []byte("hoangducdt-clipboard 1\n"+long+"MQ==\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s := call(t, "", "import", "--max-item-bytes", "100", f); s != "{\"count\":1,\"tooBig\":1,\"dropped\":0}\n" {
+		t.Fatal(s)
 	}
 }

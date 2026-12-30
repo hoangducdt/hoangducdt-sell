@@ -320,10 +320,14 @@ func importFile(v *vault.Vault, from string) (vault.Imported, error) {
 	if _, err := io.ReadFull(r, head); err != nil || string(head) != exportHeader+"\n" {
 		return vault.Imported{}, errFormat
 	}
+	most := base64.StdEncoding.EncodedLen(int(v.Limits.ItemBytes)) + 2
 	return v.Import(func(yield func(vault.Incoming, error) bool) {
 		for {
-			line, err := r.ReadString('\n')
-			if b, e := base64.StdEncoding.DecodeString(strings.TrimSpace(line)); e == nil && len(b) > 0 && !yield(vault.Incoming{Body: b}, nil) {
+			line, over, err := readLine(r, most)
+			if over && !yield(vault.Incoming{TooBig: true}, nil) {
+				return
+			}
+			if b, e := base64.StdEncoding.DecodeString(strings.TrimSpace(string(line))); e == nil && len(b) > 0 && !yield(vault.Incoming{Body: b}, nil) {
 				return
 			}
 			if err == io.EOF {
@@ -335,6 +339,23 @@ func importFile(v *vault.Vault, from string) (vault.Imported, error) {
 			}
 		}
 	})
+}
+
+func readLine(r *bufio.Reader, most int) ([]byte, bool, error) {
+	var line []byte
+	over := false
+	for {
+		part, err := r.ReadSlice('\n')
+		if !over && len(line)+len(part) > most {
+			over, line = true, nil
+		}
+		if !over {
+			line = append(line, part...)
+		}
+		if err != bufio.ErrBufferFull {
+			return line, over, err
+		}
+	}
 }
 
 func tagKey(preview string) string {
