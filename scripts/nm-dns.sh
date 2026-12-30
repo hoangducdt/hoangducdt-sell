@@ -47,12 +47,33 @@ reload() {
 }
 
 V4='([0-9]{1,3}\.){3}[0-9]{1,3}'
-V6='[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}'
 NAME='[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?'
+valid_v4() {
+    local o
+    [[ "$1" =~ ^$V4$ ]] || return 1
+    for o in ${1//./ }; do [ "$((10#$o))" -le 255 ] || return 1; done
+}
+valid_v6() {
+    local ip=$1 head tail g part n=0 cut=0
+    [[ "$ip" =~ ^[0-9A-Fa-f:]+$ ]] || return 1
+    head=$ip; tail=""
+    if [[ "$ip" == *::* ]]; then
+        head=${ip%%::*}; tail=${ip#*::}; cut=1
+        [[ "$tail" != *::* ]] || return 1
+    fi
+    local IFS=:
+    for part in "$head" "$tail"; do
+        [ -n "$part" ] || continue
+        [[ "$part" != :* && "$part" != *: ]] || return 1
+        for g in $part; do [[ "$g" =~ ^[0-9A-Fa-f]{1,4}$ ]] || return 1; n=$((n + 1)); done
+    done
+    [ "$n" -ge 1 ] || return 1
+    if [ "$cut" = 1 ]; then [ "$n" -le 7 ]; else [ "$n" -eq 8 ]; fi
+}
 uri() {
     local s=$1 tls=$2 ip name=""
     ip=${s%%#*}; [ "$ip" != "$s" ] && name=${s#*#}
-    [[ "$ip" =~ ^($V4|$V6)$ ]] || return 1
+    valid_v4 "$ip" || valid_v6 "$ip" || return 1
     [ -z "$name" ] || [[ "$name" =~ ^$NAME$ ]] || return 1
     if [ -n "$name" ] && [ "$tls" != 0 ]; then
         [[ "$ip" == *:* ]] && ip="[$ip]"
