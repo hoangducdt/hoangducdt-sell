@@ -45,8 +45,15 @@ type request struct {
 	Name   string   `json:"name"`
 	Do     string   `json:"do"`
 	All    bool     `json:"all"`
-	Ext    string   `json:"ext"`
-	Secret string   `json:"secret"`
+	Ext          string   `json:"ext"`
+	Secret       string   `json:"secret"`
+	Level        *int     `json:"level,omitempty"`
+	EncryptNames bool     `json:"encryptNames,omitempty"`
+	SplitMB      int      `json:"splitMB,omitempty"`
+	Entries      []string `json:"entries,omitempty"`
+	Entry        string   `json:"entry,omitempty"`
+	NewName      string   `json:"newName,omitempty"`
+	Conflict     string   `json:"conflict,omitempty"`
 }
 
 type reply map[string]any
@@ -267,6 +274,8 @@ func (s *server) handle(r request) {
 		} else {
 			s.start(r, unpack(r, src, dir), bad)
 		}
+	case "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename":
+		s.archiveManage(r, path, dir, src, bad)
 	case "lstat":
 		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()
 	case "stamps":

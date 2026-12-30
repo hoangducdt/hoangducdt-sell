@@ -39,11 +39,26 @@ test("freeName: counts up until the whole name with its ending is free", () => {
 
 test("packLine / extractLine: a password only goes with a format that can lock", () => {
     assert.deepEqual(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".zip", "s")), { id: 1, op: "pack", src: ["/a"], dir: "/b", name: "n", ext: ".zip", secret: "s" });
-    assert.equal(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".7z", "s")).secret, "");
+    assert.deepEqual(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".7z", "s", { level: 9, encryptNames: true, splitMB: 100 })), { id: 1, op: "pack", src: ["/a"], dir: "/b", name: "n", ext: ".7z", secret: "s", level: 9, encryptNames: true, splitMB: 100 });
+    assert.equal(JSON.parse(A.packLine(1, ["/a"], "/b", "n", ".tar.gz", "s")).secret, "");
     assert.equal(A.packLine(1, [], "/b", "n", ".zip", ""), "");
     assert.equal(A.packLine(1, ["/a"], "/b", "", ".zip", ""), "");
     assert.deepEqual(JSON.parse(A.extractLine(2, ["/a.zip"], "/b")), { id: 2, op: "extract", src: ["/a.zip"], dir: "/b", secret: "" });
     assert.equal(A.extractLine(2, ["/a.zip"], ""), "");
+});
+
+test("multi-volume detection and archive management line builders", () => {
+    assert.ok(A.isArchive(file("game.7z.001")));
+    assert.ok(A.isArchive(file("movie.part1.rar")));
+    assert.deepEqual(A.items([file("a.zip")]), ["browseArchive", "extractHere", "extractTo", "pack"]);
+    assert.equal(JSON.parse(A.listLine(3, "/a.7z", "pw")).op, "archiveList");
+    assert.equal(JSON.parse(A.previewLine(4, "/a.7z", "sub/a.txt", "pw")).entry, "sub/a.txt");
+    assert.deepEqual(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "")).entries, ["a.txt"]);
+    assert.equal(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "", "rename")).conflict, "rename");
+    assert.equal(JSON.parse(A.testLine(6, "/a.zip", "")).op, "archiveTest");
+    assert.equal(JSON.parse(A.addLine(7, "/a.zip", ["/f.txt"], "")).op, "archiveAdd");
+    assert.equal(JSON.parse(A.deleteLine(8, "/a.zip", ["a.txt"], "")).op, "archiveDelete");
+    assert.equal(JSON.parse(A.renameLine(9, "/a.zip", "a.txt", "b.txt", "")).newName, "b.txt");
 });
 
 test("wantSecret: locked archives apart from other failures", () => {

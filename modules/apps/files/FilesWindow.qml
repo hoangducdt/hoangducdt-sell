@@ -118,6 +118,7 @@ FloatingWindow {
         else if (key === "share") share(list);
         else if (key === "keep" || key === "unkeep" || key === "free") fileJobs.cloud(key, list);
         else if (key === "linkView" || key === "linkEdit" || key === "web") fileJobs.link(key, list[0]);
+        else if (key === "browseArchive") archiveDialog.openArchive(list[0], here);
         else if (key === "extractHere") fileJobs.extract(list, here, "");
         else if (key === "extractTo") extractTo(list);
         else if (key === "pack") packDialog.pack(list);
@@ -130,7 +131,7 @@ FloatingWindow {
         if (!p || job.running) return;
         if (key === "wallpaper") { job.ok = I18n.tr("Đã đặt làm hình nền"); job.command = V.shellArgv(Quickshell.shellDir, ["wallpaper", "set", p]); job.running = true; }
     }
-    readonly property bool modal: shareDialog.visible || packDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
+    readonly property bool modal: shareDialog.visible || packDialog.visible || archiveDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(pick ? entries.filter(e => P.shows(e, pick.filters[pickBar.filter] || null, pick)) : entries, nav.query, hidden, Fz.fold, sort);
@@ -262,6 +263,7 @@ FloatingWindow {
 
     FilesHelper {
         id: helper
+        onArchiveEvent: m => archiveDialog.hear(m)
         onCloudState: m => { if (win.cloudDrive) win.cloudSync = ODS.tray(ODS.fromStatus(m.status || {}), win.cloudDrive.account); }
         onListed: (id, dir, list, partial) => {
             if (id !== win.waiting) return;
@@ -588,7 +590,12 @@ FloatingWindow {
             const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: e.n, d: e.d }));
             ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
         }
-        onAccepted: (name, ext, secret) => fileJobs.pack(list, dir, name, ext, secret)
+        onAccepted: (name, ext, secret, opts) => fileJobs.pack(list, dir, name, ext, secret, opts)
+        onClosed: view.focusView()
+    }
+    ArchiveDialog {
+        id: archiveDialog
+        backend: helper
         onClosed: view.focusView()
     }
     SecretDialog {

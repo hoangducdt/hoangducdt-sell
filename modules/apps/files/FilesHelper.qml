@@ -23,6 +23,7 @@ Item {
     signal cloudState(var m)
     signal statted(int id, var kinds)
     signal stamped(int id, var stamps)
+    signal archiveEvent(var m)
 
     property var queue: []
     property var pending: []
@@ -57,6 +58,7 @@ Item {
         else if (m.ev === "cloudstate") cloudState(m);
         else if (m.ev === "lstat") statted(m.id, m.kinds || []);
         else if (m.ev === "stamps") stamped(m.id, m.stamps || []);
+        else if (m.ev === "archiveList" || m.ev === "archivePreview" || m.ev === "archiveOk" || m.ev === "archiveError") archiveEvent(m);
     }
 
     Process {
