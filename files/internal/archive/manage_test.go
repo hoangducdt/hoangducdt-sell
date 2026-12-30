@@ -1,6 +1,7 @@
 package archive
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"os"
@@ -357,8 +358,11 @@ func TestBookEveryKind(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(out, "a.txt")); err == nil {
 				t.Fatal("an entry nobody chose came out")
 			}
-			at, err := b.Unwrap(ctx, "Ảnh cưới/@b*.txt", filepath.Join(dir, "mở"))
-			if got, _ := os.ReadFile(at); err != nil || string(got) != "hai" {
+			at, err := b.Unwrap(ctx, []string{"Ảnh cưới/@b*.txt"}, filepath.Join(dir, "mở"))
+			if err != nil || len(at) != 1 {
+				t.Fatalf("open: %v %v", at, err)
+			}
+			if got, err := os.ReadFile(at[0]); err != nil || string(got) != "hai" {
 				t.Fatalf("open: %q %v", got, err)
 			}
 			if err := b.Delete(ctx, []string{"Ảnh cưới/@b*.txt", "Ảnh cưới/to"}); err != nil {
@@ -435,5 +439,34 @@ func TestBookLoneFile(t *testing.T) {
 	}
 	if err := b.Delete(ctx, []string{"a.txt"}); err != ErrFormat {
 		t.Fatalf("delete: %v", err)
+	}
+}
+
+func TestBookNote(t *testing.T) {
+	need(t, "7z")
+	at := filepath.Join(t.TempDir(), "n.zip")
+	f, err := os.Create(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	note := "Dòng một\n}\n\n----------\nPath = giả\ndòng cuối"
+	z := zip.NewWriter(f)
+	if _, err := z.Create("a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.SetComment(note); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	b := &Book{Path: at}
+	if got := b.Note(context.Background()); got != note {
+		t.Fatalf("%q", got)
+	}
+	got, err := b.List(context.Background())
+	if err != nil || len(got) != 1 || got[0].Path != "a.txt" {
+		t.Fatalf("%v %v", got, err)
 	}
 }

@@ -57,8 +57,8 @@ test("multi-volume detection and archive management line builders", () => {
     assert.equal(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "", "rename")).conflict, "rename");
     assert.equal(JSON.parse(A.testLine(6, "/a.zip", "")).op, "archiveTest");
     assert.equal(JSON.parse(A.addLine(7, "/a.zip", ["/f.txt"], "sub", "mk", "overwrite")).into, "sub");
-    assert.equal(A.openLine(8, "/a.zip", "a.txt", "", ""), "");
-    assert.equal(JSON.parse(A.openLine(8, "/a.zip", "a.txt", "/c", "")).op, "archiveOpen");
+    assert.equal(A.openLine(8, "/a.zip", ["a.txt"], "", ""), "");
+    assert.equal(JSON.parse(A.openLine(8, "/a.zip", ["a.txt"], "/c", "")).op, "archiveOpen");
     assert.equal(JSON.parse(A.deleteLine(8, "/a.zip", ["a.txt"], "")).op, "archiveDelete");
     assert.equal(JSON.parse(A.renameLine(9, "/a.zip", "a.txt", "b.txt", "")).newName, "b.txt");
 });
@@ -103,4 +103,11 @@ test("inFolder: one folder at a time, folders without their own entry included, 
 test("editable: the kinds that can be written back", () => {
     for (const n of ["/a.zip", "/a.7z", "/a.tar", "/a.tar.gz", "/a.TGZ", "/a.tar.zst"]) assert.ok(A.editable(n), n);
     for (const n of ["/a.rar", "/a.7z.001", "/a.iso", "/a.gz", "/a.tar.lz4"]) assert.ok(!A.editable(n), n);
+});
+
+test("dragging out of an archive: the picked entries travel together, nothing twice", () => {
+    assert.deepEqual(A.dragged("x.txt", []), ["x.txt"]);
+    assert.deepEqual(A.dragged("x.txt", ["y.txt"]), ["x.txt"]);
+    assert.deepEqual(A.dragged("d", ["d", "d/a.txt", "da.txt"]), ["d", "da.txt"]);
+    assert.equal(A.openLine(8, "/a.zip", [], "/c", ""), "");
 });

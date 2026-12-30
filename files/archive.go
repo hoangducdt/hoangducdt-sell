@@ -66,7 +66,10 @@ func (s *server) archiveManage(r request, file, dir string, src []string, bad fu
 		case "archiveList":
 			var entries []archive.Entry
 			entries, err = b.List(ctx)
-			said = reply{"ev": "archiveList", "entries": append([]archive.Entry{}, entries...)}
+			said = reply{"ev": "archiveList", "entries": append([]archive.Entry{}, entries...), "note": ""}
+			if err == nil {
+				said["note"] = b.Note(ctx)
+			}
 		case "archivePreview":
 			var data []byte
 			data, err = b.Preview(ctx, r.Entry, showMost)
@@ -76,9 +79,12 @@ func (s *server) archiveManage(r request, file, dir string, src []string, bad fu
 			}
 			said = reply{"ev": "archivePreview", "entry": r.Entry, "text": strings.ToValidUTF8(string(data), "\ufffd"), "binary": raw, "cut": len(data) == showMost}
 		case "archiveOpen":
-			var at string
-			at, err = b.Unwrap(ctx, r.Entry, dir)
-			said = reply{"ev": "archiveOpened", "path": paths.Encode(at)}
+			var at []string
+			at, err = b.Unwrap(ctx, r.Entries, dir)
+			for i := range at {
+				at[i] = paths.Encode(at[i])
+			}
+			said = reply{"ev": "archiveOpened", "paths": at}
 		case "archiveExtractSelected":
 			err = b.Extract(ctx, r.Entries, dir, r.Conflict)
 		case "archiveTest":

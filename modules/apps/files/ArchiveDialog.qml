@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/filearchive.js" as A
+import "../../../lib/fileops.js" as O
 import "../../../lib/sysinfo.js" as Sys
 
 Item {
@@ -29,6 +30,12 @@ Item {
     property string conflictOp: ""
     property var adding: []
     property int waiting: 0
+    property string note: ""
+    property var lifted: []
+    property int liftId: 0
+    property bool held: false
+    property bool carrying: false
+    readonly property string openDir: Paths.cacheDir + "/archive-open"
     readonly property bool canEdit: A.editable(archivePath)
     onNeedSecretChanged: if (needSecret) Qt.callLater(pwField.input.forceActiveFocus)
     signal closed()
@@ -46,6 +53,8 @@ Item {
         findField.text = "";
         needSecret = false;
         entries = [];
+        note = "";
+        setDown();
         picked = {};
         folder = "";
         previewEntry = "";
@@ -86,7 +95,20 @@ Item {
         previewCut = false;
         ask(id => A.previewLine(id, archivePath, e.path, secret));
     }
-    function openEntry(p: string): void { ask(id => A.openLine(id, archivePath, p, Paths.cacheDir + "/archive-open", secret)); }
+    function openEntry(p: string): void { ask(id => A.openLine(id, archivePath, [p], openDir, secret)); }
+    function lift(p: string): void {
+        if (waiting) return;
+        held = true;
+        ask(id => { liftId = id; return A.openLine(id, archivePath, A.dragged(p, selectedPaths), openDir, secret); });
+    }
+    function setDown(): void { carrying = false; held = false; lifted = []; }
+    function took(urls: var): void {
+        const plan = O.dropPlan(urls, "/", false);
+        const src = plan.src.filter(p => p !== archivePath && !lifted.includes(p));
+        if (!src.length || !canEdit || needSecret || waiting) return;
+        adding = src;
+        add("");
+    }
     function extractPicked(conflict: string): void {
         conflictOp = "";
         ask(id => A.extractSelectedLine(id, archivePath, selectedPaths, destDir, secret, conflict));
@@ -125,17 +147,23 @@ Item {
         if (m.ev === "archiveList") {
             needSecret = false;
             entries = m.entries || [];
+            note = m.note || "";
             picked = {};
             if (folder && !A.inFolder(entries, folder).length) folder = "";
         } else if (m.ev === "archivePreview") {
             previewText = m.binary ? I18n.tr("Tệp này không phải chữ, bấm Mở để xem bằng ứng dụng") : m.text || "";
             previewCut = m.cut === true;
-        } else if (m.ev === "archiveOpened") openAsked(m.path);
+        } else if (m.ev === "archiveOpened") {
+            const at = m.paths || [];
+            if (m.id === liftId) { lifted = at; carrying = held; }
+            else if (at.length) openAsked(at[0]);
+        }
         else if (m.ev === "archiveOk") {
             if (m.op === "archiveTest") say(I18n.tr("Gói nén nguyên vẹn"), false);
             else if (m.op === "archiveExtractSelected") say(I18n.tr("Đã giải nén mục đã chọn"), false);
             else { reload(); say(I18n.tr("Đã cập nhật gói nén"), false); }
         } else if (m.ev === "archiveError") {
+            setDown();
             if (m.op === "archiveList" && m.code === "format") { close(); folderAsked(archivePath); return; }
             if (m.code === "password") needSecret = true;
             if (m.code === "exists" && m.op !== "archiveRename") conflictOp = m.op;
@@ -158,6 +186,7 @@ Item {
         radius: Theme.rounding.large
         color: Theme.colors.m3surfaceContainerHigh
         MouseArea { anchors.fill: parent }
+        EntryDrop { z: 5; radius: parent.radius; enabled: root.canEdit && !root.needSecret && !root.carrying; onTook: urls => root.took(urls) }
 
         ColumnLayout {
             anchors.fill: parent
@@ -246,6 +275,16 @@ Item {
                 text: root.waiting ? I18n.tr("Đang làm việc với gói nén…") : root.statusText || (root.needSecret ? "" : root.entries.length ? I18n.tr("%1 mục").arg(root.shownEntries.length) : I18n.tr("Gói nén trống"))
             }
 
+            Flickable {
+                visible: root.note !== "" && root.folder === "" && root.query === ""
+                Layout.fillWidth: true
+                implicitHeight: Math.min(72, noteText.implicitHeight)
+                contentHeight: noteText.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                StyledText { id: noteText; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; size: "small"; text: I18n.tr("Ghi chú trong gói") + ": " + root.note }
+            }
+
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -261,7 +300,15 @@ Item {
                     height: 36
                     radius: Theme.rounding.small
                     color: chosen ? Theme.colors.m3secondaryContainer : "transparent"
-                    StateLayer { onActivated: root.act(line.modelData) }
+                    StateLayer {
+                        Drag.dragType: Drag.Automatic
+                        Drag.supportedActions: Qt.CopyAction
+                        Drag.mimeData: ({ "text/uri-list": O.uriListText(root.lifted) })
+                        Drag.active: hand.active && root.carrying
+                        Drag.onDragFinished: root.setDown()
+                        DragHandler { id: hand; target: null; onActiveChanged: if (active) root.lift(line.modelData.path); else if (!root.carrying) root.held = false }
+                        onActivated: root.act(line.modelData)
+                    }
                     RowLayout {
                         anchors { fill: parent; leftMargin: 4; rightMargin: 8 }
                         spacing: 8

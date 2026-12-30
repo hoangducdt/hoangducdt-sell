@@ -284,6 +284,35 @@ func (b *Book) List(ctx context.Context) ([]Entry, error) {
 	return parseSlt(raw.Bytes()), nil
 }
 
+const mostNoted = 16 << 10
+
+func parseNote(raw []byte) string {
+	head, _, _ := strings.Cut("\n"+strings.ReplaceAll(string(raw), "\r\n", "\n"), "\x00")
+	_, note, ok := strings.Cut(head, "\nComment = ")
+	if !ok {
+		return ""
+	}
+	if end := strings.LastIndex(note, "\n----------"); end >= 0 {
+		note = note[:end]
+	}
+	note = strings.TrimSpace(note)
+	if inner, ok := strings.CutPrefix(note, "{\n"); ok {
+		note = strings.TrimSuffix(inner, "\n}")
+	}
+	return strings.ToValidUTF8(note[:min(len(note), mostNoted)], "")
+}
+
+func (b *Book) Note(ctx context.Context) string {
+	if _, ok := b.lone(); ok || b.tarred() || b.check() != nil {
+		return ""
+	}
+	var raw bytes.Buffer
+	if err := seven(ctx, b.seen(), b.Password, 1, &raw, "l", "-slt", "-x!*", "--", b.inside()); err != nil {
+		return ""
+	}
+	return parseNote(raw.Bytes())
+}
+
 type brim struct {
 	bytes.Buffer
 	most int64
@@ -427,12 +456,12 @@ func (b *Book) fetch(ctx context.Context, t *Task, lock *os.File, entries []stri
 	return err
 }
 
-func (b *Book) Unwrap(ctx context.Context, entry, dir string) (string, error) {
-	if err := b.check(entry); err != nil {
-		return "", err
+func (b *Book) Unwrap(ctx context.Context, entries []string, dir string) ([]string, error) {
+	if err := b.check(entries...); err != nil {
+		return nil, err
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
+		return nil, err
 	}
 	old, _ := os.ReadDir(dir)
 	for _, d := range old {
@@ -442,13 +471,17 @@ func (b *Book) Unwrap(ctx context.Context, entry, dir string) (string, error) {
 	}
 	at, err := os.MkdirTemp(dir, "open-")
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if err := b.Extract(ctx, []string{entry}, at, "refuse"); err != nil {
+	if err := b.Extract(ctx, entries, at, "refuse"); err != nil {
 		_ = os.RemoveAll(at)
-		return "", err
+		return nil, err
 	}
-	return filepath.Join(at, entry), nil
+	out := make([]string, 0, len(entries))
+	for _, e := range entries {
+		out = append(out, filepath.Join(at, e))
+	}
+	return out, nil
 }
 
 type move struct {
