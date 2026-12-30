@@ -225,6 +225,7 @@ ColumnLayout {
                     }
                     ConfirmChip {
                         visible: !!diskCard.meta.removable && !diskCard.meta.isSystem
+                        idleIcon: "eject"
                         label: I18n.tr("Tháo ổ")
                         confirmLabel: I18n.tr("Bấm lần nữa để tháo")
                         onConfirmed: root.ejectDisk(diskCard.modelData.name)

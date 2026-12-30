@@ -46,6 +46,7 @@ ColumnLayout {
     property string asking: ""
     property var inspected: null
     property var inspectedDetail: null
+    property string errorMsg: ""
     readonly property int shellPid: Quickshell.processId
     property int cores: 0
     property var termed: ({})
@@ -67,6 +68,7 @@ ColumnLayout {
     }
     function run(argv: var): void {
         if (!argv || killer.running) return;
+        errorMsg = "";
         killer.command = argv;
         killer.running = true;
     }
@@ -85,7 +87,14 @@ ColumnLayout {
 
     Timer { id: askReset; interval: 4000; onTriggered: root.asking = "" }
     Process { running: true; command: Proc.run(["nproc"]); stdout: StdioCollector { onStreamFinished: root.cores = parseInt(text) || 0 } }
-    Process { id: killer; onExited: if (root.want && !sampler.running) sampler.running = true }
+    Process {
+        id: killer
+        stderr: StdioCollector { id: killErr }
+        onExited: code => {
+            root.errorMsg = PE.procActionError(code, killErr.text);
+            if (root.want && !sampler.running) sampler.running = true;
+        }
+    }
     Process {
         id: detailProc
         stdout: StdioCollector { onStreamFinished: root.inspectedDetail = PE.parseProcDetail(text) }
@@ -162,6 +171,20 @@ ColumnLayout {
             text: I18n.tr("Gom theo ứng dụng")
             selected: root.view.group
             onClicked: { root.menu = ""; root.asking = ""; Config.set("dashboard.perf.group", !root.view.group); }
+        }
+    }
+    StyledRect {
+        visible: root.errorMsg !== ""
+        Layout.fillWidth: true
+        implicitHeight: procErrRow.implicitHeight + 12
+        radius: Theme.rounding.small
+        color: Theme.colors.m3errorContainer
+        RowLayout {
+            id: procErrRow
+            anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Theme.padding.normal; anchors.rightMargin: Theme.padding.small
+            StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onErrorContainer; text: I18n.tr(root.errorMsg) }
+            IconButton { icon: "close"; padding: 4; onClicked: root.errorMsg = "" }
         }
     }
     StyledRect {

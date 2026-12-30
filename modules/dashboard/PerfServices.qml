@@ -233,13 +233,13 @@ ColumnLayout {
                 }
                 ConfirmChip {
                     visible: svcRow.running
-                    icon: "stop"
+                    idleIcon: "stop"
                     label: I18n.tr("Dừng")
                     confirmLabel: I18n.tr("Bấm lần nữa để dừng")
                     onConfirmed: root.act(svcRow.modelData.unit, "stop", svcRow.modelData.scope)
                 }
                 ConfirmChip {
-                    icon: "restart_alt"
+                    idleIcon: "restart_alt"
                     label: I18n.tr("Khởi động lại")
                     confirmLabel: I18n.tr("Bấm lần nữa để khởi động lại")
                     onConfirmed: root.act(svcRow.modelData.unit, "restart", svcRow.modelData.scope)

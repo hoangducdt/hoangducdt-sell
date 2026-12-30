@@ -210,4 +210,7 @@ test("parseCpuLive + parseMemBreakdown + parseRamModules + extended GPU + servic
     assert.equal(st.activeKey, "Đang chạy");
     assert.equal(st.subKey, "hoạt động");
     assert.deepEqual(E.pushHist({ a: [1, 2, 3] }, "a", 4, 3), [2, 3, 4]);
+    assert.equal(E.procActionError(0, ""), "");
+    assert.equal(E.procActionError(1, "kill: (1) - Operation not permitted"), "Không đủ quyền (tiến trình thuộc người dùng khác)");
+    assert.equal(E.procActionError(1, "kill: (99999) - No such process"), "");
 });
