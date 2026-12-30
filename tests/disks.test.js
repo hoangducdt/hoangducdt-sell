@@ -84,3 +84,9 @@ test("words: errors, results, values", () => {
     assert.equal(D.defaultMount({ idLabel: "Dữ liệu", idUUID: "9" }), "/mnt/D__li_u");
     assert.equal(D.defaultMount({ idLabel: "", idUUID: "9" }), "/mnt/9");
 });
+
+test("disks: a name already taken and an unknown system disk have their own words", () => {
+    assert.match(D.errorText("exists"), /chưa ghi gì/);
+    assert.match(D.errorText("noroot"), /ảnh đĩa/);
+    assert.ok(D.SYSTEM_DRIVE_NOTE.length > 0);
+});

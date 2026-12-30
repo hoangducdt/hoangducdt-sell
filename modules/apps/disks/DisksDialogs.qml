@@ -123,6 +123,7 @@ PdfCard {
     Chip { visible: root.mode === "fstab" || root.mode === "crypttab"; text: root.mode === "fstab" ? I18n.tr("Tự gắn mỗi lần khởi động") : I18n.tr("Tự mở khoá mỗi lần khởi động"); selected: !!root.form.on; onClicked: root.put("on", !root.form.on) }
     LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Thư mục gắn"); value: root.form.dir ?? ""; onEdited: t => root.put("dir", t.trim()) }
     LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Tuỳ chọn gắn"); value: root.form.options ?? ""; onEdited: t => root.put("options", t.trim()) }
+    StyledText { visible: root.mode === "power" && !!root.drive && root.drive.protected; width: parent.width; wrapMode: Text.Wrap; color: Theme.colors.m3onErrorContainer; text: I18n.tr(D.SYSTEM_DRIVE_NOTE) }
     ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.pmSupported; title: I18n.tr("Ngủ khi không dùng"); choices: D.STANDBY; value: root.form.standby; onPicked: id => root.put("standby", id) }
     ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.apmSupported; title: I18n.tr("Mức điện năng"); choices: D.APM; value: root.form.apm; onPicked: id => root.put("apm", id) }
     ChoiceRow { visible: root.mode === "power" && !!root.drive && root.drive.aamSupported; title: I18n.tr("Độ ồn"); choices: D.AAM; value: root.form.aam; onPicked: id => root.put("aam", id) }

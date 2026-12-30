@@ -142,11 +142,12 @@ type DiskView struct {
 }
 
 type Snapshot struct {
-	Drives map[string]*Drive `json:"drives"`
-	Blocks map[string]*Block `json:"blocks"`
-	Views  []DiskView        `json:"views"`
-	Jobs   []Job             `json:"jobs"`
-	Only   string            `json:"only,omitempty"`
+	Drives      map[string]*Drive `json:"drives"`
+	Blocks      map[string]*Block `json:"blocks"`
+	Views       []DiskView        `json:"views"`
+	Jobs        []Job             `json:"jobs"`
+	Only        string            `json:"only,omitempty"`
+	RootUnknown bool              `json:"rootUnknown,omitempty"`
 }
 
 func cstr(v dbus.Variant) string {

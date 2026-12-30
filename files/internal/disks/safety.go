@@ -72,16 +72,30 @@ func isProtectedMount(mp string) bool {
 	return protectedMounts[mp]
 }
 
-func parseProcMounts(text string) map[string]string {
-	out := make(map[string]string)
+type systemMounts struct {
+	byDev map[string]string
+	pools map[string]string
+}
+
+func parseProcMounts(text string) systemMounts {
+	out := systemMounts{byDev: map[string]string{}, pools: map[string]string{}}
 	for _, line := range strings.Split(text, "\n") {
 		f := strings.Fields(line)
-		if len(f) < 2 {
+		if len(f) < 2 || !isProtectedMount(f[1]) {
 			continue
 		}
-		dev, mp := f[0], f[1]
-		if isProtectedMount(mp) {
-			out[dev] = mp
+		source, mp := f[0], f[1]
+		if len(f) > 2 && f[2] == "zfs" {
+			pool, _, _ := strings.Cut(source, "/")
+			if _, ok := out.pools[pool]; !ok || mp == "/" {
+				out.pools[pool] = mp
+			}
+			continue
+		}
+		for _, dev := range strings.Split(source, ":") {
+			if _, ok := out.byDev[dev]; !ok || mp == "/" {
+				out.byDev[dev] = mp
+			}
 		}
 	}
 	return out
@@ -131,10 +145,15 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 			byDev[b.Device] = b
 		}
 	}
-	pm := parseProcMounts(mountsText)
+	sys := parseProcMounts(mountsText)
+	pm := sys.byDev
 	ps := parseProcSwaps(swapsText)
+	rootFound := false
 
 	mark := func(b *Block, reason string) bool {
+		if reason == "/" && b != nil {
+			rootFound = true
+		}
 		if b == nil || b.Protected {
 			return false
 		}
@@ -151,6 +170,12 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 		}
 		if mp, ok := pm[b.Device]; ok {
 			mark(b, mp)
+		}
+		if mp, ok := sys.pools[b.IdLabel]; ok && b.IdType == "zfs_member" && b.IdLabel != "" {
+			mark(b, mp)
+		}
+		if b.Fstab != nil && isProtectedMount(b.Fstab.Dir) {
+			mark(b, b.Fstab.Dir)
 		}
 		if b.SwapActive || ps[b.Device] {
 			mark(b, "swap")
@@ -223,6 +248,7 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 		}
 	}
 
+	snap.RootUnknown = !rootFound
 	for _, b := range snap.Blocks {
 		if b.Protected && b.Drive != "" {
 			if d, ok := snap.Drives[b.Drive]; ok {
@@ -242,6 +268,9 @@ func VerifyWritable(snap *Snapshot, objPath, onlyEnv string) (*Block, error) {
 	}
 	if b.Protected {
 		return nil, ErrProtected
+	}
+	if snap.RootUnknown && !strings.HasPrefix(backing(snap, b).Device, "/dev/loop") {
+		return nil, ErrNoRoot
 	}
 	if b.Drive != "" {
 		if d, ok := snap.Drives[b.Drive]; ok && d.Protected {
