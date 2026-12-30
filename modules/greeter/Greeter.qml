@@ -148,7 +148,7 @@ Scope {
     onPaintedChanged: tell({ type: "drawn" })
 
     function power(id: string): void {
-        if (powerProc.running) return;
+        if (powerProc.running || !["suspend", "reboot", "poweroff"].includes(id)) return;
         powerProc.command = ["systemctl", "--no-ask-password", id];
         powerProc.running = true;
     }

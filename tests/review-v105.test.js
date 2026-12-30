@@ -86,3 +86,10 @@ test("the dock blurs only when the theme is see-through; its icon shadows follow
     assert.match(blur, /Theme\.transparency\.enabled/);
     assert.match(read("modules/dock/DockItem.qml"), /layer\.enabled: root\.isApp && Theme\.shadow\.enabled && !Theme\.performance/);
 });
+
+test("lock and login screens ask twice before reboot / power off; the greeter runs only the power words it knows (AGY-12)", () => {
+    const lock = read("modules/lock/LockSurface.qml"), greeter = read("modules/greeter/Greeter.qml");
+    assert.match(lock, /function powerPress\(id: string\): void \{[\s\S]*?Sx\.needsConfirm\(id\)[\s\S]*?Sx\.press\(/);
+    assert.match(lock, /onClicked: if \(!root\.preview\) root\.powerPress\(parent\.modelData\.id\)/);
+    assert.match(greeter, /function power\(id: string\): void \{\s*if \(powerProc\.running \|\| !\["suspend", "reboot", "poweroff"\]\.includes\(id\)\) return;/);
+});

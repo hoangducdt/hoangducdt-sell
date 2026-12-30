@@ -13,6 +13,7 @@ import "../../lib/wallpaper.js" as W
 import "../../lib/lock.js" as LK
 import "../../sddm/hoangducdt/layout.js" as LL
 import "../../lib/locknotifs.js" as LN
+import "../../lib/session.js" as Sx
 import "../widgets"
 
 Item {
@@ -94,6 +95,17 @@ Item {
     }
 
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.shown }
+    property var powerConfirm: Sx.initial()
+    function powerPress(id: string): void {
+        if (Sx.needsConfirm(id)) {
+            const r = Sx.press(powerConfirm, id, Date.now(), false);
+            powerConfirm = r.state;
+            if (!r.action) { powerDisarm.restart(); return; }
+        }
+        powerConfirm = Sx.initial();
+        if (root.ctl.power) root.ctl.power(id); else Session.run(id);
+    }
+    Timer { id: powerDisarm; interval: Sx.ARM_TIMEOUT; onTriggered: root.powerConfirm = Sx.initial() }
 
     Rectangle {
         anchors.fill: parent
@@ -397,9 +409,16 @@ Item {
                         type: "tonal"
                         iconSize: Math.round((parent.parent.o.size ?? 44) * 0.45)
                         padding: Math.round((parent.parent.o.size ?? 44) * 0.27)
-                        onClicked: if (!root.preview) { if (root.ctl.power) root.ctl.power(parent.modelData.id); else Session.run(parent.modelData.id); }
+                        toggled: root.powerConfirm.armed === parent.modelData.id
+                        onClicked: if (!root.preview) root.powerPress(parent.modelData.id)
                     }
-                    StyledText { visible: parent.parent.o.labels === true; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.label; color: Theme.colors.m3onSurface }
+                    StyledText {
+                        readonly property bool armed: root.powerConfirm.armed === parent.modelData.id
+                        visible: armed || parent.parent.o.labels === true
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: armed ? I18n.tr("Bấm lần nữa để %1").arg(parent.modelData.label.toLowerCase()) : parent.modelData.label
+                        color: armed ? Theme.colors.m3error : Theme.colors.m3onSurface
+                    }
                 }
             }
         }
