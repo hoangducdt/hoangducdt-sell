@@ -142,6 +142,11 @@ func SameSite(a, b string) bool {
 	return errX == nil && errY == nil && x.Scheme == y.Scheme && strings.EqualFold(x.Host, y.Host)
 }
 
+type Donkey struct {
+	Hash string `json:"hash"`
+	Got  int64  `json:"got"`
+}
+
 type File struct {
 	SortRoot string   `json:"sortRoot,omitempty"`
 	Source   string   `json:"source,omitempty"`
@@ -161,12 +166,16 @@ type File struct {
 	Media    *Media   `json:"media,omitempty"`
 	Missed   []string `json:"missed,omitempty"`
 	Torrent  *Torrent `json:"torrent,omitempty"`
+	Donkey   *Donkey  `json:"donkey,omitempty"`
 	Parts    []Part   `json:"parts,omitempty"`
 }
 
 func (f File) Got() int64 {
 	if f.Torrent != nil {
 		return f.Torrent.Got
+	}
+	if f.Donkey != nil {
+		return f.Donkey.Got
 	}
 	var n int64
 	for _, p := range f.Parts {

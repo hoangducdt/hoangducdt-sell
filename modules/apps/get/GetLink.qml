@@ -22,7 +22,6 @@ Item {
     signal looked(var m)
     signal filed(var m)
     signal detailed(var m)
-    signal sentToAmule()
 
     function send(o: var): void {
         const line = JSON.stringify(o);
@@ -43,7 +42,6 @@ Item {
                 if (!m) return;
                 if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.after = m.after || ""; root.leaving = m.leaving || 0; root.ready = true; root.falls = 0; }
                 else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
-                else if (m.ev === "added" && m.external === "aMule") root.sentToAmule();
                 else if (m.ev === "looked") root.looked(m);
                 else if (m.ev === "files") root.filed(m);
                 else if (m.ev === "detail") root.detailed(m);

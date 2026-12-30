@@ -25,7 +25,7 @@ const GROUP_EN = {
     fingerprint: "unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)",
     onedrive: "OneDrive: files download on open, keep on this device, free up space, Nautilus menu",
     gdrive: "Google Drive: files download on open, keep on this device, free up space, Nautilus menu; Docs / Sheets / Slides open in the browser",
-    ed2k: "send eD2k file links to aMule",
+    ed2k: "eD2k file links in the Sell download window (aMule in the background)",
     cliphist: "the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store",
 };
 let desc = "", group = "";

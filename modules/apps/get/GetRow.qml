@@ -24,8 +24,9 @@ StyledRect {
 
     function status(): string {
         const j = root.job, size = j.size >= 0 ? Sys.formatBytes(j.size) : "", amount = Sys.formatBytes(j.got) + (size ? " / " + size : "");
-        const ph = D.phase(j), peers = j.torrent && j.state === "running" ? "  ·  " + I18n.tr("%1 người").arg((j.peers || 0) + (j.seeds || 0)) : "";
+        const ph = D.phase(j), peers = (j.torrent || j.donkey) && j.state === "running" ? "  ·  " + I18n.tr("%1 người").arg((j.peers || 0) + (j.seeds || 0)) : "";
         if (ph === "seeding") return I18n.tr("Đang chia sẻ") + "  ·  ↑ " + Sys.formatBytes(j.up || 0) + "/s  ·  " + I18n.tr("đã gửi %1").arg(Sys.formatBytes(j.sent || 0)) + peers;
+        if (ph === "search") return I18n.tr("Đang tìm người chia sẻ") + "  ·  " + amount;
         if (ph === "pick") return I18n.tr("Chọn tệp để tải");
         if (ph === "meta") return I18n.tr("Đang lấy thông tin torrent…") + peers;
         if (j.state === "done") return size + (j.missed?.length ? "  ·  " + I18n.tr("Trang không cho tải phụ đề: %1").arg(j.missed.join(", ")) : "");

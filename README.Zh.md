@@ -114,7 +114,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 | `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
-| `ed2k` | 将 eD2k 文件链接发送给 aMule |
+| `ed2k` | Sell 下载器：eD2k 文件链接（aMule 在后台运行） |
 | `cliphist` | 旧式剪贴板历史：只在保留尚未迁移到 Sell 剪贴板存储的旧历史时需要 |
 
 `scripts/install.sh` 的选项：

@@ -133,7 +133,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
-| `ed2k` | send eD2k file links to aMule |
+| `ed2k` | Sell downloads: eD2k file links (aMule runs in the background) |
 | `cliphist` | the old clipboard history: only needed to keep an old history not yet moved to the Sell clipboard store |
 
 Options of `scripts/install.sh`:

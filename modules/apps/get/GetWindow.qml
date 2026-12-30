@@ -153,7 +153,6 @@ FloatingWindow {
         onLooked: m => { if (m.ask !== win.turn || m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; win.picked = (win.found?.entries ?? []).map(e => e.url); }
         onFiled: m => detail.filed(m)
         onDetailed: m => detail.detailed(m)
-        onSentToAmule: win.say(I18n.tr("Đã gửi liên kết sang aMule"))
     }
     Timer { id: lookSoon; interval: 600; onTriggered: win.look() }
     Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
@@ -356,7 +355,7 @@ FloatingWindow {
             }
             DialogField {
                 id: rename
-                visible: win.sheet === "add" && win.more && win.typed.length === 1 && !win.torrentTyped && !D.listed(win.found) && !/^ed2k:/i.test(win.typed[0])
+                visible: win.sheet === "add" && win.more && win.typed.length === 1 && !win.torrentTyped && !D.listed(win.found)
                 width: parent.width; hint: I18n.tr("Đổi tên tệp (để trống thì giữ tên gốc)")
                 onAccepted: win.finish(); onEscaped: win.leaveSheet()
             }

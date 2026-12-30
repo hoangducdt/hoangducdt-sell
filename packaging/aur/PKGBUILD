@@ -107,7 +107,7 @@ optdepends=(
     'btrfs-progs: format drives as NTFS, btrfs, XFS and F2FS'
     'xfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
     'f2fs-tools: format drives as NTFS, btrfs, XFS and F2FS'
-    'amule: send eD2k file links to aMule'
+    'amule: eD2k file links in the Sell download window (aMule in the background)'
 )
 makedepends=('git' 'go')
 provides=('hoangducdt-sell')

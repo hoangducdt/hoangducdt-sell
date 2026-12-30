@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"sell-get/internal/edonkey"
 	"sell-get/internal/fetch"
 	"sell-get/internal/media"
 	"sell-get/internal/queue"
@@ -185,12 +186,6 @@ func (h *hub) obey(o order) any {
 	case "list":
 		return h.list()
 	case "add":
-		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(o.URL)), "ed2k:") {
-			if err = handoff(o); err == nil {
-				return map[string]any{"ev": "added", "external": "aMule"}
-			}
-			break
-		}
 		dir := ""
 		if o.Dir != nil {
 			dir = *o.Dir
@@ -198,6 +193,12 @@ func (h *hub) obey(o order) any {
 		var id int64
 		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) || torrent.IsRemote(o.URL) {
 			id, err = h.q.AddTorrent(o.URL, dir, o.Pick)
+		} else if edonkey.Is(o.URL) {
+			if o.Hash != "" {
+				err = errors.New("edoptions")
+				break
+			}
+			id, err = h.q.AddDonkey(o.URL, dir, o.Name)
 		} else {
 			if o.Login != "" && o.Media == nil {
 				if o.Visit.Cookie, err = media.LoginCookie(context.Background(), o.Login, o.URL); err != nil {

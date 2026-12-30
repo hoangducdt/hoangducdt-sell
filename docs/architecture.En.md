@@ -80,7 +80,7 @@ mindmap
     files/
       sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
     get/
-      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer
+      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer
     browser/
       Manifest V3 browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
     night/
@@ -143,7 +143,7 @@ flowchart TD
     PRN -->|"add, rename, remove: pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"JSON lines: temperature, schedule"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
     BEXT["browser/ extension (scripts/browser-link.sh)"] -->|"Native Messaging: sell-get browser"| GETD
-    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart, media → yt-dlp, torrents and magnets → session.py (libtorrent), ftp → curl, notify-send"]
+    APPG["app-get.qml: lib/downloads.js"] -->|"JSON lines: sell-get talk → sell-get.sock"| GETD["sell-get serve: http(s) → .sellpart, media → yt-dlp, torrents and magnets → session.py (libtorrent), eD2k → amuled, ftp → curl, notify-send"]
     PERF["modules/dashboard/Perf*.qml: lib/processes.js, lib/gpuprocs.js, lib/perfextra.js"] -->|"only while the view is open: /proc, /sys, lsblk, busctl SMART, nvidia-smi, systemctl, top + ps"| PERFT["performance: CPU/RAM/disks/net/GPU/fans, app table, services"]
     AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl, scripts/audio-meter.py (parec)"| SYS
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open, save, stamp, hex, sums; keep, start; scripts/diff.sh for CLI / Git"| EIO["scripts/edit-io.sh"]

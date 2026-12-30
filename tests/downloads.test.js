@@ -181,6 +181,16 @@ test("recognizes eD2k files and Bilibili video pages", () => {
     assert.ok(!D.looksVideo("https://www.bilibili.com.example/video/BV1xx"));
 });
 
+test("an eD2k job says it is looking for people until one is found, and its link cannot be replaced", () => {
+    const j = { donkey: true, state: "running", size: 100, got: 10 };
+    assert.equal(D.phase(j), "search");
+    assert.equal(D.phase({ ...j, peers: 2 }), "");
+    assert.equal(D.phase({ ...j, state: "paused" }), "");
+    assert.deepEqual(D.actions({ ...j, state: "failed", trouble: "amule" }), ["resume", "restart", "remove"]);
+    assert.match(D.troubleText("amule"), /amule/);
+    assert.match(D.refusalText("amule"), /amule/);
+});
+
 test("shown: a search by name or address, without accents or case", () => {
     const l = [{ id: 1, state: "queued", name: "Đường về.mkv", url: "https://a.b/1" }, { id: 2, state: "done", name: "x.iso", url: "https://cachyos.org/x.iso" }];
     assert.deepEqual(D.shown(l, "all", "duong MKV").map(j => j.id), [1]);

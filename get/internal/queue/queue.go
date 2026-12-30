@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"sell-get/internal/edonkey"
 	"sell-get/internal/fetch"
 	"sell-get/internal/media"
 	"sell-get/internal/torrent"
@@ -94,6 +95,10 @@ func (q *Queue) drop(f fetch.File) {
 		torrent.Drop(q.torrents.Dir(), f)
 		return
 	}
+	if f.Donkey != nil {
+		q.donkey.Drop(f.Donkey.Hash)
+		return
+	}
 	if f.Media != nil {
 		media.Drop(f)
 		return
@@ -116,6 +121,7 @@ type Queue struct {
 	client     *http.Client
 	bucket     *fetch.Bucket
 	torrents   *torrent.Engine
+	donkey     *edonkey.Engine
 	lists      *torrent.Lists
 	trackers   []string
 	refreshing bool
@@ -176,6 +182,8 @@ func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
 	q.client = fetch.ProxyClient(q.settings.Proxy)
 	q.torrents = torrent.NewEngine(filepath.Join(filepath.Dir(path), "torrent"))
 	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit, q.settings.Proxy))
+	q.donkey = edonkey.NewEngine(filepath.Join(filepath.Dir(path), "edonkey"))
+	q.donkey.Configure(q.donkeySettings())
 	q.lists = &torrent.Lists{Dir: q.torrents.Dir(), Client: q.client}
 	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	for _, j := range s.Jobs {
@@ -247,7 +255,7 @@ func (q *Queue) fill() {
 	}
 	busy := 0
 	for _, r := range q.live {
-		if s, ok := r.task.(interface{ Seeding() bool }); !ok || !s.Seeding() {
+		if occupies(r.task) {
 			busy++
 		}
 	}
@@ -270,6 +278,9 @@ func (q *Queue) fill() {
 		var task worker = fetch.NewTask(file, q.client, q.bucket, tune, changed)
 		if j.Media != nil {
 			task = media.NewTask(file, q.settings.Limit, changed)
+		}
+		if j.Donkey != nil {
+			task = edonkey.NewTask(file, q.donkey, q.client)
 		}
 		if j.Torrent != nil {
 			q.refreshTrackers()
@@ -498,7 +509,12 @@ func (q *Queue) forget(j *Job) {
 	if j.Torrent != nil {
 		tor = &fetch.Torrent{Key: j.Torrent.Key, Want: j.Torrent.Want, Sequential: j.Torrent.Sequential}
 	}
-	j.File = fetch.File{URL: j.URL, Source: j.Source, SortRoot: j.SortRoot, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
+	var donkey *fetch.Donkey
+	size := int64(-1)
+	if j.Donkey != nil {
+		donkey, size = &fetch.Donkey{Hash: j.Donkey.Hash}, j.Size
+	}
+	j.File = fetch.File{Donkey: donkey, URL: j.URL, Source: j.Source, SortRoot: j.SortRoot, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: size, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
@@ -507,7 +523,7 @@ func (q *Queue) Relink(id int64, link string) error {
 		return ErrLink
 	}
 	return q.edit(id, func(j *Job) {
-		if fetch.FTP(link) && j.Media != nil {
+		if j.Donkey != nil || fetch.FTP(link) && j.Media != nil {
 			return
 		}
 		if q.live[id] == nil && (j.State == Failed || j.State == Paused || j.State == Waiting) {
@@ -611,6 +627,7 @@ func (q *Queue) Set(change func(*Settings)) {
 		q.client = fetch.ProxyClient(q.settings.Proxy)
 	}
 	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit, q.settings.Proxy))
+	q.donkey.Configure(q.donkeySettings())
 	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	q.bucket.SetRate(q.settings.Limit)
 	q.fill()
@@ -635,6 +652,7 @@ type View struct {
 	Media   bool     `json:"media,omitempty"`
 	Missed  []string `json:"missed,omitempty"`
 	Torrent bool     `json:"torrent,omitempty"`
+	Donkey  bool     `json:"donkey,omitempty"`
 	Seeding bool     `json:"seeding,omitempty"`
 	Pick    bool     `json:"pick,omitempty"`
 	Peers   int      `json:"peers,omitempty"`
@@ -655,6 +673,14 @@ func (q *Queue) view(j *Job) View {
 	}
 	v := View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: fetch.Shown(f.URL), Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
 		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil, Missed: f.Missed}
+	if f.Donkey != nil {
+		v.Donkey = true
+		if r := q.live[j.ID]; r != nil {
+			if t, ok := r.task.(*edonkey.Task); ok {
+				v.Peers = t.Live().Sources
+			}
+		}
+	}
 	if f.Torrent != nil {
 		v.Torrent, v.Seeding, v.Pick, v.Sent = true, f.Torrent.Finished, f.Torrent.Pick, f.Torrent.Uploaded
 		if r := q.live[j.ID]; r != nil {
@@ -795,4 +821,5 @@ func (q *Queue) Close() {
 	q.saves.Wait()
 	q.Save()
 	q.torrents.Close()
+	q.donkey.Close()
 }
