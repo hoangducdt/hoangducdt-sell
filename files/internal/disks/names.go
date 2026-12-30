@@ -19,15 +19,27 @@ func namesOf(b *Block, links []string) []Name {
 	add("partuuid", "PARTUUID=", b.PartUUID)
 	add("partlabel", "PARTLABEL=", b.PartName)
 	for _, by := range []string{"id", "path"} {
-		for _, link := range links {
-			if strings.HasPrefix(link, "/dev/disk/by-"+by+"/") {
-				add(by, "", link)
-				break
-			}
-		}
+		add(by, "", clearest(links, "/dev/disk/by-"+by+"/"))
 	}
 	add("device", "", b.Device)
 	return out
+}
+
+func clearest(links []string, folder string) string {
+	found := ""
+	for _, link := range links {
+		name, inside := strings.CutPrefix(link, folder)
+		if !inside {
+			continue
+		}
+		if !strings.HasPrefix(name, "wwn-") && !strings.HasPrefix(name, "nvme-eui.") {
+			return link
+		}
+		if found == "" {
+			found = link
+		}
+	}
+	return found
 }
 
 func sourceOf(b *Block, by string) string {

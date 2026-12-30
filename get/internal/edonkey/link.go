@@ -20,8 +20,11 @@ type Link struct {
 }
 
 func Parse(raw string) (Link, bool) {
+	if len(raw) > longestLink {
+		return Link{}, false
+	}
 	m := filePattern.FindStringSubmatch(strings.TrimSpace(raw))
-	if m == nil || len(raw) > longestLink {
+	if m == nil {
 		return Link{}, false
 	}
 	name, err := url.PathUnescape(m[1])

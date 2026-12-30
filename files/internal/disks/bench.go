@@ -5,6 +5,8 @@ import (
 	"io"
 	"os"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 type BenchSample struct {
@@ -20,6 +22,8 @@ type BenchResult struct {
 	AccessMs   float64       `json:"accessMs"`
 }
 
+func forget(f *os.File) { _ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_DONTNEED) }
+
 func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool, samples int, sampleBytes int, tell Progress) (*BenchResult, error) {
 	if size < 1<<20 {
 		return nil, ErrInvalid
@@ -34,7 +38,8 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 	if uint64(sampleBytes) > size/2 {
 		sampleBytes = int(size / 2)
 	}
-	sampleBytes &^= 4095
+	sampleBytes = max(sampleBytes&^4095, 4096)
+	samples = min(samples, int(min(size/uint64(sampleBytes), 1000)))
 	buf := make([]byte, sampleBytes)
 	res := &BenchResult{Samples: make([]BenchSample, 0, samples)}
 	span := int64(size) - int64(sampleBytes)
@@ -49,6 +54,7 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 			off = (span * int64(i)) / int64(samples-1)
 		}
 		off &^= 4095
+		forget(f)
 		t0 := time.Now()
 		n, err := f.ReadAt(buf, off)
 		if err != nil && err != io.EOF {
@@ -80,6 +86,7 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 		}
 	}
 
+	forget(f)
 	probe := make([]byte, 4096)
 	const probes = 60
 	tAcc := time.Now()

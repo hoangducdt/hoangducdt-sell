@@ -193,3 +193,27 @@ func TestRunBenchmarkFDOnTempImage(t *testing.T) {
 		t.Fatalf("unexpected benchmark result: %+v", res)
 	}
 }
+
+func TestBenchmarkSamplesNeverOverlap(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "disk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	const size, sample = 8 << 20, 3 << 20
+	if err := f.Truncate(size); err != nil {
+		t.Fatal(err)
+	}
+	res, err := RunBenchmarkFD(context.Background(), f, size, false, 100, sample, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Samples) != 2 {
+		t.Fatal(len(res.Samples))
+	}
+	for i, s := range res.Samples[1:] {
+		if s.Offset < res.Samples[i].Offset+sample {
+			t.Errorf("%d overlaps", s.Offset)
+		}
+	}
+}

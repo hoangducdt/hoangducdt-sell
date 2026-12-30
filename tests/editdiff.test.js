@@ -441,3 +441,9 @@ test("other VCS: each kind gets its own command to show the base, add, discard a
     assert.match(D.vcsStatusArgv("/x/y")[2], /hg root[\s\S]*svn info[\s\S]*brz/);
     assert.equal(D.vcsStatusArgv("rel"), null);
 });
+
+test("Subversion is asked in a UTF-8 locale, or it refuses names with accents", () => {
+    const script = D.vcsStatusArgv("/kho")[2];
+    assert.equal((script.match(/LC_ALL=C\.UTF-8 svn/g) || []).length, 2);
+    assert.ok(!/LC_ALL=C svn/.test(script));
+});
