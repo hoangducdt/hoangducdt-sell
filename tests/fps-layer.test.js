@@ -95,11 +95,11 @@ test("build: no compiler / a compile error are told apart from missing headers, 
     fs.rmSync(d, { recursive: true });
 });
 
-test("layer tables grow; vkGetInstanceProcAddr(NULL) gives global functions only", { skip: noBuild }, () => {
+test("layer tables grow; vkGetInstanceProcAddr(NULL) gives global functions only; only good presents count, on every swapchain (C5); no slot → the object is destroyed, out of memory (C6)", { skip: noBuild }, () => {
     const d = scratch(), exe = path.join(d, "harness");
     const cc = spawnSync("cc", ["-std=gnu11", "-O1", "-pthread", "-o", exe, path.join(__dirname, "c", "fps_layer_harness.c")], { encoding: "utf8" });
     assert.equal(cc.status, 0, cc.stderr);
-    for (const sc of ["tables", "gipa"]) {
+    for (const sc of ["tables", "gipa", "results", "oom"]) {
         const r = spawnSync(exe, [sc], { encoding: "utf8", env: { HOME: d } });
         assert.equal(r.status, 0, sc + ": " + r.stdout);
     }
