@@ -62,3 +62,14 @@ test("next to a per-screen scope, every setting kept for all screens is greyed o
     }
     assert.deepEqual(bad, []);
 });
+
+test("panels that stay alive read the date from a clock, not a new Date() taken once (AGY-08)", () => {
+    for (const f of ["modules/syspanel/SystemPanel.qml"]) {
+        assert.doesNotMatch(read(f), /text:[^\n]*new Date\(\)/, f);
+        assert.match(read(f), /SystemClock \{ id: today; precision: SystemClock\.Minutes; enabled: win\.open \}/, f);
+    }
+});
+
+test("Esc does not close the share dialog while it is sending (AGY-09)", () => {
+    assert.match(read("modules/apps/files/ShareDialog.qml"), /Keys\.onEscapePressed: if \(!root\.sending\) hide\(\)/);
+});

@@ -27,6 +27,7 @@ DrawerWindow {
     onHotspotPageChanged: if (hotspotPage) Hotspot.load(); else Hotspot.forget()
     Timer { interval: 5000; repeat: true; running: win.hotspotPage && Hotspot.active; onTriggered: Hotspot.load() }
     function close(): void { ShellState.close(); }
+    SystemClock { id: today; precision: SystemClock.Minutes; enabled: win.open }
 
     onOpenChanged: if (open) {
         if (ShellState.syspanelPage === "audio") { Qt.callLater(() => ShellState.openNetwork("audio")); return; }
@@ -86,7 +87,7 @@ DrawerWindow {
                     ColumnLayout {
                         spacing: 0
                         StyledText { text: Paths.displayName; font.weight: Font.DemiBold; size: "larger" }
-                        StyledText { text: Theme.fmtDate(new Date(), "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+                        StyledText { text: Theme.fmtDate(today.date, "dddd, dd/MM/yyyy"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
                     }
                     Item { Layout.fillWidth: true }
                     IconButton { icon: "screenshot_region"; padding: 6; onClicked: Screenshot.later("region") }
