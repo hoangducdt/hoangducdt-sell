@@ -21,6 +21,7 @@ Item {
     readonly property int pid: mpv.processId ?? 0
     readonly property string sock: Paths.runtimeDir + "/sell-play-" + Quickshell.processId + ".sock"
     property string queue: ""
+    property var facts: ({})
     signal asked(string verb, string arg)
     signal opened
     signal finished(string reason, string error)
@@ -40,6 +41,8 @@ Item {
     }
     function now(): real { return s.playing ? Math.min(s.length || Infinity, mark + (Date.now() - markAt) * s.rate) : mark; }
     function place(ms: real): void { mark = ms; markAt = Date.now(); position = ms; }
+    function shuffle(on: bool): void { if (!on) run(["playlist-unshuffle"]); else if (link.connected) { link.write(E.shuffled()); link.flush(); } }
+    function learn(): void { if (link.connected) { link.write(E.learn()); link.flush(); } }
     function sync(): void { if (link.connected) { link.write(E.command(["get_property", "time-pos"], 1)); link.flush(); } }
     function seek(ms: real): void { run(["seek", ms / 1000, "absolute+exact"]); place(ms); }
 
@@ -94,6 +97,8 @@ Item {
             s = E.reduce(s, m.name, m.data);
             if (was.playing !== s.playing || was.rate !== s.rate) { place(at); sync(); }
         }
+        else if (m.kind === "reply" && m.id === E.PLACE) { if (m.data > 0) run(["playlist-move", m.data, 0]); }
+        else if (m.kind === "reply" && E.factOf(m.id)) facts = Object.assign({}, facts, { [E.factOf(m.id)]: m.ok ? m.data : null });
         else if (m.kind === "reply" && m.ok && typeof m.data === "number") place(m.data * 1000);
         else if (m.kind === "ask") asked(m.verb, m.arg);
         else if (m.kind === "end") finished(m.reason, m.error);

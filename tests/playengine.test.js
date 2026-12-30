@@ -11,7 +11,7 @@ const have = c => spawnSync("sh", ["-c", `command -v ${c}`]).status === 0;
 const colors = { surface: "#101010", text: "#eeeeee", primary: "#aaccff", onPrimary: "#001122", outline: "#888888", faint: "#777777" };
 
 test("menu: every label is in all three languages and no line breaks the file's columns", () => {
-    const all = E.labels(C.KINDS.map(k => k.label));
+    const all = E.labels(C.KINDS.map(k => k.label).concat(E.detailNames()));
     assert.deepStrictEqual(all.filter(l => !DICT[l]), []);
     for (const line of E.menuFile(s => s).split("\n").filter(l => l.trim())) assert.match(line, /^\t*[^\t]+(\t[^\t]+)*$/);
 });
@@ -143,4 +143,28 @@ test("app.sh: an ftp address stays an address for the player and the downloads, 
         assert.equal(got("get"), "ftp://a/b.mkv");
         assert.equal(got("edit"), fs.realpathSync(dir) + "/ftp://a/b.mkv");
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("playlist: moving, shuffling and saving", { skip: !have("mpv") }, () => {
+    assert.deepStrictEqual([E.moveArgs(1, -1, 3), E.moveArgs(1, 1, 3), E.moveArgs(0, -1, 3), E.moveArgs(2, 1, 3)], [["playlist-move", 1, 0], ["playlist-move", 1, 3], null, null]);
+    assert.strictEqual(E.sheet([{ path: "/a b.mp3", title: "Một\nhai" }, { path: "/x\n#y", title: "" }, { path: "https://h/c", title: "" }]), "#EXTM3U\n#EXTINF:-1,Một hai\n/a b.mp3\nhttps://h/c\n");
+});
+
+test("delay: whole or part milliseconds, nothing else", () => {
+    assert.deepStrictEqual(["-250", "+40", "12,5", "0", "", "x", "1e3", "--1"].map(E.delay), [-0.25, 0.04, 0.0125, 0, 0, null, null, null]);
+});
+
+test("camera: only a video device of this machine", () => {
+    assert.strictEqual(E.address("v4l2:///dev/video0"), "av://v4l2:/dev/video0");
+    assert.strictEqual(E.address("av://v4l2:/dev/video12"), "av://v4l2:/dev/video12");
+    for (const bad of ["v4l2:///etc/passwd", "av://lavfi:sine", "v4l2:///dev/video0/../sda", "av://v4l2:/dev/video0 -x"]) assert.strictEqual(E.address(bad), "", bad);
+    assert.deepStrictEqual(E.cameras("/dev/video0\tCam: A\n/dev/video2\t\nrác\n"), [{ address: "av://v4l2:/dev/video0", name: "Cam: A" }, { address: "av://v4l2:/dev/video2", name: "/dev/video2" }]);
+});
+
+test("details: only what is known is shown", () => {
+    assert.deepStrictEqual(E.details({}), []);
+    const rows = E.details({ "file-format": "mp3", "file-size": 5 << 20, "audio-codec": "MP3", "audio-params": { samplerate: 44100, "hr-channels": "stereo" }, "audio-bitrate": 320000, "hwdec-current": "no", metadata: { TITLE: "Bài", x: "y" } });
+    assert.deepStrictEqual(rows, [["Định dạng tệp", "mp3 · 5.0 MiB"], ["Tiếng", "MP3 · 44.1 kHz · stereo · 320 kb/s"], ["Tên bài", "Bài"]]);
+    assert.strictEqual(E.factOf(E.heard(JSON.stringify({ request_id: 100, error: "property unavailable" })).id), "file-format");
+    assert.strictEqual(E.factOf(1), "");
 });

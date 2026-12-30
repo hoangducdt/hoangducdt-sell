@@ -6,6 +6,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/playengine.js" as E
+import "../../../lib/player.js" as P
 import "../../../lib/playconvert.js" as C
 import "../../../lib/viewer.js" as V
 import "../../../lib/datefmt.js" as Df
@@ -23,14 +24,18 @@ FloatingWindow {
     property string problem: ""
     readonly property string file: engine.s.path
     readonly property bool local: file.startsWith("/")
+    property var marks: []
+    property bool mixed: false
     signal eqAsked(var e)
+    signal marksAsked(var list)
+    signal queueAsked(string what, var a, var b)
     signal addressAsked(string text)
     signal fileAsked
     signal jumpAsked(real ms)
     signal appAsked(string id)
 
-    readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")], ["cast", "cast", I18n.tr("Phát lên TV")]]
-    function show(name: string): void { problem = ""; section = name; visible = true; if (name === "open") address.field.forceActiveFocus(); else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); else if (name === "cast") { Firewall.watching = true; if (!lan.devices.length && !lan.searching) lan.find(); } }
+    readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")], ["cast", "cast", I18n.tr("Phát lên TV")], ["queue", "queue_music", I18n.tr("Danh sách phát")], ["marks", "bookmark", I18n.tr("Dấu trang")], ["sync", "timer", I18n.tr("Độ trễ, bảng mã")], ["info", "info", I18n.tr("Thông tin")]]
+    function show(name: string): void { problem = ""; section = name; visible = true; if (name === "sync" || name === "info") engine.learn(); if (name === "open") { address.field.forceActiveFocus(); looker.running = true; } else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); else if (name === "cast") { Firewall.watching = true; if (!lan.devices.length && !lan.searching) lan.find(); } }
     readonly property var door: F.PRESETS.find(p => p.id === "tv")
     readonly property bool shut: section === "cast" && Firewall.on && Firewall.readable && !F.presetOn(Firewall.rules, door)
     LanLink { id: lan }
@@ -38,15 +43,27 @@ FloatingWindow {
     visible: false
     title: I18n.tr("Trình phát")
     implicitWidth: 700
-    implicitHeight: 520
-    minimumSize: Qt.size(700, 520)
-    maximumSize: Qt.size(700, 520)
+    implicitHeight: 580
+    minimumSize: Qt.size(700, 580)
+    maximumSize: Qt.size(700, 580)
     color: Theme.colors.m3surface
 
     readonly property var pictureNames: [["brightness", I18n.tr("Độ sáng")], ["contrast", I18n.tr("Tương phản")], ["saturation", I18n.tr("Độ đậm màu")], ["gamma", "Gamma"], ["hue", I18n.tr("Sắc độ")]]
     property var picture: ({})
     function reread(): void { picture = Object.assign({}, picture); }
     function tint(name: string, v: int): void { picture = Object.assign({}, picture, { [name]: v }); engine.put(name, v); }
+
+    property var cameras: []
+    Process { id: looker; command: Proc.run(E.camerasArgv()); stdout: StdioCollector { onStreamFinished: win.cameras = E.cameras(text) } }
+    Timer { interval: 1000; repeat: true; running: win.visible && (win.section === "info" || win.section === "sync"); onTriggered: win.engine.learn() }
+    function late(name: string, text: string): void {
+        const v = E.delay(text);
+        if (v === null) { problem = I18n.tr("Nhập số mili giây, ví dụ -250"); return; }
+        problem = "";
+        engine.put(name, v);
+        engine.learn();
+    }
+    function mark(): void { marksAsked(P.markAt(marks, engine.now(), markName.text)); markName.text = ""; }
 
     property string kind: "h264"
     property int size: 0
@@ -112,6 +129,11 @@ FloatingWindow {
                     Chip { icon: "album"; text: "Blu-ray"; onClicked: win.addressAsked("bd://") }
                     Chip { icon: "album"; text: I18n.tr("CD nhạc"); onClicked: win.addressAsked("cdda://") }
                     Chip { icon: "folder_open"; text: I18n.tr("Chọn video hoặc nhạc"); onClicked: win.fileAsked() }
+                    Repeater {
+                        model: win.cameras
+                        Chip { required property var modelData; icon: "videocam"; text: modelData.name; onClicked: win.addressAsked(modelData.address) }
+                    }
+                    Chip { visible: win.file.startsWith("av://"); icon: "mic"; text: I18n.tr("Kèm tiếng micrô"); onClicked: win.engine.run(["audio-add", "av://pulse:default", "select"]) }
                 }
             }
 
@@ -312,7 +334,107 @@ FloatingWindow {
                 }
                 StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; visible: win.made !== ""; text: I18n.tr("Đã lưu vào") + " " + win.made }
             }
-            Item { visible: win.section !== "open"; Layout.fillHeight: true }
+            QueuePanel {
+                visible: win.section === "queue"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                entries: win.engine.s.list
+                current: win.engine.s.index
+                mixed: win.mixed
+                onPicked: i => win.queueAsked("pick", i, null)
+                onDropped: i => win.queueAsked("drop", i, null)
+                onMoved: (from, delta) => win.queueAsked("move", from, delta)
+                onAdded: paths => win.queueAsked("append", paths, null)
+                onAdding: win.queueAsked("add", null, null)
+                onAddingFolder: win.queueAsked("folder", null, null)
+                onShuffling: win.queueAsked("shuffle", null, null)
+                onSaving: win.queueAsked("save", null, null)
+                onClearing: win.queueAsked("clear", null, null)
+            }
+
+            RowLayout {
+                visible: win.section === "marks"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                InputPill { id: markName; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: I18n.tr("Tên, không bắt buộc"); onAccepted: win.mark() }
+                Chip { icon: "bookmark_add"; text: I18n.tr("Đánh dấu chỗ này"); enabled: win.file !== ""; onClicked: win.mark() }
+            }
+            ListView {
+                visible: win.section === "marks"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: win.marks
+                delegate: StyledRect {
+                    id: spot
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    height: 40
+                    radius: Theme.rounding.small
+                    color: "transparent"
+                    StateLayer { onActivated: win.engine.seek(spot.modelData[0]) }
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: Theme.padding.normal }
+                        spacing: Theme.spacing.normal
+                        StyledText { text: Df.duration(spot.modelData[0] / 1000); color: Theme.colors.m3primary; font.family: Theme.monoFamily }
+                        StyledText { Layout.fillWidth: true; elide: Text.ElideRight; text: spot.modelData[1] || I18n.tr("Dấu %1").arg(spot.index + 1) }
+                        IconButton { padding: 4; iconSize: 18; icon: "close"; tooltip: I18n.tr("Xoá dấu này"); onClicked: win.marksAsked(win.marks.filter((x, i) => i !== spot.index)) }
+                    }
+                }
+            }
+
+            GridLayout {
+                visible: win.section === "sync"
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: Theme.spacing.normal
+                rowSpacing: Theme.spacing.normal
+                StyledText { text: I18n.tr("Tiếng chậm hơn hình (ms)") }
+                InputPill { id: soundLate; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: String(Math.round((win.engine.facts["audio-delay"] || 0) * 1000)); onAccepted: { win.late("audio-delay", text); text = ""; } }
+                Chip { text: I18n.tr("Đặt"); onClicked: soundLate.accepted() }
+                StyledText { text: I18n.tr("Phụ đề chậm hơn hình (ms)") }
+                InputPill { id: textLate; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: String(Math.round((win.engine.facts["sub-delay"] || 0) * 1000)); onAccepted: { win.late("sub-delay", text); text = ""; } }
+                Chip { text: I18n.tr("Đặt"); onClicked: textLate.accepted() }
+            }
+            StyledText { visible: win.section === "sync"; Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Số âm là sớm hơn. Mở tệp khác thì về 0.") }
+            StyledText { visible: win.section === "sync"; text: I18n.tr("Bảng mã chữ của phụ đề") }
+            Flow {
+                visible: win.section === "sync"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: E.CODEPAGES
+                    Chip { required property var modelData; text: I18n.tr(modelData[0]); selected: win.engine.facts["sub-codepage"] === modelData[1]; onClicked: { win.engine.put("sub-codepage", modelData[1]); win.engine.run(["sub-reload"]); win.engine.learn(); } }
+                }
+            }
+
+            Flickable {
+                visible: win.section === "info"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: factRows.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: factRows
+                    width: parent.width
+                    spacing: Theme.spacing.small
+                    StyledText { width: parent.width; elide: Text.ElideMiddle; font.weight: Font.Medium; text: win.file || I18n.tr("Chưa mở tệp nào") }
+                    Repeater {
+                        model: win.section === "info" && win.file ? E.details(win.engine.facts) : []
+                        Row {
+                            required property var modelData
+                            width: factRows.width
+                            spacing: Theme.spacing.normal
+                            StyledText { width: 150; text: I18n.tr(parent.modelData[0]); color: Theme.colors.m3onSurfaceVariant }
+                            StyledText { width: parent.width - 150 - parent.spacing; wrapMode: Text.Wrap; text: parent.modelData[1] }
+                        }
+                    }
+                }
+            }
+            Item { visible: ["open", "queue", "marks", "info"].indexOf(win.section) < 0; Layout.fillHeight: true }
         }
     }
 }

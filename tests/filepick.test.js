@@ -219,7 +219,7 @@ test("pickerArgv: the shell's own file dialogs ask the Sell chooser, a folder st
 
 test("every caller of FilePicker.pick uses options the picker knows", () => {
     const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "..");
-    const known = new Set(["title", "folder", "save", "start", "filters"]), bad = [];
+    const known = new Set(["title", "folder", "many", "save", "start", "filters"]), bad = [];
     let seen = 0;
     for (const f of fs.readdirSync(path.join(root, "modules"), { recursive: true }).filter(f => f.endsWith(".qml"))) {
         const text = fs.readFileSync(path.join(root, "modules", f), "utf8");

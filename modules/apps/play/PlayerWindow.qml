@@ -46,6 +46,8 @@ FloatingWindow {
     property string trouble: ""
     property string note: ""
     property bool queueOn: false
+    property bool mixed: false
+    property var marks: []
     property bool menuOn: false
     property bool pickerOn: false
     property string mime: ""
@@ -77,6 +79,7 @@ FloatingWindow {
         menuOn = false;
         pickerOn = false;
         wanted = media[0];
+        mixed = false;
         gathered = media.length > 1 || media[0][0] !== "/" || P.isDisc(media[0]) ? "" : media[0];
         core.load(media, 0);
     }
@@ -98,6 +101,41 @@ FloatingWindow {
     function setLoop(l: string): void { core.put("loop-file", l === "one" ? "inf" : "no"); core.put("loop-playlist", l === "list" ? "inf" : "no"); keep.restart(); say(loopName(l)); }
     function loopName(l: string): string { return l === "one" ? I18n.tr("Lặp một bài") : l === "list" ? I18n.tr("Lặp cả danh sách") : I18n.tr("Không lặp"); }
     function setEq(e: var): void { eq = P.cleanEq(e); core.run(["af", "set", E.chain(eq)]); keep.restart(); }
+
+    function append(paths: var): void {
+        const media = paths.filter(p => p[0] !== "/" || P.kindOf(p) || P.isList(p));
+        if (!media.length) return;
+        gathered = "";
+        if (s.idle && list.length === 0) { openAll(media); return; }
+        media.forEach(p => core.run(["loadfile", p, "append"]));
+        say(I18n.tr("Đã thêm %1 mục").arg(media.length));
+    }
+    function add(): void {
+        FilePicker.pick({ title: I18n.tr("Thêm vào danh sách phát"), many: true, start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Video và nhạc") + " | " + P.filters("").join(" ")] }, (p, all) => append(all));
+    }
+    function addFolder(): void {
+        FilePicker.pick({ title: I18n.tr("Thêm cả thư mục"), folder: true, start: local ? V.dirOf(file) + "/" : "" }, p => { if (p) { lister.command = Proc.run(P.treeArgv(p)); lister.rerun(); } });
+    }
+    RerunProcess { id: lister; stdout: StdioCollector { onStreamFinished: if (!lister.again) win.append(P.tree(text, FB._natural)) } }
+    function shuffle(): void { mixed = !mixed; core.shuffle(mixed); say(mixed ? I18n.tr("Đã xáo trộn danh sách") : I18n.tr("Về thứ tự cũ")); }
+    function move(from: int, delta: int): void { const a = E.moveArgs(from, delta, list.length); if (a) core.run(a); }
+    function drop(i: int): void { if (list.length < 2) wanted = ""; core.run(["playlist-remove", i]); }
+    function saveList(): void {
+        FilePicker.pick({ title: I18n.tr("Lưu danh sách phát"), save: true, start: (local ? V.dirOf(file) : core.videos) + "/" + I18n.tr("Danh sách phát") + ".m3u8" }, p => { if (!p) return; paper.path = p; paper.setText(E.sheet(s.list)); });
+    }
+    FileView {
+        id: paper
+        blockLoading: true
+        printErrors: false
+        onSaved: win.say(I18n.tr("Đã lưu vào") + " " + V.nameOf(paper.path))
+        onSaveFailed: win.say(I18n.tr("Không lưu được danh sách phát"))
+    }
+    onFileChanged: marks = P.marksOf(P.loadState(store.text()), file)
+    function setMarks(list: var): void {
+        store.reload();
+        store.setText(P.saveState(P.withMarks(P.loadState(store.text()), file, list)));
+        marks = list;
+    }
 
     function remember(): void {
         if (!restored) return;
@@ -198,6 +236,7 @@ FloatingWindow {
         if (verb === "open") choose();
         else if (verb === "subs") chooseSubs();
         else if (verb === "tools") tools.show(arg);
+        else if (verb === "shuffle") shuffle();
         else if (verb === "jump") tools.show("jump");
         else if (verb === "with") tools.show("with");
         else if (verb === "paste") { if (!openAddress(Quickshell.clipboardText)) say(I18n.tr("Clipboard không có địa chỉ mở được")); }
@@ -262,12 +301,27 @@ FloatingWindow {
         engine: core
         eq: win.eq
         handlers: win.handlers
+        marks: win.marks
+        mixed: win.mixed
+        onMarksAsked: list => win.setMarks(list)
+        onQueueAsked: (what, a, b) => win.queueAsk(what, a, b)
         onEqAsked: e => win.setEq(e)
         onAddressAsked: text => { if (win.openAddress(text)) tools.visible = false; else tools.problem = I18n.tr("Địa chỉ này không mở được"); }
         onFileAsked: { tools.visible = false; win.choose(); }
         onJumpAsked: ms => { win.seek(ms); tools.visible = false; }
         onSectionChanged: if (section === "with" && win.local) { probe.command = V.infoArgv(win.file); probe.rerun(); }
         onAppAsked: id => { const a = V.launchArgv(id, win.file); if (a) { core.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
+    }
+    function queueAsk(what: string, a: var, b: var): void {
+        if (what === "pick") core.put("playlist-pos", a);
+        else if (what === "drop") drop(a);
+        else if (what === "move") move(a, b);
+        else if (what === "append") append(a);
+        else if (what === "add") add();
+        else if (what === "folder") addFolder();
+        else if (what === "shuffle") shuffle();
+        else if (what === "save") saveList();
+        else if (what === "clear") core.run(["playlist-clear"]);
     }
     RerunProcess {
         id: sharing
@@ -371,10 +425,11 @@ FloatingWindow {
             core.run(["loadfile", path, "append"]);
             return "ok";
         }
+        function queue(what: string, args: string): string { const o = JSON.parse(args || "{}"); win.queueAsk(what, o.a, o.b); return "ok"; }
         function ask(verb: string, arg: string): string { win.heed(verb, arg); return "ok"; }
         function run(line: string): string { const m = P.busCommand(line); if (!m) return "no"; win.obey(m); return "ok"; }
         function state(): string {
-            return JSON.stringify({ file: win.file, index: win.index, count: win.list.length, playing: win.s.playing, position: Math.round(core.now()), length: win.length, rate: win.s.rate, volume: win.volume, muted: win.muted, loop: win.loop, video: win.video, tracks: win.s.tracks, full: win.s.full, recording: win.s.recording, cover: win.cover, title: win.songTitle, artist: win.artist, trouble: win.trouble, note: win.note, shown: win.visible, tools: tools.visible ? tools.section : "", eq: win.eq });
+            return JSON.stringify({ file: win.file, index: win.index, count: win.list.length, list: win.s.list.map(e => e.path), mixed: win.mixed, marks: win.marks, playing: win.s.playing, position: Math.round(core.now()), length: win.length, rate: win.s.rate, volume: win.volume, muted: win.muted, loop: win.loop, video: win.video, tracks: win.s.tracks, full: win.s.full, recording: win.s.recording, cover: win.cover, title: win.songTitle, artist: win.artist, trouble: win.trouble, note: win.note, shown: win.visible, tools: tools.visible ? tools.section : "", eq: win.eq });
         }
     }
     Timer { id: noteTimer; interval: 2200; onTriggered: win.note = "" }
@@ -403,6 +458,7 @@ FloatingWindow {
             else if (k === Qt.Key_A) win.cycle("audio", I18n.tr("Rãnh tiếng"));
             else if (k === Qt.Key_Z) core.run(shift ? ["set", "sub-delay", "0"] : ["add", "sub-delay", "-0.1"]);
             else if (k === Qt.Key_X) core.run(["add", "sub-delay", "0.1"]);
+            else if (k === Qt.Key_H) win.shuffle();
             else if (k === Qt.Key_L) win.queueOn = !win.queueOn;
             else if (k === Qt.Key_R) win.setLoop(P.nextLoop(win.loop));
             else if (k === Qt.Key_T) { win.pickerOn = false; win.menuOn = !win.menuOn; }
@@ -413,6 +469,8 @@ FloatingWindow {
             else if (ctrl && k === Qt.Key_E) tools.show("sound");
             else if (ctrl && k === Qt.Key_J) tools.show("jump");
             else if (ctrl && k === Qt.Key_V) win.heed("paste", "");
+            else if (ctrl && k === Qt.Key_B) tools.show("marks");
+            else if (ctrl && k === Qt.Key_I) tools.show("info");
             else return;
             e.accepted = true;
         }
@@ -470,9 +528,18 @@ FloatingWindow {
             visible: win.queueOn && win.list.length > 0
             anchors { right: parent.right; top: parent.top; bottom: bar.top; margins: Theme.spacing.large }
             width: Math.min(320, parent.width * 0.5)
-            files: win.s.list.map(e => e.title || e.path)
+            entries: win.s.list
             current: win.index
-            onPicked: i => core.put("playlist-pos", i)
+            mixed: win.mixed
+            onPicked: i => win.queueAsk("pick", i, null)
+            onDropped: i => win.queueAsk("drop", i, null)
+            onMoved: (from, delta) => win.queueAsk("move", from, delta)
+            onAdded: paths => win.queueAsk("append", paths, null)
+            onAdding: win.add()
+            onAddingFolder: win.addFolder()
+            onShuffling: win.shuffle()
+            onSaving: win.saveList()
+            onClearing: win.queueAsk("clear", null, null)
         }
         TrackMenu {
             visible: win.menuOn
@@ -527,7 +594,7 @@ FloatingWindow {
                         Layout.preferredWidth: 96
                         focusPolicy: Qt.NoFocus
                         value: win.muted ? 0 : win.volume
-                        to: 1.5
+                        to: 2
                         onMoved: { core.put("volume", value * 100); core.put("mute", false); keep.restart(); }
                     }
                     Item { Layout.fillWidth: true }
@@ -536,6 +603,7 @@ FloatingWindow {
                     IconButton { icon: "skip_next"; tooltip: I18n.tr("Bài sau"); disabled: !win.hasNext; onClicked: win.go(1) }
                     Item { Layout.fillWidth: true }
                     IconButton { icon: win.loop === "one" ? "repeat_one" : "repeat"; toggled: win.loop !== "none"; tooltip: win.loopName(win.loop); onClicked: win.setLoop(P.nextLoop(win.loop)) }
+                    IconButton { visible: rows.width >= 560 && win.list.length > 1; icon: "shuffle"; toggled: win.mixed; tooltip: win.mixed ? I18n.tr("Về thứ tự cũ") : I18n.tr("Xáo trộn danh sách"); onClicked: win.shuffle() }
                     IconButton { icon: "tune"; toggled: win.menuOn; tooltip: I18n.tr("Tiếng, phụ đề, tốc độ"); onClicked: { win.pickerOn = false; win.menuOn = !win.menuOn; } }
                     IconButton { icon: "equalizer"; toggled: E.chain(win.eq) !== ""; tooltip: I18n.tr("Bộ chỉnh âm…"); onClicked: tools.show("sound") }
                     IconButton { icon: "more_horiz"; tooltip: I18n.tr("Địa chỉ mạng, đĩa, máy trong mạng…"); onClicked: tools.show("open") }

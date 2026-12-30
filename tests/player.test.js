@@ -125,3 +125,23 @@ esac
         assert.equal(run("22", "/a.mp3", "/b.mp3", "/gone.mp3", "/d.mp3"), "11 take /a.mp3|22 take /a.mp3|22 add /b.mp3|new 2 /gone.mp3 /d.mp3|");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+test("bookmarks: kept in order, one for a moment, damaged ones are dropped", () => {
+    let l = P.markAt([], 5000.4, " đoạn hay ");
+    l = P.markAt(P.markAt(l, 1000, ""), 5000, "mới");
+    assert.deepEqual(l, [[1000, ""], [5000, "mới"]]);
+    const s = P.withMarks(P.loadState(""), "/a.mkv", l);
+    assert.deepEqual(P.marksOf(P.loadState(P.saveState(s)), "/a.mkv"), l);
+    assert.deepEqual(P.marksOf(s, "/constructor"), []);
+    assert.deepEqual(P.withMarks(s, "/a.mkv", []).marks, {});
+    assert.deepEqual(P.loadState('{"v":1,"marks":{"/a":[[1,"x"],["y",2],[-1,"z"]],"/b":3}}').marks, { "/a": [[1, "x"]] });
+});
+
+test("a whole folder: songs and films below it, hidden ones left out", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-tree-"));
+    try {
+        for (const f of ["b/2.mp3", "b/10.mp3", "a.mkv", "x.txt", ".kín/c.mp3", "b/.d.mp3"]) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), ""); }
+        const a = P.treeArgv(d), out = spawnSync(a[0], a.slice(1), { encoding: "utf8" });
+        assert.deepEqual(P.tree(out.stdout, require("../lib/filebrowser.js")._natural || undefined).map(p => path.relative(d, p)).sort(), ["a.mkv", "b/10.mp3", "b/2.mp3"]);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
