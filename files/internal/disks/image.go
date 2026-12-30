@@ -106,21 +106,40 @@ func (c *Client) BackupImage(ctx context.Context, objPath, out string, tell Prog
 
 var unpackers = map[string][]string{".xz": {"xz", "-dc", "--"}, ".gz": {"gzip", "-dc", "--"}, ".zst": {"zstd", "-dc", "--"}, ".bz2": {"bzip2", "-dc", "--"}}
 
-func unpackedSize(ctx context.Context, name string) uint64 {
-	if filepath.Ext(name) != ".xz" {
-		return 0
+func unpackedSize(ctx context.Context, name string, limit uint64) (uint64, error) {
+	argv := unpackers[filepath.Ext(name)]
+	if argv == nil {
+		return 0, nil
 	}
-	raw, err := exec.CommandContext(ctx, "xz", "--robot", "--list", "--", name).Output()
-	if err != nil {
-		return 0
-	}
-	for _, line := range strings.Split(string(raw), "\n") {
-		if f := strings.Split(line, "\t"); f[0] == "totals" && len(f) > 4 {
-			n, _ := strconv.ParseUint(f[4], 10, 64)
-			return n
+	if filepath.Ext(name) == ".xz" {
+		raw, err := exec.CommandContext(ctx, "xz", "--robot", "--list", "--", name).Output()
+		if err != nil {
+			return 0, err
 		}
+		for _, line := range strings.Split(string(raw), "\n") {
+			if f := strings.Split(line, "\t"); f[0] == "totals" && len(f) > 4 {
+				return strconv.ParseUint(f[4], 10, 64)
+			}
+		}
+		return 0, ErrInvalid
 	}
-	return 0
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	child := exec.CommandContext(ctx, argv[0], append(argv[1:len(argv):len(argv)], name)...)
+	out, err := child.StdoutPipe()
+	if err != nil {
+		return 0, err
+	}
+	if err := child.Start(); err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(io.Discard, io.LimitReader(out, int64(limit)+1))
+	if uint64(n) > limit {
+		stop()
+		_ = child.Wait()
+		return uint64(n), nil
+	}
+	return uint64(n), errors.Join(err, child.Wait())
 }
 
 func copyImage(ctx context.Context, dst io.Writer, src io.Reader, limit, total uint64, tell Progress) error {
@@ -172,7 +191,9 @@ func (c *Client) RestoreImage(ctx context.Context, objPath, in string, g Guard, 
 	var src io.Reader = file
 	total, unpack := uint64(st.Size()), unpackers[filepath.Ext(in)]
 	if unpack != nil {
-		total = unpackedSize(ctx, in)
+		if total, err = unpackedSize(ctx, in, b.Size); err != nil {
+			return err
+		}
 	}
 	if total > b.Size {
 		return ErrTooBig

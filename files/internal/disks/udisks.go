@@ -273,19 +273,6 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 }
 
 func (c *Client) DeletePartition(objPath string, g Guard) error {
-	snap, b, err := c.guardedBlock(objPath, g)
-	if err != nil {
-		return err
-	}
-	if b.IsContainer {
-		for _, x := range snap.Blocks {
-			if x.IsContained && x.PartTable == b.PartTable {
-				if _, err := c.release(x.Path); err != nil {
-					return err
-				}
-			}
-		}
-	}
 	if _, _, err := c.take(objPath, g); err != nil {
 		return err
 	}
@@ -371,7 +358,10 @@ func (c *Client) CheckFS(objPath string) (bool, error) {
 	return ok, err
 }
 
-func (c *Client) RepairFS(objPath string) (bool, error) {
+func (c *Client) RepairFS(objPath string, g Guard) (bool, error) {
+	if _, _, err := c.guardedBlock(objPath, g); err != nil {
+		return false, err
+	}
 	var ok bool
 	err := c.unmounted(objPath, func() error {
 		return c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Repair", 0, emptyOpts()).Store(&ok)
@@ -405,11 +395,11 @@ func (c *Client) Lock(objPath string) error {
 	return err
 }
 
-func (c *Client) ChangePassphrase(objPath, oldPass, newPass string) error {
+func (c *Client) ChangePassphrase(objPath, oldPass, newPass string, g Guard) error {
 	if oldPass == "" || newPass == "" {
 		return ErrInvalid
 	}
-	if _, _, err := c.writableBlock(objPath); err != nil {
+	if _, _, err := c.guardedBlock(objPath, g); err != nil {
 		return err
 	}
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Encrypted.ChangePassphrase", 0, oldPass, newPass, emptyOpts()).Err

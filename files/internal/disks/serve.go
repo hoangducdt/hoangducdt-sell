@@ -276,7 +276,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 		ok, err := c.CheckFS(r.Path)
 		return at("clean", ok, err)
 	case "repairFS":
-		ok, err := c.RepairFS(r.Path)
+		ok, err := c.RepairFS(r.Path, r.Guard)
 		return at("clean", ok, err)
 	case "takeOwnership":
 		return nil, c.TakeOwnership(r.Path)
@@ -286,7 +286,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 	case "lock":
 		return nil, c.Lock(r.Path)
 	case "changePassphrase":
-		return nil, c.ChangePassphrase(r.Path, r.Passphrase, r.NewPass)
+		return nil, c.ChangePassphrase(r.Path, r.Passphrase, r.NewPass, r.Guard)
 	case "swapStart":
 		return nil, c.SwapStart(r.Path)
 	case "swapStop":

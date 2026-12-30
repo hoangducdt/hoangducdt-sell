@@ -110,6 +110,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | --- | --- |
 | `record` | quay màn hình, quay một vùng (slurp), chỉnh ảnh chụp bằng công cụ ngoài (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
+| `disks` | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
 | `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
 | `loginmanager` | trình đăng nhập riêng của Sell (thử nghiệm, biên dịch trên máy: go, gcc, jq) |

@@ -58,7 +58,7 @@ func backing(snap *Snapshot, b *Block) *Block {
 func inside(snap *Snapshot, b *Block) []*Block {
 	var out []*Block
 	for _, x := range snap.Blocks {
-		if x.PartTable == b.Path || x.CryptoBackingDevice == b.Path {
+		if x.PartTable == b.Path || x.CryptoBackingDevice == b.Path || b.IsContainer && x.IsContained && x.PartTable == b.PartTable {
 			out = append(out, inside(snap, x)...)
 			out = append(out, x)
 		}
@@ -202,7 +202,10 @@ func okMount(dir string) bool {
 	if !strings.HasPrefix(dir, "/") || len(dir) > 200 || strings.ContainsAny(dir, "\n\r\x00") || strings.Contains(dir+"/", "/../") || strings.Contains(dir+"/", "/./") || strings.Contains(dir, "//") {
 		return false
 	}
-	for _, p := range []string{"/mnt/", "/media/", "/srv/", "/run/media/", "/home/"} {
+	if parts := strings.Split(strings.Trim(dir, "/"), "/"); parts[0] == "home" {
+		return len(parts) > 2
+	}
+	for _, p := range []string{"/mnt/", "/media/", "/srv/", "/run/media/"} {
 		if rest, ok := strings.CutPrefix(dir, p); ok && strings.Trim(rest, "/") != "" {
 			return true
 		}

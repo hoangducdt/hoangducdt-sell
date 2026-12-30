@@ -118,6 +118,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | --- | --- |
 | `record` | screen recording, recording a region (slurp), editing screenshots with an outside tool (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | mirror one screen onto another (wl-mirror) |
+| `disks` | Format drives as NTFS, btrfs, XFS, F2FS |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
 | `loginmanager` | Sell's own login manager (experimental, built on the computer: go, gcc, jq) |

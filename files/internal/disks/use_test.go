@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"syscall"
 	"testing"
 
@@ -30,6 +33,10 @@ func TestLogicalPartitionsLieInsideTheExtendedOne(t *testing.T) {
 func TestWhatIsInsideComesFirst(t *testing.T) {
 	snap := &Snapshot{Blocks: map[string]*Block{"disk": {Path: "disk", Device: "/dev/loop3"}, "part": {Path: "part", Device: "/dev/loop3p1", PartTable: "disk", CleartextDevice: "clear"},
 		"clear": {Path: "clear", Device: "/dev/dm-9", CryptoBackingDevice: "part"}}}
+	box := &Snapshot{Blocks: map[string]*Block{"box": {Path: "box", PartTable: "disk", IsContainer: true}, "in": {Path: "in", PartTable: "disk", IsContained: true}, "out": {Path: "out", PartTable: "disk"}}}
+	if l := inside(box, box.Blocks["box"]); len(l) != 1 || l[0].Path != "in" {
+		t.Fatal("an extended partition holds its logical ones", l)
+	}
 	got := ""
 	for _, b := range inside(snap, snap.Blocks["disk"]) {
 		got += b.Path + " "
@@ -46,7 +53,7 @@ func TestWhatIsInsideComesFirst(t *testing.T) {
 }
 
 func TestMountPlaceAndOptions(t *testing.T) {
-	for dir, want := range map[string]bool{"/mnt/data": true, "/media/a b": true, "/home/me/disk": true, "/": false, "/mnt": false, "/mnt/": false, "/etc/x": false, "/mnt/../etc": false, "/mnt/a\nb": false, "mnt/a": false, "/home": false} {
+	for dir, want := range map[string]bool{"/mnt/data": true, "/media/a b": true, "/home/me/disk": true, "/home/me": false, "/home/me/": false, "/": false, "/mnt": false, "/mnt/": false, "/etc/x": false, "/mnt/../etc": false, "/mnt/a\nb": false, "mnt/a": false, "/home": false} {
 		if okMount(dir) != want {
 			t.Error(dir)
 		}
@@ -87,6 +94,34 @@ func TestImagesOfWornDrivesAndOfTheWrongSize(t *testing.T) {
 	}
 	if err := copyImage(context.Background(), io.Discard, bytes.NewReader(data), uint64(len(data))-1, 0, paced(nil)); !errors.Is(err, ErrTooBig) {
 		t.Fatal(err)
+	}
+}
+
+func TestThePackedSizeIsKnownBeforeWriting(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "a.img")
+	if err := os.WriteFile(name, make([]byte, 5<<20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for ext, argv := range map[string][]string{".gz": {"gzip", "-k"}, ".xz": {"xz", "-k"}, ".bz2": {"bzip2", "-k"}, ".zst": {"zstd", "-q"}} {
+		if _, err := exec.LookPath(argv[0]); err != nil {
+			t.Log(argv[0], "is missing")
+			continue
+		}
+		if raw, err := exec.Command(argv[0], append(argv[1:], name)...).CombinedOutput(); err != nil {
+			t.Fatal(ext, string(raw))
+		}
+		if n, err := unpackedSize(t.Context(), name+ext, 6<<20); err != nil || n != 5<<20 {
+			t.Error(ext, n, err)
+		}
+		if n, err := unpackedSize(t.Context(), name+ext, 1<<20); err != nil || n <= 1<<20 {
+			t.Error(ext, "too big goes unseen", n, err)
+		}
+		if err := os.WriteFile(name+ext, []byte("not packed"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := unpackedSize(t.Context(), name+ext, 6<<20); err == nil {
+			t.Error(ext, "a broken image is not refused")
+		}
 	}
 }
 
