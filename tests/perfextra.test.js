@@ -7,7 +7,7 @@ test("parseCores + coreUsages: per-core utilization deltas", () => {
     const s1 = "cpu 100 0 100 800 0\ncpu0 50 0 50 400 0\ncpu1 20 0 20 460 0\n";
     const s2 = "cpu 150 0 150 850 0\ncpu0 100 0 50 450 0\ncpu1 20 0 20 560 0\n";
     const u = E.coreUsages(E.parseCores(s1), E.parseCores(s2));
-    assert.deepEqual(u, [{ id: 0, pct: 50 }, { id: 1, pct: 0 }]);
+    assert.deepEqual(u, [{ id: 0, pct: 50, kernelPct: 0 }, { id: 1, pct: 0, kernelPct: 0 }]);
 });
 
 test("parseDiskStats + diskRates: physical disks only, skips partitions", () => {
@@ -299,4 +299,17 @@ test("parseGpuList: multi-GPU NVIDIA + AMD + Intel sysfs, deduplicates NVIDIA by
     assert.equal(list[3].gfxMhz, 1100);
     assert.ok(E.hwSnapshotArgv().join(" ").includes("#gpudrm"));
     assert.ok(!/nvidia-smi[^;]*head -n1/.test(E.hwSnapshotArgv().join(" ")));
+});
+
+test("coreUsages kernelPct and clampRefreshMs", () => {
+    const s1 = "cpu0 100 0 20 800 0 10 10\n";
+    const s2 = "cpu0 120 0 50 850 0 15 15\n";
+    const u = E.coreUsages(E.parseCores(s1), E.parseCores(s2));
+    assert.equal(u[0].pct, 54.5);
+    assert.equal(u[0].kernelPct, 36.4);
+    assert.deepEqual(E.REFRESH_RATES, [1000, 2000, 5000, 0]);
+    assert.equal(E.clampRefreshMs(1000), 1000);
+    assert.equal(E.clampRefreshMs(0), 0);
+    assert.equal(E.clampRefreshMs(999), 2000);
+    assert.equal(E.clampRefreshMs("bad"), 2000);
 });

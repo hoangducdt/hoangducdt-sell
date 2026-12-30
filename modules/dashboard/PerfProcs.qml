@@ -16,6 +16,7 @@ ColumnLayout {
     id: root
 
     property bool want: false
+    property int refreshMs: 2000
     readonly property var view: Sys.perfView(Config.get("dashboard.perf", ({})))
     readonly property var from: Gpu.sources(SysInfo.probe)
     property var all: []
@@ -129,8 +130,8 @@ ColumnLayout {
         }
     }
     Timer {
-        running: root.want && root.asking === "" && root.menu === ""
-        repeat: true; triggeredOnStart: true; interval: 3000
+        running: root.want && root.refreshMs > 0 && root.asking === "" && root.menu === ""
+        repeat: true; triggeredOnStart: true; interval: Math.max(1000, root.refreshMs)
         onTriggered: if (!sampler.running) sampler.running = true
     }
     Process {
