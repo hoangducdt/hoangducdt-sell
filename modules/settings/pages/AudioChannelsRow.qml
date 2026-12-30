@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.components
 import ".."
+import "../../../lib/audioports.js" as AP
 
 ColumnLayout {
     id: root
@@ -14,11 +15,26 @@ ColumnLayout {
     signal applied(var pcts)
     signal dragStateChanged(bool active)
 
-    visible: channels.length >= 2
+    visible: channels.length >= 1
     Layout.fillWidth: true
     spacing: 2
 
     SettingRow {
+        visible: !root.unlocked
+        icon: "volume_up"
+        title: I18n.tr("Âm lượng")
+        ValueSlider {
+            from: 0
+            to: 150
+            suffix: "%"
+            value: AP.loudestPct(root.channels)
+            onDraggingChanged: root.dragStateChanged(dragging)
+            onMoved: v => root.applied(AP.balanced(root.channels, Math.round(v)))
+        }
+    }
+
+    SettingRow {
+        visible: root.channels.length >= 2
         icon: "tune"
         title: I18n.tr("Cân bằng kênh")
         Chip {

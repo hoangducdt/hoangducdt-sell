@@ -108,6 +108,12 @@ ColumnLayout {
     }
     Process { id: pactlAct; onExited: page.drainQueue() }
     Process {
+        id: pactlEvents
+        running: page.visible
+        command: Proc.guarded(AP.subscribeArgv())
+        stdout: SplitParser { onRead: line => { if (AP.isAudioEvent(line)) refreshTimer.restart(); } }
+    }
+    Process {
         id: meterProc
         property string following: ""
         readonly property string wanted: page.visible && page.meterOn ? page.meterTargets.join("\n") : ""
@@ -269,6 +275,11 @@ ColumnLayout {
                         icon: "speaker"
                         title: sinkCard.modelData.label
                         description: sinkCard.modelData.name
+                        IconButton {
+                            icon: sinkCard.modelData.mute ? "volume_off" : "volume_up"
+                            padding: 4
+                            onClicked: page.runPactl("sinkmute:" + sinkCard.modelData.name, AP.setSinkMuteArgv(sinkCard.modelData.name, !sinkCard.modelData.mute))
+                        }
                     }
                     AudioMeterBar {
                         visible: page.meterOn

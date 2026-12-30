@@ -221,3 +221,19 @@ test("a digital format is known by its name when the sound server adds its rates
     const sinks = JSON.stringify([{ index: 1, name: "spdif", formats: ["pcm", "ac3-iec61937, format.rate = \"{ \\\"min\\\": 32000 }\""] }]);
     assert.deepEqual(P.sinkDetails(sinks)[0].formats, ["pcm", "ac3-iec61937"]);
 });
+
+test("each output device can be muted, and its one slider shows the loudest channel", () => {
+    assert.deepEqual(P.setSinkMuteArgv("alsa_output.usb", true), ["pactl", "set-sink-mute", "alsa_output.usb", "1"]);
+    assert.deepEqual(P.setSinkMuteArgv("alsa_output.usb", false), ["pactl", "set-sink-mute", "alsa_output.usb", "0"]);
+    assert.equal(P.loudestPct([{ pct: 40 }, { pct: 90 }]), 90);
+    assert.equal(P.loudestPct([]), 0);
+    assert.deepEqual(P.setSinkVolumeArgv("s", P.balanced([{ pct: 40 }, { pct: 80 }], 60)), ["pactl", "set-sink-volume", "s", "30%", "60%"]);
+});
+
+test("the page refreshes on its own when a recording starts or a card is plugged in", () => {
+    assert.deepEqual(P.subscribeArgv(), ["pactl", "subscribe"]);
+    for (const line of ["Event 'new' on source-output #91", "Event 'remove' on card #3", "Event 'new' on card #4", "Event 'change' on sink #5", "Event 'change' on source #2", "Event 'change' on server #-1", "Event 'remove' on sink-input #7"])
+        assert.ok(P.isAudioEvent(line), line);
+    for (const line of ["Event 'change' on client #12", "Event 'new' on module #30", "", "garbage", "Event 'new' on sinking #1"])
+        assert.ok(!P.isAudioEvent(line), line);
+});
