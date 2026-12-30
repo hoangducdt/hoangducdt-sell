@@ -203,6 +203,12 @@ Item {
                     }
                 }
             }
+            Chip {
+                width: parent.width
+                icon: "hard_drive"
+                text: I18n.tr("Quản lý ổ đĩa")
+                onClicked: Quickshell.execDetached([Quickshell.shellPath("scripts/app.sh"), "disks"])
+            }
         }
     }
 }

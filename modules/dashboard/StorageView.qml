@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.theme
 import qs.services
@@ -26,7 +27,15 @@ ColumnLayout {
     property string asking: ""
     Timer { id: askReset; interval: 4000; onTriggered: root.asking = "" }
 
-    StyledText { text: I18n.tr("Ổ đĩa"); font.weight: Font.DemiBold }
+    RowLayout {
+        Layout.fillWidth: true
+        StyledText { Layout.fillWidth: true; text: I18n.tr("Ổ đĩa"); font.weight: Font.DemiBold }
+        Chip {
+            icon: "hard_drive"
+            text: I18n.tr("Quản lý ổ đĩa")
+            onClicked: Quickshell.execDetached([Quickshell.shellPath("scripts/app.sh"), "disks"])
+        }
+    }
     Repeater {
         model: Storage.mounts
         StyledRect {

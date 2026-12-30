@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"sell-files/internal/cloud"
+	"sell-files/internal/disks"
 	"sell-files/internal/lan"
 	"sell-files/internal/listing"
 	"sell-files/internal/mpris"
@@ -537,6 +538,16 @@ func mprisMain(args []string, in io.Reader, out, errs io.Writer) int {
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "portal" {
 		os.Exit(portalMain(os.Args[2:], os.Stderr))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "disks" {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+		defer stop()
+		go func() { <-ctx.Done(); os.Stdin.Close() }()
+		if err := disks.Serve(ctx, os.Stdin, os.Stdout); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(os.Stderr, "sell-files disks:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "lan" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
