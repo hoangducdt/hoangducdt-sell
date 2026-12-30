@@ -109,8 +109,19 @@ ColumnLayout {
     Process { id: pactlAct; onExited: page.drainQueue() }
     Process {
         id: meterProc
-        running: page.visible && page.meterOn && page.meterTargets.length > 0
-        command: Proc.guarded(AM.meterArgv(Quickshell.shellDir + "/scripts/audio-meter.py", page.meterTargets))
+        property string following: ""
+        readonly property string wanted: page.visible && page.meterOn ? page.meterTargets.join("\n") : ""
+        function follow(): void {
+            if (running) { if (following !== wanted) running = false; return; }
+            if (!wanted) return;
+            following = wanted;
+            page.levels = {};
+            command = Proc.guarded(AM.meterArgv(Quickshell.shellDir + "/scripts/audio-meter.py", wanted.split("\n")));
+            running = true;
+        }
+        onWantedChanged: Qt.callLater(follow)
+        onExited: if (wanted !== following) Qt.callLater(follow)
+        Component.onCompleted: Qt.callLater(follow)
         stdout: SplitParser {
             onRead: line => {
                 const m = AM.parseLine(line);
@@ -519,7 +530,7 @@ ColumnLayout {
                     }
                     SettingRow {
                         visible: page.sourceList.length > 0
-                        icon: "settings_input_mic"
+                        icon: "settings_voice"
                         title: I18n.tr("Thu từ")
                         Flow {
                             Layout.preferredWidth: 400

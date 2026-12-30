@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import array
-import os
 import signal
 import subprocess
 import sys
@@ -24,10 +23,7 @@ def _stop(*_):
 
 
 def _watch(target):
-    env = os.environ.copy()
-    env["PULSE_PROP_application.name"] = "sell-meter"
-    env["PULSE_PROP_media.name"] = "Peak detect"
-    cmd = ["parec", "--raw", "--format=s16le", "--rate=4000", "--channels=1", "--latency-msec=40"]
+    cmd = ["parec", "--raw", "--format=s16le", "--rate=4000", "--channels=1", "--latency-msec=40", "--client-name=sell-meter", "--stream-name=Peak detect"]
     if target.startswith("i:"):
         cmd.append("--monitor-stream=" + target[2:])
     elif target.startswith("s:"):
@@ -35,7 +31,7 @@ def _watch(target):
     else:
         return
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     except OSError:
         return
     with LOCK:
