@@ -19,15 +19,15 @@ mindmap
       IPC qs ipc call
     modules/
       bar · dock · corners – bar 有任务栏、模块抽屉、通知铃铛、OneDrive 和 Google Drive 托盘图标、自定义命令模块、“列”工作区样式 – niri 列图 · edgehints：屏幕边缘的屏外列箭头 · 世界时钟 · 屏幕共享菜单：切换 niri 动态投射来源 · dock: 悬停图标预览窗口
-      dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码
+      dashboard · media · network · bluetooth – 配对设备：PairDialog、BtAgent 的 PIN / 确认码 · 性能：PerfView、PerfSparkline、PerfCores、PerfHardware、PerfServices、PerfProcs
       breaks – 全屏休息遮罩、应用时长用尽
       launcher – AI 快速翻译、命令面板：niri 操作 + 设置项 · switcher · quickactions – 计时器 + 番茄钟 + 秒表 + 闹钟 + 源时间，带勾选框的笔记，二维码
       notifications · undo – 撤销提示条 · osd · dictation – 聆听提示条 · osk – 屏幕键盘 · tray · outside – 点击其他显示器 → 关闭
       couch – 沙发模式：手柄用全屏菜单 · gamehud – Game HUD：Overlay 层上的游戏数据面板，鼠标穿透 · crosshair – 准星覆盖层：0;P;… 代码
-      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信 · edit – 文本编辑器：文本在 lib/textbuf.js 中，只绘制可见行，所有命令在 lib/editcmds.js 中，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：QtMultimedia，逻辑在 lib/player.js 中，MPRIS 经 sell-files mpris · pdf – PDF 阅读器：逻辑在 lib/pdf.js 中，文件由 scripts/pdf-worker.py 在沙箱中读取
+      apps/ – 拥有独立窗口和进程的应用，根文件为 app-名称.qml：view – 图片查看器 · files – 文件管理器：Windows 11 风格标签页，与 sell-files 通信，压缩包 ArchiveDialog + PackDialog · edit – 文本编辑器与对比：lib/textbuf.js、lib/editcmds.js、DiffTools.qml 双/三栏 + 目录 + Git，通过 scripts/edit-io.sh 读写 · play – 视频与音乐播放器：Engine.qml 使用 mpv + lib/playengine.js，转码 lib/playconvert.js，局域网 LanLink.qml，MPRIS 经 sell-files mpris · pdf – PDF 阅读器：lib/pdf.js，scripts/pdf-worker.py 在沙箱中读取 · get – 下载管理器：GetWindow、GetChoice、GetRow 与 sell-get 通信
       lock – 密码 + 指纹 · session · polkit
       desktop · widgets – EditSurface：桌面 + 锁屏共用一个编辑器 · wallpaper · background
-      settings/pages
+      settings/pages – 含 AudioPage：AudioMeterBar、AudioChannelsRow、录音与 PipeWire 设备配置
       ai · syspanel · colorpick · ocrtranslate · magnifier · cheatsheet · annotate – 截图标注
     services/
       Niri · Audio · Network · NetProfiles – 每个有线 / 正在使用的 Wi-Fi 配置的 IP、DNS、MTU，经 lan-name 辅助程序设置网卡名称 · NetUsage – 按日、月统计网络流量，每月限额 · CloudDrive – Sell 的一个云盘：通过套接字连接 sell-drive 守护进程，两个实例 OneDriveSell、GoogleDriveSell · OllamaLocal – 本机 Ollama：服务、模型——仅在已安装时 · Backup – 定期 restic 备份：计划、立即运行、恢复——仅在已安装时 · Firewall – ufw 防火墙：开 / 关，通过 firewall helper 开放端口——仅在已安装时 · Account – 账户：密码、名称、shell（经 passwd / chfn / chsh），经 autologin helper 的 SDDM 自动登录 · Lid – 笔记本合盖，经 lid helper，经 dot-options 保存给安装器 · DataDrives – 开机自动挂载的数据盘：经 drives helper 写 /etc/fstab · SteamLibs – Steam 游戏库：经 app-cfg-write 写 libraryfolders.vdf · SysCfg – 系统语言、控制台键盘、安全启动、系统服务 · VpnExtra – 经 nm-dns 辅助程序统一所有连接的 DNS 与 systemd-resolved，经 dot-options 保存给安装器、按 VPN 的代理 · Location – 定位开关 · RemoteDesktop – wayvnc · AutoRotate – 自动旋转 · NiriBinds – 按文件的用户快捷键 · Osk – 屏幕键盘，经 wtype · Hooks – 按事件运行用户命令 · Media · PwLists – PipeWire 列表由 handler 复制 — 4.17
@@ -60,9 +60,10 @@ mindmap
       features – 整体开关 AI、仪表板、快捷工具、快捷键一览
       widgetedit – 小组件编辑器几何：拖动、调整大小、吸附网格、px ↔ 比例
       gamehud – 与 MangoHud 相同的 FPS、AVG、1 % / 0.1 % low，按焦点窗口选择游戏
+      audioports · audiometer · perfextra · editdiff · playengine · playconvert · playlan · downloads · filearchive – 音频、性能、对比、播放器、下载、压缩包纯逻辑
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – 用户脚本共用函数
-      app – 打开 Sell 的应用 · desktop-entries – 这些应用的应用条目和图标
+      app – 打开 Sell 的应用 · diff – 打开双/三文件或目录对比并作为 Git difftool / mergetool · browser-link – 安装 / 移除 Native Messaging 与浏览器扩展包 · audio-meter.py – 通过 parec 测量各流实时 VU 电平 · desktop-entries – 这些应用的应用条目和图标
       fps-layer-build · fps-listen – Game HUD：构建 layer、监听 socket · pad-rumble – 手柄震动测试 · pad-read – 供测试区独占读取手柄 · mouse-dpi – 读取雷蛇鼠标的 DPI 档位
       onedrive-build – 构建 sell-drive、安装 Nautilus 菜单、两个用户服务：OneDrive、Google Drive
       files-build – 构建 sell-files · clip-build – 构建 sell-clip · get-build – 构建 sell-get · night-build – 构建 sell-night · go-build: 关闭用户 go 配置的 Go 构建，共用；bin/ 中的预先构建版本与源码一致时直接使用 · prebuild: 为软件包预先构建 sell-files、sell-clip、sell-get、sell-night、sell-drive · login-build, login-look, login-ctl – 构建登录管理器、收集界面文件、安装登录管理器
@@ -77,9 +78,11 @@ mindmap
     native/
       fps-layer – 测 FPS 的 C 语言 Vulkan layer，不绘制任何内容 · 由 scripts/fps-layer-build.sh 构建
     files/
-      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压 · mpris: 播放器的 MPRIS 名称
+      sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包（archive.Book） · lan: 发现 DLNA / Chromecast（SSDP、mDNS）并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称
     get/
-      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制
+      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
+    browser/
+      适用于 Edge、Brave、Firefox 的 Manifest V3 浏览器扩展：background.js、button.js、rules.js、popup – 携 cookie/referer 接管下载、检测 HLS/DASH 流、图片/视频悬浮下载按钮、右键菜单
     night/
       sell-night – 夜间护眼：wlr-gamma-control 协议 · way: Wayland · colour: 色温转颜色表 · plan: 时间表
     clip/
@@ -130,16 +133,19 @@ flowchart TD
     OD -->|"queue: PUT、上传会话、PATCH、DELETE，写入前检查 cTag"| MS
     CFG2["~/.config/hoangducdt/onedrive.json: 可选"] --> OD
     SVC["systemd 用户服务：sell-onedrive.service、sell-gdrive.service (scripts/onedrive-build.sh)"] -->|"挂载各云盘的文件夹"| OD
-    APPP["app-play.qml: lib/player.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
+    APPP["app-play.qml: Engine.qml (mpv), lib/play*.js"] -->|"逐行 JSON：送出状态，收回命令"| MPR["sell-files mpris: org.mpris.MediaPlayer2.hoangducdt_sell"]
+    APPP -->|"逐行 JSON：发现并投屏 DLNA / Chromecast"| LAN["sell-files lan: files/internal/lan"]
     MPR -->|"媒体卡片、媒体键"| MEDIA["services/Media.qml、其他应用"]
     APPD["app-pdf.qml: lib/pdf.js"] -->|"打开、绘制页面、文字、查找、复制；BMP 图像输出到 XDG_RUNTIME_DIR"| PDFW["scripts/pdf-open.sh → scripts/pdf-worker.py: bwrap 中的 poppler-glib：只能看到这一个文件，无网络"]
     PRN["services/Printers.qml: lib/printers.js"] -->|"查找：ippfind；个人选项：lpoptions"| CUPS["CUPS"]
     PRN -->|"添加、重命名、移除：pkexec"| PRNH["scripts/printers.sh → lpadmin"] --> CUPS
     NLS["services/NightLight.qml: lib/nightlight.js"] -->|"逐行 JSON：色温、时间表"| NLP["sell-night"] -->|"wlr-gamma-control"| NIRIG["niri"]
-    APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart → 完成的文件，notify-send"]
-    PERF["modules/dashboard/PerfProcs.qml: lib/processes.js, lib/gpuprocs.js"] -->|"仅在视图打开时：每 3 秒 top + ps，nvidia-smi pmon 或 /proc/PID/fdinfo"| PERFT["应用表：CPU、内存、GPU、显存"]
-    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js"] -->|"open、save、stamp、hex、sums；keep、start：未保存副本、会话"| EIO["scripts/edit-io.sh"]
-    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract；进度、重名询问"| FM
+    BEXT["browser/ 浏览器扩展（scripts/browser-link.sh）"] -->|"Native Messaging：sell-get browser"| GETD
+    APPG["app-get.qml: lib/downloads.js"] -->|"逐行 JSON：sell-get talk → sell-get.sock"| GETD["sell-get serve：http(s) → .sellpart，media → yt-dlp，notify-send"]
+    PERF["modules/dashboard/Perf*.qml: lib/processes.js, lib/gpuprocs.js, lib/perfextra.js"] -->|"仅在视图打开时：/proc、/sys、lsblk、busctl SMART、nvidia-smi、systemctl、top + ps"| PERFT["性能：CPU/内存/磁盘/网络/GPU/风扇、应用表、服务"]
+    AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl、scripts/audio-meter.py（parec）"| SYS
+    APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open、save、stamp、hex、sums；keep、start；scripts/diff.sh 用于 CLI / Git"| EIO["scripts/edit-io.sh"]
+    APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract、archive.Book；进度、重名询问"| FM
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     APPF -->|"共享（lib/fileshare.js）：scripts/localsend.py、scripts/bt-sendfile.sh、xdg-email"| SHARE["附近的设备、蓝牙、电子邮件"]
     APPF -->|"在侧栏弹出：gio mount -e（USB）、fusermount3 -u（sshfs、rclone）、umount（带 user 的 fstab）"| DRV["USB 盘、网络盘"]
