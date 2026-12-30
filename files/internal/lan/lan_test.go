@@ -232,7 +232,7 @@ func TestTheFileIsServedToTheDeviceOnlyUnderItsSecretName(t *testing.T) {
 	if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h, err := serve(path, probe{Mime: "video/mp4", Direct: true}, "127.0.0.1")
+	h, err := serve(path, probe{Mime: "video/mp4", Direct: true}, "127.0.0.1", "renderer")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +278,7 @@ func TestAFileTheDeviceCannotPlayIsConvertedWhileItPlays(t *testing.T) {
 	if err != nil || p.Direct || p.Copy {
 		t.Fatalf("%+v %v", p, err)
 	}
-	h, err := serve(path, p, "127.0.0.1")
+	h, err := serve(path, p, "127.0.0.1", "chromecast")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,5 +319,56 @@ func TestSessionPlaysAFileOnADeviceAndStops(t *testing.T) {
 	s.outMu.Lock()
 	if !strings.Contains(out.String(), `"code":"file"`) {
 		t.Fatal(out.String())
+	}
+}
+
+func TestSecurityGuardsL1L2L4(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "video.mp4")
+	if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h, err := serve(path, probe{Mime: "video/mp4", Direct: true}, "127.0.0.1", "renderer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.close()
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/", nil)
+	r.URL.Path, r.RemoteAddr = "/"+h.token+"/other.mp4", "127.0.0.1:1"
+	h.ServeHTTP(w, r)
+	if w.Code != 404 {
+		t.Fatalf("unexpected status for wrong filename: %d", w.Code)
+	}
+
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("GET", "/", nil)
+	r.URL.Path, r.RemoteAddr = "/"+h.token+"/video.mp4", "127.0.0.1:1"
+	h.ServeHTTP(w, r)
+	if w.Code != 200 || w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatalf("renderer should not send wildcard CORS: code=%d cors=%q", w.Code, w.Header().Get("Access-Control-Allow-Origin"))
+	}
+
+	hLive, err := serve(path, probe{Mime: "video/mp4", Direct: false}, "127.0.0.1", "chromecast")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hLive.close()
+	hLive.sem <- struct{}{}
+	hLive.sem <- struct{}{}
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("GET", "/", nil)
+	r.URL.Path, r.RemoteAddr = "/"+hLive.token+"/sell.mp4", "127.0.0.1:1"
+	hLive.ServeHTTP(w, r)
+	if w.Code != http.StatusServiceUnavailable || w.Header().Get("Accept-Ranges") != "none" || w.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Fatalf("expected 503 + Accept-Ranges:none + chromecast CORS, got %d %q %q", w.Code, w.Header().Get("Accept-Ranges"), w.Header().Get("Access-Control-Allow-Origin"))
+	}
+
+	if isLanIP(net.ParseIP("127.0.0.1")) || isLanIP(net.ParseIP("8.8.8.8")) || !isLanIP(net.ParseIP("192.168.1.50")) || !isLanIP(net.ParseIP("169.254.1.2")) {
+		t.Fatal("isLanIP classification wrong")
+	}
+	if !isLoopbackHost("127.0.0.1") || !isLoopbackHost("localhost") || !isLoopbackHost("::1") || isLoopbackHost("192.168.1.10") {
+		t.Fatal("isLoopbackHost classification wrong")
 	}
 }
