@@ -17,6 +17,7 @@ test("real-admin-check: reads every helper of install.sh and reports a missing o
         assert.match(r.stdout, new RegExp(want + " checked, " + want + " not current"));
         fs.mkdirSync(path.join(root, "usr/lib/hoangducdt"), { recursive: true });
         fs.copyFileSync(path.join(repo, "scripts/nm-dns.sh"), path.join(root, "usr/lib/hoangducdt/nm-dns"));
+        fs.chmodSync(path.join(root, "usr/lib/hoangducdt/nm-dns"), 0o700);
         fs.writeFileSync(path.join(root, "usr/lib/hoangducdt/lid"), "old\n");
         r = run();
         assert.match(r.stdout, /MODE {4}\S+\/usr\/lib\/hoangducdt\/nm-dns/);
