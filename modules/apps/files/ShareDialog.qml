@@ -93,7 +93,7 @@ Item {
     visible: shown
     anchors.fill: parent
     z: 50
-    Keys.onEscapePressed: hide()
+    Keys.onEscapePressed: if (!root.sending) hide()
 
     Process {
         id: finder
