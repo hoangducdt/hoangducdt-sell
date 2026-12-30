@@ -104,6 +104,8 @@ func SameSite(a, b string) bool {
 }
 
 type File struct {
+	Source   string `json:"source,omitempty"`
+	Proxy    string `json:"-"`
 	URL      string `json:"url"`
 	Dir      string `json:"dir"`
 	Wanted   string `json:"wanted,omitempty"`
@@ -269,8 +271,13 @@ func (f File) Drop() {
 	}
 }
 
-func NewClient() *http.Client {
+func NewClient() *http.Client { return ProxyClient("") }
+func ProxyClient(proxy string) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
+	if proxy != "" {
+		u, _ := url.Parse(proxy)
+		tr.Proxy = http.ProxyURL(u)
+	}
 	tr.DisableCompression = true
 	tr.ResponseHeaderTimeout = 45 * time.Second
 	tr.MaxIdleConnsPerHost = 8
@@ -296,7 +303,14 @@ func ValidLink(link string) bool {
 
 func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Response, error) {
 	f := t.File()
-	r, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
+	link := f.URL
+	if f.Source != "" {
+		link = f.Source
+	}
+	if FTP(link) {
+		return ftpResponse(ctx, link, f.Proxy)
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, fault(Status, "bad address")
 	}

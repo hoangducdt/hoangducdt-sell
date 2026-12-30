@@ -99,6 +99,9 @@ func picture(q int) string {
 
 func common(f fetch.File, dir string) ([]string, error) {
 	args := []string{"--ignore-config", "--no-plugin-dirs", "--no-playlist", "--no-colors", "--no-cache-dir", "--socket-timeout", "30"}
+	if f.Proxy != "" {
+		args = append(args, "--proxy", f.Proxy)
+	}
 	if f.Visit.Agent != "" {
 		args = append(args, "--user-agent", f.Visit.Agent)
 	}

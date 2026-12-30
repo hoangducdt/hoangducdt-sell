@@ -9,6 +9,7 @@ for a in "$@"; do
     case "$a" in
         file://*) a="${a#file://}"; a="/${a#*/}"; a="${a//\\/\\\\}"; printf -v a '%b' "${a//%/\\x}" ;;
         /*) ;;
+        ftp://*) [ "$app" = get ] || a="$PWD/$a" ;;
         http://*|https://*) [ "$app" = get ] || [ "$app" = play ] || a="$PWD/$a" ;;
         rtsp://*|rtsps://*|rtmp://*|rtmps://*|mms://*|mmsh://*|srt://*|rtp://*|udp://*|smb://*|sftp://*|ftp://*|dvd://*|bd://*|cdda://*) [ "$app" = play ] || a="$PWD/$a" ;;
         *) a="$PWD/$a" ;;
