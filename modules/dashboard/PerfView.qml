@@ -20,22 +20,46 @@ ColumnLayout {
     property int tab: 0
     property var prevCores: null
     property var coreList: []
+    property var coreHist: ({})
     property var prevDisks: null
     property var diskList: []
+    property var diskMeta: ({})
+    property var diskHist: ({})
     property real lastHwMs: 0
     property var cpuInfo: ({})
+    property var cpuLive: ({})
     property var memExtra: ({})
+    property var memBreakdown: ({})
+    property var ramModules: null
     property var uptimeInfo: ({})
     property var gpuExtra: null
+    property var gpuHist: ({ enc: [], dec: [] })
     property var netList: []
+    property var prevNetDev: null
+    property var netRatesMap: ({})
+    property var netHist: ({})
+    property var wifiMap: ({})
+    property var fansList: []
+    property bool staticLoaded: false
 
     function syncHold(): void {
         if (want && !held) held = SysInfo.acquire(root.cells.concat(["cpu", "ram", "gpu", "disk:/"]), false);
         else if (!want && held) { SysInfo.release(held); held = 0; }
     }
-    onWantChanged: syncHold()
+    function loadStatic(): void {
+        if (hwStatic.running) return;
+        hwStatic.running = true;
+    }
+    onWantChanged: {
+        syncHold();
+        if (want && !compact && tab === 0 && !staticLoaded) loadStatic();
+    }
+    onTabChanged: if (want && !compact && tab === 0 && !staticLoaded) loadStatic()
     onCellsKeyChanged: if (held) { SysInfo.release(held); held = 0; syncHold(); }
-    Component.onCompleted: syncHold()
+    Component.onCompleted: {
+        syncHold();
+        if (want && !compact && tab === 0 && !staticLoaded) loadStatic();
+    }
     Component.onDestruction: if (held) SysInfo.release(held)
 
     property bool compact: false
@@ -59,6 +83,19 @@ ColumnLayout {
     }
 
     Process {
+        id: hwStatic
+        command: Proc.run(PE.hwStaticArgv())
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const st = PE.parseHwStatic(text);
+                root.cpuInfo = PE.parseCpuInfo(st.cpu);
+                root.diskMeta = PE.parseDiskMeta(st.lsblk, st.smart);
+                root.ramModules = PE.parseRamModules(st.dmi);
+                root.staticLoaded = true;
+            }
+        }
+    }
+    Process {
         id: hwSnap
         command: Proc.run(PE.hwSnapshotArgv())
         stdout: StdioCollector {
@@ -68,16 +105,60 @@ ColumnLayout {
                 root.lastHwMs = nowMs;
                 const snap = PE.parseHwSnapshot(text);
                 const curCores = PE.parseCores(snap.stat);
-                root.coreList = PE.coreUsages(root.prevCores, curCores);
+                const usages = PE.coreUsages(root.prevCores, curCores);
+                root.coreList = usages;
                 root.prevCores = curCores;
+                const nextCoreHist = Object.assign({}, root.coreHist);
+                for (let i = 0; i < usages.length; i++) nextCoreHist[usages[i].id] = PE.pushHist(nextCoreHist, usages[i].id, usages[i].pct, 30);
+                root.coreHist = nextCoreHist;
+
                 const curDisks = PE.parseDiskStats(snap.diskstats);
-                root.diskList = PE.diskRates(root.prevDisks, curDisks, dt);
+                const dRates = PE.diskRates(root.prevDisks, curDisks, dt);
+                root.diskList = dRates;
                 root.prevDisks = curDisks;
-                root.cpuInfo = PE.parseCpuInfo(snap.cpu);
+                const nextDiskHist = Object.assign({}, root.diskHist);
+                for (let i = 0; i < dRates.length; i++) {
+                    const d = dRates[i];
+                    const h = nextDiskHist[d.name] || { read: [], write: [], busy: [] };
+                    nextDiskHist[d.name] = {
+                        read: PE.pushHist(h, "read", d.readBps, 30),
+                        write: PE.pushHist(h, "write", d.writeBps, 30),
+                        busy: PE.pushHist(h, "busy", d.busyPct, 30)
+                    };
+                }
+                root.diskHist = nextDiskHist;
+
+                root.cpuLive = PE.parseCpuLive(snap.cpufreq, snap.proccnt, snap.loadavg, snap.filenr);
                 root.memExtra = PE.parseMemExtra(snap.meminfo);
+                root.memBreakdown = PE.parseMemBreakdown(snap.meminfo, snap.zram);
                 root.uptimeInfo = PE.parseUptime(snap.uptime, snap.loadavg);
-                root.gpuExtra = PE.parseGpuExtra(snap.gpu);
+
+                const gpu = PE.parseGpuExtra(snap.gpu);
+                root.gpuExtra = gpu;
+                if (gpu) {
+                    root.gpuHist = {
+                        enc: PE.pushHist(root.gpuHist, "enc", gpu.encPct || 0, 30),
+                        dec: PE.pushHist(root.gpuHist, "dec", gpu.decPct || 0, 30)
+                    };
+                }
+
                 root.netList = PE.parseNetInfo(snap.net, snap.netspeed);
+                const curNetDev = PE.parseNetDev(snap.netdev);
+                const nRates = PE.netRates(root.prevNetDev, curNetDev, dt);
+                root.netRatesMap = nRates;
+                root.prevNetDev = curNetDev;
+                const nextNetHist = Object.assign({}, root.netHist);
+                for (const name of Object.keys(nRates)) {
+                    const nr = nRates[name];
+                    const h = nextNetHist[name] || { rx: [], tx: [] };
+                    nextNetHist[name] = {
+                        rx: PE.pushHist(h, "rx", nr.rxBps, 30),
+                        tx: PE.pushHist(h, "tx", nr.txBps, 30)
+                    };
+                }
+                root.netHist = nextNetHist;
+                root.wifiMap = PE.parseWifiInfo(snap.wifi, snap.wireless);
+                root.fansList = PE.parseFans(snap.fans);
             }
         }
     }
@@ -133,16 +214,28 @@ ColumnLayout {
     PerfCores {
         visible: !root.compact && root.tab === 0
         cores: root.coreList
+        coreHist: root.coreHist
     }
 
     PerfHardware {
         visible: !root.compact && root.tab === 0
         cpuInfo: root.cpuInfo
+        cpuLive: root.cpuLive
         memExtra: root.memExtra
+        memBreakdown: root.memBreakdown
+        ramModules: root.ramModules
         uptimeInfo: root.uptimeInfo
         disks: root.diskList
+        diskMeta: root.diskMeta
+        diskHist: root.diskHist
         gpuExtra: root.gpuExtra
+        gpuHist: root.gpuHist
         netList: root.netList
+        netRatesMap: root.netRatesMap
+        netHist: root.netHist
+        wifiMap: root.wifiMap
+        fans: root.fansList
+        onRefreshStatic: root.loadStatic()
     }
 
     PerfProcs {

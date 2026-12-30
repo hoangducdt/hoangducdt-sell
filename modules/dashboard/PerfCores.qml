@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.theme
 import qs.services
 import qs.components
@@ -8,6 +9,7 @@ ColumnLayout {
     id: root
 
     property var cores: []
+    property var coreHist: ({})
 
     visible: cores.length > 0
     Layout.fillWidth: true
@@ -22,39 +24,43 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.small
         Repeater {
-            model: root.cores
+            model: ScriptModel { values: root.cores.map(c => c.id) }
             StyledRect {
                 id: tile
                 required property var modelData
-                width: 96
-                height: 36
+                readonly property var live: root.cores.find(c => c.id === modelData) || ({ id: modelData, pct: 0 })
+                width: 108
+                height: 50
                 radius: Theme.rounding.small
                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
 
-                Rectangle {
+                PerfSparkline {
                     anchors.left: parent.left
+                    anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: 4
-                    radius: 2
-                    width: Math.max(0, Math.min(1, tile.modelData.pct / 100)) * parent.width
-                    color: tile.modelData.pct >= 85 ? Theme.colors.m3error : tile.modelData.pct >= 60 ? Theme.colors.m3tertiary : Theme.colors.m3primary
-                    Behavior on width { NumberAnimation { duration: Theme.anim.fast } }
+                    anchors.margins: 4
+                    height: 22
+                    seriesA: root.coreHist[tile.modelData] || []
+                    maxVal: 100
+                    colorA: tile.live.pct >= 85 ? Theme.colors.m3error : tile.live.pct >= 60 ? Theme.colors.m3tertiary : Theme.colors.m3primary
                 }
 
                 RowLayout {
-                    anchors.fill: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
-                    anchors.bottomMargin: 4
+                    anchors.topMargin: 4
                     StyledText {
-                        text: "C" + tile.modelData.id
+                        text: "C" + tile.modelData
                         size: "small"
                         color: Theme.colors.m3onSurfaceVariant
                         font.family: Theme.monoFamily
                     }
                     Item { Layout.fillWidth: true }
                     StyledText {
-                        text: Math.round(tile.modelData.pct) + "%"
+                        text: Math.round(tile.live.pct) + "%"
                         size: "small"
                         font.family: Theme.monoFamily
                     }

@@ -111,7 +111,7 @@ ColumnLayout {
             id: errRow
             anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Theme.padding.normal; anchors.rightMargin: Theme.padding.small
-            StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onErrorContainer; text: root.errorMsg }
+            StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onErrorContainer; text: I18n.tr(root.errorMsg) }
             IconButton { icon: "close"; padding: 4; onClicked: root.errorMsg = "" }
         }
     }
@@ -172,9 +172,9 @@ ColumnLayout {
                     : ""
             }
             StyledText {
-                visible: root.detailData !== null && root.detailData.logs !== ""
+                visible: root.detailData !== null
                 Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; size: "small"; font.family: Theme.monoFamily
-                text: root.detailData ? root.detailData.logs : ""
+                text: root.detailData ? (root.detailData.logs || I18n.tr("Chưa có nhật ký")) : ""
             }
         }
     }
@@ -203,10 +203,11 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
+                    readonly property var stKeys: PE.serviceStateKeys(svcRow.modelData.active, svcRow.modelData.sub)
                     StyledText {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        text: svcRow.modelData.unit + " · " + svcRow.modelData.active + " (" + svcRow.modelData.sub + ")"
+                        text: svcRow.modelData.unit + " · " + I18n.tr(parent.stKeys.activeKey) + " (" + I18n.tr(parent.stKeys.subKey) + ")"
                         color: svcRow.modelData.active === "failed" ? Theme.colors.m3error : svcRow.running ? Theme.colors.m3primary : Theme.colors.m3onSurface
                     }
                     StyledText {
@@ -225,14 +226,23 @@ ColumnLayout {
                     onClicked: root.openDetail(svcRow.modelData.unit, svcRow.modelData.scope)
                 }
                 Chip {
-                    icon: svcRow.running ? "stop" : "play_arrow"
-                    text: svcRow.running ? I18n.tr("Dừng") : I18n.tr("Chạy")
-                    onClicked: root.act(svcRow.modelData.unit, svcRow.running ? "stop" : "start", svcRow.modelData.scope)
+                    visible: !svcRow.running
+                    icon: "play_arrow"
+                    text: I18n.tr("Chạy")
+                    onClicked: root.act(svcRow.modelData.unit, "start", svcRow.modelData.scope)
                 }
-                Chip {
-                    icon: "restart_alt"
-                    text: I18n.tr("Khởi động lại")
-                    onClicked: root.act(svcRow.modelData.unit, "restart", svcRow.modelData.scope)
+                ConfirmChip {
+                    visible: svcRow.running
+                    idleIcon: "stop"
+                    label: I18n.tr("Dừng")
+                    confirmLabel: I18n.tr("Bấm lần nữa để dừng")
+                    onConfirmed: root.act(svcRow.modelData.unit, "stop", svcRow.modelData.scope)
+                }
+                ConfirmChip {
+                    idleIcon: "restart_alt"
+                    label: I18n.tr("Khởi động lại")
+                    confirmLabel: I18n.tr("Bấm lần nữa để khởi động lại")
+                    onConfirmed: root.act(svcRow.modelData.unit, "restart", svcRow.modelData.scope)
                 }
                 Chip {
                     icon: svcRow.enabled ? "toggle_on" : "toggle_off"

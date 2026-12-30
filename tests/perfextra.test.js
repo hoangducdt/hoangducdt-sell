@@ -136,3 +136,135 @@ test("procDetail + serviceDetail parsers and safe argv builders", () => {
     assert.equal(sd.fragmentPath, "/usr/lib/systemd/system/nm.service");
     assert.equal(sd.logs, "line 1\nline 2");
 });
+
+test("parseDiskMeta + ejectDiskArgv: disk model, kind, formatted size, system flag, SMART, safe eject", () => {
+    const lsblk = JSON.stringify({
+        blockdevices: [
+            {
+                name: "nvme0n1", model: "Samsung 990 PRO", size: 1000000000000, rota: false, tran: "nvme", rm: false,
+                children: [{ name: "nvme0n1p1", mountpoints: ["/"], fssize: 900000000000 }]
+            },
+            {
+                name: "sda", model: "SanDisk Ultra", size: 32000000000, rota: false, tran: "usb", rm: true,
+                children: [{ name: "sda1", mountpoints: ["/run/media/u/usb"], fssize: 30000000000 }]
+            }
+        ]
+    });
+    const U = "org.freedesktop.UDisks2.", B = "/org/freedesktop/UDisks2/block_devices/";
+    const smart = JSON.stringify({ data: [{
+        [B + "nvme0n1"]: { [U + "Block"]: { Drive: { data: "/d/n" } } }, [B + "sda"]: { [U + "Block"]: { Drive: { data: "/d/a" } } },
+        "/d/n": { [U + "NVMe.Controller"]: { SmartUpdated: { data: 5 }, SmartCriticalWarning: { data: [] } } },
+        "/d/a": { [U + "Drive.Ata"]: { SmartEnabled: { data: true }, SmartUpdated: { data: 5 }, SmartFailing: { data: true } } }
+    }] });
+    const meta = E.parseDiskMeta(lsblk, smart);
+    assert.equal(meta.nvme0n1.kind, "NVMe");
+    assert.equal(meta.nvme0n1.isSystem, true);
+    assert.equal(meta.nvme0n1.removable, false);
+    assert.equal(meta.nvme0n1.formatted, 900000000000);
+    assert.equal(meta.nvme0n1.smart, "ok");
+    assert.equal(meta.sda.kind, "USB");
+    assert.equal(meta.sda.removable, true);
+    assert.equal(meta.sda.smart, "warn");
+    assert.ok(Array.isArray(E.ejectDiskArgv("sda")));
+    assert.equal(E.ejectDiskArgv("sda;rm -rf /"), null);
+});
+
+test("parseNetDev + netRates + parseWifiInfo + parseFans", () => {
+    const d1 = "Inter-|\n face |bytes\n  lo: 100 0 0 0 0 0 0 0 100 0\nwlan0: 1000 0 0 0 0 0 0 0 2000 0\n";
+    const d2 = "Inter-|\n face |bytes\n  lo: 200 0 0 0 0 0 0 0 200 0\nwlan0: 5000 0 0 0 0 0 0 0 10000 0\n";
+    const r = E.netRates(E.parseNetDev(d1), E.parseNetDev(d2), 2);
+    assert.equal(r.wlan0.rxBps, 2000);
+    assert.equal(r.wlan0.txBps, 4000);
+    assert.equal(r.wlan0.rxTotal, 5000);
+    assert.equal(r.wlan0.txTotal, 10000);
+    const wifi = E.parseWifiInfo("wlan0:yes:Home:5G:82\nwlan0:no:Other:40\n", "");
+    assert.equal(wifi.wlan0.ssid, "Home:5G");
+    assert.equal(wifi.wlan0.signal, 82);
+    const fans = E.parseFans("CPU Fan\t1450\nCase Fan\t900\n");
+    assert.equal(fans.length, 2);
+    assert.equal(fans[0].rpm, 1450);
+    assert.deepEqual(E.parseFans(""), []);
+});
+
+test("parseCpuLive + parseMemBreakdown + parseRamModules + extended GPU + serviceStateKeys", () => {
+    const live = E.parseCpuLive("4200000\n4400000\n", "312\n", "0.5 0.4 0.3 2/1850 9999\n", "12480\t0\t9223372036854775807\n");
+    assert.equal(live.curMhz, 4300);
+    assert.equal(live.processes, 312);
+    assert.equal(live.threads, 1850);
+    assert.equal(live.handles, 12480);
+
+    const mb = E.parseMemBreakdown(
+        "MemTotal: 16000000 kB\nMemFree: 2000000 kB\nBuffers: 500000 kB\nCached: 3000000 kB\nSReclaimable: 500000 kB\nMemAvailable: 5500000 kB\n",
+        "209715200 104857600 0 0 0\n"
+    );
+    assert.equal(mb.zram, 104857600);
+    assert.equal(mb.cache, 4000000 * 1024);
+    assert.ok(mb.used > 0 && mb.usedPct > 0 && mb.usedPct < 1);
+
+    const ram = E.parseRamModules("MEMORY_DEVICE_0_SIZE=17179869184\nMEMORY_DEVICE_0_TYPE=DDR5\nMEMORY_DEVICE_0_CONFIGURED_SPEED_MTS=6000\nMEMORY_DEVICE_1_PRESENT=0");
+    assert.deepEqual(ram, { slots: 2, usedSlots: 1, type: "DDR5", speed: "6000 MT/s" });
+    assert.equal(E.parseRamModules(""), null);
+
+    const gpu = E.parseGpuExtra("NVIDIA RTX 4090, 565.77, 4, 16, 35, 12, 8, 2520, 10501, 145.5, 450.0");
+    assert.equal(gpu.gfxMhz, 2520);
+    assert.equal(gpu.memMhz, 10501);
+    assert.equal(gpu.powerW, 145.5);
+    assert.equal(gpu.powerLimitW, 450);
+
+    const st = E.serviceStateKeys("active", "running");
+    assert.equal(st.activeKey, "Đang chạy");
+    assert.equal(st.subKey, "hoạt động");
+    assert.deepEqual(E.pushHist({ a: [1, 2, 3] }, "a", 4, 3), [2, 3, 4]);
+    assert.equal(E.procActionError(0, ""), "");
+    assert.equal(E.procActionError(1, "kill: (1) - Operation not permitted"), "Không đủ quyền (tiến trình thuộc người dùng khác)");
+    assert.equal(E.procActionError(1, "kill: (99999) - No such process"), "");
+});
+
+test("parseRamModules: reads what udev shows without root", () => {
+    const text = ["MEMORY_ARRAY_MAX_CAPACITY=137438953472", "MEMORY_DEVICE_0_SIZE=8589934592", "MEMORY_DEVICE_0_TYPE=DDR4", "MEMORY_DEVICE_0_SPEED_MTS=3200",
+        "MEMORY_DEVICE_0_CONFIGURED_SPEED_MTS=2133", "MEMORY_DEVICE_1_PRESENT=0", "MEMORY_DEVICE_1_TYPE=Unknown", "MEMORY_ARRAY_NUM_DEVICES=4"].join("\n");
+    assert.deepEqual(E.parseRamModules(text), { slots: 4, usedSlots: 1, type: "DDR4", speed: "2133 MT/s" });
+    assert.equal(E.parseRamModules(""), null);
+    assert.ok(E.hwStaticArgv().join(" ").includes("udevadm info"));
+});
+
+test("wifi: names with a colon are read, and measuring never starts a scan", () => {
+    assert.equal(E.parseWifiInfo("wlan0:yes:Quán\\: tầng 2:61", "").wlan0.ssid, "Quán: tầng 2");
+    assert.ok(E.hwSnapshotArgv().join(" ").includes("dev wifi list --rescan no"));
+});
+
+test("SMART: health is read from what udisks publishes for each drive", () => {
+    const U = "org.freedesktop.UDisks2.", D = "/org/freedesktop/UDisks2/drives/", B = "/org/freedesktop/UDisks2/block_devices/";
+    const v = data => ({ data });
+    const block = drive => ({ [U + "Block"]: { Drive: v(D + drive) } });
+    const ata = (failing, at) => ({ [U + "Drive.Ata"]: { SmartEnabled: v(true), SmartUpdated: v(at), SmartFailing: v(failing) } });
+    const nvme = list => ({ [U + "NVMe.Controller"]: { SmartUpdated: v(9), SmartCriticalWarning: v(list) } });
+    const json = JSON.stringify({ data: [{
+        [B + "sda"]: block("a"), [B + "sdb"]: block("b"), [B + "sdc"]: block("c"), [B + "nvme0n1"]: block("n"), [B + "nvme1n1"]: block("w"), [B + "zram0"]: block("none"),
+        [D + "a"]: ata(false, 9), [D + "b"]: ata(true, 9), [D + "c"]: ata(false, 0), [D + "n"]: nvme([]), [D + "w"]: nvme(["spare"])
+    }] });
+    assert.deepEqual(E.parseSmartMap(json), { sda: "ok", sdb: "warn", nvme0n1: "ok", nvme1n1: "warn" });
+    assert.deepEqual(E.parseSmartMap("oops"), {});
+});
+
+test("eject: a busy partition stops the power-off, a disk without partitions is unmounted too", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eject-"));
+    const run = (rows, busy) => {
+        fs.writeFileSync(path.join(dir, "lsblk"), "#!/bin/sh\nprintf '" + rows + "'\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(dir, "udisksctl"), "#!/bin/sh\necho \"$1 $4\" >> " + dir + "/log\n[ \"$1 $4\" != 'unmount " + busy + "' ]\n", { mode: 0o755 });
+        fs.rmSync(path.join(dir, "log"), { force: true });
+        const [cmd, ...args] = E.ejectDiskArgv("sdz");
+        const r = require("node:child_process").spawnSync(cmd, args, { env: { PATH: dir + ":" + process.env.PATH } });
+        return [r.status === 0, fs.readFileSync(path.join(dir, "log"), "utf8").trim().split("\n")];
+    };
+    assert.deepEqual(run("/dev/sdz vfat /run/media/x\\n", ""), [true, ["unmount /dev/sdz", "power-off /dev/sdz"]]);
+    assert.deepEqual(run("/dev/sdz\\n/dev/sdz1 vfat /m\\n", "/dev/sdz1"), [false, ["unmount /dev/sdz1"]]);
+    assert.deepEqual(run("/dev/sdz\\n/dev/sdz1 crypto_LUKS\\n/dev/mapper/l ext4 /m\\n", ""), [true, ["unmount /dev/mapper/l", "lock /dev/sdz1", "power-off /dev/sdz"]]);
+    fs.rmSync(dir, { recursive: true });
+});
+
+test("services: an error without text and an empty journal are told in words", () => {
+    assert.equal(E.serviceError(1, ""), "Không thực hiện được");
+    assert.equal(E.parseServiceDetail("#props\nMainPID=0\n\n#logs\n-- No entries --\n").logs, "");
+});
