@@ -48,3 +48,13 @@ test("NetProfiles: an automatic apply runs once per connection, its DNS now and 
     const src = read("services/NetProfiles.qml");
     assert.match(src, /const k = P\.autoKey\(p, root\.shared\.servers\);\s*if \(root\.tried\[k\]\) continue;\s*root\.tried\[k\] = true;/, "a failed or done apply is not queued again by itself");
 });
+
+test("ipKey writes one address one way in each lib, so the twins stay in use (CodeQL js/unused-local-variable)", () => {
+    for (const f of FILES) {
+        const L = require("../" + f);
+        assert.equal(typeof L.ipKey, "function", f);
+        assert.equal(L.ipKey("2606:4700:4700:0:0:0:0:1111"), L.ipKey("2606:4700:4700::1111"), f);
+        assert.equal(L.ipKey("FD00::1"), "fd00:0:0:0:0:0:0:1", f);
+        assert.equal(L.ipKey("1.1.1.1"), "1.1.1.1", f);
+    }
+});

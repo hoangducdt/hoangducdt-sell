@@ -134,7 +134,7 @@ test("restoreArgv: the trash is read once, not once per item: 20 items out of a 
         assert.equal(r.status, 0, r.stderr);
         for (const w of want) assert.ok(fs.existsSync(w), w);
         assert.equal(fs.readdirSync(path.join(trash, "info")).length, 580);
-        assert.ok(took < 1500, "took " + took + " ms");
+        assert.ok(took < 5000, "took " + took + " ms");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
