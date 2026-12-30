@@ -187,10 +187,11 @@ FloatingWindow {
 
         RowLayout {
             id: bar
+            readonly property bool tight: win.width < 720 * Theme.fontScale
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
             spacing: Theme.spacing.small
-            Chip { icon: "add_link"; text: I18n.tr("Thêm liên kết"); selected: true; onClicked: win.beginPaste() }
-            Chip { icon: "file_open"; text: I18n.tr("Mở tệp .torrent"); onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp .torrent"), start: link.settings.dir + "/" }, p => { if (p && D.isTorrent(p)) win.begin(p); else if (p) win.say(I18n.tr("Không phải tệp .torrent")); }) }
+            Chip { icon: "add_link"; text: bar.tight ? "" : I18n.tr("Thêm liên kết"); tooltip: bar.tight ? I18n.tr("Thêm liên kết") : ""; selected: true; onClicked: win.beginPaste() }
+            Chip { icon: "file_open"; text: bar.tight ? "" : I18n.tr("Mở tệp .torrent"); tooltip: bar.tight ? I18n.tr("Mở tệp .torrent") : ""; onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp .torrent"), start: link.settings.dir + "/" }, p => { if (p && D.isTorrent(p)) win.begin(p); else if (p) win.say(I18n.tr("Không phải tệp .torrent")); }) }
             Item { Layout.fillWidth: true }
             Repeater {
                 model: D.VIEWS

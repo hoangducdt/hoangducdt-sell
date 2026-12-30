@@ -26,7 +26,7 @@ go_tool() {
     esac
 
     want() {
-        (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum \) -print0 \
+        (cd "$src" && find . -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -name '*.py' \) -print0 \
             | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum < "$self"; sha256sum < "${BASH_SOURCE[0]}") | sha256sum | cut -d' ' -f1
     }
     failed() { mkdir -p "$state" && printf '%s\n' "$1" > "$builderr"; echo "$1"; exit "$2"; }

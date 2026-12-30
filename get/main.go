@@ -336,31 +336,52 @@ func tell(j queue.Job, words map[string]string) {
 	exec.Command("notify-send", "-a", "Hoàng Đức Sell", "-i", icon, "--", title, escape(j.Name)).Run()
 }
 
+func replaced(self string) bool {
+	running, err := os.Stat("/proc/self/exe")
+	if err != nil {
+		return false
+	}
+	now, err := os.Stat(self)
+	return err == nil && now.Mode()&0o111 != 0 && !os.SameFile(running, now)
+}
+
 func serve() error {
-	path, err := socketPath()
+	self, err := os.Executable()
 	if err != nil {
 		return err
+	}
+	renew, err := hold(self)
+	if err != nil || !renew {
+		return err
+	}
+	return syscall.Exec(self, []string{self, "serve"}, os.Environ())
+}
+
+func hold(self string) (renew bool, err error) {
+	path, err := socketPath()
+	if err != nil {
+		return false, err
 	}
 	dir := stateDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+		return false, err
 	}
 	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return errors.New("already running")
+		return false, errors.New("already running")
 	}
 	q, err := queue.Open(filepath.Join(dir, "jobs.json"), downloads(), fetch.Tuning{})
 	if err != nil {
-		return err
+		return false, err
 	}
 	os.Remove(path)
 	l, err := net.Listen("unix", path)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer l.Close()
 	os.Chmod(path, 0o600)
@@ -385,8 +406,11 @@ func serve() error {
 	for n := 1; ; n++ {
 		select {
 		case <-stop:
-			return nil
+			return false, nil
 		case <-tick.C:
+		}
+		if replaced(self) {
+			return true, nil
 		}
 		moving, waiting := q.Busy()
 		if n%10 == 0 && (moving || q.Unsaved()) {
@@ -394,7 +418,7 @@ func serve() error {
 		}
 		if !moving {
 			if !waiting && !q.Unsaved() && h.quiet() {
-				return nil
+				return false, nil
 			}
 			continue
 		}

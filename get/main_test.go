@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -53,7 +54,12 @@ func (w *window) wait(t *testing.T, what string, ok func(map[string]any) bool) m
 
 func windowFor(t *testing.T, env []string) *window {
 	t.Helper()
-	w := &window{cmd: exec.Command(os.Args[0], "talk"), lines: make(chan map[string]any, 4096)}
+	return windowOf(t, os.Args[0], env)
+}
+
+func windowOf(t *testing.T, program string, env []string) *window {
+	t.Helper()
+	w := &window{cmd: exec.Command(program, "talk"), lines: make(chan map[string]any, 4096)}
 	w.cmd.Env = env
 	w.in, _ = w.cmd.StdinPipe()
 	out, _ := w.cmd.StdoutPipe()
@@ -156,5 +162,64 @@ func TestKilledInTheMiddleThenOpenedAgain(t *testing.T) {
 		if time.Now().After(end) {
 			t.Fatal("the service stays with nothing to do")
 		}
+	}
+}
+
+func TestAnUpdateTakesOverTheRunningServiceAndItsDownloads(t *testing.T) {
+	data := make([]byte, 5<<20)
+	rand.New(rand.NewSource(2)).Read(data)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"b"`)
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
+	}))
+	defer s.Close()
+	root := t.TempDir()
+	run, _ := os.MkdirTemp("", "sg")
+	defer os.RemoveAll(run)
+	state := filepath.Join(root, "state")
+	program := filepath.Join(root, "sell-get")
+	body, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	install := func() os.FileInfo {
+		if err := os.WriteFile(program+".new", body, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(program+".new", program); err != nil {
+			t.Fatal(err)
+		}
+		info, _ := os.Stat(program)
+		return info
+	}
+	install()
+	env := []string{"SELL_GET_AS_ITSELF=1", "HOME=" + root, "XDG_STATE_HOME=" + state, "XDG_RUNTIME_DIR=" + run, "PATH=/usr/bin:/bin", "GOCOVERDIR=" + root}
+	w := windowOf(t, program, env)
+	w.say(map[string]any{"op": "set", "limit": 1 << 20})
+	w.say(map[string]any{"op": "add", "url": s.URL + "/a.bin", "dir": root})
+	w.wait(t, "a first part", func(m map[string]any) bool { g, _ := job(m)["got"].(float64); return m["ev"] == "tick" && g > 1<<19 })
+	fresh := install()
+	w.in.Close()
+	w.cmd.Wait()
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if pid := servicePid(t, state); pid != 0 {
+			if now, err := os.Stat(filepath.Join("/proc", strconv.Itoa(pid), "exe")); err == nil && os.SameFile(now, fresh) {
+				break
+			}
+		}
+		if time.Now().After(end) {
+			t.Fatal("the old service stays after the update")
+		}
+	}
+	w = windowOf(t, program, env)
+	w.say(map[string]any{"op": "set", "limit": 0})
+	w.wait(t, "done", func(m map[string]any) bool { return m["ev"] == "jobs" && job(m)["state"] == "done" })
+	if got, _ := os.ReadFile(filepath.Join(root, "a.bin")); !bytes.Equal(got, data) {
+		t.Fatal("not the same file")
+	}
+	w.in.Close()
+	w.cmd.Wait()
+	if pid := servicePid(t, state); pid != 0 {
+		syscall.Kill(pid, syscall.SIGTERM)
 	}
 }

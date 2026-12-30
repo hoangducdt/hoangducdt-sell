@@ -33,3 +33,19 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\n' > "$2"; chmod +x
         assert.ok(fs.existsSync(history));
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("get-build: a change in a file the program embeds asks for a new build", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-get-embed-"));
+    try {
+        fs.mkdirSync(path.join(d, "scripts"));
+        for (const f of ["get-build.sh", "go-build.sh"]) fs.copyFileSync(path.join(root, "scripts", f), path.join(d, "scripts", f));
+        fs.cpSync(path.join(root, "get"), path.join(d, "get"), { recursive: true });
+        const want = () => spawnSync("bash", [path.join(d, "scripts/get-build.sh"), "--want"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: d } }).stdout.trim();
+        const before = want();
+        assert.match(before, /^[0-9a-f]{64}$/);
+        const embedded = spawnSync("grep", ["-rhoP", "(?<=^//go:embed ).*", path.join(d, "get")], { encoding: "utf8" }).stdout.trim().split("\n");
+        assert.deepEqual(embedded, ["session.py"]);
+        fs.appendFileSync(path.join(d, "get/internal/torrent/session.py"), "\n");
+        assert.notEqual(want(), before);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
