@@ -96,7 +96,7 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
         const files = path.join(path.dirname(f), "dev.hoangducdt.sell.files.desktop");
         const fsrc = fs.readFileSync(files, "utf8");
         assert.ok(fsrc.includes(`Exec="${d}/c\\\\$f g/quickshell/hoangducdt/scripts/app.sh" files %F\n`), fsrc);
-        assert.match(fsrc, /^MimeType=inode\/directory;$/m);
+        assert.match(fsrc, /^MimeType=inode\/directory;application\/zip;/m);
         assert.match(fsrc, /^Categories=.*FileManager;/m);
         const M = require("../lib/mimeapps.js");
         const found = spawnSync("sh", ["-c", M.HANDLERS_SH, "sh", "inode/directory"], { encoding: "utf8", env: { ...env, XDG_DATA_DIRS: path.join(d, "none") } });
@@ -144,14 +144,15 @@ test("desktop-entries.sh: each app's own icon is installed beside its entry, a f
 });
 
 test("apps run beside the shell: they start none of its background services", () => {
-    const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang"]);
+    const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang", "EmacsKeys"]);
+    const asked = new Set(["modules/apps/play/PlayerTools.qml: Firewall"]);
     const names = fs.readdirSync(path.join(root, "services")).map(f => f.replace(/\.qml$/, ""));
     const seen = new Set(), bad = [];
     const visit = f => {
         if (seen.has(f)) return;
         seen.add(f);
         const s = fs.readFileSync(f, "utf8");
-        for (const n of names) if (!ok.has(n) && new RegExp("(^|[^\\w.\"/])" + n + "\\.[a-z]").test(s)) bad.push(path.relative(root, f) + ": " + n);
+        for (const n of names) if (!ok.has(n) && !asked.has(path.relative(root, f) + ": " + n) && new RegExp("(^|[^\\w.\"/])" + n + "\\.[a-z]").test(s)) bad.push(path.relative(root, f) + ": " + n);
         for (const dir of [path.dirname(f), path.join(root, "components")])
             for (const c of fs.readdirSync(dir).filter(x => x.endsWith(".qml")))
                 if (new RegExp("(^|[^\\w.])" + c.slice(0, -4) + "\\s*\\{").test(s)) visit(path.join(dir, c));
@@ -160,6 +161,12 @@ test("apps run beside the shell: they start none of its background services", ()
     walk(path.join(root, "modules/apps"));
     assert.ok(seen.size > 5);
     assert.deepEqual(bad, []);
+});
+
+test("the player reads the firewall only once its Play on a TV section is open", () => {
+    const s = fs.readFileSync(path.join(root, "modules/apps/play/PlayerTools.qml"), "utf8");
+    assert.match(s, /shut: section === "cast" && Firewall\.on/);
+    assert.match(s, /win\.section === "cast" \? Firewall\.error/);
 });
 
 test("afterTrash: the viewer moves on from a trashed picture only if it is still showing it", () => {

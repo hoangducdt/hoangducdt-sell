@@ -34,17 +34,17 @@ import (
 )
 
 type request struct {
-	ID     int      `json:"id"`
-	Op     string   `json:"op"`
-	Dir    string   `json:"dir"`
-	Dirs   []string `json:"dirs"`
-	Src    []string `json:"src"`
-	Names  []string `json:"names"`
-	Mimes  []string `json:"mimes"`
-	Path   string   `json:"path"`
-	Name   string   `json:"name"`
-	Do     string   `json:"do"`
-	All    bool     `json:"all"`
+	ID           int      `json:"id"`
+	Op           string   `json:"op"`
+	Dir          string   `json:"dir"`
+	Dirs         []string `json:"dirs"`
+	Src          []string `json:"src"`
+	Names        []string `json:"names"`
+	Mimes        []string `json:"mimes"`
+	Path         string   `json:"path"`
+	Name         string   `json:"name"`
+	Do           string   `json:"do"`
+	All          bool     `json:"all"`
 	Ext          string   `json:"ext"`
 	Secret       string   `json:"secret"`
 	Level        *int     `json:"level,omitempty"`
@@ -54,6 +54,7 @@ type request struct {
 	Entry        string   `json:"entry,omitempty"`
 	NewName      string   `json:"newName,omitempty"`
 	Conflict     string   `json:"conflict,omitempty"`
+	Into         string   `json:"into,omitempty"`
 }
 
 type reply map[string]any
@@ -274,7 +275,7 @@ func (s *server) handle(r request) {
 		} else {
 			s.start(r, unpack(r, src, dir), bad)
 		}
-	case "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename":
+	case "archiveOpen", "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename":
 		s.archiveManage(r, path, dir, src, bad)
 	case "lstat":
 		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()

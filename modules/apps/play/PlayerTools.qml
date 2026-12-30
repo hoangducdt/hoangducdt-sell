@@ -32,7 +32,7 @@ FloatingWindow {
     readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")], ["cast", "cast", I18n.tr("Phát lên TV")]]
     function show(name: string): void { problem = ""; section = name; visible = true; if (name === "open") address.field.forceActiveFocus(); else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); else if (name === "cast") { Firewall.watching = true; if (!lan.devices.length && !lan.searching) lan.find(); } }
     readonly property var door: F.PRESETS.find(p => p.id === "tv")
-    readonly property bool shut: Firewall.on && Firewall.readable && !F.presetOn(Firewall.rules, door)
+    readonly property bool shut: section === "cast" && Firewall.on && Firewall.readable && !F.presetOn(Firewall.rules, door)
     LanLink { id: lan }
 
     visible: false
@@ -92,7 +92,7 @@ FloatingWindow {
                     Chip { required property var modelData; icon: modelData[1]; text: modelData[2]; selected: win.section === modelData[0]; onClicked: win.show(modelData[0]) }
                 }
             }
-            StyledText { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.problem || lan.problem || Firewall.error; color: Theme.colors.m3error }
+            StyledText { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.problem || lan.problem || (win.section === "cast" ? Firewall.error : ""); color: Theme.colors.m3error }
 
             ColumnLayout {
                 visible: win.section === "open"

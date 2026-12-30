@@ -11,6 +11,7 @@ Item {
 
     property var s: E.empty()
     property bool ready: false
+    property bool up: false
     property bool gone: false
     property string pictures: ""
     property string videos: ""
@@ -64,10 +65,10 @@ Item {
     Process {
         id: mpv
         stderr: StdioCollector { id: err }
-        onStarted: dial.start()
+        onStarted: root.up = true
         onExited: code => { root.gone = true; link.connected = false; root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
     }
-    Timer { id: dial; interval: 40; repeat: true; onTriggered: { if (link.connected || root.gone) stop(); else { link.connected = false; link.connected = true; } } }
+    Timer { interval: 40; repeat: true; running: root.up && !root.gone && !root.ready; onTriggered: { link.connected = false; link.connected = true; } }
     Socket {
         id: link
         path: root.sock

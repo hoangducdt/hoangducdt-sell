@@ -56,7 +56,9 @@ test("multi-volume detection and archive management line builders", () => {
     assert.deepEqual(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "")).entries, ["a.txt"]);
     assert.equal(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "", "rename")).conflict, "rename");
     assert.equal(JSON.parse(A.testLine(6, "/a.zip", "")).op, "archiveTest");
-    assert.equal(JSON.parse(A.addLine(7, "/a.zip", ["/f.txt"], "")).op, "archiveAdd");
+    assert.equal(JSON.parse(A.addLine(7, "/a.zip", ["/f.txt"], "sub", "mk", "overwrite")).into, "sub");
+    assert.equal(A.openLine(8, "/a.zip", "a.txt", "", ""), "");
+    assert.equal(JSON.parse(A.openLine(8, "/a.zip", "a.txt", "/c", "")).op, "archiveOpen");
     assert.equal(JSON.parse(A.deleteLine(8, "/a.zip", ["a.txt"], "")).op, "archiveDelete");
     assert.equal(JSON.parse(A.renameLine(9, "/a.zip", "a.txt", "b.txt", "")).newName, "b.txt");
 });
@@ -87,4 +89,18 @@ test("undoFor: what packing or extracting made goes to the trash", () => {
     const O = require("../lib/fileops.js");
     for (const op of ["pack", "extract"]) assert.deepEqual(O.undoFor({ op, made: [{ from: "/a", to: "/b" }] }), { kind: "trash", paths: ["/b"] });
     assert.equal(O.undoFor({ op: "extract", made: [] }), null);
+});
+
+test("inFolder: one folder at a time, folders without their own entry included, files after folders, sizes added up", () => {
+    const list = [{ path: "b10.txt", dir: false, size: 1 }, { path: "b9.txt", dir: false, size: 1 }, { path: "p/q/1.txt", dir: false, size: 5 }, { path: "p", dir: true, size: 0 }, { path: "p/2.txt", dir: false, size: 2 }, { path: "pq.txt", dir: false, size: 1 }];
+    assert.deepEqual(A.inFolder(list, "").map(e => [e.name, e.dir, e.size]), [["p", true, 7], ["b9.txt", false, 1], ["b10.txt", false, 1], ["pq.txt", false, 1]]);
+    assert.deepEqual(A.inFolder(list, "p").map(e => e.path), ["p/q", "p/2.txt"]);
+    assert.deepEqual(A.found(list, " 1.TXT ").map(e => e.name), ["p/q/1.txt"]);
+    const many = Array.from({ length: 5000 }, (_, i) => ({ path: "f" + i, dir: false, size: 1 }));
+    assert.equal(A.inFolder(many, "").length, 5000);
+});
+
+test("editable: the kinds that can be written back", () => {
+    for (const n of ["/a.zip", "/a.7z", "/a.tar", "/a.tar.gz", "/a.TGZ", "/a.tar.zst"]) assert.ok(A.editable(n), n);
+    for (const n of ["/a.rar", "/a.7z.001", "/a.iso", "/a.gz", "/a.tar.lz4"]) assert.ok(!A.editable(n), n);
 });

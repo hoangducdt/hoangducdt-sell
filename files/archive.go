@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
-	"time"
+	"strings"
 
 	"sell-files/internal/archive"
 	"sell-files/internal/ops"
+	"sell-files/internal/paths"
 )
 
 func pack(r request, src []string, dir string) work {
@@ -38,75 +40,63 @@ func unpack(r request, src []string, dir string) work {
 	}
 }
 
-func (s *server) archiveManage(r request, path, dir string, src []string, bad func(string)) {
-	if path == "" {
+const showMost = 256 << 10
+
+func (s *server) archiveManage(r request, file, dir string, src []string, bad func(string)) {
+	if file == "" {
 		bad("name")
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithCancel(context.Background())
+	s.mu.Lock()
+	if s.jobs[r.ID] != nil {
+		s.mu.Unlock()
+		cancel()
+		bad("id")
+		return
+	}
+	s.jobs[r.ID] = &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
+	s.mu.Unlock()
+	s.work.Go(func() {
 		defer cancel()
+		b := &archive.Book{Path: file, Password: r.Secret}
+		said := reply{"ev": "archiveOk"}
+		var err error
 		switch r.Op {
 		case "archiveList":
-			entries, err := archive.List(ctx, path, r.Secret)
-			if err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveList", "id": r.ID, "entries": entries})
+			var entries []archive.Entry
+			entries, err = b.List(ctx)
+			said = reply{"ev": "archiveList", "entries": append([]archive.Entry{}, entries...)}
 		case "archivePreview":
-			data, err := archive.Preview(ctx, path, r.Entry, r.Secret, 256<<10)
-			if err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
+			var data []byte
+			data, err = b.Preview(ctx, r.Entry, showMost)
+			raw := bytes.IndexByte(data, 0) >= 0
+			if raw {
+				data = nil
 			}
-			s.send(reply{"ev": "archivePreview", "id": r.ID, "entry": r.Entry, "text": string(data)})
+			said = reply{"ev": "archivePreview", "entry": r.Entry, "text": strings.ToValidUTF8(string(data), "\ufffd"), "binary": raw, "cut": len(data) == showMost}
+		case "archiveOpen":
+			var at string
+			at, err = b.Unwrap(ctx, r.Entry, dir)
+			said = reply{"ev": "archiveOpened", "path": paths.Encode(at)}
 		case "archiveExtractSelected":
-			if dir == "" || len(r.Entries) == 0 {
-				bad("name")
-				return
-			}
-			if err := archive.ExtractSelectedWithMode(ctx, path, r.Entries, dir, r.Secret, r.Conflict); err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveOk", "id": r.ID, "op": r.Op})
+			err = b.Extract(ctx, r.Entries, dir, r.Conflict)
 		case "archiveTest":
-			if err := archive.Test(ctx, path, r.Secret); err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveOk", "id": r.ID, "op": r.Op})
+			err = b.Test(ctx)
 		case "archiveAdd":
-			if len(src) == 0 {
-				bad("name")
-				return
-			}
-			if err := archive.Add(ctx, path, src, r.Secret); err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveOk", "id": r.ID, "op": r.Op})
+			err = b.Add(ctx, src, r.Into, r.Conflict)
 		case "archiveDelete":
-			if len(r.Entries) == 0 {
-				bad("name")
-				return
-			}
-			if err := archive.Delete(ctx, path, r.Entries, r.Secret); err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveOk", "id": r.ID, "op": r.Op})
+			err = b.Delete(ctx, r.Entries)
 		case "archiveRename":
-			if r.Entry == "" || r.NewName == "" {
-				bad("name")
-				return
-			}
-			if err := archive.Rename(ctx, path, r.Entry, r.NewName, r.Secret); err != nil {
-				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
-				return
-			}
-			s.send(reply{"ev": "archiveOk", "id": r.ID, "op": r.Op})
+			err = b.Rename(ctx, r.Entry, r.NewName)
 		}
-	}()
+		s.mu.Lock()
+		delete(s.jobs, r.ID)
+		s.mu.Unlock()
+		if err != nil {
+			said = reply{"ev": "archiveError", "code": archive.ErrCode(err)}
+		}
+		said["id"], said["op"] = r.ID, r.Op
+		s.send(said)
+	})
 }

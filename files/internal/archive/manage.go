@@ -1,16 +1,19 @@
 package archive
 
 import (
+	"archive/tar"
 	"bytes"
 	"context"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -32,17 +35,32 @@ type CreateOpts struct {
 	SplitMB      int
 }
 
-var ErrExists = os.ErrExist
+type Book struct {
+	Path     string
+	Password string
+	Report   func(ops.Progress)
+	Reserve  int64
+}
+
+const (
+	ErrExists  = Error("exists")
+	usualLevel = 5
+	mostListed = 200000
+	mostShown  = 1 << 20
+)
+
+var tarNames = regexp.MustCompile(`(?i)\.(tar(\.(gz|xz|zst|bz2|lz4|lzma|lz))?|tgz|tbz2?|txz|tzst|tlz|cpio)$`)
+var tarKinds = map[string]string{".tgz": ".tar.gz", ".txz": ".tar.xz", ".tzst": ".tar.zst", ".tbz": ".tar.bz2", ".tbz2": ".tar.bz2"}
+var percent = regexp.MustCompile(`(\d{1,3})%`)
 
 func safeEntryPath(p string) bool {
-	if p == "" || strings.HasPrefix(p, "/") || strings.ContainsRune(p, 0) {
+	if p == "" || strings.HasPrefix(p, "/") || strings.ContainsAny(p, "\x00\n\r") {
 		return false
 	}
-	clean := filepath.Clean(strings.ReplaceAll(p, "\\", "/"))
-	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "/") {
+	if clean := path.Clean(p); clean == "." || clean == ".." {
 		return false
 	}
-	for _, seg := range strings.Split(clean, "/") {
+	for seg := range strings.SplitSeq(p, "/") {
 		if seg == ".." {
 			return false
 		}
@@ -50,58 +68,169 @@ func safeEntryPath(p string) bool {
 	return true
 }
 
-func isEditableArchive(p string) bool {
-	low := strings.ToLower(p)
-	return strings.HasSuffix(low, ".zip") || strings.HasSuffix(low, ".7z")
-}
-
-func run7z(ctx context.Context, stdin string, args ...string) ([]byte, []byte, error) {
-	cmd := exec.CommandContext(ctx, "7z", args...)
-	cmd.Stdin = strings.NewReader(stdin)
-	var out, errBuf bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &errBuf
-	err := cmd.Run()
-	return out.Bytes(), errBuf.Bytes(), err
-}
-
-func classify7zErr(stderr []byte, err error) error {
-	if err == nil {
-		return nil
+func chosen(name string, entries []string) bool {
+	for _, e := range entries {
+		if e = strings.TrimSuffix(e, "/"); name == e || strings.HasPrefix(name, e+"/") {
+			return true
+		}
 	}
-	low := strings.ToLower(string(stderr))
-	if strings.Contains(low, "wrong password") || strings.Contains(low, "can not open encrypted archive") || strings.Contains(low, "cannot open encrypted archive") {
+	return false
+}
+
+func tarKind(name string) string {
+	low := strings.ToLower(name)
+	for short, whole := range tarKinds {
+		if strings.HasSuffix(low, short) {
+			return whole
+		}
+	}
+	for ext := range formats {
+		if strings.HasPrefix(ext, ".tar") && strings.HasSuffix(low, ext) {
+			return ext
+		}
+	}
+	return ""
+}
+
+func (b *Book) tarred() bool { return tarNames.MatchString(b.Path) }
+
+func (b *Book) lone() (string, bool) {
+	if b.tarred() {
+		return "", false
+	}
+	return Single(filepath.Base(b.Path))
+}
+
+func (b *Book) check(entries ...string) error {
+	if !filepath.IsAbs(b.Path) {
+		return unix.EINVAL
+	}
+	if !typeable(b.Password) {
 		return ErrPassword
 	}
-	return ErrBroken
+	for _, e := range entries {
+		if !safeEntryPath(e) {
+			return ErrOutside
+		}
+	}
+	return nil
+}
+
+func (b *Book) open() (*os.File, error) {
+	in, err := os.OpenFile(b.Path, os.O_RDONLY|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, err
+	}
+	if fi, err := in.Stat(); err != nil || !fi.Mode().IsRegular() {
+		in.Close()
+		return nil, ErrFormat
+	}
+	return in, nil
+}
+
+func (b *Book) task() *Task {
+	t := &Task{Report: b.Report, Reserve: b.Reserve}
+	if t.Reserve == 0 {
+		t.Reserve = Reserve
+	}
+	return t
+}
+
+func seven(ctx context.Context, binds []string, password string, asks int, out io.Writer, argv ...string) error {
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	c, err := boxed(run, binds, append([]string{"7z"}, argv...)...)
+	if err != nil {
+		return err
+	}
+	said := &notes{stop: stop, most: 1 << 30}
+	c.Stdin = strings.NewReader(strings.Repeat(password+"\n", asks))
+	c.Stdout, c.Stderr = io.MultiWriter(out, said), said
+	err = c.Run()
+	if e := ctx.Err(); e != nil {
+		return e
+	}
+	return said.verdict(err != nil)
+}
+
+func (b *Book) seen() []string { return []string{"--ro-bind", filepath.Dir(b.Path), "/in"} }
+func (b *Book) inside() string { return "/in/" + filepath.Base(b.Path) }
+
+func (b *Book) walk(ctx context.Context, each func(name string, h *tar.Header, r io.Reader) (bool, error)) error {
+	in, err := b.open()
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	c, err := boxed(run, nil, "bsdtar", "-c", "--format", "pax", "-f", "-", "@-")
+	if err != nil {
+		return err
+	}
+	said := &notes{stop: stop}
+	c.Stdin, c.Stderr = in, said
+	out, err := c.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := c.Start(); err != nil {
+		return ErrTool
+	}
+	tr, enough := tar.NewReader(out), false
+	var bad error
+	for !enough && bad == nil {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			bad = ErrBroken
+			break
+		}
+		name, err := clean(h.Name)
+		if err != nil || !safeEntryPath(name) {
+			continue
+		}
+		if enough, bad = each(name, h, tr); errors.Is(bad, io.ErrUnexpectedEOF) {
+			bad = ErrBroken
+		}
+	}
+	if enough || bad != nil {
+		stop()
+	} else {
+		_, _ = io.Copy(io.Discard, out)
+	}
+	waitErr := c.Wait()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if enough || bad != nil {
+		return bad
+	}
+	return said.verdict(waitErr != nil)
 }
 
 func parseSlt(raw []byte) []Entry {
 	var out []Entry
 	var cur *Entry
 	flush := func() {
-		if cur != nil && cur.Path != "" && safeEntryPath(cur.Path) {
+		if cur != nil && safeEntryPath(cur.Path) {
 			out = append(out, *cur)
 		}
 		cur = nil
 	}
-	for _, line := range strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n") {
-		t := strings.TrimSpace(line)
-		if t == "" {
-			flush()
-			continue
-		}
-		k, v, ok := strings.Cut(t, " = ")
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		k, v, ok := strings.Cut(strings.TrimSuffix(line, "\r"), " = ")
 		if !ok {
-			if strings.HasSuffix(t, " =") {
-				k, v, ok = strings.TrimSuffix(t, " ="), "", true
-			} else {
-				continue
+			if line == "" {
+				flush()
 			}
+			continue
 		}
 		if k == "Path" {
 			flush()
-			cur = &Entry{Path: strings.ReplaceAll(v, "\\", "/")}
+			cur = &Entry{Path: v}
 			continue
 		}
 		if cur == nil {
@@ -114,6 +243,8 @@ func parseSlt(raw []byte) []Entry {
 			cur.Packed, _ = strconv.ParseInt(v, 10, 64)
 		case "Folder":
 			cur.Dir = v == "+"
+		case "Attributes":
+			cur.Dir = cur.Dir || strings.HasPrefix(v, "D")
 		case "Encrypted":
 			cur.Encrypted = v == "+"
 		}
@@ -122,64 +253,128 @@ func parseSlt(raw []byte) []Entry {
 	return out
 }
 
-func List(ctx context.Context, archivePath, password string) ([]Entry, error) {
-	if !filepath.IsAbs(archivePath) {
-		return nil, unix.EINVAL
+func (b *Book) List(ctx context.Context) ([]Entry, error) {
+	if err := b.check(); err != nil {
+		return nil, err
 	}
-	if !typeable(password) {
-		return nil, ErrPassword
-	}
-	stdin := password + "\n"
-	out, errBuf, err := run7z(ctx, stdin, "l", "-slt", "-ba", "--", archivePath)
-	if err != nil {
-		return nil, classify7zErr(errBuf, err)
-	}
-	return parseSlt(out), nil
-}
-
-func Preview(ctx context.Context, archivePath, entryPath, password string, maxBytes int64) ([]byte, error) {
-	if !filepath.IsAbs(archivePath) || !safeEntryPath(entryPath) {
-		return nil, unix.EINVAL
-	}
-	if !typeable(password) {
-		return nil, ErrPassword
-	}
-	if maxBytes <= 0 || maxBytes > 1<<20 {
-		maxBytes = 256 << 10
-	}
-	pctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	cmd := exec.CommandContext(pctx, "7z", "x", "-so", "-y", "-spd", "--", archivePath, entryPath)
-	cmd.Stdin = strings.NewReader(password + "\n")
-	stdout, err := cmd.StdoutPipe()
+	in, err := b.open()
 	if err != nil {
 		return nil, err
 	}
-	var errBuf bytes.Buffer
-	cmd.Stderr = &errBuf
-	if err := cmd.Start(); err != nil {
-		return nil, ErrTool
-	}
-	data, readErr := io.ReadAll(io.LimitReader(stdout, maxBytes+1))
-	truncated := int64(len(data)) > maxBytes
-	if truncated {
-		data = data[:maxBytes]
-		_ = stdout.Close()
-		cancel()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
+	in.Close()
+	if base, ok := b.lone(); ok {
+		fi, err := os.Stat(b.Path)
+		if err != nil {
+			return nil, err
 		}
-		_ = cmd.Wait()
-		return data, nil
+		return []Entry{{Path: base, Packed: fi.Size()}}, nil
 	}
-	waitErr := cmd.Wait()
-	if waitErr != nil {
-		return nil, classify7zErr(errBuf.Bytes(), waitErr)
+	if b.tarred() {
+		var out []Entry
+		err := b.walk(ctx, func(name string, h *tar.Header, _ io.Reader) (bool, error) {
+			out = append(out, Entry{Path: name, Dir: h.Typeflag == tar.TypeDir, Size: h.Size})
+			return len(out) >= mostListed, nil
+		})
+		return out, err
 	}
-	if readErr != nil {
-		return nil, readErr
+	var raw bytes.Buffer
+	if err := seven(ctx, b.seen(), b.Password, 1, &raw, "l", "-slt", "-ba", "--", b.inside()); err != nil {
+		return nil, err
 	}
-	return data, nil
+	return parseSlt(raw.Bytes()), nil
+}
+
+type brim struct {
+	bytes.Buffer
+	most int64
+	full func()
+}
+
+func (w *brim) Write(p []byte) (int, error) {
+	if left := w.most - int64(w.Len()); left < int64(len(p)) {
+		w.Buffer.Write(p[:max(0, left)])
+		w.full()
+		return len(p), nil
+	}
+	return w.Buffer.Write(p)
+}
+
+func (b *Book) Preview(ctx context.Context, entry string, most int64) ([]byte, error) {
+	if err := b.check(entry); err != nil {
+		return nil, err
+	}
+	if most <= 0 || most > mostShown {
+		most = 256 << 10
+	}
+	if b.tarred() {
+		var data []byte
+		found := false
+		err := b.walk(ctx, func(name string, h *tar.Header, r io.Reader) (bool, error) {
+			if name != entry || h.Typeflag != tar.TypeReg {
+				return false, nil
+			}
+			var err error
+			found = true
+			data, err = io.ReadAll(io.LimitReader(r, most))
+			return true, err
+		})
+		if err == nil && !found {
+			err = fs.ErrNotExist
+		}
+		return data, err
+	}
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	w := &brim{most: most, full: stop}
+	var err error
+	if _, ok := b.lone(); ok {
+		err = b.bare(run, w)
+	} else {
+		err = seven(run, b.seen(), b.Password, 1, w, "x", "-so", "-y", "-spd", "-bsp0", "-i!"+entry, "--", b.inside())
+	}
+	if ctx.Err() == nil && int64(w.Len()) == most {
+		err = nil
+	}
+	return w.Bytes(), err
+}
+
+func (b *Book) bare(ctx context.Context, w io.Writer) error {
+	in, err := b.open()
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	if err := signed(in, b.Path); err != nil {
+		return err
+	}
+	c, err := boxed(ctx, nil, "bsdcat")
+	if err != nil {
+		return err
+	}
+	c.Stdin, c.Stdout = in, w
+	if err := c.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return ErrBroken
+	}
+	return nil
+}
+
+func (b *Book) Test(ctx context.Context) error {
+	if err := b.check(); err != nil {
+		return err
+	}
+	if _, ok := b.lone(); ok {
+		return b.bare(ctx, io.Discard)
+	}
+	if b.tarred() {
+		return b.walk(ctx, func(_ string, _ *tar.Header, r io.Reader) (bool, error) {
+			_, err := io.Copy(io.Discard, r)
+			return false, err
+		})
+	}
+	return seven(ctx, b.seen(), b.Password, 1, io.Discard, "t", "-y", "-bso0", "-bsp0", "--", b.inside())
 }
 
 func freeExtractPath(dst string) string {
@@ -193,242 +388,559 @@ func freeExtractPath(dst string) string {
 	}
 }
 
-func ExtractSelected(ctx context.Context, archivePath string, entries []string, destDir, password string) error {
-	return ExtractSelectedWithMode(ctx, archivePath, entries, destDir, password, "refuse")
-}
-
-func ExtractSelectedWithMode(ctx context.Context, archivePath string, entries []string, destDir, password, conflict string) error {
-	if !filepath.IsAbs(archivePath) || !filepath.IsAbs(destDir) || len(entries) == 0 {
-		return unix.EINVAL
-	}
-	if !typeable(password) {
-		return ErrPassword
-	}
-	switch conflict {
-	case "", "refuse":
-		conflict = "refuse"
-	case "skip", "overwrite", "rename":
-	default:
-		return unix.EINVAL
-	}
-	for _, e := range entries {
-		if !safeEntryPath(e) {
-			return ErrOutside
-		}
-	}
-	stage, err := os.MkdirTemp(destDir, ".sell-sel-*")
+func (b *Book) fetch(ctx context.Context, t *Task, lock *os.File, entries []string) error {
+	in, err := b.open()
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(stage)
-	args := append([]string{"x", "-y", "-spd", "-bso0", "-bsp0", "-o" + stage, "--", archivePath}, entries...)
-	_, errBuf, err := run7z(ctx, password+"\n", args...)
+	defer in.Close()
+	if base, ok := b.lone(); ok {
+		out, err := os.OpenFile(filepath.Join(lock.Name(), base), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
+		if err != nil {
+			return err
+		}
+		defer out.Close()
+		return b.bare(ctx, (&unpack{Task: t, ctx: ctx, lock: lock}).meter(out, in))
+	}
+	root, err := os.OpenRoot(lock.Name())
 	if err != nil {
-		return classify7zErr(errBuf, err)
+		return err
 	}
-	type item struct {
-		src string
-		dst string
-		dir bool
+	defer root.Close()
+	if !same(root, lock) {
+		return ErrOutside
 	}
-	var plan []item
-	err = filepath.WalkDir(stage, func(p string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	u := &unpack{Task: t, ctx: ctx, root: root, lock: lock, from: b.Path}
+	if b.tarred() {
+		u.want = func(name string) bool { return chosen(name, entries) }
+		err = u.stream(in, "")
+	} else {
+		argv := []string{"7z", "x", "-y", "-spd", "-bso0", "-bsp0", "-o/out"}
+		for _, e := range entries {
+			argv = append(argv, "-i!"+strings.TrimSuffix(e, "/"))
+		}
+		err = u.sevenInto(append(b.seen(), "--bind-fd", "3", "/out"), []*os.File{lock}, b.Password, append(argv, "--", b.inside())...)
+	}
+	if err == nil && len(t.res.Failed) > 0 {
+		return Error(t.res.Failed[0].Code)
+	}
+	return err
+}
+
+func (b *Book) Unwrap(ctx context.Context, entry, dir string) (string, error) {
+	if err := b.check(entry); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	old, _ := os.ReadDir(dir)
+	for _, d := range old {
+		if fi, err := d.Info(); err == nil && d.IsDir() && strings.HasPrefix(d.Name(), "open-") && time.Since(fi.ModTime()) > 24*time.Hour {
+			_ = os.RemoveAll(filepath.Join(dir, d.Name()))
+		}
+	}
+	at, err := os.MkdirTemp(dir, "open-")
+	if err != nil {
+		return "", err
+	}
+	if err := b.Extract(ctx, []string{entry}, at, "refuse"); err != nil {
+		_ = os.RemoveAll(at)
+		return "", err
+	}
+	return filepath.Join(at, entry), nil
+}
+
+type move struct {
+	from, to string
+	dir      bool
+}
+
+func plan(stage, dir, conflict string) ([]move, error) {
+	var out []move
+	err := filepath.WalkDir(stage, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
 		rel, err := filepath.Rel(stage, p)
 		if err != nil || rel == "." {
 			return err
 		}
-		if !safeEntryPath(rel) {
-			return ErrOutside
+		to := filepath.Join(dir, rel)
+		fi, err := os.Lstat(to)
+		if err != nil && !os.IsNotExist(err) {
+			return err
 		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			target, err := os.Readlink(p)
-			if err != nil || !Inner(rel, target) {
-				return ErrOutside
-			}
+		if err == nil && (fi.IsDir() != d.IsDir() || !d.IsDir() && conflict == "refuse") {
+			return ErrExists
 		}
-		dst := filepath.Join(destDir, rel)
-		info, statErr := os.Lstat(dst)
-		if statErr == nil {
-			if d.IsDir() {
-				if !info.IsDir() {
-					return ErrExists
-				}
-			} else {
-				if info.IsDir() {
-					return ErrExists
-				}
-				if conflict == "refuse" {
-					return ErrExists
-				}
-			}
-		} else if !os.IsNotExist(statErr) {
-			return statErr
-		}
-		plan = append(plan, item{src: p, dst: dst, dir: d.IsDir()})
+		out = append(out, move{p, to, d.IsDir()})
 		return nil
 	})
+	return out, err
+}
+
+func (b *Book) Extract(ctx context.Context, entries []string, dir, conflict string) error {
+	if err := b.check(entries...); err != nil {
+		return err
+	}
+	if conflict == "" {
+		conflict = "refuse"
+	}
+	if !filepath.IsAbs(dir) || len(entries) == 0 || conflict != "refuse" && conflict != "skip" && conflict != "overwrite" && conflict != "rename" {
+		return unix.EINVAL
+	}
+	lock, err := ops.NewPartDir(dir)
 	if err != nil {
 		return err
 	}
-	for _, it := range plan {
-		if it.dir {
-			if err := os.MkdirAll(it.dst, 0o755); err != nil {
+	defer lock.Close()
+	defer os.RemoveAll(lock.Name())
+	if err := b.fetch(ctx, b.task(), lock, entries); err != nil {
+		return err
+	}
+	moves, err := plan(lock.Name(), dir, conflict)
+	if err != nil {
+		return err
+	}
+	if len(moves) == 0 {
+		return fs.ErrNotExist
+	}
+	for _, m := range moves {
+		if m.dir {
+			if err := os.MkdirAll(m.to, 0o777); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(it.dst), 0o755); err != nil {
-			return err
-		}
-		dst := it.dst
-		if _, err := os.Lstat(dst); err == nil {
-			switch conflict {
-			case "skip":
-				continue
-			case "rename":
-				dst = freeExtractPath(dst)
-			}
-		}
-		if err := os.Rename(it.src, dst); err != nil {
+		if err := deliver(m, conflict); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func Test(ctx context.Context, archivePath, password string) error {
-	if !filepath.IsAbs(archivePath) {
-		return unix.EINVAL
+func deliver(m move, conflict string) error {
+	if conflict == "overwrite" {
+		return os.Rename(m.from, m.to)
 	}
-	if !typeable(password) {
-		return ErrPassword
+	to := m.to
+	for {
+		err := unix.Renameat2(unix.AT_FDCWD, m.from, unix.AT_FDCWD, to, unix.RENAME_NOREPLACE)
+		switch {
+		case !errors.Is(err, unix.EEXIST):
+			return err
+		case conflict == "skip":
+			return nil
+		case conflict == "refuse":
+			return ErrExists
+		}
+		to = freeExtractPath(m.to)
 	}
-	_, errBuf, err := run7z(ctx, password+"\n", "t", "-y", "-bso0", "-bsp0", "--", archivePath)
-	return classify7zErr(errBuf, err)
 }
 
-func Add(ctx context.Context, archivePath string, srcPaths []string, password string) error {
-	if !filepath.IsAbs(archivePath) || !isEditableArchive(archivePath) || len(srcPaths) == 0 {
+func (b *Book) edit(ctx context.Context, change func(work string) error) error {
+	real, err := filepath.EvalSymlinks(b.Path)
+	if err != nil {
+		return err
+	}
+	in, err := b.open()
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	was, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	lock, err := ops.NewPartDir(filepath.Dir(real))
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	defer os.RemoveAll(lock.Name())
+	free, err := room(lock, Reserve)
+	if err != nil {
+		return err
+	}
+	if free-Reserve < was.Size() {
+		return unix.ENOSPC
+	}
+	work := filepath.Join(lock.Name(), filepath.Base(b.Path))
+	out, err := os.OpenFile(work, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	if err := change(work); err != nil {
+		return err
+	}
+	made, err := os.OpenFile(work, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer made.Close()
+	if err := made.Chmod(was.Mode().Perm()); err != nil {
+		return err
+	}
+	if err := ops.Settle(made); err != nil {
+		return err
+	}
+	if now, err := os.Stat(real); err != nil || !os.SameFile(now, was) || !now.ModTime().Equal(was.ModTime()) || now.Size() != was.Size() {
+		return Error("changed")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return os.Rename(work, real)
+}
+
+func (b *Book) sevenEdit(ctx context.Context, binds []string, argv ...string) error {
+	low := strings.ToLower(b.Path)
+	if !strings.HasSuffix(low, ".zip") && !strings.HasSuffix(low, ".7z") {
 		return ErrFormat
 	}
-	if !typeable(password) {
-		return ErrPassword
+	return b.edit(ctx, func(work string) error {
+		binds = append([]string{"--bind", filepath.Dir(work), "/out"}, binds...)
+		return seven(ctx, binds, b.Password, 3, io.Discard, argv...)
+	})
+}
+
+func (b *Book) tarEdit(ctx context.Context, alter func(name string, h *tar.Header) bool, more []string, into string) error {
+	ext := tarKind(b.Path)
+	if ext == "" {
+		return ErrFormat
 	}
-	for _, s := range srcPaths {
-		if !filepath.IsAbs(s) {
+	return b.edit(ctx, func(work string) error {
+		t := b.task()
+		t.lead = func(w *tar.Writer) error {
+			return b.walk(ctx, func(name string, h *tar.Header, r io.Reader) (bool, error) {
+				if alter != nil && !alter(name, h) {
+					return false, nil
+				}
+				h.Format = tar.FormatPAX
+				for k := range h.PAXRecords {
+					if strings.HasPrefix(k, "GNU.sparse.") {
+						delete(h.PAXRecords, k)
+					}
+				}
+				if err := w.WriteHeader(h); err != nil {
+					return false, err
+				}
+				_, err := io.Copy(w, r)
+				return false, err
+			})
+		}
+		t.into = into
+		if err := t.create(ctx, more, filepath.Dir(work), "new", ext, ""); err != nil {
+			return err
+		}
+		if len(t.res.Failed) > 0 {
+			return Error(t.res.Failed[0].Code)
+		}
+		return os.Rename(t.res.Made[0].To, work)
+	})
+}
+
+func (b *Book) taken(ctx context.Context, names ...string) error {
+	have, err := b.List(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range have {
+		if chosen(e.Path, names) {
+			return ErrExists
+		}
+	}
+	return nil
+}
+
+func (b *Book) Add(ctx context.Context, src []string, into, conflict string) error {
+	if into != "" {
+		if err := b.check(into); err != nil {
+			return err
+		}
+	}
+	names := make([]string, 0, len(src))
+	binds := []string{}
+	argv := []string{"a", "-y", "-spd", "-snl", "-bso0", "-bsp0"}
+	if b.Password != "" {
+		argv = append(argv, "-p")
+	}
+	argv = append(argv, "--", "/out/"+filepath.Base(b.Path))
+	used := map[string]bool{}
+	for _, s := range src {
+		name := path.Join(into, filepath.Base(s))
+		if !filepath.IsAbs(s) || used[name] {
 			return unix.EINVAL
 		}
-	}
-	args := []string{"a", "-y", "-spd", "-bso0", "-bsp0"}
-	stdin := ""
-	if password != "" {
-		args = append(args, "-p")
-		stdin = password + "\n" + password + "\n"
-	}
-	args = append(args, "--", archivePath)
-	args = append(args, srcPaths...)
-	_, errBuf, err := run7z(ctx, stdin, args...)
-	return classify7zErr(errBuf, err)
-}
-
-func Delete(ctx context.Context, archivePath string, entries []string, password string) error {
-	if !filepath.IsAbs(archivePath) || !isEditableArchive(archivePath) || len(entries) == 0 {
-		return ErrFormat
-	}
-	if !typeable(password) {
-		return ErrPassword
-	}
-	for _, e := range entries {
-		if !safeEntryPath(e) {
-			return ErrOutside
+		used[name] = true
+		names = append(names, name)
+		binds = append(binds, "--ro-bind", s, "/tmp/"+name)
+		if into == "" {
+			argv = append(argv, "./"+name)
 		}
 	}
-	args := append([]string{"d", "-y", "-spd", "-bso0", "-bsp0", "--", archivePath}, entries...)
-	_, errBuf, err := run7z(ctx, password+"\n", args...)
-	return classify7zErr(errBuf, err)
+	if into != "" {
+		top, _, _ := strings.Cut(path.Clean(into), "/")
+		argv = append(argv, "./"+top)
+	}
+	if err := b.check(names...); err != nil {
+		return err
+	}
+	if len(src) == 0 {
+		return unix.EINVAL
+	}
+	if conflict != "overwrite" {
+		if err := b.taken(ctx, names...); err != nil {
+			return err
+		}
+	}
+	if !b.tarred() {
+		return b.sevenEdit(ctx, binds, argv...)
+	}
+	fresh := map[string]bool{}
+	for i, s := range src {
+		err := filepath.WalkDir(s, func(p string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				rel, _ := filepath.Rel(s, p)
+				fresh[path.Join(names[i], rel)] = true
+			}
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return b.tarEdit(ctx, func(name string, _ *tar.Header) bool { return !fresh[name] }, src, into)
 }
 
-func Rename(ctx context.Context, archivePath, oldName, newName, password string) error {
-	if !filepath.IsAbs(archivePath) || !isEditableArchive(archivePath) {
-		return ErrFormat
+func (b *Book) Delete(ctx context.Context, entries []string) error {
+	if err := b.check(entries...); err != nil {
+		return err
 	}
-	if !safeEntryPath(oldName) || !safeEntryPath(newName) {
+	if len(entries) == 0 {
+		return unix.EINVAL
+	}
+	if b.tarred() {
+		return b.tarEdit(ctx, func(name string, _ *tar.Header) bool { return !chosen(name, entries) }, nil, "")
+	}
+	argv := []string{"d", "-y", "-spd", "-bso0", "-bsp0"}
+	for _, e := range entries {
+		argv = append(argv, "-i!"+strings.TrimSuffix(e, "/"))
+	}
+	return b.sevenEdit(ctx, nil, append(argv, "--", "/out/"+filepath.Base(b.Path))...)
+}
+
+func (b *Book) Rename(ctx context.Context, from, to string) error {
+	from, to = strings.TrimSuffix(from, "/"), strings.TrimSuffix(to, "/")
+	if err := b.check(from, to); err != nil {
+		return err
+	}
+	if from == to {
+		return nil
+	}
+	if strings.HasPrefix(to, from+"/") {
 		return ErrOutside
 	}
-	if !typeable(password) {
-		return ErrPassword
+	if err := b.taken(ctx, to); err != nil {
+		return err
 	}
-	_, errBuf, err := run7z(ctx, password+"\n", "rn", "-y", "-spd", "-bso0", "-bsp0", "--", archivePath, oldName, newName)
-	return classify7zErr(errBuf, err)
+	renamed := func(name string) string {
+		if chosen(name, []string{from}) {
+			return to + name[len(from):]
+		}
+		return name
+	}
+	if b.tarred() {
+		return b.tarEdit(ctx, func(name string, h *tar.Header) bool {
+			h.Name = renamed(name)
+			if h.Typeflag == tar.TypeDir {
+				h.Name += "/"
+			}
+			if old, err := clean(h.Linkname); err == nil && h.Typeflag == tar.TypeLink {
+				h.Linkname = renamed(old)
+			}
+			return true
+		}, nil, "")
+	}
+	have, err := b.List(ctx)
+	if err != nil {
+		return err
+	}
+	argv := []string{"rn", "-y", "-spd", "-bso0", "-bsp0", "--", "/out/" + filepath.Base(b.Path)}
+	whole := false
+	for _, e := range have {
+		whole = whole || strings.TrimSuffix(e.Path, "/") == from
+	}
+	for _, e := range have {
+		if !whole && chosen(e.Path, []string{from}) {
+			argv = append(argv, e.Path, renamed(e.Path))
+		}
+	}
+	if whole {
+		argv = append(argv, from, to)
+	}
+	return b.sevenEdit(ctx, nil, argv...)
+}
+
+type gauge struct{ t *Task }
+
+func (g gauge) Write(p []byte) (int, error) {
+	if m := percent.FindAllSubmatch(p, -1); m != nil {
+		n, _ := strconv.ParseInt(string(m[len(m)-1][1]), 10, 64)
+		g.t.now.Bytes = g.t.now.AllBytes / 100 * min(n, 100)
+		g.t.report()
+	}
+	return len(p), nil
 }
 
 func (t *Task) CreateWithOpts(ctx context.Context, src []string, dir, name, ext, password string, opts CreateOpts) ops.Result {
-	use7z := (ext == ".7z" && (password != "" || opts.EncryptNames || opts.SplitMB > 0 || opts.Level != 5)) ||
-		(ext == ".zip" && (opts.SplitMB > 0 || opts.Level != 5))
-	if !use7z {
+	t.level = min(max(opts.Level, 0), 9)
+	t.levelled = t.level != usualLevel
+	if ext != ".7z" && (ext != ".zip" || opts.SplitMB <= 0) || ext == ".7z" && password == "" && opts.SplitMB <= 0 && !t.levelled {
 		return t.Create(ctx, src, dir, name, ext, password)
 	}
-	if !typeable(password) {
-		t.fail(filepath.Join(dir, name+ext), ErrPassword)
-		return t.res
-	}
-	if !paths.ValidName(name + ext) {
-		t.fail(filepath.Join(dir, name+ext), unix.EINVAL)
-		return t.res
-	}
-	level := opts.Level
-	if level < 0 || level > 9 {
-		level = 5
-	}
-	dest := filepath.Join(dir, name+ext)
-	args := []string{"a", "-y", "-spd", "-bso0", "-bsp0", "-mx=" + strconv.Itoa(level)}
-	stdin := ""
-	if password != "" {
-		args = append(args, "-p")
-		if ext == ".7z" && opts.EncryptNames {
-			args = append(args, "-mhe=on")
+	if err := t.sevenCreate(ctx, src, dir, name, ext, password, opts); err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
 		}
-		if ext == ".zip" {
-			args = append(args, "-mem=AES256")
-		}
-		stdin = password + "\n" + password + "\n"
+		t.fail(filepath.Join(dir, name+ext), err)
 	}
-	if opts.SplitMB > 0 {
-		args = append(args, "-v"+strconv.Itoa(opts.SplitMB)+"m")
-	}
-	args = append(args, "--", dest)
-	args = append(args, src...)
-	_, errBuf, err := run7z(ctx, stdin, args...)
-	if err != nil {
-		t.fail(dest, classify7zErr(errBuf, err))
-		return t.res
-	}
-	made := dest
-	if opts.SplitMB > 0 {
-		if _, err := os.Stat(dest + ".001"); err == nil {
-			made = dest + ".001"
-		}
-	}
-	t.res.Made = append(t.res.Made, ops.Pair{From: src[0], To: made})
 	return t.res
 }
 
-func ErrCode(err error) string {
-	switch {
-	case err == nil:
-		return ""
-	case errors.Is(err, ErrPassword):
-		return "password"
-	case errors.Is(err, ErrOutside):
-		return "outside"
-	case errors.Is(err, ErrFormat):
-		return "format"
-	case errors.Is(err, ErrExists):
-		return "exists"
-	default:
-		return "broken"
+func (t *Task) sevenCreate(ctx context.Context, src []string, dir, name, ext, password string, opts CreateOpts) error {
+	if !typeable(password) {
+		return ErrPassword
 	}
+	if !paths.ValidName(name+ext) || len(src) == 0 {
+		return unix.EINVAL
+	}
+	if t.Reserve == 0 {
+		t.Reserve = Reserve
+	}
+	lock, err := ops.NewPartDir(dir)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	defer os.RemoveAll(lock.Name())
+	argv := []string{"a", "-y", "-spd", "-snl", "-bso0", "-bsp1", "-mx=" + strconv.Itoa(t.level)}
+	asks := 0
+	if password != "" {
+		argv, asks = append(argv, "-p"), 2
+		if ext == ".7z" && opts.EncryptNames {
+			argv = append(argv, "-mhe=on")
+		}
+		if ext == ".zip" {
+			argv = append(argv, "-mem=AES256")
+		}
+	}
+	if opts.SplitMB > 0 {
+		argv = append(argv, "-v"+strconv.Itoa(opts.SplitMB)+"m")
+	}
+	argv = append(argv, "--", "/out/pack"+ext)
+	binds := []string{"--bind", lock.Name(), "/out"}
+	used := map[string]bool{}
+	for _, s := range src {
+		t.measure(ctx, s)
+		as := fresh(used, filepath.Base(s))
+		binds = append(binds, "--ro-bind", s, "/tmp/"+as)
+		argv = append(argv, "./"+as)
+	}
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	full := make(chan error, 1)
+	go func() { full <- guard(run, stop, lock, t.Reserve) }()
+	err = seven(run, binds, password, asks, gauge{t}, argv...)
+	stop()
+	if e := <-full; e != nil {
+		return e
+	}
+	if err != nil {
+		return err
+	}
+	made, err := os.ReadDir(lock.Name())
+	if err != nil {
+		return err
+	}
+	if len(made) == 0 {
+		return ErrEmpty
+	}
+	for _, m := range made {
+		if err := os.Chmod(filepath.Join(lock.Name(), m.Name()), 0o666&^umask()); err != nil {
+			return err
+		}
+	}
+	if err := ops.SettleAll(lock); err != nil {
+		return err
+	}
+	to, err := placeAll(lock.Name(), made, dir, name, ext)
+	if err != nil {
+		return err
+	}
+	t.now.Files = t.now.AllFiles
+	t.res.Made = append(t.res.Made, ops.Pair{From: src[0], To: to})
+	return nil
+}
+
+func placeAll(from string, made []fs.DirEntry, dir, name, ext string) (string, error) {
+	for i := 1; ; i++ {
+		whole := name + ext
+		if i > 1 {
+			whole = name + " (" + strconv.Itoa(i) + ")" + ext
+		}
+		var put []string
+		first, clash := "", false
+		for _, m := range made {
+			to := filepath.Join(dir, whole+strings.TrimPrefix(m.Name(), "pack"+ext))
+			err := unix.Renameat2(unix.AT_FDCWD, filepath.Join(from, m.Name()), unix.AT_FDCWD, to, unix.RENAME_NOREPLACE)
+			if err != nil {
+				for j, p := range put {
+					_ = os.Rename(p, filepath.Join(from, made[j].Name()))
+				}
+				if clash = errors.Is(err, unix.EEXIST); clash {
+					break
+				}
+				return "", err
+			}
+			if first == "" {
+				first = to
+			}
+			put = append(put, to)
+		}
+		if !clash {
+			return first, nil
+		}
+	}
+}
+
+func guard(ctx context.Context, stop func(), lock *os.File, reserve int64) error {
+	tick := time.NewTicker(sevenTick)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+			if err := space(lock, reserve); err != nil {
+				stop()
+				return err
+			}
+		}
+	}
+}
+
+func ErrCode(err error) string {
+	if errors.Is(err, context.Canceled) {
+		return "cancelled"
+	}
+	return Code(err)
 }

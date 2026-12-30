@@ -779,7 +779,7 @@ test("the name-clash box takes the keyboard while it is up: Esc stops, Enter ski
     const c = fs.readFileSync(path.join(__dirname, "../modules/apps/files/ClashDialog.qml"), "utf8");
     assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\("skip", all\);/);
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
-    assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
+    assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| archiveDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
     assert.match(c, /onClashChanged: if \(clash\) \{ all = false; forceActiveFocus\(\); \} else done\(\)/);

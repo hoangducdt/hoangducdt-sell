@@ -23,7 +23,7 @@ FloatingWindow {
     id: win
 
     readonly property var given: E.given(k => Quickshell.env(k))
-    readonly property var s: engine.s
+    readonly property var s: core.s
     readonly property string file: s.path
     property string wanted: ""
     readonly property var list: s.list.map(e => e.path)
@@ -66,10 +66,10 @@ FloatingWindow {
     onClosed: if (!video) leave()
 
     function paths(model: var): var { const out = []; for (let i = 0; i < model.count; i++) out.push(model.get(i, "filePath")); return out; }
-    function say(text: string): void { if (video) engine.osd(text); else { note = text; noteTimer.restart(); } }
+    function say(text: string): void { if (video) core.osd(text); else { note = text; noteTimer.restart(); } }
     function openAll(paths: var): void {
         const isSub = p => !P.kindOf(p) && P.isSubs(p), subs = paths.filter(isSub), media = paths.filter(p => !isSub(p));
-        if (!media.length) { if (subs.length && file) engine.run(["sub-add", subs[0]]); return; }
+        if (!media.length) { if (subs.length && file) core.run(["sub-add", subs[0]]); return; }
         remember();
         trouble = "";
         failed = "";
@@ -78,26 +78,26 @@ FloatingWindow {
         pickerOn = false;
         wanted = media[0];
         gathered = media.length > 1 || media[0][0] !== "/" ? "" : media[0];
-        engine.load(media, 0);
+        core.load(media, 0);
     }
-    function go(delta: int): void { if (delta > 0 ? hasNext : hasPrev) engine.run([delta > 0 ? "playlist-next" : "playlist-prev"]); }
+    function go(delta: int): void { if (delta > 0 ? hasNext : hasPrev) core.run([delta > 0 ? "playlist-next" : "playlist-prev"]); }
     function toggle(): void {
         if (!file || trouble) return;
-        if (s.ended) engine.seek(0);
-        engine.put("pause", s.playing);
+        if (s.ended) core.seek(0);
+        core.put("pause", s.playing);
     }
     function seek(ms: real): void {
         if (!s.seekable) return;
-        engine.seek(Math.max(0, Math.min(Math.max(0, s.length - 100), ms)));
+        core.seek(Math.max(0, Math.min(Math.max(0, s.length - 100), ms)));
         bus.moved();
 
     }
-    function setVolume(v: real): void { const to = Math.max(0, Math.min(2, v)); engine.put("volume", to * 100); engine.put("mute", false); keep.restart(); say(I18n.tr("Âm lượng") + " " + Math.round(to * 100) + "%"); }
-    function setMuted(on: bool): void { engine.put("mute", on); keep.restart(); say(on ? I18n.tr("Đã tắt tiếng") : I18n.tr("Âm lượng") + " " + Math.round(volume * 100) + "%"); }
-    function setRate(r: real): void { engine.put("speed", r); say(I18n.tr("Tốc độ") + " " + r + "×"); }
-    function setLoop(l: string): void { engine.put("loop-file", l === "one" ? "inf" : "no"); engine.put("loop-playlist", l === "list" ? "inf" : "no"); keep.restart(); say(loopName(l)); }
+    function setVolume(v: real): void { const to = Math.max(0, Math.min(2, v)); core.put("volume", to * 100); core.put("mute", false); keep.restart(); say(I18n.tr("Âm lượng") + " " + Math.round(to * 100) + "%"); }
+    function setMuted(on: bool): void { core.put("mute", on); keep.restart(); say(on ? I18n.tr("Đã tắt tiếng") : I18n.tr("Âm lượng") + " " + Math.round(volume * 100) + "%"); }
+    function setRate(r: real): void { core.put("speed", r); say(I18n.tr("Tốc độ") + " " + r + "×"); }
+    function setLoop(l: string): void { core.put("loop-file", l === "one" ? "inf" : "no"); core.put("loop-playlist", l === "list" ? "inf" : "no"); keep.restart(); say(loopName(l)); }
     function loopName(l: string): string { return l === "one" ? I18n.tr("Lặp một bài") : l === "list" ? I18n.tr("Lặp cả danh sách") : I18n.tr("Không lặp"); }
-    function setEq(e: var): void { eq = P.cleanEq(e); engine.run(["af", "set", E.chain(eq)]); keep.restart(); }
+    function setEq(e: var): void { eq = P.cleanEq(e); core.run(["af", "set", E.chain(eq)]); keep.restart(); }
 
     function remember(): void {
         if (!restored) return;
@@ -107,7 +107,7 @@ FloatingWindow {
         st.muted = muted;
         st.loop = loop;
         st.eq = eq;
-        if (local && placed && s.length > 0) st = P.keepPlace(st, file, s.ended ? s.length : engine.now(), s.length, Date.now());
+        if (local && placed && s.length > 0) st = P.keepPlace(st, file, s.ended ? s.length : core.now(), s.length, Date.now());
         store.setText(P.saveState(st));
     }
     function leave(): void {
@@ -121,7 +121,7 @@ FloatingWindow {
         placed = true;
         trouble = "";
         const at = local && s.length > 0 ? P.placeOf(P.loadState(store.text()), file, s.length) : 0;
-        if (at > 0) { engine.seek(at); say(I18n.tr("Phát tiếp từ") + " " + Df.duration(at / 1000)); }
+        if (at > 0) { core.seek(at); say(I18n.tr("Phát tiếp từ") + " " + Df.duration(at / 1000)); }
         bus.moved();
         if (local && kind !== "video") { cover = ""; art.command = P.coverArgv(file, Paths.cacheDir + "/covers"); art.rerun(); }
         else cover = "";
@@ -139,7 +139,7 @@ FloatingWindow {
         if (kind === "audio" && rows.length < 2) return;
         const all = kind === "sub" ? [{ label: I18n.tr("Tắt"), value: "no" }].concat(rows) : rows;
         const to = all[(all.findIndex(r => r.on) + (kind === "sub" && !rows.some(r => r.on) ? 2 : 1)) % all.length];
-        engine.put(kind === "sub" ? "sid" : "aid", to.value);
+        core.put(kind === "sub" ? "sid" : "aid", to.value);
         say(what + ": " + to.label);
     }
     function groups(): var {
@@ -151,17 +151,17 @@ FloatingWindow {
         ];
     }
     function fromMenu(group: string, value: var): void {
-        if (group === "audio") engine.put("aid", value);
+        if (group === "audio") core.put("aid", value);
         else if (group === "rate") setRate(value);
         else if (value === null) { menuOn = false; chooseSubs(); }
-        else engine.put("sid", value);
+        else core.put("sid", value);
     }
 
     function choose(): void {
         FilePicker.pick({ title: I18n.tr("Chọn video hoặc nhạc"), start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Video và nhạc") + " | " + P.filters("").join(" ")] }, p => { if (p) openAll([p]); });
     }
     function chooseSubs(): void {
-        FilePicker.pick({ title: I18n.tr("Chọn tệp phụ đề…"), start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Phụ đề") + " | " + P.subFilters().join(" ")] }, p => { if (p) engine.run(["sub-add", p]); });
+        FilePicker.pick({ title: I18n.tr("Chọn tệp phụ đề…"), start: local ? V.dirOf(file) + "/" : "", filters: [I18n.tr("Phụ đề") + " | " + P.subFilters().join(" ")] }, p => { if (p) core.run(["sub-add", p]); });
     }
     function openWith(): void {
         if (!local) return;
@@ -175,7 +175,7 @@ FloatingWindow {
         trasher.command = V.trashArgv(file);
         trasher.running = true;
     }
-    function stop(): void { engine.put("pause", true); engine.seek(0); bus.moved(); }
+    function stop(): void { core.put("pause", true); core.seek(0); bus.moved(); }
     function openAddress(text: string): bool {
         const a = E.address(text), share = L.shareArgv(a);
         if (share) { sharing.command = share; sharing.rerun(); say(I18n.tr("Đang nối tới máy chủ…")); }
@@ -183,15 +183,15 @@ FloatingWindow {
         return a !== "";
     }
     function record(): void {
-        if (s.recording) { engine.put("stream-record", ""); say(I18n.tr("Đã lưu vào") + " " + V.nameOf(s.recording)); return; }
-        const to = engine.videos + "/" + C.stamped(I18n.tr("Bản ghi"), new Date()) + ".mkv";
-        engine.put("stream-record", to);
+        if (s.recording) { core.put("stream-record", ""); say(I18n.tr("Đã lưu vào") + " " + V.nameOf(s.recording)); return; }
+        const to = core.videos + "/" + C.stamped(I18n.tr("Bản ghi"), new Date()) + ".mkv";
+        core.put("stream-record", to);
         say(I18n.tr("Đang ghi vào") + " " + V.nameOf(to));
     }
     function crop(how: string): void {
-        if (how !== "auto") { engine.put("video-crop", E.cropOf(how, s.width, s.height)); return; }
+        if (how !== "auto") { core.put("video-crop", E.cropOf(how, s.width, s.height)); return; }
         if (!local) return;
-        edges.command = E.edgesArgv(file, engine.now() / 1000);
+        edges.command = Proc.run(E.edgesArgv(file, core.now() / 1000));
         edges.rerun();
     }
     function heed(verb: string, arg: string): void {
@@ -207,13 +207,13 @@ FloatingWindow {
         else if (verb === "crop") crop(arg);
         else if (verb === "speed") setRate(P.speedStep(s.rate, Number(arg)));
         else if (verb === "loop") setLoop(P.nextLoop(loop));
-        else if (verb === "passthrough") { direct = !direct; engine.put("audio-spdif", direct ? "ac3,eac3,dts,dts-hd,truehd" : ""); say(direct ? I18n.tr("Truyền thẳng Dolby, DTS") : I18n.tr("Giải mã trên máy")); }
-        else if (verb === "escape") { if (s.full) engine.put("fullscreen", false); else leave(); }
+        else if (verb === "passthrough") { direct = !direct; core.put("audio-spdif", direct ? "ac3,eac3,dts,dts-hd,truehd" : ""); say(direct ? I18n.tr("Truyền thẳng Dolby, DTS") : I18n.tr("Giải mã trên máy")); }
+        else if (verb === "escape") { if (s.full) core.put("fullscreen", false); else leave(); }
         else if (verb === "quit") leave();
     }
     function obey(m: var): void {
         if (m.do === "play") { if (!s.playing) toggle(); }
-        else if (m.do === "pause") engine.put("pause", true);
+        else if (m.do === "pause") core.put("pause", true);
         else if (m.do === "toggle") toggle();
         else if (m.do === "stop") stop();
         else if (m.do === "next") go(1);
@@ -230,17 +230,17 @@ FloatingWindow {
     Component.onCompleted: {
         const st = P.loadState(store.text());
         eq = st.eq;
-        engine.put("volume", st.volume * 100);
-        engine.put("mute", st.muted);
-        if (st.loop !== "none") engine.put(st.loop === "one" ? "loop-file" : "loop-playlist", "inf");
-        if (E.chain(eq)) engine.run(["af", "set", E.chain(eq)]);
+        core.put("volume", st.volume * 100);
+        core.put("mute", st.muted);
+        if (st.loop !== "none") core.put(st.loop === "one" ? "loop-file" : "loop-playlist", "inf");
+        if (E.chain(eq)) core.run(["af", "set", E.chain(eq)]);
         restored = true;
         if (given.length === 1 && L.shareArgv(given[0])) { wanted = given[0]; openAddress(given[0]); }
         else if (given.length) openAll(given);
     }
 
     Engine {
-        id: engine
+        id: core
         onAsked: (verb, arg) => win.heed(verb, arg)
         onOpened: { win.opened = true; win.failed = ""; win.placed = false; Qt.callLater(win.settle); }
         onFinished: (reason, error) => {
@@ -258,7 +258,7 @@ FloatingWindow {
     }
     PlayerTools {
         id: tools
-        engine: engine
+        engine: core
         eq: win.eq
         handlers: win.handlers
         onEqAsked: e => win.setEq(e)
@@ -266,7 +266,7 @@ FloatingWindow {
         onFileAsked: { tools.visible = false; win.choose(); }
         onJumpAsked: ms => { win.seek(ms); tools.visible = false; }
         onSectionChanged: if (section === "with" && win.local) { probe.command = V.infoArgv(win.file); probe.rerun(); }
-        onAppAsked: id => { const a = V.launchArgv(id, win.file); if (a) { engine.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
+        onAppAsked: id => { const a = V.launchArgv(id, win.file); if (a) { core.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
     }
     RerunProcess {
         id: sharing
@@ -275,12 +275,12 @@ FloatingWindow {
     }
     RerunProcess {
         id: edges
-        stderr: StdioCollector { onStreamFinished: { const c = E.blackEdges(text); if (!edges.again && c) engine.put("video-crop", c); } }
+        stderr: StdioCollector { onStreamFinished: { const c = E.blackEdges(text); if (!edges.again && c) core.put("video-crop", c); } }
     }
     MprisLink {
         id: bus
         wanted: win.wanted !== ""
-        position: () => engine.now()
+        position: () => core.now()
         info: ({ playing: win.s.playing, loaded: win.file !== "" && !win.trouble, stopped: win.s.idle, uri: win.local ? V.uriOf(win.file) : win.file, title: win.songTitle, artist: win.artist, album: win.album, art: V.uriOf(win.cover), length: win.length, rate: win.s.rate, volume: win.muted ? 0 : Math.min(1, win.volume), loop: win.loop, next: win.hasNext, prev: win.hasPrev, seekable: win.s.seekable })
         onAsked: m => win.obey(m)
     }
@@ -303,7 +303,7 @@ FloatingWindow {
         if (!gathered || !placed || file !== gathered || folder.status !== FolderListModel.Ready || folder.folder.toString() !== V.uriOf(V.dirOf(gathered))) return;
         const all = paths(folder).sort((a, b) => FB._natural(V.nameOf(a), V.nameOf(b))), at = all.indexOf(gathered);
         gathered = "";
-        if (at >= 0) engine.around(all.slice(0, at), all.slice(at + 1));
+        if (at >= 0) core.around(all.slice(0, at), all.slice(at + 1));
     }
     RerunProcess { id: art; stdout: StdioCollector { onStreamFinished: if (!art.again && win.kind !== "video") win.cover = text.trim() } }
     RerunProcess {
@@ -339,7 +339,7 @@ FloatingWindow {
             if (code !== 0) { win.say(I18n.tr("Không bỏ được vào thùng rác") + ": " + trashErr.text.trim().split("\n").pop()); return; }
             win.say(I18n.tr("Đã bỏ vào thùng rác"));
             const at = win.list.indexOf(target);
-            if (at >= 0) engine.run(["playlist-remove", at]);
+            if (at >= 0) core.run(["playlist-remove", at]);
             if (win.list.length < 2) win.wanted = "";
         }
     }
@@ -349,7 +349,7 @@ FloatingWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const w = JSON.parse(text).find(x => x.pid === (win.video ? engine.pid : Quickshell.processId));
+                    const w = JSON.parse(text).find(x => x.pid === (win.video ? core.pid : Quickshell.processId));
                     if (w) Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(w.id)]);
                 } catch (e) { console.warn("niri:", e); }
             }
@@ -367,13 +367,13 @@ FloatingWindow {
             if (win.leaving || path[0] !== "/") return "no";
             if (!P.kindOf(path)) return "ok";
             win.gathered = "";
-            engine.run(["loadfile", path, "append"]);
+            core.run(["loadfile", path, "append"]);
             return "ok";
         }
         function ask(verb: string, arg: string): string { win.heed(verb, arg); return "ok"; }
         function run(line: string): string { const m = P.busCommand(line); if (!m) return "no"; win.obey(m); return "ok"; }
         function state(): string {
-            return JSON.stringify({ file: win.file, index: win.index, count: win.list.length, playing: win.s.playing, position: Math.round(engine.now()), length: win.length, rate: win.s.rate, volume: win.volume, muted: win.muted, loop: win.loop, video: win.video, tracks: win.s.tracks, full: win.s.full, recording: win.s.recording, cover: win.cover, title: win.songTitle, artist: win.artist, trouble: win.trouble, note: win.note, shown: win.visible, tools: tools.visible ? tools.section : "", eq: win.eq });
+            return JSON.stringify({ file: win.file, index: win.index, count: win.list.length, playing: win.s.playing, position: Math.round(core.now()), length: win.length, rate: win.s.rate, volume: win.volume, muted: win.muted, loop: win.loop, video: win.video, tracks: win.s.tracks, full: win.s.full, recording: win.s.recording, cover: win.cover, title: win.songTitle, artist: win.artist, trouble: win.trouble, note: win.note, shown: win.visible, tools: tools.visible ? tools.section : "", eq: win.eq });
         }
     }
     Timer { id: noteTimer; interval: 2200; onTriggered: win.note = "" }
@@ -388,7 +388,7 @@ FloatingWindow {
             else if (k === Qt.Key_Q || (ctrl && k === Qt.Key_W)) win.leave();
             else if (ctrl && k === Qt.Key_O) win.choose();
             else if (k === Qt.Key_Space || k === Qt.Key_K) win.toggle();
-            else if (k === Qt.Key_Left || k === Qt.Key_Right) win.seek(engine.now() + (k === Qt.Key_Left ? -1 : 1) * (ctrl ? 60000 : shift ? 1000 : 5000));
+            else if (k === Qt.Key_Left || k === Qt.Key_Right) win.seek(core.now() + (k === Qt.Key_Left ? -1 : 1) * (ctrl ? 60000 : shift ? 1000 : 5000));
             else if (k === Qt.Key_Up || k === Qt.Key_Down) win.setVolume(win.volume + (k === Qt.Key_Up ? 0.05 : -0.05));
             else if (k === Qt.Key_M) win.setMuted(!win.muted);
             else if (k === Qt.Key_F || k === Qt.Key_F11) win.fullscreen = !win.fullscreen;
@@ -400,8 +400,8 @@ FloatingWindow {
             else if (k === Qt.Key_Backspace) win.setRate(1);
             else if (k === Qt.Key_S) win.cycle("sub", I18n.tr("Phụ đề"));
             else if (k === Qt.Key_A) win.cycle("audio", I18n.tr("Rãnh tiếng"));
-            else if (k === Qt.Key_Z) engine.run(shift ? ["set", "sub-delay", "0"] : ["add", "sub-delay", "-0.1"]);
-            else if (k === Qt.Key_X) engine.run(["add", "sub-delay", "0.1"]);
+            else if (k === Qt.Key_Z) core.run(shift ? ["set", "sub-delay", "0"] : ["add", "sub-delay", "-0.1"]);
+            else if (k === Qt.Key_X) core.run(["add", "sub-delay", "0.1"]);
             else if (k === Qt.Key_L) win.queueOn = !win.queueOn;
             else if (k === Qt.Key_R) win.setLoop(P.nextLoop(win.loop));
             else if (k === Qt.Key_T) { win.pickerOn = false; win.menuOn = !win.menuOn; }
@@ -471,7 +471,7 @@ FloatingWindow {
             width: Math.min(320, parent.width * 0.5)
             files: win.s.list.map(e => e.title || e.path)
             current: win.index
-            onPicked: i => engine.put("playlist-pos", i)
+            onPicked: i => core.put("playlist-pos", i)
         }
         TrackMenu {
             visible: win.menuOn
@@ -489,7 +489,7 @@ FloatingWindow {
             onPicked: id => {
                 win.pickerOn = false;
                 const a = V.launchArgv(id, win.file);
-                if (a) { engine.put("pause", true); Quickshell.execDetached(a); }
+                if (a) { core.put("pause", true); Quickshell.execDetached(a); }
             }
         }
         StyledRect {
@@ -516,7 +516,7 @@ FloatingWindow {
                 id: rows
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.padding.large }
                 spacing: Theme.spacing.small
-                SeekRow { id: times; Layout.fillWidth: true; position: engine.position; length: win.length; seekable: win.s.seekable; onSought: ms => win.seek(ms) }
+                SeekRow { id: times; Layout.fillWidth: true; position: core.position; length: win.length; seekable: win.s.seekable; onSought: ms => win.seek(ms) }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
@@ -527,7 +527,7 @@ FloatingWindow {
                         focusPolicy: Qt.NoFocus
                         value: win.muted ? 0 : win.volume
                         to: 1.5
-                        onMoved: { engine.put("volume", value * 100); engine.put("mute", false); keep.restart(); }
+                        onMoved: { core.put("volume", value * 100); core.put("mute", false); keep.restart(); }
                     }
                     Item { Layout.fillWidth: true }
                     IconButton { icon: "skip_previous"; tooltip: I18n.tr("Bài trước"); disabled: !win.hasPrev; onClicked: win.go(-1) }

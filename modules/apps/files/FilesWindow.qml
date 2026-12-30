@@ -22,7 +22,9 @@ FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
-    readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
+    readonly property var asked: V.args(k => Quickshell.env(k))
+    readonly property string askedArchive: pick ? "" : asked.find(p => A.isArchive({ n: p })) || ""
+    readonly property var given: asked.map(p => FB.encode(p === askedArchive ? p.slice(0, p.lastIndexOf("/")) || "/" : p)).filter(p => p !== "")
     readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
     readonly property bool pickFolders: pick !== null && (pick.directory || pick.mode === "saveFiles")
     property bool freshDir: true
@@ -187,6 +189,7 @@ FloatingWindow {
     function opened(e: var, newTab: bool): void {
         if (e.d) go(e.p, newTab);
         else if (pick) { pickState = { sel: [e.p], anchor: -1 }; Qt.callLater(pick.mode === "save" ? pickBar.focusName : pickBar.accept); }
+        else if (A.isArchive(e)) archiveDialog.openArchive(e.p, here);
         else if (!e.b) Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(e.p)]));
     }
     onHereChanged: { entries = []; pickState = FB.NO_PICK; freshDir = true; }
@@ -201,6 +204,7 @@ FloatingWindow {
         preview = st.preview;
         sort = st.sort;
         group = st.group;
+        if (askedArchive) Qt.callLater(() => archiveDialog.openArchive(FB.encode(askedArchive), here));
         pins = st.pins;
         restored = true;
         load();
@@ -597,6 +601,8 @@ FloatingWindow {
         id: archiveDialog
         backend: helper
         onClosed: view.focusView()
+        onOpenAsked: path => Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(path)]))
+        onFolderAsked: path => win.go(path, false)
     }
     SecretDialog {
         locked: fileJobs.locked
