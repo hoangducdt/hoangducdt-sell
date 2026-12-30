@@ -42,14 +42,15 @@ FloatingWindow {
     minimumSize: Qt.size(640, 440)
     color: Theme.colors.m3surface
     onClosed: done()
-    onDiskPathChanged: bench = null
+    onDiskPathChanged: { bench = null; again = null; }
 
     function say(text: string, bad: bool): void { note = text; noteBad = bad; }
     function backup(block: var, title: string): void {
+        const disk = win.diskPath;
         FilePicker.pick({ title, save: true, start: "~/" + D.shortName(block) + ".img" }, p => {
             if (!p) return;
             win.again = null;
-            win.saving = { block, file: p };
+            win.saving = { block, disk, file: p };
             tool.ask("backupImage", block, { file: p });
         });
     }
@@ -74,7 +75,7 @@ FloatingWindow {
         onOpError: (op, code, message) => {
             win.part = -1;
             win.say(I18n.tr(D.errorText(code)) + (code === "failed" && message ? ": " + message : ""), code !== "cancelled");
-            win.again = op === "backupImage" && code === "exists" ? win.saving : null;
+            win.again = op === "backupImage" && code === "exists" && win.saving.disk === win.diskPath ? win.saving : null;
         }
     }
 

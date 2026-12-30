@@ -2,6 +2,7 @@ package disks
 
 import (
 	"errors"
+	"github.com/godbus/dbus/v5"
 	"golang.org/x/sys/unix"
 	"os"
 	"path/filepath"
@@ -69,6 +70,12 @@ func TestWhenTheSystemDiskIsUnknownOnlyLoopDevicesAreWritable(t *testing.T) {
 	}
 	if _, err := VerifyWritable(s, "loop3", ""); err != nil {
 		t.Fatalf("a loop device stays usable: %v", err)
+	}
+	other := twoDisks("ext4", "")
+	other.Blocks["sdb1"].Fstab = &Fstab{Dir: "/"}
+	MarkProtected(other, "overlay / overlay rw 0 0\n", "Filename\n", nil)
+	if !other.RootUnknown {
+		t.Fatal("a line in fstab does not show where the running system is")
 	}
 	known := twoDisks("ext4", "")
 	MarkProtected(known, "/dev/sda1 / ext4 rw 0 0\n", "Filename\n", nil)
@@ -159,6 +166,38 @@ func TestAnImageIsPutInPlaceOnFileSystemsWithoutLinksOrTheNewRename(t *testing.T
 		}
 		if raw, _ := os.ReadFile(out); string(raw) != "new" {
 			t.Fatalf("%v: %q", refuse, raw)
+		}
+	}
+}
+
+func TestAPartitionHiddenByUDisksIsListedAndNotDrawnAsFreeSpace(t *testing.T) {
+	const at = "/org/freedesktop/UDisks2/block_devices/"
+	objs := map[dbus.ObjectPath]map[string]map[string]dbus.Variant{
+		at + "sdb": {
+			"org.freedesktop.UDisks2.Block":          {"Device": dbus.MakeVariant([]byte("/dev/sdb\x00")), "Size": dbus.MakeVariant(uint64(8 << 30))},
+			"org.freedesktop.UDisks2.PartitionTable": {"Type": dbus.MakeVariant("gpt")},
+		},
+		at + "sdb1": {
+			"org.freedesktop.UDisks2.Block":      {"Device": dbus.MakeVariant([]byte("/dev/sdb1\x00")), "Size": dbus.MakeVariant(uint64(4 << 30)), "HintIgnore": dbus.MakeVariant(true)},
+			"org.freedesktop.UDisks2.Partition":  {"Offset": dbus.MakeVariant(uint64(1 << 20)), "Size": dbus.MakeVariant(uint64(4 << 30)), "Table": dbus.MakeVariant(dbus.ObjectPath(at + "sdb"))},
+			"org.freedesktop.UDisks2.Filesystem": {"MountPoints": dbus.MakeVariant([][]byte{[]byte("/mnt/efi\x00")})},
+		},
+		at + "zram0": {
+			"org.freedesktop.UDisks2.Block": {"Device": dbus.MakeVariant([]byte("/dev/zram0\x00")), "Size": dbus.MakeVariant(uint64(8 << 30)), "HintIgnore": dbus.MakeVariant(true)},
+		},
+	}
+	snap := ParseManagedObjects(objs)
+	if snap.Blocks[at+"zram0"] != nil {
+		t.Error("a hidden device that is no partition is listed")
+	}
+	disk := snap.Blocks[at+"sdb"]
+	held := inside(snap, disk)
+	if len(held) != 1 || !errors.Is(stillUsed(held), ErrInUse) {
+		t.Fatalf("the hidden partition is not seen in use: %v", held)
+	}
+	for _, s := range BuildSegments(disk.Size, held) {
+		if s.Kind == "free" && s.Offset < 4<<30 {
+			t.Errorf("free space over the hidden partition: %+v", s)
 		}
 	}
 }

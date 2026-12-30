@@ -377,7 +377,8 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			}
 			snap.Drives[p] = d
 		}
-		if bm, ok := ifaces["org.freedesktop.UDisks2.Block"]; ok && !boolVal(bm, "HintIgnore") {
+		_, isPart := ifaces["org.freedesktop.UDisks2.Partition"]
+		if bm, ok := ifaces["org.freedesktop.UDisks2.Block"]; ok && (isPart || !boolVal(bm, "HintIgnore")) {
 			b := &Block{
 				Path:                p,
 				Device:              cstr(bm["Device"]),

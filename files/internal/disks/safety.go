@@ -151,9 +151,6 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 	rootFound := false
 
 	mark := func(b *Block, reason string) bool {
-		if reason == "/" && b != nil {
-			rootFound = true
-		}
 		if b == nil || b.Protected {
 			return false
 		}
@@ -161,18 +158,22 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 		b.ProtectReason = reason
 		return true
 	}
+	inUse := func(b *Block, mp string) {
+		rootFound = rootFound || mp == "/"
+		mark(b, mp)
+	}
 
 	for _, b := range snap.Blocks {
 		for _, mp := range b.MountPoints {
 			if isProtectedMount(mp) {
-				mark(b, mp)
+				inUse(b, mp)
 			}
 		}
 		if mp, ok := pm[b.Device]; ok {
-			mark(b, mp)
+			inUse(b, mp)
 		}
 		if mp, ok := sys.pools[b.IdLabel]; ok && b.IdType == "zfs_member" && b.IdLabel != "" {
-			mark(b, mp)
+			inUse(b, mp)
 		}
 		if b.Fstab != nil && isProtectedMount(b.Fstab.Dir) {
 			mark(b, b.Fstab.Dir)
@@ -184,11 +185,11 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 
 	for dev, mp := range pm {
 		if b, ok := byDev[dev]; ok {
-			mark(b, mp)
+			inUse(b, mp)
 		}
 		for _, sl := range slaves[dev] {
 			if sb, ok := byDev[sl]; ok {
-				mark(sb, mp)
+				inUse(sb, mp)
 			}
 		}
 	}
