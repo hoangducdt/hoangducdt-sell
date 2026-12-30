@@ -11,7 +11,10 @@ import (
 
 const engine = `#!/bin/sh
 for a; do printf '%s\n' "$a"; done > "$LOG"
-cp cookies.txt "$LOG.cookies" 2>/dev/null
+for a; do
+    if [ "$prev" = "--cookies" ]; then cp "$a" "$LOG.cookies"; fi
+    prev="$a"
+done
 case "$*" in *forbidden*) echo "ERROR: HTTP Error 403: Forbidden" >&2; exit 1 ;; esac
 printf 'SELL\ttitle\tPhim: hay/lắm\n'
 case "$*" in *slow*) [ -e half ] || { touch half; printf 'SELL\t10\t100\tNA\tv\n'; exec sleep 30; } ;; esac

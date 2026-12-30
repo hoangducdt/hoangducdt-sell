@@ -19,6 +19,9 @@ if [ "${1:-}" = --remove ]; then
     done
     exit 0
 fi
+if [[ "$run" =~ [[:cntrl:]] ]]; then
+    exit 1
+fi
 mkdir -p "$dir" "$icons"
 for src in "$repo"/assets/apps/icons/*.svg; do
     out="$icons/$(basename "$src")"
