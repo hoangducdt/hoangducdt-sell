@@ -172,8 +172,9 @@ if [ "$MODE" = uninstall ]; then
             for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
         fi
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/docker-dir" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     [ -n "${loginctl_left:-}" ] || helpers+=("$sys/usr/lib/hoangducdt/login-ctl")
+    [ -n "$dockerdir" ] || helpers+=("$sys/usr/lib/hoangducdt/docker-dir")
     if [ -e "$LEDRULE" ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
         run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
@@ -277,6 +278,9 @@ if [ "$HELPERS_DO" = 1 ]; then
         IFS=: read -r src dst mode <<< "$h"
         run sudo install -Dm"$mode" "$repo/$src" "$dst" || HELPER_FAIL+=("$dst")
     done
+    if [ -f "$SYSROOT/etc/systemd/system/var-lib-docker.mount" ]; then
+        run sudo "$SYSROOT/usr/lib/hoangducdt/docker-dir" refresh || HELPER_FAIL+=("$SYSROOT/etc/systemd/system/docker.service.d")
+    fi
 fi
 
 LED_FAIL=""

@@ -10,8 +10,13 @@ Where Docker keeps its data, from Settings → Docker (6.169.1; lib/dockersetup.
   docker-dir.sh adopt <folder>   (root) the same without a copy: <folder> already holds Docker's data
   docker-dir.sh reset            (root) copies the data back into /var/lib and removes the units
   docker-dir.sh clean            (root) deletes the copy left at the previous place
+  docker-dir.sh verify           (root, ExecStartPre of docker / containerd) Docker starts only on the folders
+      recorded at move / adopt in /etc/hoangducdt/docker-dir.conf: same inode, on the drive mounted there,
+      root's own, no link; a setup from before the record is checked once (root's own) and then recorded
+  docker-dir.sh refresh          (root, the installer) rewrites the units of a folder already in use
 Docker is stopped meanwhile and started again if it was running; any failure puts everything back.
-Progress: /run/hoangducdt/docker-dir. The previous place, until clean: /var/lib/hoangducdt/docker-old.
+A restore from a backup gives the folders new inodes: run adopt again.
+Progress: /run/hoangducdt/docker-dir. Why Docker was not started: /run/hoangducdt/docker-verify. The previous place, until clean: /var/lib/hoangducdt/docker-old.
 Errors: "docker-dir: [code] text" (the codes are translated in lib/dockersetup.js).
 hoangducdt-dot writes the same units (its option DOCKER_DIR). DOCKER_DIR_ROOT / DOCKER_DIR_RUN: tests only
 (pkexec drops the environment; the first goes before every system path, the second runs instead of systemctl).
@@ -23,6 +28,9 @@ RUN=${DOCKER_DIR_RUN:-}
 LIB=$ROOT/var/lib
 UNITS=$ROOT/etc/systemd/system
 STATE=$ROOT/run/hoangducdt/docker-dir
+VSTATE=$ROOT/run/hoangducdt/docker-verify
+CONF=$ROOT/etc/hoangducdt/docker-dir.conf
+SELF=/usr/lib/hoangducdt/docker-dir
 OLD=$LIB/hoangducdt/docker-old
 MARK=.hoangducdt-docker
 HEAD="# hoangducdt: Docker's data folder (Settings → Docker / hoangducdt-dot)."
@@ -32,7 +40,12 @@ NEW=.hoangducdt-new
 
 sc() { if [ -n "$RUN" ]; then "$RUN" "$@"; else systemctl "$@"; fi; }
 status() { printf '%s\n' "$*" > "$STATE.tmp" && chmod 644 -- "$STATE.tmp" && mv -f -- "$STATE.tmp" "$STATE"; }
-die() { local c=$1; shift; echo "docker-dir: [$c] $*" >&2 || true; exit 1; }
+die() {
+    local c=$1; shift
+    echo "docker-dir: [$c] $*" >&2 || true
+    [ -z "${VERIFYING:-}" ] || printf '%s %s\n' "$c" "$*" > "$VSTATE" 2>/dev/null || true
+    exit 1
+}
 
 current() { sed -n 's/^What=\(.*\)\/docker$/\1/p' "$UNITS/var-lib-docker.mount" 2>/dev/null || true; }
 ours() {
@@ -53,7 +66,7 @@ write_units() {
     done
     for n in "${NAMES[@]}"; do
         mkdir -p -- "$UNITS/$n.service.d"
-        printf '%s\n[Unit]\nRequiresMountsFor=%s %s\n' "$HEAD" "$LIB/docker" "$LIB/containerd" > "$UNITS/$n.service.d/zz-hoangducdt-data.conf"
+        printf '%s\n[Unit]\nRequiresMountsFor=%s %s\n\n[Service]\nExecStartPre=%s verify\n' "$HEAD" "$LIB/docker" "$LIB/containerd" "$SELF" > "$UNITS/$n.service.d/zz-hoangducdt-data.conf"
         chmod 644 -- "$UNITS/$n.service.d/zz-hoangducdt-data.conf"
     done
     sc daemon-reload
@@ -65,6 +78,43 @@ drop_units() {
         rmdir -- "${UNITS:?}/${n:?}.service.d" 2>/dev/null || true
     done
     sc daemon-reload
+}
+mnt_of() { findmnt -n -o TARGET --target "$1" | tail -n1; }
+plain() {
+    local d=$1 m n
+    [ ! -L "$d" ] && [ "$(realpath -e -- "$d" 2>/dev/null)" = "$d" ] || return 1
+    m=$(mnt_of "$d")
+    for n in "${NAMES[@]}"; do [ ! -L "$d/$n" ] && [ "$(stat -c %d -- "$d/$n")" = "$(stat -c %d -- "$m")" ] || return 1; done
+}
+conf_get() { sed -n "s/^$1=//p" "$CONF" | head -n1; }
+write_conf() {
+    local d=$1 n
+    plain "$d" || die layout "$d is a link, or a drive subvolume of its own: pick a plain folder"
+    mkdir -p -- "$(dirname -- "$CONF")"
+    { printf '%s\ndir=%s\nmnt=%s\n' "$HEAD" "$d" "$(mnt_of "$d")"; for n in "${NAMES[@]}"; do printf '%s=%s\n' "$n" "$(stat -c %i -- "$d/$n")"; done; } > "$CONF.tmp"
+    chmod 644 -- "$CONF.tmp"
+    mv -f -- "$CONF.tmp" "$CONF"
+}
+verify() {
+    local d m n want u a
+    [ -n "$cur" ] || return 0
+    if [ ! -e "$CONF" ]; then
+        roots "$cur" || die verify "$cur is not root's own: Docker is not started"
+        for n in "${NAMES[@]}"; do mountpoint -q -- "$LIB/$n" && [ "$LIB/$n" -ef "$cur/$n" ] || die verify "$LIB/$n is not $cur/$n"; done
+        write_conf "$cur"
+    fi
+    [ -f "$CONF" ] && [ ! -L "$CONF" ] && [ "$(stat -c %u -- "$CONF")" = 0 ] || die verify "$CONF is not root's own file"
+    d=$(conf_get dir) m=$(conf_get mnt)
+    [ "$d" = "$cur" ] || die verify "the record is for $d, the units mount $cur: run adopt again"
+    plain "$d" || die verify "$d is now a link or another drive"
+    [ -n "$m" ] && mountpoint -q -- "$m" || die verify "$m is not mounted"
+    for n in "${NAMES[@]}"; do
+        want="$(stat -c %d -- "$m"):$(conf_get "$n")"
+        mountpoint -q -- "$LIB/$n" && [ "$(stat -c %d:%i -- "$LIB/$n")" = "$want" ] && [ "$(stat -c %d:%i -- "$d/$n")" = "$want" ] \
+            || die verify "$LIB/$n is not the folder recorded at move / adopt (a restore from a backup needs adopt again)"
+        read -r u a < <(stat -c '%u %a' -- "$LIB/$n")
+        [ "$u" = 0 ] && (( (8#$a & 8#022) == 0 )) || die verify "$LIB/$n can be changed by others than root"
+    done
 }
 mounts_on() { sc start var-lib-docker.mount var-lib-containerd.mount && mountpoint -q -- "$LIB/docker" && mountpoint -q -- "$LIB/containerd"; }
 mounts_off() {
@@ -195,7 +245,7 @@ undo_switch() {
         fi
         mkdir -p -- "$LIB/$n"
     done
-    if [ -n "$cur" ]; then write_units "$cur"; mounts_on; else drop_units; fi
+    if [ -n "$cur" ]; then write_units "$cur"; mounts_on && write_conf "$cur"; else drop_units; rm -f -- "$CONF"; fi
     rm -f -- "${LIB:?}/hoangducdt/docker-old"
 }
 undo_copy() {
@@ -230,6 +280,7 @@ to_folder() {
     fi
     [[ "$dir/" != "$LIB/docker/"* && "$dir/" != "$LIB/containerd/"* ]] || die folder "inside Docker's own folder"
     [ -z "$cur" ] || [[ "$dir/" != "$cur/"* ]] || die folder "inside Docker's own folder"
+    if [ "$copy" = 0 ]; then plain "$dir" || die layout "$dir is a link, or a drive subvolume of its own: pick a plain folder"; fi
     preflight
     services_off
     if [ "$copy" = 1 ]; then
@@ -251,6 +302,7 @@ to_folder() {
         if [ -z "$cur" ]; then mv -T -- "$LIB/$n" "$LIB/$n$KEEP"; mkdir -m 710 -- "$LIB/$n"; fi
     done
     mounts_on || die mount "the folder could not be mounted"
+    write_conf "$dir"
     services_on || die start "Docker did not start with the new folder"
 }
 to_default() {
@@ -269,6 +321,7 @@ to_default() {
         mv -T -- "$LIB/$n$NEW" "$LIB/$n"
     done
     drop_units
+    rm -f -- "$CONF"
     services_on || die start "Docker did not start with the new folder"
 }
 below() {
@@ -306,15 +359,22 @@ clean() {
 
 case "${1:-}" in
 move|adopt) [ $# -eq 2 ] || die usage "$1 <folder>" ;;
-reset|clean) [ $# -eq 1 ] || die usage "$1 takes nothing" ;;
+reset|clean|verify|refresh) [ $# -eq 1 ] || die usage "$1 takes nothing" ;;
 *) usage; exit 2 ;;
 esac
 trap '' PIPE HUP
 mkdir -p -- "$(dirname -- "$STATE")"
+if [ "$1" = verify ]; then VERIFYING=1 cur=$(current); verify; rm -f -- "$VSTATE"; exit 0; fi
 exec 9> "$STATE.lock"
 flock -w 3 9 || die running "already at work"
 cur=$(current) stage=idle made=""
 if [ "$1" = clean ]; then status "clean"; trap 'status "done"' EXIT; clean; exit 0; fi
+if [ "$1" = refresh ]; then
+    [ -n "$cur" ] || exit 0
+    ours || die foreign "the units there were not written by the shell or the installer: left as they are"
+    write_units "$cur"
+    exit 0
+fi
 trap undo EXIT
 status "check"
 case "$1" in
