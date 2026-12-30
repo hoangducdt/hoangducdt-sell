@@ -32,6 +32,7 @@ type Settings struct {
 	NoDHT       bool     `json:"noDHT,omitempty"`
 	NoLSD       bool     `json:"noLSD,omitempty"`
 	NoUTP       bool     `json:"noUTP,omitempty"`
+	NoUPnP      bool     `json:"noUPnP,omitempty"`
 	Encryption  string   `json:"encryption"`
 	Port        int      `json:"port"`
 	Connections int      `json:"connections"`
@@ -89,7 +90,7 @@ func Announce(link string) bool {
 }
 
 func (s Settings) Config(down int64) map[string]any {
-	return map[string]any{"dht": !s.NoDHT, "lsd": !s.NoLSD, "utp": !s.NoUTP, "encryption": s.Encryption,
+	return map[string]any{"dht": !s.NoDHT, "lsd": !s.NoLSD, "utp": !s.NoUTP, "upnp": !s.NoUPnP, "encryption": s.Encryption,
 		"port": s.Port, "connections": s.Connections, "up": s.Up, "down": max(0, down)}
 }
 
@@ -99,20 +100,21 @@ type Live struct {
 }
 
 type Task struct {
-	mu      sync.Mutex
-	f       fetch.File
-	live    Live
-	e       *Engine
-	s       Settings
-	moved   func()
-	wait    time.Duration
-	details chan Event
-	send    func(map[string]any) error
-	renames map[string]string
+	mu        sync.Mutex
+	f         fetch.File
+	live      Live
+	e         *Engine
+	s         Settings
+	moved     func()
+	wait      time.Duration
+	details   chan Event
+	send      func(map[string]any) error
+	renames   map[string]string
+	saveEvery time.Duration
 }
 
 func NewTask(f fetch.File, e *Engine, s Settings, changed func()) *Task {
-	t := &Task{f: f, e: e, s: s, moved: changed, wait: 10 * time.Second, details: make(chan Event, 1)}
+	t := &Task{f: f, e: e, s: s, moved: changed, wait: 10 * time.Second, details: make(chan Event, 1), saveEvery: time.Minute}
 	if e != nil {
 		t.send = e.Send
 	}
@@ -207,6 +209,10 @@ func (t *Task) Sequential(on bool) error {
 }
 
 func (t *Task) Detail(ctx context.Context) ([]Tracker, []Peer, error) {
+	select {
+	case <-t.details:
+	default:
+	}
 	if err := t.send(map[string]any{"op": "detail", "id": t.key()}); err != nil {
 		return nil, nil, err
 	}
@@ -250,11 +256,16 @@ func (t *Task) Run(ctx context.Context) error {
 	if err := t.send(order); err != nil {
 		return failure(err)
 	}
+	saves := time.NewTicker(t.saveEvery)
+	defer saves.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			t.unload(ready, take)
 			return ctx.Err()
+		case <-saves.C:
+			_ = t.send(map[string]any{"op": "save", "id": key})
+			continue
 		case <-ready:
 		}
 		for _, ev := range take() {
@@ -361,8 +372,21 @@ func (t *Task) meta(m Meta) (error, bool) {
 		return trouble(fetch.Unsafe, "name"), true
 	}
 	var order map[string]any
+	first := false
 	t.set(func(f *fetch.File) {
 		tor := f.Torrent
+		first = len(tor.Files) == 0
+		if first {
+			name, renames = Place(f.Dir, m.Files, renames)
+		} else if len(tor.Files) == len(m.Files) {
+			name = f.Name
+			renames = map[int]string{}
+			for i, e := range m.Files {
+				if !e.Pad && tor.Files[i].Path != e.Path {
+					renames[i] = tor.Files[i].Path
+				}
+			}
+		}
 		if len(tor.Want) != len(m.Files) {
 			tor.Want = make([]bool, len(m.Files))
 			for i, e := range m.Files {
@@ -374,7 +398,7 @@ func (t *Task) meta(m Meta) (error, bool) {
 				tor.Want[i] = false
 			}
 		}
-		tor.Files = m.Files
+		tor.Files = slices.Clone(m.Files)
 		for i, p := range renames {
 			tor.Files[i].Path = p
 		}
@@ -409,8 +433,8 @@ func (t *Task) meta(m Meta) (error, bool) {
 		}
 	}
 	f := t.File()
-	if t.s.KeepTorrent && IsMagnet(f.URL) {
-		_ = t.send(map[string]any{"op": "keep", "id": f.Torrent.Key, "path": filepath.Join(f.Dir, name+".torrent")})
+	if first && t.s.KeepTorrent && IsMagnet(f.URL) {
+		_ = t.send(map[string]any{"op": "keep", "id": f.Torrent.Key, "path": filepath.Join(f.Dir, Free(f.Dir, f.Name+".torrent"))})
 	}
 	return nil, false
 }

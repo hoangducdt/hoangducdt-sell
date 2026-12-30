@@ -83,6 +83,7 @@ type torrentSettings struct {
 	NoDHT       *bool    `json:"noDHT"`
 	NoLSD       *bool    `json:"noLSD"`
 	NoUTP       *bool    `json:"noUTP"`
+	NoUPnP      *bool    `json:"noUPnP"`
 	Encryption  string   `json:"encryption"`
 	Port        *int     `json:"port"`
 	Connections *int     `json:"connections"`
@@ -106,6 +107,7 @@ func (c *torrentSettings) apply(s *torrent.Settings) {
 	keep(&s.NoDHT, c.NoDHT)
 	keep(&s.NoLSD, c.NoLSD)
 	keep(&s.NoUTP, c.NoUTP)
+	keep(&s.NoUPnP, c.NoUPnP)
 	keep(&s.Port, c.Port)
 	keep(&s.Connections, c.Connections)
 	keep(&s.Up, c.Up)

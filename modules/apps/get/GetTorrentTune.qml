@@ -73,7 +73,8 @@ PdfCard {
             }
             Repeater {
                 model: [["noDHT", I18n.tr("Tìm người chia sẻ qua DHT"), true], ["noLSD", I18n.tr("Tìm người chia sẻ trong mạng nội bộ"), true],
-                        ["noUTP", I18n.tr("Dùng uTP (đỡ nghẽn mạng)"), true], ["noWebTrackers", I18n.tr("Thêm tracker công khai lấy từ mạng, mỗi ngày một lần"), true],
+                        ["noUTP", I18n.tr("Dùng uTP (đỡ nghẽn mạng)"), true],
+                        ["noUPnP", I18n.tr("Tự mở cổng trên router (UPnP, NAT-PMP)"), true], ["noWebTrackers", I18n.tr("Thêm tracker công khai lấy từ mạng, mỗi ngày một lần"), true],
                         ["keepTorrent", I18n.tr("Lưu tệp .torrent của magnet cạnh tệp tải về"), false], ["allocate", I18n.tr("Giữ trước chỗ trên ổ cho cả torrent"), false]]
                 RowLayout {
                     required property var modelData

@@ -102,8 +102,13 @@ func TestMagnetResumesAfterTheEngineIsKilledAndEndsWithTheSeedsBytes(t *testing.
 	dir := t.TempDir()
 	link := "magnet:?xt=urn:btih:" + s.V1 + "&x.pe=127.0.0.1:" + strconv.Itoa(s.Port)
 	task := NewTask(job(link, dir), e, Settings{MetaTimeout: 30, KeepTorrent: true}, nil)
+	task.saveEvery = 500 * time.Millisecond
 	stop, done := run(task)
 	waitFor(t, "a first megabyte", func() bool { return task.File().Got() >= 1<<20 })
+	waitFor(t, "resume data written while downloading", func() bool {
+		_, err := os.Stat(filepath.Join(e.Dir(), "7.resume"))
+		return err == nil
+	})
 	e.mu.Lock()
 	_ = e.cmd.Process.Kill()
 	e.mu.Unlock()

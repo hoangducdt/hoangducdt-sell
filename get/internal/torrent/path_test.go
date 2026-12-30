@@ -1,7 +1,10 @@
 package torrent
 
 import (
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"sell-get/internal/fetch"
@@ -31,10 +34,79 @@ func TestPathsKeepCleanOnesAndRenameTheRest(t *testing.T) {
 	}
 }
 
-func TestTwoFilesThatCleanToOneNameAreRefused(t *testing.T) {
-	_, err := Plan([]Entry{{Path: "p/a.txt"}, {Path: "p/ a.txt"}})
-	if err == nil {
-		t.Fatal("two files share a name after cleaning")
+func TestFilesThatShareANameAfterCleaningOrByCaseAreNumbered(t *testing.T) {
+	got, err := Plan([]Entry{{Path: "p/a.txt"}, {Path: "p/ a.txt"}, {Path: "p/README"}, {Path: "p/readme"}, {Path: "p/A.TXT"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int]string{1: "p/a (1).txt", 3: "p/readme (1)", 4: "p/A (2).TXT"}
+	if len(got) != len(want) {
+		t.Fatalf("renames %v", got)
+	}
+	for i, p := range want {
+		if got[i] != p {
+			t.Fatalf("renames %v", got)
+		}
+	}
+}
+
+func TestAFileOrFolderAlreadyInTheDownloadFolderIsNeverOverwritten(t *testing.T) {
+	dir := t.TempDir()
+	for _, p := range []string{"bao-cao.bin", "gói", "gói (1)", "gói.torrent"} {
+		if err := os.WriteFile(filepath.Join(dir, p), []byte("của người dùng"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, renames := Place(dir, []Entry{{Path: "bao-cao.bin", Size: 3}}, map[int]string{})
+	if root != "bao-cao (1).bin" || renames[0] != "bao-cao (1).bin" {
+		t.Fatalf("%s %v", root, renames)
+	}
+	files := []Entry{{Path: "gói/a"}, {Path: "gói/.pad/0", Pad: true}, {Path: "gói/s/​b"}}
+	root, renames = Place(dir, files, map[int]string{2: "gói/s/b"})
+	if root != "gói (2)" || renames[0] != "gói (2)/a" || renames[2] != "gói (2)/s/b" || renames[1] != "" {
+		t.Fatalf("%s %v", root, renames)
+	}
+	root, renames = Place(dir, []Entry{{Path: "mới/a"}}, map[int]string{})
+	if root != "mới" || len(renames) != 0 {
+		t.Fatalf("%s %v", root, renames)
+	}
+	if got := Free(dir, "gói.torrent"); got != "gói (1).torrent" {
+		t.Fatal(got)
+	}
+}
+
+func TestOnlyTheFirstMetadataMovesTheDownloadAsideAndKeepsTheTorrentBeside(t *testing.T) {
+	dir := t.TempDir()
+	for _, p := range []string{"p", "p.torrent"} {
+		if err := os.WriteFile(filepath.Join(dir, p), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sent := make(chan map[string]any, 8)
+	task := NewTask(job("magnet:?xt=urn:btih:aa", dir), nil, Settings{KeepTorrent: true}, nil)
+	task.send = func(o map[string]any) error { sent <- o; return nil }
+	meta := Event{Ev: "meta", Meta: Meta{Name: "p", Files: []Entry{{Path: "p/a", Size: 4}}}}
+	if err, _ := task.handle(meta); err != nil {
+		t.Fatal(err)
+	}
+	start, keep := <-sent, <-sent
+	if start["rename"].(map[string]string)["0"] != "p (1)/a" || task.File().Name != "p (1)" {
+		t.Fatalf("%v %s", start, task.File().Name)
+	}
+	if keep["path"] != filepath.Join(dir, "p (1).torrent") {
+		t.Fatalf("%v", keep)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "p (1)"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err, _ := task.handle(meta); err != nil {
+		t.Fatal(err)
+	}
+	if again := <-sent; again["rename"].(map[string]string)["0"] != "p (1)/a" || task.File().Name != "p (1)" {
+		t.Fatalf("its own folder was moved aside: %v", again)
+	}
+	if len(sent) != 0 {
+		t.Fatalf("the torrent was kept twice: %v", <-sent)
 	}
 }
 
@@ -100,5 +172,24 @@ func TestTheSameTorrentTwiceIsToldApart(t *testing.T) {
 	var tr *fetch.Trouble
 	if !end || !errors.As(err, &tr) || tr.Code != Same {
 		t.Fatalf("%v %v", err, end)
+	}
+}
+
+func TestALateDetailIsNotTakenForTheNextOne(t *testing.T) {
+	task := NewTask(job("magnet:?xt=urn:btih:aa", "/x"), nil, Settings{}, nil)
+	task.send = func(map[string]any) error {
+		go task.handle(Event{Ev: "detail", Trackers: []Tracker{{URL: "udp://new"}}})
+		return nil
+	}
+	task.handle(Event{Ev: "detail", Trackers: []Tracker{{URL: "udp://old"}}})
+	trackers, _, err := task.Detail(context.Background())
+	if err != nil || len(trackers) != 1 || trackers[0].URL != "udp://new" {
+		t.Fatalf("%v %v", trackers, err)
+	}
+}
+
+func TestOpeningPortsOnTheRouterCanBeTurnedOff(t *testing.T) {
+	if (Settings{}).Config(0)["upnp"] != true || (Settings{NoUPnP: true}).Config(0)["upnp"] != false {
+		t.Fatal("upnp")
 	}
 }

@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 
@@ -30,15 +31,21 @@ def say(event):
         sys.stdout.flush()
 
 
-def write_file(path, data):
-    temp = path + ".part"
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+def write_file(path, data, replace=True):
+    fd, temp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".sell-", suffix=".part")
     try:
-        os.write(fd, data)
-        os.fsync(fd)
+        try:
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if replace:
+            os.replace(temp, path)
+        else:
+            os.link(temp, path)
     finally:
-        os.close(fd)
-    os.replace(temp, path)
+        if os.path.exists(temp):
+            os.remove(temp)
 
 
 def hex_of(digest):
@@ -107,8 +114,8 @@ class Session:
             "active_seeds": -1,
             "active_limit": -1,
             "active_checking": -1,
-            "enable_upnp": not local,
-            "enable_natpmp": not local,
+            "enable_upnp": bool(c.get("upnp", True)) and not local,
+            "enable_natpmp": bool(c.get("upnp", True)) and not local,
             "allow_multiple_connections_per_ip": local,
             "close_redundant_connections": False,
             "alert_mask": ALERTS,
@@ -143,7 +150,7 @@ class Session:
             atp.peers = list(atp.peers) + [(host.strip("[]"), int(port))]
         job.peers = list(atp.peers)
         if not job.started_from_resume:
-            atp.file_priorities = [0] * 65536
+            atp.flags |= lt.torrent_flags.default_dont_download
         wanted = atp.ti.info_hashes() if atp.ti is not None else atp.info_hashes
         with self.lock:
             twin = any(j.handle is not None and j.handle.is_valid() and j.handle.info_hashes() == wanted for j in self.jobs.values())
@@ -168,6 +175,10 @@ class Session:
                 atp = lt.read_resume_data(f.read())
             if atp.ti is not None or str(atp.info_hashes.v1) or order.get("magnet"):
                 job.started_from_resume = True
+                if order.get("magnet"):
+                    given = lt.parse_magnet_uri(order["magnet"])
+                    atp.peers = list(atp.peers) + [p for p in given.peers if p not in atp.peers]
+                    atp.trackers = list(atp.trackers) + [t for t in given.trackers if t not in atp.trackers]
                 return atp
         if order.get("magnet"):
             atp = lt.parse_magnet_uri(order["magnet"])
@@ -214,7 +225,7 @@ class Session:
         try:
             atp = lt.add_torrent_params()
             atp.ti = ti
-            write_file(path, lt.bencode(lt.write_torrent_file(atp, ALLOW_MISSING_PIECE_LAYER)))
+            write_file(path, lt.bencode(lt.write_torrent_file(atp, ALLOW_MISSING_PIECE_LAYER)), replace=False)
             say({"ev": "kept", "id": number})
         except Exception as e:
             say({"ev": "error", "id": number, "code": "keep", "detail": str(e)})
@@ -287,7 +298,7 @@ class Session:
 
     def save(self, number):
         h = self.find(number)
-        if h is not None:
+        if h is not None and h.need_save_resume_data():
             h.save_resume_data(lt.save_resume_flags_t.save_info_dict)
 
     def unload(self, number):
