@@ -17,6 +17,7 @@ Item {
     property var pending: []
     property int falls: 0
     signal refused(string why, string op)
+    signal looked(var m)
 
     function send(o: var): void {
         const line = JSON.stringify(o);
@@ -37,6 +38,7 @@ Item {
                 if (!m) return;
                 if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.ready = true; root.falls = 0; }
                 else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
+                else if (m.ev === "looked") root.looked(m);
                 else if (m.ev === "refused") root.refused(m.why, m.op || "");
             }
         }

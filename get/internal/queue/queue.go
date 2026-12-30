@@ -384,6 +384,9 @@ func (q *Queue) Relink(id int64, link string) error {
 			if !fetch.SameSite(j.URL, link) {
 				j.Visit = fetch.Visit{}
 			}
+			if j.Media != nil && j.URL != link {
+				q.forget(j)
+			}
 			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
 		}
 	})

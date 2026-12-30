@@ -20,6 +20,7 @@ depends=(
     'grim'
     'cava'
     'ffmpeg'
+    'yt-dlp'
     'libqalculate'
     'networkmanager'
     'iw'

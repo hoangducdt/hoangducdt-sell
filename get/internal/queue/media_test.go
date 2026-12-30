@@ -121,3 +121,18 @@ func TestSubtitleNamesCannotCarryAnything(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAVideoWithANewLinkStartsAfresh(t *testing.T) {
+	q, dir, _ := studio(t)
+	id, _ := q.AddMedia("https://video.example/slow", "", "tên", "", fetch.Visit{}, &fetch.Media{})
+	until(t, "some of it", func() bool { jobs, _ := q.List(); return jobs[0].Got == 10 })
+	q.Pause(id)
+	until(t, "stopped", func() bool { moving, _ := q.Busy(); return !moving })
+	if err := q.Relink(id, "https://video.example/new"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if got := names(t, dir); got != "tên.mp4" {
+		t.Fatal("parts of the old video are left: ", got)
+	}
+}

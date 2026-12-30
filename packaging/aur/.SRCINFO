@@ -22,6 +22,7 @@ pkgbase = hoangducdt-sell-git
 	depends = grim
 	depends = cava
 	depends = ffmpeg
+	depends = yt-dlp
 	depends = libqalculate
 	depends = networkmanager
 	depends = iw

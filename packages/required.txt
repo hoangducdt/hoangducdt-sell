@@ -13,6 +13,7 @@ wl-clipboard
 grim
 cava                      # sóng nhạc
 ffmpeg
+yt-dlp
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager

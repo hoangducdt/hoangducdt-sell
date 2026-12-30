@@ -88,3 +88,13 @@ test("GetWindow takes the add form's readiness and hash from addForm only", () =
     assert.doesNotMatch(qml, /D\.hashOf\(/);
     assert.match(qml, /D\.addForm\(/);
 });
+
+test("a video: playlists are known by their name, the choices follow what the page offers", () => {
+    assert.ok(D.looksVideo("https://x.example/a/master.m3u8?t=1"));
+    assert.ok(!D.looksVideo("https://x.example/a.zip?x=.m3u8"));
+    assert.deepEqual(D.qualities({ heights: [1080, 720] }), [0, 1080, 720, -1]);
+    assert.deepEqual(D.qualities(null), []);
+    assert.deepEqual(D.mediaOf(0, []), {});
+    assert.deepEqual(D.mediaOf(720, ["vi"]), { quality: 720, subs: ["vi"] });
+    assert.deepEqual(D.toggled(D.toggled([], "vi"), "vi"), []);
+});
