@@ -121,3 +121,7 @@ test("orbit links draw once and stop while Theme.calm, and draw again when what 
     assert.match(q, /onLinksChanged: if \(live\) requestPaint\(\)/);
     assert.match(q, /function onCalmChanged\(\): void \{ if \(root\.live\) root\.requestPaint\(\); \}/);
 });
+
+test("a command waiting on the window-session save is kept while a save is already being written (B12)", () => {
+    assert.match(read("services/WinSession.qml"), /function saveThen\(argv: var\): void \{\s*if \(writer\.running\) \{ if \(argv\) after = argv; return; \}/);
+});
