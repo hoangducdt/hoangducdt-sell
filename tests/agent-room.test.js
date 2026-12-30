@@ -228,18 +228,27 @@ test("mã vào phòng tạo một lần rồi giữ nguyên, chỉ chủ máy đ
     assert.equal(fs.statSync(path.join(base, ".ma-vao-phong")).mode & 0o777, 0o600);
 });
 
-test("đoạn nghe được chép vào phòng và phát lại được; tên lạ, liên kết, loại tệp khác bị từ chối", async t => {
-    const { base, dir } = room(t), port = await start(t, { root: base }), wav = path.join(base, "a b.wav"), box = path.join(dir, "am-thanh");
-    fs.writeFileSync(wav, "RIFF-goc");
+test("trang phòng luôn có đủ tab Trò chuyện và tab Media", async t => {
+    const port = await start(t, { root: room(t).base }), { text } = await request(port, "GET", "/");
+    for (const [tab, label] of [["chat", "Trò chuyện"], ["media", "Media"]]) assert.match(text, new RegExp(`<button type="button" data-view="${tab}" aria-pressed="\\w+">${label}</button>`));
+});
+
+test("âm thanh, ảnh, video được chép vào phòng và mở lại được; tên lạ, liên kết, loại tệp khác bị từ chối", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base }), wav = path.join(base, "a b.wav"), box = path.join(dir, "media"), png = path.join(base, "man hinh.PNG"), mp4 = path.join(base, "quay.mp4");
+    fs.writeFileSync(wav, "RIFF-goc"); fs.writeFileSync(png, "anh"); fs.writeFileSync(mp4, "phim");
     const say = (...a) => spawnSync(process.execPath, [TOOL, "say", "thu", "lam", ...a, "--root", base], { encoding: "utf8", input: "Nghe thử câu 6\n" });
-    assert.equal(say("--listen", `Bản gốc=${wav}`, "--listen", `Bản mới=${wav}`).status, 0);
-    const files = [...R.messages(dir)[0].body.matchAll(/^!\[(.+)\]\(am-thanh\/(.+)\)$/gm)];
-    assert.deepEqual(files.map(f => f.slice(1)), [["Bản gốc", "15e824b42147315f.wav"], ["Bản mới", "15e824b42147315f.wav"]]);
-    const get = name => request(port, "GET", `/api/room/thu/audio/${encodeURIComponent(name)}`), heard = await get("15e824b42147315f.wav");
+    assert.equal(say("--media", `Bản gốc=${wav}`, "--listen", `Bản lồng=${wav}`, "--media", `Trang phòng=${png}`, "--media", `Cảnh quay=${mp4}`).status, 0);
+    const files = [...R.messages(dir)[0].body.matchAll(/^!\[(.+)\]\(media\/(.+)\)$/gm)];
+    assert.deepEqual(files.map(f => f[1]), ["Bản gốc", "Bản lồng", "Trang phòng", "Cảnh quay"]);
+    const get = name => request(port, "GET", `/api/room/thu/media/${encodeURIComponent(name)}`), heard = await get(files[0][2]);
     assert.deepEqual([heard.code, heard.headers["content-type"], heard.text], [200, "audio/wav", "RIFF-goc"]);
+    const seen = await Promise.all(files.slice(2).map(f => get(f[2])));
+    assert.deepEqual(seen.map(r => [r.code, r.headers["content-type"], r.text]), [[200, "image/png", "anh"], [200, "video/mp4", "phim"]]);
+    fs.mkdirSync(path.join(dir, "am-thanh")); fs.writeFileSync(path.join(dir, "am-thanh", "cu.wav"), "cu");
+    assert.equal((await get("cu.wav")).text, "cu", "tệp của phòng mở trước khi có thư mục media");
     fs.symlinkSync(wav, path.join(box, "lien-ket.wav")); fs.writeFileSync(path.join(box, "x.html"), "x");
-    for (const bad of ["../phong.json", "../../a b.wav", "lien-ket.wav", "x.html", "khong-co.wav"]) assert.equal((await get(bad)).code, 404, bad);
-    assert.equal(say("--listen", `Ghi chú=${path.join(base, "topic.md")}`).status, 1);
+    for (const bad of ["../phong.json", "../../a b.wav", "lien-ket.wav", "x.html", "x.svg", "khong-co.wav"]) assert.equal((await get(bad)).code, 404, bad);
+    assert.equal(say("--media", `Ghi chú=${path.join(base, "topic.md")}`).status, 1);
     assert.equal(R.messages(dir).length, 1);
 });
 
