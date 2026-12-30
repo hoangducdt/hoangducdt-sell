@@ -216,7 +216,12 @@ ShellRoot {
         function set(path: string): void { Wallpaper.trySet(path); }
         function next(): void { Wallpaper.next(); }
         function current(): string { return Wallpaper.current; }
-        function resolution(screens: string, value: string): void { ScaledVideos.setChoice(screens ? screens.split(",") : [], JSON.parse(value)); }
+        function resolution(screens: string, value: string): string {
+            let v;
+            try { v = JSON.parse(value); } catch (e) { return "bad value: " + e.message; }
+            ScaledVideos.setChoice(screens ? screens.split(",") : [], v);
+            return "ok";
+        }
         function status(): string { return JSON.stringify({ playback: Wallpaper.playback, scaled: { choice: ScaledVideos.choice, working: ScaledVideos.working, queue: ScaledVideos.queue.length, failed: Object.keys(ScaledVideos.done).filter(k => ScaledVideos.done[k] === false) } }); }
         function toggle(): void { ShellState.toggle("wallpaper", ""); }
         function onlineLoad(source: string, query: string): void { OnlineWalls.load(source, query); }

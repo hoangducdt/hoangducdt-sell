@@ -125,3 +125,7 @@ test("orbit links draw once and stop while Theme.calm, and draw again when what 
 test("a command waiting on the window-session save is kept while a save is already being written (B12)", () => {
     assert.match(read("services/WinSession.qml"), /function saveThen\(argv: var\): void \{\s*if \(writer\.running\) \{ if \(argv\) after = argv; return; \}/);
 });
+
+test("wallpaper resolution over IPC: a value that is not JSON is refused with a reason, not a thrown error (F8)", () => {
+    assert.match(read("shell.qml"), /function resolution\(screens: string, value: string\): string \{\s*let v;\s*try \{ v = JSON\.parse\(value\); \} catch \(e\) \{ return "bad value: " \+ e\.message; \}/);
+});
