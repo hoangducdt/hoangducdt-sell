@@ -10,6 +10,7 @@ import qs.components
 import ".."
 import "../../../lib/sounds.js" as SL
 import "../../../lib/audioports.js" as AP
+import "../../../lib/audiometer.js" as AM
 import "../../../lib/proc.js" as Proc
 
 ColumnLayout {
@@ -21,19 +22,75 @@ ColumnLayout {
     readonly property var streams: Audio.appStreams
 
     function label(n: var): string { return n.description || n.nickname || n.name; }
+    function runPactl(argv: var): void {
+        if (!argv || !argv.length) return;
+        pactlAct.command = Proc.run(argv);
+        pactlAct.running = true;
+    }
+    function meterOf(key: string): real { return levels[key] ?? 0; }
 
     spacing: Theme.spacing.small
 
     PwObjectTracker { objects: page.streams.concat(page.sinks).concat(page.sources) }
 
     property var ports: []
+    property var inputPorts: []
     property var appSinks: []
-    property string sinksJson: ""
+    property var sinkList: []
+    property var sourceList: []
     property var routes: ({})
-    onStreamsChanged: if (!portsRead.running) portsRead.running = true
+    property var recs: []
+    property var cardList: []
+    property bool showMonitors: false
+    property bool meterOn: true
+    property var levels: ({})
+    readonly property var meterTargets: AM.targetsFor(audioTabs.current, sinkList, sourceList, streams, routes, recs, showMonitors)
+    onStreamsChanged: if (!pactlSnap.running) pactlSnap.running = true
+
+    Process {
+        id: pactlSnap
+        running: true
+        command: Proc.run(AP.snapshotArgv())
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const snap = AP.parseSnapshot(text);
+                page.ports = AP.outputs(snap.sinks);
+                page.inputPorts = AP.inputPorts(snap.sources);
+                page.appSinks = AP.sinks(snap.sinks);
+                page.sinkList = AP.sinkDetails(snap.sinks);
+                page.sourceList = AP.sourceDetails(snap.sources);
+                page.routes = AP.routeDetails(snap.sinks, snap.inputs);
+                page.recs = AP.recordings(snap.sources, snap.outputs);
+                page.cardList = AP.cards(snap.cards);
+            }
+        }
+    }
+    Process { id: pactlAct; onExited: pactlSnap.running = true }
+    Process {
+        id: meterProc
+        running: page.visible && page.meterOn && page.meterTargets.length > 0
+        command: Proc.guarded(AM.meterArgv(Quickshell.shellDir + "/scripts/audio-meter.py", page.meterTargets))
+        stdout: SplitParser {
+            onRead: line => {
+                const m = AM.parseLine(line);
+                if (!m) return;
+                const next = Object.assign({}, page.levels);
+                next[m.key] = m.level;
+                page.levels = next;
+            }
+        }
+    }
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Đầu ra"), icon: "speaker" }, { label: I18n.tr("Hiệu ứng âm thanh"), icon: "graphic_eq" }, { label: I18n.tr("Đầu vào"), icon: "mic" }, { label: I18n.tr("Ứng dụng"), icon: "apps" }]
+        id: audioTabs
+        tabs: [
+            { label: I18n.tr("Đầu ra"), icon: "speaker" },
+            { label: I18n.tr("Hiệu ứng âm thanh"), icon: "graphic_eq" },
+            { label: I18n.tr("Đầu vào"), icon: "mic" },
+            { label: I18n.tr("Ứng dụng"), icon: "apps" },
+            { label: I18n.tr("Thu âm"), icon: "radio_button_checked" },
+            { label: I18n.tr("Cấu hình"), icon: "tune" }
+        ]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -70,6 +127,10 @@ ColumnLayout {
             SettingRow {
                 icon: "graphic_eq"; title: I18n.tr("Hiện âm lượng bằng dB"); description: I18n.tr("Trên bar: 0 dB = 100 %")
                 CfgSwitch { key: "audio.showDb"; def: false }
+            }
+            SettingRow {
+                icon: "equalizer"; title: I18n.tr("Thước đo mức âm thanh"); description: I18n.tr("Hiện thanh mức tín hiệu theo thời gian thực cho thiết bị và luồng âm thanh")
+                StyledSwitch { checked: page.meterOn; onToggled: page.meterOn = checked }
             }
             SettingRow {
                 icon: "visibility_off"; title: I18n.tr("Thiết bị phát ẩn khỏi danh sách nhanh")
@@ -125,26 +186,6 @@ ColumnLayout {
                 CfgSwitch { key: "media.resumeOnUnlock"; def: false }
             }
 
-            Process {
-                id: portsRead
-                running: true
-                command: Proc.run(AP.listArgv())
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        page.ports = AP.outputs(text);
-                        page.appSinks = AP.sinks(text);
-                        page.sinksJson = text;
-                        inputsRead.running = true;
-                    }
-                }
-            }
-            Process { id: portSet; onExited: portsRead.running = true }
-            Process {
-                id: inputsRead
-                command: Proc.run(AP.inputsArgv())
-                stdout: StdioCollector { onStreamFinished: page.routes = AP.routes(page.sinksJson, text) }
-            }
-            Process { id: appMove; onExited: portsRead.running = true }
             Repeater {
                 model: page.ports
                 SettingRow {
@@ -158,9 +199,52 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: modelData.name === portRow.modelData.active ? "check" : ""
-                            onClicked: if (!portSet.running && modelData.name !== portRow.modelData.active) {
-                                portSet.command = AP.setArgv(portRow.modelData.sink, modelData.name);
-                                portSet.running = true;
+                            onClicked: if (!pactlAct.running && modelData.name !== portRow.modelData.active) page.runPactl(AP.setArgv(portRow.modelData.sink, modelData.name))
+                        }
+                    }
+                }
+            }
+
+            Repeater {
+                model: page.sinkList
+                ColumnLayout {
+                    id: sinkCard
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+                    SettingRow {
+                        icon: "speaker"
+                        title: sinkCard.modelData.label
+                        description: sinkCard.modelData.name
+                    }
+                    AudioMeterBar {
+                        visible: page.meterOn
+                        level: page.meterOf("s:" + sinkCard.modelData.monitor)
+                    }
+                    AudioChannelsRow {
+                        channels: sinkCard.modelData.channels
+                        onApplied: pcts => page.runPactl(AP.setSinkVolumeArgv(sinkCard.modelData.name, pcts))
+                    }
+                    SettingRow {
+                        visible: sinkCard.modelData.digital
+                        icon: "surround_sound"
+                        title: I18n.tr("Truyền thẳng codec số")
+                        Flow {
+                            Layout.preferredWidth: 360
+                            spacing: Theme.spacing.small
+                            Repeater {
+                                model: AP.PASSTHROUGH_FORMATS
+                                Chip {
+                                    required property var modelData
+                                    readonly property bool on: sinkCard.modelData.formats.indexOf(modelData.id) >= 0
+                                    text: modelData.label
+                                    selected: on
+                                    onClicked: {
+                                        const cur = sinkCard.modelData.formats.filter(f => f !== "pcm");
+                                        const next = on ? cur.filter(f => f !== modelData.id) : cur.concat([modelData.id]);
+                                        page.runPactl(AP.setSinkFormatsArgv(sinkCard.modelData.index, next));
+                                    }
+                                }
                             }
                         }
                     }
@@ -220,7 +304,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: Audio.micMuted ? "mic_off" : "mic"; title: I18n.tr("Âm lượng micro")
-                ValueSlider { from: 0; to: 100; suffix: "%"; value: Audio.micVolume * 100; onMoved: v => Audio.setMicVolume(v / 100) }
+                ValueSlider { from: 0; to: 150; suffix: "%"; value: Audio.micVolume * 100; onMoved: v => Audio.setMicVolume(v / 100) }
                 StyledSwitch { checked: !Audio.micMuted; onToggled: Audio.toggleMicMute() }
             }
             SettingRow {
@@ -237,6 +321,55 @@ ColumnLayout {
                 }
                 StyledSwitch { enabled: MicClean.usable; checked: MicClean.enabled; onToggled: MicClean.setEnabled(checked) }
             }
+            SettingRow {
+                icon: "hearing"; title: I18n.tr("Hiện nguồn Monitor"); description: I18n.tr("Hiện cả nguồn thu âm thanh phát ra từ loa để theo dõi hoặc ghi âm hệ thống")
+                StyledSwitch { checked: page.showMonitors; onToggled: page.showMonitors = checked }
+            }
+            Repeater {
+                model: page.inputPorts
+                SettingRow {
+                    id: inPortRow
+                    required property var modelData
+                    icon: "settings_input_component"
+                    title: I18n.tr("Cổng vào: ") + modelData.label
+                    Repeater {
+                        model: inPortRow.modelData.ports
+                        Chip {
+                            required property var modelData
+                            text: modelData.label
+                            icon: modelData.name === inPortRow.modelData.active ? "check" : ""
+                            onClicked: if (!pactlAct.running && modelData.name !== inPortRow.modelData.active) page.runPactl(AP.setSourcePortArgv(inPortRow.modelData.source, modelData.name))
+                        }
+                    }
+                }
+            }
+            Repeater {
+                model: page.sourceList.filter(s => page.showMonitors || !s.isMonitor)
+                ColumnLayout {
+                    id: srcCard
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+                    SettingRow {
+                        icon: srcCard.modelData.isMonitor ? "hearing" : "mic"
+                        title: srcCard.modelData.label
+                        description: srcCard.modelData.name
+                        IconButton {
+                            icon: srcCard.modelData.mute ? "mic_off" : "mic"
+                            padding: 4
+                            onClicked: page.runPactl(AP.setSourceMuteArgv(srcCard.modelData.name, !srcCard.modelData.mute))
+                        }
+                    }
+                    AudioMeterBar {
+                        visible: page.meterOn
+                        level: page.meterOf("s:" + srcCard.modelData.name)
+                    }
+                    AudioChannelsRow {
+                        channels: srcCard.modelData.channels
+                        onApplied: pcts => page.runPactl(AP.setSourceVolumeArgv(srcCard.modelData.name, pcts))
+                    }
+                }
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -250,7 +383,7 @@ ColumnLayout {
                   required property var modelData
                   readonly property var route: page.routes[String(modelData.id)] ?? null
                   Layout.fillWidth: true
-                  spacing: 0
+                  spacing: 2
                   SettingRow {
                     readonly property var modelData: appItem.modelData
                     readonly property var app: Audio.streamApp(modelData)
@@ -258,8 +391,16 @@ ColumnLayout {
                     image: app.image
                     title: app.name
                     description: app.media
-                    ValueSlider { from: 0; to: 100; suffix: "%"; value: (modelData.audio?.volume ?? 0) * 100; onMoved: v => { if (modelData.audio) modelData.audio.volume = v / 100; } }
+                    ValueSlider { from: 0; to: 150; suffix: "%"; value: (modelData.audio?.volume ?? 0) * 100; onMoved: v => { if (modelData.audio) modelData.audio.volume = v / 100; } }
                     IconButton { icon: modelData.audio?.muted ? "volume_off" : "volume_up"; padding: 4; onClicked: modelData.audio.muted = !modelData.audio.muted }
+                  }
+                  AudioMeterBar {
+                    visible: page.meterOn && appItem.route !== null
+                    level: appItem.route ? page.meterOf("i:" + appItem.route.input) : 0
+                  }
+                  AudioChannelsRow {
+                    channels: appItem.route ? appItem.route.channels : []
+                    onApplied: pcts => { if (appItem.route) page.runPactl(AP.setSinkInputVolumeArgv(appItem.route.input, pcts)); }
                   }
                   SettingRow {
                     visible: appItem.route !== null && page.appSinks.length > 0
@@ -271,13 +412,133 @@ ColumnLayout {
                             required property var modelData
                             text: modelData.label
                             icon: appItem.route && modelData.name === appItem.route.sink ? "check" : ""
-                            onClicked: if (!appMove.running && appItem.route && modelData.name !== appItem.route.sink) {
-                                appMove.command = AP.moveArgv(appItem.route.input, modelData.name);
-                                appMove.running = true;
-                            }
+                            onClicked: if (!pactlAct.running && appItem.route && modelData.name !== appItem.route.sink) page.runPactl(AP.moveArgv(appItem.route.input, modelData.name))
                         }
                     }
                   }
+                }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "Thu âm" }
+            SettingRow {
+                icon: "refresh"; title: I18n.tr("Luồng đang thu âm")
+                description: I18n.tr("Chỉnh âm lượng, tắt tiếng và chọn nguồn thu (gồm cả Monitor) cho từng ứng dụng")
+                Chip { icon: "refresh"; text: I18n.tr("Làm mới"); onClicked: pactlSnap.running = true }
+            }
+            StyledText { visible: page.recs.length === 0; text: I18n.tr("Không có ứng dụng nào đang thu âm"); color: Theme.colors.m3onSurfaceVariant }
+            Repeater {
+                model: page.recs
+                ColumnLayout {
+                    id: recItem
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+                    SettingRow {
+                        icon: "mic"
+                        title: recItem.modelData.name
+                        description: recItem.modelData.media
+                        ValueSlider {
+                            from: 0; to: 150; suffix: "%"
+                            value: recItem.modelData.volume
+                            onMoved: v => page.runPactl(AP.setSourceOutputVolumeArgv(recItem.modelData.index, [Math.round(v)]))
+                        }
+                        IconButton {
+                            icon: recItem.modelData.mute ? "mic_off" : "mic"
+                            padding: 4
+                            onClicked: page.runPactl(AP.setSourceOutputMuteArgv(recItem.modelData.index, !recItem.modelData.mute))
+                        }
+                    }
+                    AudioMeterBar {
+                        visible: page.meterOn && recItem.modelData.source !== ""
+                        level: page.meterOf("s:" + recItem.modelData.source)
+                    }
+                    AudioChannelsRow {
+                        channels: recItem.modelData.channels
+                        onApplied: pcts => page.runPactl(AP.setSourceOutputVolumeArgv(recItem.modelData.index, pcts))
+                    }
+                    SettingRow {
+                        visible: page.sourceList.length > 0
+                        icon: "settings_input_mic"
+                        title: I18n.tr("Thu từ")
+                        Flow {
+                            Layout.preferredWidth: 400
+                            spacing: Theme.spacing.small
+                            Repeater {
+                                model: page.sourceList
+                                Chip {
+                                    required property var modelData
+                                    text: modelData.label
+                                    icon: modelData.name === recItem.modelData.source ? "check" : (modelData.isMonitor ? "hearing" : "mic")
+                                    selected: modelData.name === recItem.modelData.source
+                                    onClicked: if (!pactlAct.running && modelData.name !== recItem.modelData.source) page.runPactl(AP.moveSourceOutputArgv(recItem.modelData.index, modelData.name))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing.small
+            SectionTitle { text: "Cấu hình" }
+            SettingRow {
+                icon: "tune"; title: I18n.tr("Card âm thanh")
+                description: I18n.tr("Chọn hồ sơ phần cứng (A2DP, HFP, 5.1, Pro Audio, Tắt) và bù độ trễ cho từng cổng")
+                Chip { icon: "refresh"; text: I18n.tr("Làm mới"); onClicked: pactlSnap.running = true }
+            }
+            StyledText { visible: page.cardList.length === 0; text: I18n.tr("Chưa thấy card âm thanh nào"); color: Theme.colors.m3onSurfaceVariant }
+            Repeater {
+                model: page.cardList
+                ColumnLayout {
+                    id: cardItem
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+                    SettingRow {
+                        icon: "developer_board"
+                        title: cardItem.modelData.label
+                        description: cardItem.modelData.name
+                    }
+                    SettingRow {
+                        icon: "tune"
+                        title: I18n.tr("Hồ sơ")
+                        Flow {
+                            Layout.preferredWidth: 420
+                            spacing: Theme.spacing.small
+                            Repeater {
+                                model: cardItem.modelData.profiles
+                                Chip {
+                                    required property var modelData
+                                    text: modelData.label
+                                    icon: modelData.name === cardItem.modelData.activeProfile ? "check" : ""
+                                    selected: modelData.name === cardItem.modelData.activeProfile
+                                    enabled: modelData.available || modelData.name === cardItem.modelData.activeProfile
+                                    onClicked: if (!pactlAct.running && modelData.name !== cardItem.modelData.activeProfile) page.runPactl(AP.setCardProfileArgv(cardItem.modelData.name, modelData.name))
+                                }
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: cardItem.modelData.ports
+                        SettingRow {
+                            required property var modelData
+                            icon: "av_timer"
+                            title: I18n.tr("Độ trễ: ") + modelData.label
+                            ValueSlider {
+                                from: -500
+                                to: 500
+                                stepSize: 5
+                                decimals: 0
+                                suffix: " ms"
+                                value: modelData.latencyMs
+                                onMoved: v => page.runPactl(AP.setLatencyOffsetArgv(cardItem.modelData.name, modelData.name, Math.round(v)))
+                            }
+                        }
+                    }
                 }
             }
         }

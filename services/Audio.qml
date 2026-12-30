@@ -74,7 +74,7 @@ Singleton {
     }
     function setMicVolume(v: real): void {
         if (source?.audio)
-            source.audio.volume = Math.max(0, Math.min(1, v));
+            source.audio.volume = Math.max(0, Math.min(1.5, v));
     }
 
     function icon(): string {
