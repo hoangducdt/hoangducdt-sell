@@ -20,7 +20,7 @@ StyledRect {
     readonly property bool paused: modelData.state === "T"
     readonly property bool can: Ps.stoppable(modelData, table.shellPid)
 
-    Layout.fillWidth: true
+    width: ListView.view ? ListView.view.width : (parent ? parent.width : 0)
     implicitHeight: 40 + (menu ? 40 : 0) + (opened ? members.implicitHeight + 8 : 0)
     radius: Theme.rounding.small
     color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
@@ -41,8 +41,10 @@ StyledRect {
         anchors.rightMargin: Theme.padding.small
         spacing: Theme.spacing.normal
         StyledText {
-            Layout.fillWidth: true; elide: Text.ElideRight
-            text: root.modelData.name + (root.modelData.twin ? "  " + root.modelData.pid : "") + (root.many ? "  · " + I18n.tr("%1 tiến trình").arg(root.modelData.members.length) : "") + (root.paused ? "  · " + I18n.tr("đã tạm dừng") : "")
+            Layout.fillWidth: true
+            Layout.leftMargin: Math.min(6, root.modelData.depth || 0) * 14
+            elide: Text.ElideRight
+            text: ((root.modelData.depth || 0) > 0 ? "└ " : "") + root.modelData.name + (root.modelData.twin ? "  " + root.modelData.pid : "") + (root.many ? "  · " + I18n.tr("%1 tiến trình").arg(root.modelData.members.length) : "") + (root.paused ? "  · " + I18n.tr("đã tạm dừng") : "")
             color: root.paused ? Theme.colors.m3tertiary : Theme.colors.m3onSurface
         }
         StyledText { visible: !root.table.view.group; Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: root.modelData.pid; size: "small"; color: Theme.colors.m3outline; font.family: Theme.monoFamily }

@@ -29,6 +29,7 @@ ColumnLayout {
     property var netTable: ({})
     property real lastSampleMs: 0
     property bool allUsers: false
+    property bool treeMode: false
     property string query: ""
     property int samples: 0
     readonly property var gpuTable: Gpu.together(pmonTable, fdTable)
@@ -38,7 +39,7 @@ ColumnLayout {
     readonly property string missing: Gpu.missing(known, samples)
     onGpuTableChanged: known = Gpu.seen(known, gpuTable)
     readonly property var list: Ps.withIo(Ps.withGpu(all, gpuTable), pioTable, netTable)
-    readonly property var rows: Ps.filterRows(Ps.sorted(view.group ? Ps.byApp(list, parents) : Ps.alone(list), view.sort), query)
+    readonly property var rows: Ps.filterRows(view.group ? Ps.sorted(Ps.byApp(list, parents), view.sort) : (treeMode ? Ps.asTree(list, parents, view.sort) : Ps.sorted(Ps.alone(list), view.sort)), query)
     readonly property real stopSpace: stopWidth.implicitWidth
     property bool more: false
     property string opened: ""
@@ -167,10 +168,20 @@ ColumnLayout {
             onClicked: { root.allUsers = !root.allUsers; if (!sampler.running) sampler.running = true; }
         }
         Chip {
+            icon: "account_tree"
+            text: I18n.tr("Cây tiến trình")
+            selected: root.treeMode && !root.view.group
+            onClicked: {
+                root.menu = ""; root.asking = "";
+                if (root.view.group) { Config.set("dashboard.perf.group", false); root.treeMode = true; }
+                else root.treeMode = !root.treeMode;
+            }
+        }
+        Chip {
             icon: "stacks"
             text: I18n.tr("Gom theo ứng dụng")
             selected: root.view.group
-            onClicked: { root.menu = ""; root.asking = ""; Config.set("dashboard.perf.group", !root.view.group); }
+            onClicked: { root.menu = ""; root.asking = ""; if (!root.view.group) root.treeMode = false; Config.set("dashboard.perf.group", !root.view.group); }
         }
     }
     StyledRect {
@@ -272,9 +283,15 @@ ColumnLayout {
         Item { Layout.preferredWidth: stopWidth.implicitWidth; Layout.preferredHeight: 1 }
         Chip { id: stopWidth; visible: false; icon: "dangerous"; text: I18n.tr("Buộc dừng") }
     }
-    Repeater {
-        model: Ps.shown(root.rows, root.more ? 40 : 8)
-        PerfRow { table: root }
+    ListView {
+        Layout.fillWidth: true
+        Layout.preferredHeight: root.more ? Math.min(contentHeight, 480) : contentHeight
+        clip: true
+        spacing: 2
+        interactive: root.more
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.more ? root.rows : Ps.shown(root.rows, 8)
+        delegate: PerfRow { table: root }
     }
     Chip {
         visible: root.rows.length > 8

@@ -24,7 +24,7 @@ ColumnLayout {
     property var detailData: null
     readonly property var shownList: {
         const f = PE.filterServices(list, query);
-        return more ? f.slice(0, 120) : f.slice(0, 20);
+        return more ? f : f.slice(0, 20);
     }
 
     spacing: Theme.spacing.small
@@ -184,14 +184,20 @@ ColumnLayout {
         text: root.list.length ? I18n.tr("Không có dịch vụ nào khớp") : I18n.tr("Không đọc được danh sách dịch vụ")
         color: Theme.colors.m3onSurfaceVariant
     }
-    Repeater {
+    ListView {
+        Layout.fillWidth: true
+        Layout.preferredHeight: root.more ? Math.min(contentHeight, 480) : contentHeight
+        clip: true
+        spacing: Theme.spacing.small
+        interactive: root.more
+        boundsBehavior: Flickable.StopAtBounds
         model: root.shownList
-        StyledRect {
+        delegate: StyledRect {
             id: svcRow
             required property var modelData
             readonly property bool running: modelData.active === "active"
             readonly property bool enabled: modelData.fileState === "enabled"
-            Layout.fillWidth: true
+            width: ListView.view.width
             implicitHeight: 42
             radius: Theme.rounding.small
             color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
