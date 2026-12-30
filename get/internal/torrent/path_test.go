@@ -61,7 +61,7 @@ func TestAFileOrFolderAlreadyInTheDownloadFolderIsNeverOverwritten(t *testing.T)
 	if root != "bao-cao (1).bin" || renames[0] != "bao-cao (1).bin" {
 		t.Fatalf("%s %v", root, renames)
 	}
-	files := []Entry{{Path: "gói/a"}, {Path: "gói/.pad/0", Pad: true}, {Path: "gói/s/​b"}}
+	files := []Entry{{Path: "gói/a"}, {Path: "gói/.pad/0", Pad: true}, {Path: "gói/s/\u200bb"}}
 	root, renames = Place(dir, files, map[int]string{2: "gói/s/b"})
 	if root != "gói (2)" || renames[0] != "gói (2)/a" || renames[2] != "gói (2)/s/b" || renames[1] != "" {
 		t.Fatalf("%s %v", root, renames)

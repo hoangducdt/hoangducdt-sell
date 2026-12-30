@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,5 +221,48 @@ func TestOnlyMagnetsAndLocalTorrentFilesAreSources(t *testing.T) {
 		if got := IsMagnet(c.in) || IsFile(c.in); got != c.ok {
 			t.Errorf("%q: %v", c.in, got)
 		}
+	}
+}
+
+func TestAFolderOfTheSameNameIsLeftAsItWasAndTheTorrentGoesBesideIt(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 0, 1<<20)
+	e := engine(t)
+	dir := t.TempDir()
+	mine := []byte("của người dùng\n")
+	if err := os.MkdirAll(filepath.Join(dir, "gói", "sub"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"gói/a.bin", "gói/sub/c.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, p), mine, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := job(s.Torrent, dir)
+	f.Torrent.Pick = true
+	task := NewTask(f, e, Settings{Peers: []string{"127.0.0.1:" + strconv.Itoa(s.Port)}}, nil)
+	stop, done := run(task)
+	waitFor(t, "metadata", func() bool { return len(task.File().Torrent.Files) == 3 })
+	if err := task.Want([]bool{true, true, true}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the download", func() bool { return task.Seeding() })
+	stop()
+	<-done
+	for _, p := range []string{"gói/a.bin", "gói/sub/c.txt"} {
+		if raw, err := os.ReadFile(filepath.Join(dir, p)); err != nil || string(raw) != string(mine) {
+			t.Fatalf("%s of the user was changed: %v %q", p, err, raw)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "gói", "sub", "b.bin")); err == nil {
+		t.Fatal("a downloaded file went into the user's folder")
+	}
+	moved := map[string]string{}
+	for p, sum := range s.Files {
+		moved[strings.Replace(p, "gói/", "gói (1)/", 1)] = sum
+	}
+	sameFiles(t, dir, moved)
+	if task.File().Name != "gói (1)" {
+		t.Fatal(task.File().Name)
 	}
 }

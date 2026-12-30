@@ -65,6 +65,7 @@ class Job:
         self.own_trackers = None
         self.peers = []
         self.renewing = None
+        self.final = ""
         self.added = time.monotonic()
 
 
@@ -121,6 +122,9 @@ class Session:
             "alert_mask": ALERTS,
         })
 
+    def stage_path(self, job):
+        return os.path.join(self.state_dir, "stage", "%d" % job.number)
+
     def resume_path(self, job):
         return os.path.join(self.state_dir, "%d.resume" % job.number)
 
@@ -131,7 +135,11 @@ class Session:
         except Exception as e:
             say({"ev": "error", "id": number, "code": "source", "detail": str(e)})
             return
-        atp.save_path = order["dir"]
+        job.final = order["dir"]
+        stage = self.stage_path(job)
+        if not job.started_from_resume or os.path.normpath(atp.save_path or "") == stage:
+            os.makedirs(stage, mode=0o700, exist_ok=True)
+            atp.save_path = stage
         atp.storage_mode = ALLOCATE if order.get("allocate") else SPARSE
         flags = atp.flags
         flags &= ~lt.torrent_flags.auto_managed
@@ -243,6 +251,8 @@ class Session:
         priorities = [4 if i < len(want) and want[i] else 0 for i in range(count)]
         for index, path in (order.get("rename") or {}).items():
             h.rename_file(int(index), path)
+        if os.path.normpath(h.status().save_path) != os.path.normpath(job.final):
+            h.move_storage(job.final, lt.move_flags_t.fail_if_exist)
         h.prioritize_files(priorities)
         job.started = True
         job.finished = False
@@ -320,9 +330,24 @@ class Session:
         self.ses.remove_torrent(job.handle)
         say({"ev": "unloaded", "id": job.number})
 
+    def unstage(self, job):
+        stage = self.stage_path(job)
+        for root, dirs, _ in os.walk(stage, topdown=False):
+            for d in dirs:
+                try:
+                    os.rmdir(os.path.join(root, d))
+                except OSError:
+                    pass
+        try:
+            os.rmdir(stage)
+        except OSError:
+            pass
+
     def drop(self, number):
         with self.lock:
             job = self.jobs.pop(number, None)
+        if job:
+            self.unstage(job)
         if job and job.handle and job.renewing is None:
             self.ses.remove_torrent(job.handle)
         path = os.path.join(self.state_dir, "%d.resume" % number)
@@ -398,6 +423,12 @@ class Session:
                 if job and job.unloading:
                     self.forget(job)
             elif isinstance(a, (lt.file_error_alert, lt.torrent_error_alert)):
+                say({"ev": "error", "id": number, "code": "storage", "detail": a.message()})
+            elif isinstance(a, lt.storage_moved_alert):
+                job = self.jobs.get(number)
+                if job:
+                    self.unstage(job)
+            elif isinstance(a, lt.storage_moved_failed_alert):
                 say({"ev": "error", "id": number, "code": "storage", "detail": a.message()})
             elif isinstance(a, lt.torrent_removed_alert):
                 self.renewed(a)
