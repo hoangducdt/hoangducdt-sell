@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
+import qs.components
 import "../../../lib/fileops.js" as O
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/clipboard.js" as C
@@ -78,7 +79,19 @@ Item {
         said(I18n.tr("Đã thay đổi sau khi tạo; hoàn tác lần nữa để vẫn bỏ vào thùng rác"));
     }
 
-    function _share(): void { const a = O.clipWriteArgv(board.paths); if (a) Quickshell.execDetached(a); }
+    function _share(): void {
+        const text = O.uriListText(board.paths);
+        board = O.shared(board, false);
+        if (!text) return;
+        const sent = board;
+        const p = pipe.createObject(root, { command: O.clipWriteArgv(), input: text, once: true });
+        p.done.connect(code => {
+            if (code === 0) { if (root.board === sent) root.board = O.shared(sent, true); }
+            else said(I18n.tr("Không ghi được bảng tạm của hệ thống; dán trong cửa sổ này vẫn dùng danh sách vừa chọn"));
+        });
+        p.running = true;
+    }
+    Component { id: pipe; PipeProcess {} }
     function cut(paths: var): void { board = O.clip("cut", paths); _share(); said(I18n.tr("Đã cắt %1 mục").arg(board.paths.length)); }
     function copy(paths: var): void { board = O.clip("copy", paths); _share(); said(I18n.tr("Đã chép %1 mục").arg(board.paths.length)); }
     function paste(dir: string): void {

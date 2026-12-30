@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.components
 import "../lib/proc.js" as Proc
 import "../lib/clipboard.js" as C
 import "../lib/gamemode.js" as G
@@ -81,7 +82,12 @@ Singleton {
         command: Proc.haveArgv(CI.NAMES)
         stdout: StdioCollector { onStreamFinished: root.imageHave = Proc.present(text) }
     }
-    function copyText(text: string): void { Quickshell.execDetached(C.copyTextCmd(text)); }
+    function copyText(text: string): void {
+        const p = pipe.createObject(root, { command: C.copyTextArgv(), input: String(text), once: true });
+        p.done.connect(code => { if (code !== 0) console.warn("clipboard: wl-copy exited " + code); });
+        p.running = true;
+    }
+    Component { id: pipe; PipeProcess {} }
     function copySecret(text: string): void {
         if (sell) Quickshell.execDetached(CS.copySecretCmd(bin, text));
         else Quickshell.execDetached(C.copySecretCmd(text));

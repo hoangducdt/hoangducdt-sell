@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const O = require("../lib/fileops.js");
+const { spawnSync } = require("node:child_process");
 const spawnOk = c => require("node:child_process").spawnSync("sh", ["-c", "command -v " + c]).status === 0;
 
 test("request lines: copy / move with sources and target, rename, mkdir, answer, cancel", () => {
@@ -165,12 +166,23 @@ test("clipReadArgv: sh first, asks wl-paste for GNOME's list before a plain URI 
     assert.ok(a[2].indexOf("x-special/gnome-copied-files") < a[2].indexOf("text/uri-list"));
 });
 
-test("clipWriteArgv: hands the URI list to wl-copy as text/uri-list, nothing for no paths", () => {
-    const a = O.clipWriteArgv(["/a/x%20y"]);
-    assert.equal(a[0], "sh");
-    assert.ok(a[2].indexOf("wl-copy -t text/uri-list") >= 0);
-    assert.equal(a[a.length - 1], "file:///a/x%20y\r\n");
-    assert.equal(O.clipWriteArgv([]), null);
+test("clipWriteArgv / uriListText: wl-copy gets the list on stdin, so thousands of paths never hit the 128 KiB argument limit (B3)", () => {
+    assert.deepEqual(O.clipWriteArgv(), ["wl-copy", "-t", "text/uri-list"]);
+    assert.equal(O.uriListText(["/a/x%20y"]), "file:///a/x%20y\r\n");
+    const many = Array.from({ length: 5000 }, (_, i) => "/home/user/Pictures/holiday-2026/a-rather-long-file-name-" + i + ".jpg");
+    const text = O.uriListText(many);
+    assert.ok(Buffer.byteLength(text) > 131072, "the list itself is over one argument's limit");
+    const r = spawnSync("sh", ["-c", "wc -c"], { input: text, encoding: "utf8" });
+    assert.equal(Number(r.stdout.trim()), Buffer.byteLength(text), "all of it gets through a pipe");
+    assert.ok(JSON.stringify(O.clipWriteArgv()).length < 100);
+});
+
+test("pickPaste: our own list wins while it has not reached the system clipboard (still writing, or the write failed) (B3)", () => {
+    const own = O.shared(O.clip("copy", ["/a/new1", "/a/new2"]), false);
+    assert.deepEqual(O.pickPaste(own, { how: "cut", paths: ["/a/old.txt"] }), own, "never the stale cut of before");
+    const sent = O.shared(own, true);
+    assert.deepEqual(O.pickPaste(sent, { how: "cut", paths: ["/a/old.txt"] }), O.clip("cut", ["/a/old.txt"]), "once it is there, a later copy elsewhere wins");
+    assert.deepEqual(O.pickPaste(O.shared(O.clip("", []), false), { how: "copy", paths: ["/b/z"] }), O.clip("copy", ["/b/z"]));
 });
 
 test("pickPaste: our own cut wins while the system clipboard still holds the same files; files copied in another app win otherwise", () => {
