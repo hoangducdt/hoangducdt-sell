@@ -102,7 +102,7 @@ Variants {
         mask: Region {
             item: win.revealed ? hitArea : strip
         }
-        BackgroundEffect.blurRegion: Config.forScreen("dock", (modelData?.name ?? ""), "blur", true) && win.showBackground && !win.merged && win.revealed && slider.atRest
+        BackgroundEffect.blurRegion: Theme.transparency.enabled && Config.forScreen("dock", (modelData?.name ?? ""), "blur", true) && win.showBackground && !win.merged && win.revealed && slider.atRest
             ? dock.blurShape : null
 
         Item {

@@ -80,3 +80,9 @@ test("image viewer: Open with waits for the probe and asks again for the new ima
     assert.match(qml, /onStreamFinished: \{ win\.info = V\.parseInfo\(text\); if \(win\.pickerOn\) win\.findHandlers\(\); \}/);
     assert.deepEqual(qml.split("\n").filter(l => /IconButton \{/.test(l) && !/tooltip:/.test(l)), []);
 });
+
+test("the dock blurs only when the theme is see-through; its icon shadows follow the theme and performance mode (AGY-11)", () => {
+    const blur = read("modules/dock/Dock.qml").split("\n").find(l => l.includes("BackgroundEffect.blurRegion"));
+    assert.match(blur, /Theme\.transparency\.enabled/);
+    assert.match(read("modules/dock/DockItem.qml"), /layer\.enabled: root\.isApp && Theme\.shadow\.enabled && !Theme\.performance/);
+});
