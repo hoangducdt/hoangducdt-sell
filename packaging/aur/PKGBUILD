@@ -21,6 +21,7 @@ depends=(
     'cava'
     'ffmpeg'
     'yt-dlp'
+    'mpv'
     'libqalculate'
     'networkmanager'
     'iw'

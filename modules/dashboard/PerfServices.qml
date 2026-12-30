@@ -179,6 +179,11 @@ ColumnLayout {
         }
     }
 
+    StyledText {
+        visible: !svcRead.running && root.shownList.length === 0
+        text: root.list.length ? I18n.tr("Không có dịch vụ nào khớp") : I18n.tr("Không đọc được danh sách dịch vụ")
+        color: Theme.colors.m3onSurfaceVariant
+    }
     Repeater {
         model: root.shownList
         StyledRect {

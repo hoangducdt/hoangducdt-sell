@@ -95,7 +95,7 @@ ColumnLayout {
         spacing: Theme.spacing.small
         Chip { icon: "monitoring"; text: I18n.tr("Hiệu năng"); selected: root.tab === 0; onClicked: root.tab = 0 }
         Chip { icon: "list_alt"; text: I18n.tr("Tiến trình"); selected: root.tab === 1; onClicked: root.tab = 1 }
-        Chip { icon: "miscellaneous_services"; text: I18n.tr("Dịch vụ"); selected: root.tab === 2; onClicked: root.tab = 2 }
+        Chip { icon: "manufacturing"; text: I18n.tr("Dịch vụ"); selected: root.tab === 2; onClicked: root.tab = 2 }
     }
 
     UsageWidget {

@@ -14,6 +14,7 @@ grim
 cava                      # sóng nhạc
 ffmpeg
 yt-dlp
+mpv                       # lõi phát của trình phát
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager

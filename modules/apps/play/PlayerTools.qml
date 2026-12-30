@@ -1,0 +1,233 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.theme
+import qs.services
+import qs.components
+import "../../../lib/playengine.js" as E
+import "../../../lib/playconvert.js" as C
+import "../../../lib/viewer.js" as V
+import "../../../lib/datefmt.js" as Df
+import "../../../lib/proc.js" as Proc
+
+FloatingWindow {
+    id: win
+
+    required property Engine engine
+    property var eq: ({ gains: [] })
+    property var handlers: []
+    property string section: "open"
+    property string problem: ""
+    readonly property string file: engine.s.path
+    readonly property bool local: file.startsWith("/")
+    signal eqAsked(var e)
+    signal addressAsked(string text)
+    signal fileAsked
+    signal jumpAsked(real ms)
+    signal appAsked(string id)
+
+    readonly property var sections: [["open", "public", I18n.tr("Mở")], ["sound", "equalizer", I18n.tr("Âm thanh")], ["picture", "palette", I18n.tr("Hình ảnh")], ["convert", "transform", I18n.tr("Chuyển đổi")]]
+    function show(name: string): void { problem = ""; section = name; visible = true; if (name === "open") address.field.forceActiveFocus(); else if (name === "jump") when.field.forceActiveFocus(); else if (name === "picture") reread(); else if (name === "convert") limits(); }
+
+    visible: false
+    title: I18n.tr("Trình phát")
+    implicitWidth: 660
+    implicitHeight: 480
+    minimumSize: Qt.size(460, 320)
+    color: Theme.colors.m3surface
+
+    readonly property var pictureNames: [["brightness", I18n.tr("Độ sáng")], ["contrast", I18n.tr("Tương phản")], ["saturation", I18n.tr("Độ đậm màu")], ["gamma", "Gamma"], ["hue", I18n.tr("Sắc độ")]]
+    property var picture: ({})
+    function reread(): void { picture = Object.assign({}, picture); }
+    function tint(name: string, v: int): void { picture = Object.assign({}, picture, { [name]: v }); engine.put(name, v); }
+
+    property string kind: "h264"
+    property int size: 0
+    property string dir: ""
+    property real part: -1
+    property string made: ""
+    function limits(): void { if (!dir) dir = local ? V.dirOf(file) : engine.videos; }
+    function convert(): void {
+        const from = E.moment(fromBox.text), to = E.moment(toBox.text);
+        if ((fromBox.text && from < 0) || (toBox.text && to < 0) || (from >= 0 && to >= 0 && to <= from)) { problem = I18n.tr("Thời điểm chưa đúng, ví dụ 1:02:30"); return; }
+        const end = to >= 0 ? to : engine.s.length / 1000, start = Math.max(0, from), ranged = from >= 0 || to >= 0;
+        const a = C.argv({ file, kind, size, dir, from: ranged ? start : -1, to: ranged ? end : -1 });
+        if (!a) return;
+        problem = "";
+        made = "";
+        part = 0;
+        job.seconds = end - start;
+        job.command = Proc.guarded(a);
+        job.running = true;
+    }
+    Process {
+        id: job
+        property real seconds: 0
+        property bool stopped: false
+        onStarted: stopped = false
+        stdout: SplitParser { onRead: line => { const p = C.progress(line, job.seconds); if (p?.out) win.made = p.out; else if (p) win.part = p.part; } }
+        stderr: StdioCollector { id: jobErr }
+        onExited: code => { win.part = -1; if (code !== 0 && !stopped) win.problem = I18n.tr("Không chuyển đổi được") + ": " + jobErr.text.trim().split("\n").pop(); }
+    }
+
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: win.visible = false
+        ColumnLayout {
+            anchors { fill: parent; margins: Theme.padding.large }
+            spacing: Theme.spacing.normal
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: win.sections
+                    Chip { required property var modelData; icon: modelData[1]; text: modelData[2]; selected: win.section === modelData[0]; onClicked: win.show(modelData[0]) }
+                }
+            }
+            StyledText { visible: win.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.problem; color: Theme.colors.m3error }
+
+            ColumnLayout {
+                visible: win.section === "open"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.normal
+                StyledText { text: I18n.tr("Địa chỉ video, nhạc, danh sách kênh (http, rtsp, rtmp, srt, udp, smb, sftp…)"); Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant }
+                RowLayout {
+                    spacing: Theme.spacing.small
+                    InputPill { id: address; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: "https://…"; onAccepted: win.addressAsked(text) }
+                    Chip { icon: "play_arrow"; text: I18n.tr("Phát"); enabled: address.text.trim() !== ""; onClicked: win.addressAsked(address.text) }
+                }
+                StyledText { text: I18n.tr("Đĩa trong ổ"); color: Theme.colors.m3onSurfaceVariant }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Chip { icon: "album"; text: "DVD"; onClicked: win.addressAsked("dvd://") }
+                    Chip { icon: "album"; text: "Blu-ray"; onClicked: win.addressAsked("bd://") }
+                    Chip { icon: "album"; text: I18n.tr("CD nhạc"); onClicked: win.addressAsked("cdda://") }
+                    Chip { icon: "folder_open"; text: I18n.tr("Chọn video hoặc nhạc"); onClicked: win.fileAsked() }
+                }
+            }
+
+            RowLayout {
+                visible: win.section === "jump"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                InputPill { id: when; Layout.fillWidth: true; implicitHeight: 40; fontSize: Theme.fontSize.normal; placeholder: "1:02:30"; onAccepted: go.clicked() }
+                Chip { id: go; icon: "schedule"; text: I18n.tr("Tới thời điểm…"); onClicked: { const t = E.moment(when.text); if (t < 0) win.problem = I18n.tr("Thời điểm chưa đúng, ví dụ 1:02:30"); else win.jumpAsked(t * 1000); } }
+            }
+
+            Flow {
+                visible: win.section === "with"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                Repeater {
+                    model: win.section === "with" ? win.handlers.filter(h => (h.id || h).toString().indexOf("dev.hoangducdt.sell.play") < 0) : []
+                    Chip { required property var modelData; icon: "open_in_new"; text: modelData.name || modelData.id; onClicked: win.appAsked(modelData.id) }
+                }
+            }
+
+            ColumnLayout {
+                visible: win.section === "sound"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.normal
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Chip { icon: "equalizer"; text: I18n.tr("Bật"); selected: win.eq.on; onClicked: win.eqAsked(Object.assign({}, win.eq, { on: !win.eq.on })) }
+                    Repeater {
+                        model: E.PRESETS
+                        Chip { required property var modelData; text: I18n.tr(modelData.label); selected: win.eq.on && modelData.gains.every((g, i) => g === win.eq.gains[i]); onClicked: win.eqAsked(Object.assign({}, win.eq, { on: true, gains: modelData.gains.slice() })) }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 190
+                    Repeater {
+                        model: 11
+                        ColumnLayout {
+                            id: band
+                            required property int index
+                            readonly property real level: index === 0 ? win.eq.pre : win.eq.gains[index - 1] ?? 0
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; size: "small"; text: (band.level > 0 ? "+" : "") + band.level }
+                            VSlider {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.fillHeight: true
+                                from: -E.GAIN; to: E.GAIN; stepSize: 1
+                                value: band.level
+                                onMoved: v => { const g = win.eq.gains.slice(); if (band.index) g[band.index - 1] = v; win.eqAsked(Object.assign({}, win.eq, { on: true, pre: band.index ? win.eq.pre : v, gains: g })); }
+                            }
+                            StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: band.index === 0 ? I18n.tr("Tổng") : E.BANDS[band.index - 1] >= 1000 ? E.BANDS[band.index - 1] / 1000 + "k" : E.BANDS[band.index - 1] }
+                        }
+                    }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: [["level", I18n.tr("Giữ âm lượng đều")], ["squeeze", I18n.tr("Nén tiếng to nhỏ")], ["wide", I18n.tr("Mở rộng âm trường")]]
+                        Chip { required property var modelData; text: modelData[1]; selected: win.eq[modelData[0]] === true; onClicked: win.eqAsked(Object.assign({}, win.eq, { [modelData[0]]: !win.eq[modelData[0]] })) }
+                    }
+                }
+            }
+
+            GridLayout {
+                visible: win.section === "picture"
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: Theme.spacing.normal
+                Repeater {
+                    model: win.pictureNames
+                    StyledText { required property var modelData; required property int index; Layout.row: index; Layout.column: 0; text: modelData[1] }
+                }
+                Repeater {
+                    model: win.pictureNames
+                    StyledSlider { required property var modelData; required property int index; Layout.row: index; Layout.column: 1; Layout.fillWidth: true; from: -100; to: 100; stepSize: 1; value: win.picture[modelData[0]] ?? 0; onMoved: win.tint(modelData[0], Math.round(value)) }
+                }
+                Repeater {
+                    model: win.pictureNames
+                    StyledText { required property var modelData; required property int index; Layout.row: index; Layout.column: 2; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight; text: win.picture[modelData[0]] ?? 0 }
+                }
+                Chip { Layout.row: 5; Layout.column: 1; icon: "restart_alt"; text: I18n.tr("Về mặc định"); onClicked: { for (const p of win.pictureNames) win.tint(p[0], 0); } }
+            }
+
+            ColumnLayout {
+                visible: win.section === "convert"
+                Layout.fillWidth: true
+                spacing: Theme.spacing.normal
+                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: win.local ? V.nameOf(win.file) : I18n.tr("Chỉ chuyển đổi được tệp trên máy; luồng mạng thì dùng Ghi luồng đang phát") }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: C.KINDS
+                        Chip { required property var modelData; text: I18n.tr(modelData.label); selected: win.kind === modelData.id; onClicked: win.kind = modelData.id }
+                    }
+                }
+                Flow {
+                    visible: C.takesSize(win.kind)
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.small
+                    Repeater {
+                        model: C.SIZES
+                        Chip { required property int modelData; text: modelData ? modelData + "p" : I18n.tr("Cỡ gốc"); selected: win.size === modelData; onClicked: win.size = modelData }
+                    }
+                }
+                RowLayout {
+                    spacing: Theme.spacing.small
+                    StyledText { text: I18n.tr("Từ") }
+                    InputPill { id: fromBox; Layout.preferredWidth: 120; implicitHeight: 36; fontSize: Theme.fontSize.normal; placeholder: "0:00" }
+                    StyledText { text: I18n.tr("đến") }
+                    InputPill { id: toBox; Layout.preferredWidth: 120; implicitHeight: 36; fontSize: Theme.fontSize.normal; placeholder: Df.duration(win.engine.s.length / 1000) }
+                    Item { Layout.fillWidth: true }
+                    Chip { visible: win.part < 0; enabled: win.local; icon: "transform"; text: I18n.tr("Chuyển đổi"); onClicked: win.convert() }
+                    Chip { visible: win.part >= 0; icon: "close"; text: I18n.tr("Dừng") + " · " + Math.round(win.part * 100) + "%"; onClicked: { job.stopped = true; job.running = false; } }
+                }
+                StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; visible: win.made !== ""; text: I18n.tr("Đã lưu vào") + " " + win.made }
+            }
+            Item { Layout.fillHeight: true }
+        }
+    }
+}
