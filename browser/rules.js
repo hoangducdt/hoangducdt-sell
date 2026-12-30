@@ -36,6 +36,29 @@ const SellRules = (() => {
         };
     };
 
+    const streamKind = (link, type) => {
+        const t = String(type || "").split(";")[0].trim().toLowerCase();
+        let path = "";
+        try { path = new URL(link).pathname.toLowerCase(); } catch { return ""; }
+        if (/mpegurl$/.test(t) || /\.m3u8$/.test(path)) return "list";
+        if (t === "application/dash+xml" || /\.mpd$/.test(path)) return "list";
+        if (/^(video|audio)\//.test(t) && !/\.(ts|m4s|aac|vtt)$/.test(path) && t !== "video/mp2t" && t !== "video/iso.segment") return "file";
+        return "";
+    };
+
+    const remember = (list, found, most = 20) => [...list.filter((x) => x.url !== found.url), found].slice(-most);
+
+    const bestStream = (list, frame) => {
+        const near = list.filter((x) => x.frame === frame), from = near.length ? near : list;
+        return from.find((x) => x.kind === "list") || from.findLast((x) => x.kind === "file") || null;
+    };
+
+    const videoWish = (direct, stream, page) => {
+        if (direct) return { url: direct };
+        if (stream) return stream.kind === "list" ? { url: stream.url, media: {} } : { url: stream.url };
+        return web(page) ? { url: page, media: {} } : null;
+    };
+
     const cookieLine = (list) => {
         const seen = new Set();
         return list.slice().sort((a, b) => (b.path || "").length - (a.path || "").length)
@@ -54,7 +77,7 @@ const SellRules = (() => {
 
     const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [] };
 
-    return { web, absolute, largest, mediaLink, bigEnough, place, cookieLine, leaf, takes, defaults };
+    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, takes, defaults };
 })();
 
 if (typeof module !== "undefined") module.exports = SellRules;

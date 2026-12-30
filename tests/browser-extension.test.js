@@ -53,3 +53,23 @@ test("every text exists in the three languages and every text asked for exists",
     for (const k of asked) assert.ok(all[0][k], k);
     for (const why of ["host", "service", "link", "twice", "dir", "visit"]) assert.ok(all[0][`why_${why}`], why);
 });
+
+test("a video that plays in pieces: the list is taken, never one piece", () => {
+    assert.equal(R.streamKind("https://x.example/a/master.m3u8?t=1", ""), "list");
+    assert.equal(R.streamKind("https://x.example/play", "application/vnd.apple.mpegurl; charset=utf-8"), "list");
+    assert.equal(R.streamKind("https://x.example/a.mpd", "text/plain"), "list");
+    assert.equal(R.streamKind("https://x.example/7.ts", "video/mp2t"), "");
+    assert.equal(R.streamKind("https://x.example/7.m4s", "video/mp4"), "");
+    assert.equal(R.streamKind("https://x.example/film.mp4", "video/mp4"), "file");
+    assert.equal(R.streamKind("https://x.example/a.json", "application/json"), "");
+});
+
+test("of several lists the first one wins (the one that names the qualities), and a frame's own before others", () => {
+    const seen = [{ url: "m", kind: "list", frame: 0 }, { url: "hi", kind: "list", frame: 0 }, { url: "ad", kind: "file", frame: 3 }];
+    assert.equal(R.bestStream(seen, 0).url, "m");
+    assert.equal(R.bestStream(seen, 3).url, "ad");
+    assert.equal(R.bestStream([], 0), null);
+    assert.deepEqual(R.videoWish("", null, "https://v.example/watch"), { url: "https://v.example/watch", media: {} });
+    assert.deepEqual(R.videoWish("https://v.example/a.mp4", seen[0], "https://v.example/"), { url: "https://v.example/a.mp4" });
+    assert.equal(R.remember(seen, { url: "x", kind: "list", frame: 0 }, 2).length, 2);
+});

@@ -49,5 +49,8 @@
   },
   "why_visit": {
     "message": "The page's details are not valid"
+  },
+  "menuPage": {
+    "message": "Download this page's video with Sell"
   }
 }

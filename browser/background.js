@@ -5,7 +5,6 @@ if (typeof importScripts === "function") importScripts("rules.js");
 const HOST = "io.github.hoangducdt.sell_get";
 const R = globalThis.SellRules || SellRules;
 const methods = new Map();
-const ours = new Set();
 
 const settings = () => chrome.storage.local.get(R.defaults);
 
@@ -13,6 +12,26 @@ chrome.webRequest.onBeforeRequest.addListener((d) => {
     methods.set(d.url, d.method);
     if (methods.size > 500) methods.delete(methods.keys().next().value);
 }, { urls: ["http://*/*", "https://*/*"], types: ["main_frame", "sub_frame", "other"] });
+
+const spot = (tab) => `tab-${tab}`;
+
+chrome.webRequest.onHeadersReceived.addListener(async (d) => {
+    if (d.tabId < 0 || d.statusCode >= 400) return;
+    const type = d.responseHeaders?.find((h) => h.name.toLowerCase() === "content-type")?.value;
+    const kind = R.streamKind(d.url, type);
+    if (!kind) return;
+    const key = spot(d.tabId), had = (await chrome.storage.session.get({ [key]: [] }))[key];
+    await chrome.storage.session.set({ [key]: R.remember(had, { url: d.url, kind, frame: d.frameId }) });
+}, { urls: ["http://*/*", "https://*/*"], types: ["xmlhttprequest", "media", "other"] }, ["responseHeaders"]);
+
+chrome.tabs.onUpdated.addListener((id, change) => { if (change.url) chrome.storage.session.remove(spot(id)); });
+chrome.tabs.onRemoved.addListener((id) => chrome.storage.session.remove(spot(id)));
+
+async function wishFor(m, from) {
+    if (!m.video) return R.web(m.url) ? { url: m.url } : null;
+    const key = spot(from.tab.id), seen = (await chrome.storage.session.get({ [key]: [] }))[key];
+    return R.videoWish(R.web(m.url) ? m.url : "", R.bestStream(seen, from.frameId), from.frameId ? from.url : from.tab.url || from.url);
+}
 
 async function cookiesFor(url, storeId) {
     const query = { url };
@@ -27,11 +46,11 @@ async function storeOf(tab) {
     return all.find((s) => s.tabIds.includes(tab.id))?.id || "";
 }
 
-async function hand(url, { page = "", name = "", tab } = {}) {
+async function hand(url, { page = "", name = "", media, tab } = {}) {
     const visit = { agent: navigator.userAgent, cookie: await cookiesFor(url, await storeOf(tab)) };
     if (R.web(page)) visit.page = page;
     try {
-        return await chrome.runtime.sendNativeMessage(HOST, { url, name, visit }) || { ok: false, why: "service" };
+        return await chrome.runtime.sendNativeMessage(HOST, { url, name, visit, media }) || { ok: false, why: "service" };
     } catch {
         return { ok: false, why: "host" };
     }
@@ -45,7 +64,6 @@ async function badge(r) {
 }
 
 chrome.downloads.onCreated.addListener(async (item) => {
-    if (ours.has(item.url)) return;
     if (item.state && item.state !== "in_progress") return;
     const link = item.finalUrl || item.url;
     if (!R.takes(item, await settings(), methods.get(link) || methods.get(item.url))) return;
@@ -64,19 +82,23 @@ chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.removeAll(() => {
         chrome.contextMenus.create({ id: "link", title: chrome.i18n.getMessage("menuLink"), contexts: ["link"] });
         chrome.contextMenus.create({ id: "media", title: chrome.i18n.getMessage("menuMedia"), contexts: ["image", "video", "audio"] });
+        chrome.contextMenus.create({ id: "page", title: chrome.i18n.getMessage("menuPage"), contexts: ["page"] });
     });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    const page = info.frameUrl || info.pageUrl;
     const url = info.menuItemId === "link" ? info.linkUrl : info.srcUrl;
-    if (!R.web(url)) return badge({ ok: false, why: "link" });
-    await badge(await hand(url, { page: info.frameUrl || info.pageUrl, tab }));
+    const w = info.menuItemId === "page" ? { url: info.pageUrl, media: {} }
+        : info.mediaType === "video" ? await wishFor({ video: true, url }, { tab, frameId: info.frameId || 0, url: page }) : { url };
+    if (!w || !R.web(w.url)) return badge({ ok: false, why: "link" });
+    await badge(await hand(w.url, { page, name: w.media ? R.leaf(tab?.title) : "", media: w.media, tab }));
 });
 
 chrome.runtime.onMessage.addListener((m, from, answer) => {
     if (from.id !== chrome.runtime.id) return false;
-    if (m.ask === "media" && from.tab && R.web(m.url)) {
-        hand(m.url, { page: from.url, tab: from.tab }).then(answer);
+    if (m.ask === "media" && from.tab) {
+        wishFor(m, from).then((w) => (w ? hand(w.url, { page: from.url, name: w.media ? R.leaf(from.tab.title) : "", media: w.media, tab: from.tab }) : { ok: false, why: "link" })).then(answer, () => answer({ ok: false, why: "service" }));
         return true;
     }
     if (m.ask === "check" && !from.tab) {

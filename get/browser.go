@@ -14,9 +14,10 @@ import (
 const longestMessage = 1 << 20
 
 type wish struct {
-	URL   string      `json:"url"`
-	Name  string      `json:"name"`
-	Visit fetch.Visit `json:"visit"`
+	URL   string       `json:"url"`
+	Name  string       `json:"name"`
+	Visit fetch.Visit  `json:"visit"`
+	Media *fetch.Media `json:"media"`
 }
 
 type reply struct {
@@ -51,7 +52,7 @@ func grant(w wish) reply {
 		return reply{Why: "service"}
 	}
 	defer c.Close()
-	if err := json.NewEncoder(c).Encode(map[string]any{"op": "add", "url": w.URL, "name": w.Name, "visit": w.Visit}); err != nil {
+	if err := json.NewEncoder(c).Encode(map[string]any{"op": "add", "url": w.URL, "name": w.Name, "visit": w.Visit, "media": w.Media}); err != nil {
 		return reply{Why: "service"}
 	}
 	in := bufio.NewReader(c)

@@ -49,5 +49,8 @@
   },
   "why_visit": {
     "message": "页面信息无效"
+  },
+  "menuPage": {
+    "message": "用 Sell 下载本页视频"
   }
 }

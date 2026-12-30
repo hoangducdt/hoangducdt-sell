@@ -164,6 +164,16 @@ func copyNew(from, to string) error {
 	return nil
 }
 
+func Place(part, dir, name string) (string, error) { return place(part, dir, name) }
+
+func Short(s string, most int) string {
+	for len(s) > most {
+		_, n := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-n]
+	}
+	return s
+}
+
 func place(part, dir, name string) (string, error) {
 	for i := 0; i < 10000; i++ {
 		to := numbered(name, i)

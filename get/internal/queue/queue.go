@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"sell-get/internal/fetch"
+	"sell-get/internal/media"
 )
 
 const (
@@ -65,8 +66,22 @@ type saved struct {
 	Settings Settings `json:"settings"`
 }
 
+type worker interface {
+	Run(ctx context.Context) error
+	File() fetch.File
+	Durable() fetch.File
+}
+
+func drop(f fetch.File) {
+	if f.Media != nil {
+		media.Drop(f)
+		return
+	}
+	f.Drop()
+}
+
 type running struct {
-	task  *fetch.Task
+	task  worker
 	stop  context.CancelFunc
 	got   int64
 	start int64
@@ -189,7 +204,11 @@ func (q *Queue) fill() {
 		ctx, stop := context.WithCancel(context.Background())
 		tune := q.tune
 		tune.Parts = q.settings.Parts
-		task := fetch.NewTask(j.File, q.client, q.bucket, tune, func() { q.wg.Go(q.touched) })
+		changed := func() { q.wg.Go(q.touched) }
+		var task worker = fetch.NewTask(j.File, q.client, q.bucket, tune, changed)
+		if j.Media != nil {
+			task = media.NewTask(j.File, q.settings.Limit, changed)
+		}
 		j.State, j.Trouble, j.Detail = Running, "", ""
 		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}
 		q.wg.Add(1)
@@ -197,7 +216,7 @@ func (q *Queue) fill() {
 	}
 }
 
-func (q *Queue) run(ctx context.Context, id int64, task *fetch.Task) {
+func (q *Queue) run(ctx context.Context, id int64, task worker) {
 	defer q.wg.Done()
 	err := task.Run(ctx)
 	q.mu.Lock()
@@ -234,7 +253,7 @@ func (q *Queue) run(ctx context.Context, id int64, task *fetch.Task) {
 			told = &c
 		}
 	} else {
-		task.File().Drop()
+		drop(task.File())
 	}
 	words := q.settings.Words
 	q.trim()
@@ -262,6 +281,10 @@ func (q *Queue) Add(link, dir, name, hash string) (int64, error) {
 }
 
 func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64, error) {
+	return q.AddMedia(link, dir, name, hash, visit, nil)
+}
+
+func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice *fetch.Media) (int64, error) {
 	link, hash = strings.TrimSpace(link), strings.ToLower(strings.TrimSpace(hash))
 	if !fetch.ValidLink(link) {
 		return 0, ErrLink
@@ -269,7 +292,7 @@ func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64,
 	if hash != "" && !fetch.ValidHash(hash) {
 		return 0, ErrHash
 	}
-	if !visit.Valid() {
+	if !visit.Valid() || !choice.Valid() {
 		return 0, ErrVisit
 	}
 	q.mu.Lock()
@@ -293,7 +316,7 @@ func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64,
 		shown = fetch.NameFor("", link)
 	}
 	q.jobs = append(q.jobs, &Job{ID: id, State: Queued, Added: time.Now().UnixMilli(),
-		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit}})
+		File: fetch.File{URL: link, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit, Media: choice}})
 	q.fill()
 	q.mu.Unlock()
 	q.touched()
@@ -347,8 +370,8 @@ func (q *Queue) Restart(id int64) error {
 }
 
 func (q *Queue) forget(j *Job) {
-	j.File.Drop()
-	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit}
+	drop(j.File)
+	j.File = fetch.File{URL: j.URL, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
@@ -378,7 +401,7 @@ func (q *Queue) Remove(id int64) error {
 	if q.live[id] != nil {
 		q.halt(j)
 	} else {
-		j.File.Drop()
+		drop(j.File)
 	}
 	q.fill()
 	q.mu.Unlock()
@@ -431,6 +454,7 @@ type View struct {
 	Ranged  bool   `json:"ranged"`
 	Added   int64  `json:"added"`
 	Ended   int64  `json:"ended,omitempty"`
+	Media   bool   `json:"media,omitempty"`
 }
 
 func (q *Queue) view(j *Job) View {
@@ -444,7 +468,7 @@ func (q *Queue) view(j *Job) View {
 		got = f.Size
 	}
 	return View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
-		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended}
+		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil}
 }
 
 func (q *Queue) List() ([]View, Settings) {
@@ -518,7 +542,7 @@ func (q *Queue) Save() {
 func (q *Queue) write() error {
 	q.mu.Lock()
 	s := saved{Next: q.next, Settings: q.settings, Jobs: make([]Job, 0, len(q.jobs))}
-	tasks := map[int]*fetch.Task{}
+	tasks := map[int]worker{}
 	for i, j := range q.jobs {
 		s.Jobs = append(s.Jobs, *j)
 		if r := q.live[j.ID]; r != nil {

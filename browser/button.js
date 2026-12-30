@@ -41,10 +41,10 @@ svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
         get.addEventListener("click", async (e) => {
             e.preventDefault(); e.stopPropagation();
             if (!e.isTrusted || busy || !target) return;
-            const url = R.mediaLink(target, document.baseURI);
-            if (!url) return;
+            const url = R.mediaLink(target, document.baseURI), video = /^video$/i.test(target.tagName);
+            if (!url && !video) return;
             busy = true;
-            const r = await chrome.runtime.sendMessage({ ask: "media", url }).catch(() => null);
+            const r = await chrome.runtime.sendMessage({ ask: "media", url, video }).catch(() => null);
             label.textContent = r?.ok ? say("sent") : say(`why_${r?.why}`) || say("why_service");
             timer = setTimeout(hide, 1800);
         });
@@ -73,7 +73,7 @@ svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
     const under = (x, y) => document.elementsFromPoint(x, y).find((el) => {
         if (!/^(img|video|audio)$/i.test(el.tagName)) return false;
         const b = el.getBoundingClientRect();
-        return R.bigEnough(el.tagName.toLowerCase(), b.width, b.height) && R.mediaLink(el, document.baseURI);
+        return R.bigEnough(el.tagName.toLowerCase(), b.width, b.height) && (/^video$/i.test(el.tagName) || R.mediaLink(el, document.baseURI));
     });
 
     let last = 0;

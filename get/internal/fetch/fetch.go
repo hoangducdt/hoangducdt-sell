@@ -46,6 +46,11 @@ type Trouble struct {
 
 func (t *Trouble) Error() string { return t.Code + ": " + t.Detail }
 
+func Fault(code, detail string) error { return fault(code, detail) }
+func Passing(detail string) error     { return passing(detail) }
+func WriteFault(err error) error      { return writeFault(err) }
+func Inode(st os.FileInfo) uint64     { return inode(st) }
+
 func fault(code, detail string) *Trouble { return &Trouble{Code: code, Detail: detail} }
 func passing(detail string) *Trouble     { return &Trouble{Code: Network, Detail: detail, again: true} }
 
@@ -56,6 +61,25 @@ type Part struct {
 
 	Sealed int64  `json:"sealed,omitempty"`
 	Seal   string `json:"seal,omitempty"`
+}
+
+type Media struct {
+	Quality int      `json:"quality,omitempty"`
+	Subs    []string `json:"subs,omitempty"`
+}
+
+var language = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$`)
+
+func (m *Media) Valid() bool {
+	if m == nil {
+		return true
+	}
+	for _, s := range m.Subs {
+		if !language.MatchString(s) {
+			return false
+		}
+	}
+	return len(m.Subs) <= 40 && m.Quality >= -1 && m.Quality <= 20000
 }
 
 type Visit struct {
@@ -92,6 +116,7 @@ type File struct {
 	Modified string `json:"modified,omitempty"`
 	Hash     string `json:"hash,omitempty"`
 	Visit    Visit  `json:"visit,omitzero"`
+	Media    *Media `json:"media,omitempty"`
 	Parts    []Part `json:"parts,omitempty"`
 }
 

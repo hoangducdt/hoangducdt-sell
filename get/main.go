@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"sell-get/internal/fetch"
+	"sell-get/internal/media"
 	"sell-get/internal/queue"
 )
 
@@ -59,6 +61,7 @@ type order struct {
 	Name   string            `json:"name"`
 	Hash   string            `json:"hash"`
 	Visit  fetch.Visit       `json:"visit"`
+	Media  *fetch.Media      `json:"media"`
 	Active *int              `json:"active"`
 	Parts  *int              `json:"parts"`
 	Limit  *int64            `json:"limit"`
@@ -105,9 +108,20 @@ func (h *hub) obey(o order) any {
 			dir = *o.Dir
 		}
 		var id int64
-		if id, err = h.q.AddFrom(o.URL, dir, o.Name, o.Hash, o.Visit); err == nil {
+		if id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media); err == nil {
 			return map[string]any{"ev": "added", "id": id}
 		}
+	case "look":
+		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() {
+			err = queue.ErrLink
+			break
+		}
+		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit})
+		var tr *fetch.Trouble
+		if errors.As(bad, &tr) {
+			return map[string]any{"ev": "looked", "url": o.URL, "trouble": tr.Code, "detail": tr.Detail}
+		}
+		return map[string]any{"ev": "looked", "url": o.URL, "found": found}
 	case "pause":
 		err = h.q.Pause(o.ID)
 	case "resume":
@@ -179,6 +193,16 @@ func (h *hub) serve(c net.Conn) {
 		var o order
 		var answer any = map[string]any{"ev": "refused", "why": "line"}
 		if json.Unmarshal(in.Bytes(), &o) == nil {
+			if o.Op == "look" {
+				go func() {
+					raw, _ := json.Marshal(h.obey(o))
+					select {
+					case ch <- append(raw, '\n'):
+					case <-over:
+					}
+				}()
+				continue
+			}
 			answer = h.obey(o)
 		}
 		raw, _ := json.Marshal(answer)
