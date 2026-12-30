@@ -249,7 +249,9 @@ func (q *Queue) fill() {
 			q.refreshTrackers()
 			s := q.settings.Torrent
 			s.Trackers = q.trackers
-			task = torrent.NewTask(j.File, q.torrents, s, changed)
+			t := torrent.NewTask(j.File, q.torrents, s, changed)
+			t.Get = func(ctx context.Context, link, to string) error { return torrent.GetTorrent(ctx, q.client, link, to) }
+			task = t
 		}
 		j.State, j.Trouble, j.Detail = Running, "", ""
 		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}

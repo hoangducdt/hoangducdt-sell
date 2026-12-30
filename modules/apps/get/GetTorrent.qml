@@ -151,6 +151,7 @@ Item {
                         text: [tracker.t.updating ? I18n.tr("Đang hỏi") : tracker.t.working ? I18n.tr("Đang hoạt động") : I18n.tr("Chưa liên lạc được"),
                                tracker.t.seeds >= 0 ? I18n.tr("%1 nguồn đủ").arg(tracker.t.seeds) : "",
                                tracker.t.leeches >= 0 ? I18n.tr("%1 đang tải").arg(tracker.t.leeches) : "",
+                               tracker.t.peers >= 0 ? I18n.tr("%1 đã tải xong").arg(tracker.t.peers) : "",
                                tracker.t.message ?? ""].filter(x => x).join("  ·  ")
                     }
                 }
@@ -210,7 +211,8 @@ Item {
                         const i = root.files?.info ?? {}, h = root.detail?.health ?? null;
                         return [[I18n.tr("Dung lượng"), Sys.formatBytes(root.tree.reduce((n, f) => n + f.size, 0))],
                                 [I18n.tr("Số tệp"), String(root.tree.length)],
-                                [I18n.tr("Mã băm"), i.v1 || i.v2 || ""],
+                                [I18n.tr("Mã băm v1"), i.v1 ?? ""],
+                                [I18n.tr("Mã băm v2"), i.v2 ?? ""],
                                 [I18n.tr("Số mảnh"), i.pieces ? i.pieces + " × " + Sys.formatBytes(i.piece) : ""],
                                 [I18n.tr("Phiên bản"), [i.v1 ? "v1" : "", i.v2 ? "v2" : ""].filter(x => x).join(" + ")],
                                 [I18n.tr("Riêng tư"), i.private ? I18n.tr("Có, chỉ dùng tracker của torrent") : ""],

@@ -3,6 +3,7 @@ package queue
 import (
 	"context"
 	"net/url"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -35,12 +36,18 @@ func torrentName(source string) string {
 		}
 		return "magnet"
 	}
+	if torrent.IsRemote(source) {
+		if u, err := url.Parse(source); err == nil {
+			base := path.Base(u.Path)
+			return fetch.CleanName(strings.TrimSuffix(base, path.Ext(base)))
+		}
+	}
 	return fetch.CleanName(strings.TrimSuffix(filepath.Base(source), filepath.Ext(source)))
 }
 
 func (q *Queue) AddTorrent(source, dir string, pick bool) (int64, error) {
 	source = strings.TrimSpace(source)
-	if !torrent.IsMagnet(source) && !torrent.IsFile(source) {
+	if !torrent.IsMagnet(source) && !torrent.IsFile(source) && !torrent.IsRemote(source) {
 		return 0, ErrLink
 	}
 	q.mu.Lock()

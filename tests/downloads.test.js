@@ -111,7 +111,7 @@ test("torrents: magnets and local .torrent files are taken with links, a dropped
     assert.deepEqual(D.links("https://a.b/x " + m + " /home/u/Tải xuống/x.torrent file:///home/u/c%20d.torrent"), ["https://a.b/x", m, "/home/u/c d.torrent"]);
     assert.deepEqual(D.sources(["file:///home/u/T%E1%BA%A3i/x.torrent", "/tmp/y.torrent", m]), ["/home/u/Tải/x.torrent", "/tmp/y.torrent", m]);
     for (const s of ["magnet:?dn=x", "magnet:?xt=urn:sha1:abc", "relative.torrent", "/etc/passwd", "file:///etc/passwd", "file://host/x.torrent", "/a/../x.torrent"]) assert.deepEqual(D.links(s), [], s);
-    assert.ok(D.isTorrent(m) && D.isTorrent("/x/y.TORRENT") && !D.isTorrent("https://a/b.torrent"));
+    assert.ok(D.isTorrent(m) && D.isTorrent("/x/y.TORRENT") && D.isTorrent("https://a/b.torrent?x=1") && !D.isTorrent("https://a/b.torrent.html") && !D.isTorrent("https://a/b.iso"));
     const e = { SELL_APP_ARGC: "2", SELL_APP_ARG0: m, SELL_APP_ARG1: "file:///tmp/z.torrent" };
     assert.deepEqual(D.given(k => e[k]), [m, "/tmp/z.torrent"]);
 });

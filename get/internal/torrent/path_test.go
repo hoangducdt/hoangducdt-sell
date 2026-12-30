@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"sell-get/internal/fetch"
@@ -204,5 +206,30 @@ func TestDetailsOfATorrentTheHelperDoesNotHaveYetAreEmptyAtOnce(t *testing.T) {
 	r, err := task.Detail(context.Background())
 	if err != nil || r.Trackers == nil || r.Peers == nil || len(r.Trackers)+len(r.Peers) != 0 {
 		t.Fatalf("%v %v", r, err)
+	}
+}
+
+func TestDroppingATorrentTakesItsHiddenPiecesButNothingElse(t *testing.T) {
+	dir, state := t.TempDir(), t.TempDir()
+	v1, v2 := strings.Repeat("ab", 20), strings.Repeat("0c", 32)
+	mine := []string{"." + v1 + ".parts", "." + v2[:40] + ".parts"}
+	others := []string{"a.bin", "." + strings.Repeat("cd", 20) + ".parts", ".parts"}
+	for _, name := range append(slices.Clone(mine), others...) {
+		os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600)
+	}
+	f := job("magnet:?xt=urn:btih:"+v1, dir)
+	f.Torrent.V1, f.Torrent.V2 = v1, v2
+	Drop(state, f)
+	f.Torrent.V1, f.Torrent.V2 = "", "../"+v2
+	Drop(state, f)
+	for _, name := range mine {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			t.Errorf("%s stays", name)
+		}
+	}
+	for _, name := range others {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Errorf("%s was taken", name)
+		}
 	}
 }

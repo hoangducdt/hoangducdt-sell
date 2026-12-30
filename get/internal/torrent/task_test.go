@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -273,5 +275,63 @@ func TestAFolderOfTheSameNameIsLeftAsItWasAndTheTorrentGoesBesideIt(t *testing.T
 	sameFiles(t, dir, moved)
 	if task.File().Name != "gói (1)" {
 		t.Fatal(task.File().Name)
+	}
+}
+
+func TestATorrentFileFromAWebLinkIsFetchedOnceThenDownloaded(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 0, 1<<20)
+	e := engine(t)
+	raw, err := os.ReadFile(s.Torrent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hits := 0
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits++; w.Write(raw) }))
+	defer web.Close()
+	link := web.URL + "/phim/gói.TORRENT?x=1"
+	if !IsRemote(link) || IsRemote(web.URL+"/a.iso") || IsRemote("ftp://a/b.torrent") {
+		t.Fatal("IsRemote")
+	}
+	dir := t.TempDir()
+	task := NewTask(job(link, dir), e, Settings{Peers: []string{"127.0.0.1:" + strconv.Itoa(s.Port)}}, nil)
+	task.Get = func(ctx context.Context, url, path string) error { return GetTorrent(ctx, web.Client(), url, path) }
+	stop, done := run(task)
+	waitFor(t, "the download", func() bool { return task.Seeding() })
+	stop()
+	<-done
+	sameFiles(t, dir, s.Files)
+	again := NewTask(task.File(), e, Settings{}, nil)
+	again.Get = task.Get
+	stop, done = run(again)
+	waitFor(t, "seeding again", func() bool { return again.Seeding() })
+	stop()
+	<-done
+	if hits != 1 {
+		t.Fatalf("fetched %d times", hits)
+	}
+	Drop(e.Dir(), task.File())
+	if _, err := os.Stat(filepath.Join(e.Dir(), "7.torrent")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("the fetched torrent file was left behind")
+	}
+}
+
+func TestAWebTorrentFileThatIsTooBigOrMissingIsRefused(t *testing.T) {
+	big := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/gone.torrent" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write(make([]byte, 64<<20+1))
+	}))
+	defer big.Close()
+	path := filepath.Join(t.TempDir(), "x.torrent")
+	for _, u := range []string{big.URL + "/big.torrent", big.URL + "/gone.torrent"} {
+		if err := GetTorrent(context.Background(), big.Client(), u, path); err == nil {
+			t.Fatal(u)
+		}
+		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatal("a refused download was kept")
+		}
 	}
 }
