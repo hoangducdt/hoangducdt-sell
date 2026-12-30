@@ -70,3 +70,132 @@ test("edge: unnamed ports drop out and missing descriptions use names", () => {
 test("outputs: null / non-object entries are skipped", () => {
     assert.deepEqual(require("../lib/audioports.js").outputs("[null, 3]"), []);
 });
+
+test("parseChannels: reads percent or raw value and clamps to 0..150", () => {
+    const ch = P.parseChannels({
+        "front-left": { value: 65536, value_percent: "100%" },
+        "front-right": { value: 98304, value_percent: "180%" },
+        "rear-left": { value: 32768 }
+    });
+    assert.deepEqual(ch.map(c => [c.name, c.pct]), [["front-left", 100], ["front-right", 150], ["rear-left", 50]]);
+    assert.deepEqual(P.parseChannels(null), []);
+});
+
+test("sinkDetails + setSinkVolumeArgv + setSinkFormatsArgv", () => {
+    const raw = JSON.stringify([{
+        index: 41,
+        name: "alsa_output.pci.hdmi-stereo",
+        description: "HDMI Audio",
+        monitor_source: "alsa_output.pci.hdmi-stereo.monitor",
+        mute: false,
+        volume: { "front-left": { value_percent: "90%" }, "front-right": { value_percent: "85%" } },
+        formats: [{ pcm: {} }, { "ac3-iec61937": {} }]
+    }]);
+    const list = P.sinkDetails(raw);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].digital, true);
+    assert.deepEqual(list[0].formats, ["pcm", "ac3-iec61937"]);
+    assert.deepEqual(P.setSinkVolumeArgv("alsa_output.pci.hdmi-stereo", [90, 85]), ["pactl", "set-sink-volume", "alsa_output.pci.hdmi-stereo", "90%", "85%"]);
+    assert.deepEqual(P.setSinkFormatsArgv(41, ["ac3-iec61937", "dts-iec61937", "bogus"]), ["pactl", "set-sink-formats", "41", "pcm; ac3-iec61937; dts-iec61937"]);
+});
+
+test("inputPorts + sourceDetails + setSourcePortArgv", () => {
+    const raw = JSON.stringify([
+        {
+            index: 10,
+            name: "alsa_input.pci.analog",
+            description: "Built-in Mic",
+            active_port: "analog-input-mic",
+            ports: [
+                { name: "analog-input-mic", description: "Rear Mic", availability: "available" },
+                { name: "analog-input-front", description: "Front Mic", availability: "available" },
+                { name: "analog-input-line", description: "Line In", availability: "not available" }
+            ],
+            volume: { "front-left": { value_percent: "110%" } }
+        },
+        {
+            index: 11,
+            name: "alsa_output.pci.analog.monitor",
+            description: "Monitor of Built-in Audio",
+            monitor_of_sink: 40,
+            ports: [{ name: "a" }, { name: "b" }],
+            volume: { "front-left": { value_percent: "100%" } }
+        }
+    ]);
+    const ports = P.inputPorts(raw);
+    assert.equal(ports.length, 1);
+    assert.deepEqual(ports[0].ports.map(p => p.name), ["analog-input-mic", "analog-input-front"]);
+    const det = P.sourceDetails(raw);
+    assert.equal(det.length, 2);
+    assert.equal(det[0].isMonitor, false);
+    assert.equal(det[1].isMonitor, true);
+    assert.deepEqual(P.setSourcePortArgv("alsa_input.pci.analog", "analog-input-front"), ["pactl", "set-source-port", "alsa_input.pci.analog", "analog-input-front"]);
+});
+
+test("recordings: lists real recording streams and skips internal peak meters", () => {
+    const sources = JSON.stringify([
+        { index: 10, name: "mic1", description: "USB Mic" },
+        { index: 11, name: "out1.monitor", description: "Monitor of Speakers", monitor_of_sink: 1 }
+    ]);
+    const outputs = JSON.stringify([
+        { index: 70, source: 10, mute: false, volume: { "front-left": { value_percent: "120%" }, "front-right": { value_percent: "100%" } }, properties: { "application.name": "OBS", "media.name": "Mic/Aux", "object.id": "300" } },
+        { index: 71, source: 11, mute: false, volume: {}, properties: { "application.name": "sell-meter", "media.name": "Peak detect" } },
+        { index: 72, source: 11, mute: false, volume: {}, properties: { "application.process.binary": "/usr/bin/parec" } }
+    ]);
+    const recs = P.recordings(sources, outputs);
+    assert.equal(recs.length, 1);
+    assert.equal(recs[0].name, "OBS");
+    assert.equal(recs[0].source, "mic1");
+    assert.equal(recs[0].volume, 110);
+    assert.deepEqual(P.moveSourceOutputArgv(70, "out1.monitor"), ["pactl", "move-source-output", "70", "out1.monitor"]);
+    assert.deepEqual(P.setSourceOutputVolumeArgv(70, [120, 100]), ["pactl", "set-source-output-volume", "70", "120%", "100%"]);
+    assert.deepEqual(P.setSourceOutputMuteArgv(70, true), ["pactl", "set-source-output-mute", "70", "1"]);
+});
+
+test("cards + setCardProfileArgv + setLatencyOffsetArgv", () => {
+    const raw = JSON.stringify([{
+        index: 5,
+        name: "bluez_card.AA_BB",
+        active_profile: "a2dp-sink",
+        properties: { "device.description": "Sony WH-1000XM5" },
+        profiles: {
+            "a2dp-sink": { description: "High Fidelity Playback (A2DP)", priority: 40, available: true },
+            "headset-head-unit": { description: "Handsfree (HFP)", priority: 20, available: true },
+            "off": { description: "Off", priority: 0, available: true }
+        },
+        ports: {
+            "headphone-output": { description: "Headphone", latency_offset: "50000 usec", availability: "available" },
+            "line-output": { description: "Line Out", latency_offset: "-25000 usec", availability: "available" },
+            "unused-port": { description: "Unused", latency_offset: "0 usec", availability: "not available" }
+        }
+    }]);
+    const list = P.cards(raw);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].label, "Sony WH-1000XM5");
+    assert.equal(list[0].profiles[0].name, "a2dp-sink");
+    assert.equal(list[0].ports.length, 2);
+    assert.equal(list[0].ports[0].latencyMs, 50);
+    assert.equal(list[0].ports[1].latencyMs, -25);
+    assert.deepEqual(P.setCardProfileArgv("bluez_card.AA_BB", "headset-head-unit"), ["pactl", "set-card-profile", "bluez_card.AA_BB", "headset-head-unit"]);
+    assert.deepEqual(P.setLatencyOffsetArgv("bluez_card.AA_BB", "headphone-output", 125), ["pactl", "set-port-latency-offset", "bluez_card.AA_BB", "headphone-output", "125000"]);
+    assert.deepEqual(P.setLatencyOffsetArgv("bluez_card.AA_BB", "headphone-output", 9999), ["pactl", "set-port-latency-offset", "bluez_card.AA_BB", "headphone-output", "500000"]);
+});
+
+test("parseSnapshot splits all five pactl json sections", () => {
+    const snap = P.parseSnapshot('#sinks\n[{"index":1}]\n#sources\n[{"index":2}]\n#inputs\n[]\n#outputs\n[{"index":4}]\n#cards\n[{"index":5}]\n');
+    assert.equal(snap.sinks, '[{"index":1}]');
+    assert.equal(snap.sources, '[{"index":2}]');
+    assert.equal(snap.inputs, "[]");
+    assert.equal(snap.outputs, '[{"index":4}]');
+    assert.equal(snap.cards, '[{"index":5}]');
+});
+
+test("A2: command queue coalesces same-key slider updates and never drops final value", () => {
+    const q = P.createQueue();
+    P.enqueueCmd(q, "sink:a", ["pactl", "set-sink-volume", "a", "50%"]);
+    P.enqueueCmd(q, "sink:a", ["pactl", "set-sink-volume", "a", "80%"]);
+    P.enqueueCmd(q, "lat:c:p", ["pactl", "set-port-latency-offset", "c", "p", "10000"]);
+    assert.deepEqual(P.nextCmd(q), ["pactl", "set-sink-volume", "a", "80%"]);
+    assert.deepEqual(P.nextCmd(q), ["pactl", "set-port-latency-offset", "c", "p", "10000"]);
+    assert.equal(P.nextCmd(q), null);
+});
