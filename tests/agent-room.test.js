@@ -240,9 +240,11 @@ test("âm thanh, ảnh, video được chép vào phòng và mở lại được
     assert.equal(say("--media", `Bản gốc=${wav}`, "--listen", `Bản lồng=${wav}`, "--media", `Trang phòng=${png}`, "--media", `Cảnh quay=${mp4}`).status, 0);
     const files = [...R.messages(dir)[0].body.matchAll(/^!\[(.+)\]\(media\/(.+)\)$/gm)];
     assert.deepEqual(files.map(f => f[1]), ["Bản gốc", "Bản lồng", "Trang phòng", "Cảnh quay"]);
-    const get = name => request(port, "GET", `/api/room/thu/media/${encodeURIComponent(name)}`), heard = await get(files[0][2]);
+    const stored = files.map(f => fs.readdirSync(box).find(name => name === f[2]));
+    assert.ok(stored.every(Boolean), "mỗi liên kết trong tin trỏ tới một tệp có thật trong thư mục media");
+    const get = name => request(port, "GET", `/api/room/thu/media/${encodeURIComponent(name)}`), heard = await get(stored[0]);
     assert.deepEqual([heard.code, heard.headers["content-type"], heard.text], [200, "audio/wav", "RIFF-goc"]);
-    const seen = await Promise.all(files.slice(2).map(f => get(f[2])));
+    const seen = await Promise.all(stored.slice(2).map(get));
     assert.deepEqual(seen.map(r => [r.code, r.headers["content-type"], r.text]), [[200, "image/png", "anh"], [200, "video/mp4", "phim"]]);
     fs.mkdirSync(path.join(dir, "am-thanh")); fs.writeFileSync(path.join(dir, "am-thanh", "cu.wav"), "cu");
     assert.equal((await get("cu.wav")).text, "cu", "tệp của phòng mở trước khi có thư mục media");
