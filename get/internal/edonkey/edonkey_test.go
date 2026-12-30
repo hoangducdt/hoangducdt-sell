@@ -157,6 +157,9 @@ func TestAFinishedFileMovesToItsFolderWithoutReplacingAnother(t *testing.T) {
 	if f.Name != "một hai (1).bin" || string(raw) != "new" || string(old) != "old" || f.Got() != 1000 {
 		t.Error(f.Name, string(raw), string(old))
 	}
+	if len(f.Made) != 1 || f.Made[0].Name != "một hai (1).bin" || f.Made[0].Size != 3 {
+		t.Error("the placed file was not marked as the download's own:", f.Made)
+	}
 	waitFor(t, "the daemon rests", func() bool { return !e.running() })
 }
 

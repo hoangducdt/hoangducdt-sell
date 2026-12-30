@@ -134,6 +134,7 @@ func (t *Task) finish(ctx context.Context, path string) error {
 	}
 	t.mu.Lock()
 	t.f.Name, t.f.Donkey.Got, t.live = name, t.f.Size, Progress{}
+	t.f.Made = append(t.f.Made, fetch.Mark(t.f.Dir, name))
 	t.mu.Unlock()
 	_, _ = t.e.command(context.WithoutCancel(ctx), "reload shared")
 	return nil

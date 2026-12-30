@@ -154,6 +154,7 @@ var (
 	ErrNone  = errors.New("none")
 	ErrVisit = errors.New("visit")
 	ErrTrash = errors.New("trash")
+	ErrKept  = errors.New("kept")
 )
 
 const (
@@ -341,7 +342,7 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 		q.drop(f)
 		if q.erasing[id] {
 			delete(q.erasing, id)
-			trash = products(f)
+			trash, _ = products(f)
 		}
 	}
 	words := q.settings.Words
@@ -563,7 +564,11 @@ func (q *Queue) remove(id int64, files bool) error {
 	files = files && (j.State == Done || j.Torrent != nil)
 	var trash []string
 	if files && q.live[id] == nil {
-		trash = products(j.File)
+		var kept bool
+		if trash, kept = products(j.File); kept {
+			q.mu.Unlock()
+			return ErrKept
+		}
 	}
 	if len(trash) > 0 {
 		q.mu.Unlock()
