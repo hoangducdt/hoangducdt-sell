@@ -64,6 +64,7 @@ Singleton {
             const r = P.step(root.plan, Date.now(), root.warned);
             if (!r) return;
             root.remaining = r.remaining;
+            if (r.endsAt) { root.plan = Object.assign({}, root.plan, { endsAt: r.endsAt }); root.save(); }
             if (r.warn) {
                 root.warned = true;
                 root.notify("critical", root.labelOf(root.plan.action) + I18n.tr(" sau 1 phút"), I18n.tr("Lưu công việc. Huỷ: Công cụ nhanh → Hẹn giờ nguồn"));
