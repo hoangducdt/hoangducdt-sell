@@ -16,6 +16,8 @@ FloatingWindow {
     property bool shell: false
     property string note: ""
     property bool noteBad: false
+    property var saving: null
+    property var again: null
     property real part: -1
     property var bench: null
     signal done()
@@ -43,6 +45,14 @@ FloatingWindow {
     onDiskPathChanged: bench = null
 
     function say(text: string, bad: bool): void { note = text; noteBad = bad; }
+    function backup(block: var, title: string): void {
+        FilePicker.pick({ title, save: true, start: "~/" + D.shortName(block) + ".img" }, p => {
+            if (!p) return;
+            win.again = null;
+            win.saving = { block, file: p };
+            tool.ask("backupImage", block, { file: p });
+        });
+    }
     function choose(path: string): void { diskPath = path; segKey = ""; shell = false; }
     function create(): void { dialog.show("createPart", disk, view, { offset: seg.offset, room: seg.size, size: String(Math.floor(seg.size / D.MIB)), kind: disk.tableType !== "dos" ? "" : seg.within ? "logical" : "primary" }); }
 
@@ -64,6 +74,7 @@ FloatingWindow {
         onOpError: (op, code, message) => {
             win.part = -1;
             win.say(I18n.tr(D.errorText(code)) + (code === "failed" && message ? ": " + message : ""), code !== "cancelled");
+            win.again = op === "backupImage" && code === "exists" ? win.saving : null;
         }
     }
 
@@ -178,6 +189,8 @@ FloatingWindow {
                             win.drive && win.drive.smart.supported ? (win.drive.smart.failing ? I18n.tr("Ổ sắp hỏng, sao lưu ngay") : I18n.tr("Ổ còn tốt")) + (win.drive.smart.tempC ? " " + win.drive.smart.tempC + " °C" : "") : "", win.disk.readOnly ? I18n.tr("Chỉ đọc") : ""].filter(x => x).join("  ·  ") : ""
                     }
                     StyledText { visible: !!win.disk && win.disk.protected; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: win.disk && win.disk.protectReason === "swap" ? I18n.tr("Ổ này đang dùng làm swap. Tắt swap trước khi sửa phân vùng.") : I18n.tr("Ổ này đang chạy hệ thống nên không định dạng hay xoá được ở đây.") }
+                    StyledText { visible: !!win.snap && win.snap.rootUnknown && !!win.disk && !win.disk.isLoop; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onErrorContainer; text: I18n.tr(D.errorText("noroot")) }
+                    StyledText { visible: !!win.drive && win.drive.protected && (win.drive.writeCacheSupported || win.drive.pmSupported || win.drive.apmSupported || win.drive.aamSupported); Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr(D.SYSTEM_DRIVE_NOTE) }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 6
@@ -185,7 +198,8 @@ FloatingWindow {
                         Chip { visible: !!win.drive && win.drive.smart.supported; icon: "health_and_safety"; text: I18n.tr("Sức khoẻ"); onClicked: dialog.show("smart", win.disk, win.view, null) }
                         Chip { icon: "speed"; text: I18n.tr("Đo tốc độ đọc"); onClicked: tool.ask("benchmark", win.disk, null) }
                         Chip { visible: win.writable; icon: "speed"; text: I18n.tr("Đo cả ghi"); onClicked: dialog.show("benchWrite", win.disk, win.view, null) }
-                        Chip { icon: "save"; text: I18n.tr("Lưu ảnh của ổ"); onClicked: FilePicker.pick({ title: I18n.tr("Lưu ảnh của ổ"), save: true, start: "~/" + D.shortName(win.disk) + ".img" }, p => { if (p) tool.ask("backupImage", win.disk, { file: p }); }) }
+                        Chip { icon: "save"; text: I18n.tr("Lưu ảnh của ổ"); onClicked: win.backup(win.disk, I18n.tr("Lưu ảnh của ổ")) }
+                        ConfirmChip { visible: win.again !== null; idleIcon: "save"; label: I18n.tr("Ghi đè tệp đã có"); confirmLabel: I18n.tr("Bấm lần nữa để ghi đè"); onConfirmed: { const a = win.again; win.again = null; tool.ask("backupImage", a.block, { file: a.file, replace: true }); } }
                         Chip { visible: win.writable; icon: "restore"; text: I18n.tr("Phục hồi từ ảnh"); onClicked: dialog.show("restore", win.disk, win.view, null) }
                         Chip { visible: !!win.drive && (win.drive.pmSupported || win.drive.apmSupported || win.drive.aamSupported); icon: "bolt"; text: I18n.tr("Tiết kiệm điện"); onClicked: dialog.show("power", win.disk, win.view, null) }
                         Chip { visible: !!win.drive && win.drive.pmSupported && !win.drive.protected; icon: "bedtime"; text: I18n.tr("Cho ngủ ngay"); onClicked: tool.ask("standby", null, { drivePath: win.drive.path }) }
@@ -228,7 +242,7 @@ FloatingWindow {
                         Chip { visible: !!win.block && win.block.hasFilesystem && win.writable; icon: "verified"; text: I18n.tr("Kiểm tra lỗi"); onClicked: tool.ask("checkFS", win.block, null) }
                         Chip { visible: !!win.block && win.block.hasFilesystem && win.writable; icon: "build"; text: I18n.tr("Sửa lỗi"); onClicked: tool.ask("repairFS", win.block, null) }
                         Chip { visible: win.mounted && win.writable; icon: "person"; text: I18n.tr("Nhận quyền sở hữu"); onClicked: tool.ask("takeOwnership", win.block, null) }
-                        Chip { visible: !!win.block && win.block.isPartition; icon: "save"; text: I18n.tr("Lưu ảnh phân vùng"); onClicked: FilePicker.pick({ title: I18n.tr("Lưu ảnh phân vùng"), save: true, start: "~/" + D.shortName(win.block) + ".img" }, p => { if (p) tool.ask("backupImage", win.block, { file: p }); }) }
+                        Chip { visible: !!win.block && win.block.isPartition; icon: "save"; text: I18n.tr("Lưu ảnh phân vùng"); onClicked: win.backup(win.block, I18n.tr("Lưu ảnh phân vùng")) }
                         Chip { visible: !!win.block && win.block.isPartition && win.writable && !win.block.isContainer; icon: "restore"; text: I18n.tr("Phục hồi từ ảnh"); onClicked: dialog.show("restore", win.block, win.view, null) }
                         Chip { visible: !!win.outer && win.outer.isPartition && win.writable && (win.shell || !win.clear); icon: "delete"; text: I18n.tr("Xoá phân vùng"); onClicked: dialog.show("deletePart", win.outer, win.view, null) }
                     }

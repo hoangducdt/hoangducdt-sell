@@ -65,9 +65,12 @@ func copyDevice(ctx context.Context, dst io.Writer, src io.ReaderAt, size uint64
 	return bad, nil
 }
 
-func (c *Client) BackupImage(ctx context.Context, objPath, out string, tell Progress) (uint64, error) {
+func (c *Client) BackupImage(ctx context.Context, objPath, out string, replace bool, tell Progress) (uint64, error) {
 	if !filepath.IsAbs(out) {
 		return 0, ErrInvalid
+	}
+	if _, err := os.Lstat(out); err == nil && !replace {
+		return 0, ErrExists
 	}
 	snap, err := c.Snapshot()
 	if err != nil {
@@ -101,7 +104,7 @@ func (c *Client) BackupImage(ctx context.Context, objPath, out string, tell Prog
 	if err != nil {
 		return bad, err
 	}
-	return bad, os.Rename(dst.Name(), out)
+	return bad, settle(dst.Name(), out, replace)
 }
 
 var unpackers = map[string][]string{".xz": {"xz", "-dc", "--"}, ".gz": {"gzip", "-dc", "--"}, ".zst": {"zstd", "-dc", "--"}, ".bz2": {"bzip2", "-dc", "--"}}

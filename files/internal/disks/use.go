@@ -2,6 +2,9 @@ package disks
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/godbus/dbus/v5"
@@ -13,6 +16,8 @@ var (
 	ErrTooBig   = errors.New("image larger than the device")
 	ErrNoSpace  = errors.New("not enough free space for the image")
 	ErrShrink   = errors.New("only a file system can be made smaller")
+	ErrExists   = errors.New("a file of that name is already there")
+	ErrNoRoot   = errors.New("the disk holding the running system could not be found")
 )
 
 func errCode(err error) string {
@@ -20,7 +25,7 @@ func errCode(err error) string {
 		err  error
 		code string
 	}{{ErrProtected, "protected"}, {ErrNotAllowed, "blocked"}, {ErrMismatch, "mismatch"}, {ErrNotFound, "notfound"}, {ErrInvalid, "invalid"},
-		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}} {
+		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}, {ErrExists, "exists"}, {ErrNoRoot, "noroot"}} {
 		if errors.Is(err, k.err) {
 			return k.code
 		}
@@ -114,12 +119,41 @@ func (c *Client) take(objPath string, g Guard) (*Snapshot, *Block, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, x := range append(inside(snap, b), b) {
-		if len(x.MountPoints) > 0 || x.SwapActive || x.CleartextDevice != "" {
-			return nil, nil, ErrInUse
-		}
+	if err := stillUsed(append(inside(snap, b), b)); err != nil {
+		return nil, nil, err
 	}
 	return snap, b, nil
+}
+
+var sysBlock = "/sys/class/block"
+
+func stillUsed(all []*Block) error {
+	for _, x := range all {
+		if len(x.MountPoints) > 0 || x.SwapActive || x.CleartextDevice != "" {
+			return ErrInUse
+		}
+		if x.Device == "" {
+			continue
+		}
+		held, err := os.ReadDir(filepath.Join(sysBlock, filepath.Base(x.Device), "holders"))
+		if err == nil && len(held) > 0 {
+			return fmt.Errorf("%w: %s holds %s", ErrInUse, held[0].Name(), x.Device)
+		}
+	}
+	return nil
+}
+
+func settle(tmp, out string, replace bool) error {
+	if replace {
+		return os.Rename(tmp, out)
+	}
+	if err := os.Link(tmp, out); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return ErrExists
+		}
+		return err
+	}
+	return os.Remove(tmp)
 }
 
 func (c *Client) unmounted(objPath string, work func() error) error {

@@ -43,6 +43,7 @@ type Request struct {
 	Apm        *int32  `json:"apm"`
 	Aam        *int32  `json:"aam"`
 	Guard      Guard   `json:"guard"`
+	Replace    bool    `json:"replace"`
 }
 
 type reply = map[string]any
@@ -305,7 +306,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 	case "driveConfig":
 		return nil, c.DriveConfig(r.DrivePath, r.WriteCache, r.Standby, r.Apm, r.Aam)
 	case "backupImage":
-		bad, err := c.BackupImage(ctx, r.Path, r.File, tell)
+		bad, err := c.BackupImage(ctx, r.Path, r.File, r.Replace, tell)
 		return at("badBytes", bad, err)
 	case "restoreImage":
 		return nil, c.RestoreImage(ctx, r.Path, r.File, r.Guard, tell)
