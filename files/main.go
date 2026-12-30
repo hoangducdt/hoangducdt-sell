@@ -53,6 +53,7 @@ type request struct {
 	Entries      []string `json:"entries,omitempty"`
 	Entry        string   `json:"entry,omitempty"`
 	NewName      string   `json:"newName,omitempty"`
+	Conflict     string   `json:"conflict,omitempty"`
 }
 
 type reply map[string]any

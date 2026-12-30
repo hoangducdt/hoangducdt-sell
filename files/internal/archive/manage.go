@@ -32,8 +32,10 @@ type CreateOpts struct {
 	SplitMB      int
 }
 
+var ErrExists = os.ErrExist
+
 func safeEntryPath(p string) bool {
-	if p == "" || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "-") || strings.ContainsRune(p, 0) {
+	if p == "" || strings.HasPrefix(p, "/") || strings.ContainsRune(p, 0) {
 		return false
 	}
 	clean := filepath.Clean(strings.ReplaceAll(p, "\\", "/"))
@@ -145,7 +147,9 @@ func Preview(ctx context.Context, archivePath, entryPath, password string, maxBy
 	if maxBytes <= 0 || maxBytes > 1<<20 {
 		maxBytes = 256 << 10
 	}
-	cmd := exec.CommandContext(ctx, "7z", "x", "-so", "-y", "--", archivePath, entryPath)
+	pctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(pctx, "7z", "x", "-so", "-y", "-spd", "--", archivePath, entryPath)
 	cmd.Stdin = strings.NewReader(password + "\n")
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -156,8 +160,18 @@ func Preview(ctx context.Context, archivePath, entryPath, password string, maxBy
 	if err := cmd.Start(); err != nil {
 		return nil, ErrTool
 	}
-	data, readErr := io.ReadAll(io.LimitReader(stdout, maxBytes))
-	_, _ = io.Copy(io.Discard, stdout)
+	data, readErr := io.ReadAll(io.LimitReader(stdout, maxBytes+1))
+	truncated := int64(len(data)) > maxBytes
+	if truncated {
+		data = data[:maxBytes]
+		_ = stdout.Close()
+		cancel()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		_ = cmd.Wait()
+		return data, nil
+	}
 	waitErr := cmd.Wait()
 	if waitErr != nil {
 		return nil, classify7zErr(errBuf.Bytes(), waitErr)
@@ -168,12 +182,34 @@ func Preview(ctx context.Context, archivePath, entryPath, password string, maxBy
 	return data, nil
 }
 
+func freeExtractPath(dst string) string {
+	dir := filepath.Dir(dst)
+	base, ext := paths.SplitExt(filepath.Base(dst))
+	for i := 2; ; i++ {
+		cand := filepath.Join(dir, base+" ("+strconv.Itoa(i)+")"+ext)
+		if _, err := os.Lstat(cand); os.IsNotExist(err) {
+			return cand
+		}
+	}
+}
+
 func ExtractSelected(ctx context.Context, archivePath string, entries []string, destDir, password string) error {
+	return ExtractSelectedWithMode(ctx, archivePath, entries, destDir, password, "refuse")
+}
+
+func ExtractSelectedWithMode(ctx context.Context, archivePath string, entries []string, destDir, password, conflict string) error {
 	if !filepath.IsAbs(archivePath) || !filepath.IsAbs(destDir) || len(entries) == 0 {
 		return unix.EINVAL
 	}
 	if !typeable(password) {
 		return ErrPassword
+	}
+	switch conflict {
+	case "", "refuse":
+		conflict = "refuse"
+	case "skip", "overwrite", "rename":
+	default:
+		return unix.EINVAL
 	}
 	for _, e := range entries {
 		if !safeEntryPath(e) {
@@ -185,12 +221,18 @@ func ExtractSelected(ctx context.Context, archivePath string, entries []string, 
 		return err
 	}
 	defer os.RemoveAll(stage)
-	args := append([]string{"x", "-y", "-bso0", "-bsp0", "-o" + stage, "--", archivePath}, entries...)
+	args := append([]string{"x", "-y", "-spd", "-bso0", "-bsp0", "-o" + stage, "--", archivePath}, entries...)
 	_, errBuf, err := run7z(ctx, password+"\n", args...)
 	if err != nil {
 		return classify7zErr(errBuf, err)
 	}
-	return filepath.WalkDir(stage, func(p string, d fs.DirEntry, walkErr error) error {
+	type item struct {
+		src string
+		dst string
+		dir bool
+	}
+	var plan []item
+	err = filepath.WalkDir(stage, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -208,14 +250,53 @@ func ExtractSelected(ctx context.Context, archivePath string, entries []string, 
 			}
 		}
 		dst := filepath.Join(destDir, rel)
-		if d.IsDir() {
-			return os.MkdirAll(dst, 0o755)
+		info, statErr := os.Lstat(dst)
+		if statErr == nil {
+			if d.IsDir() {
+				if !info.IsDir() {
+					return ErrExists
+				}
+			} else {
+				if info.IsDir() {
+					return ErrExists
+				}
+				if conflict == "refuse" {
+					return ErrExists
+				}
+			}
+		} else if !os.IsNotExist(statErr) {
+			return statErr
 		}
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		plan = append(plan, item{src: p, dst: dst, dir: d.IsDir()})
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, it := range plan {
+		if it.dir {
+			if err := os.MkdirAll(it.dst, 0o755); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(it.dst), 0o755); err != nil {
 			return err
 		}
-		return os.Rename(p, dst)
-	})
+		dst := it.dst
+		if _, err := os.Lstat(dst); err == nil {
+			switch conflict {
+			case "skip":
+				continue
+			case "rename":
+				dst = freeExtractPath(dst)
+			}
+		}
+		if err := os.Rename(it.src, dst); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func Test(ctx context.Context, archivePath, password string) error {
@@ -241,7 +322,7 @@ func Add(ctx context.Context, archivePath string, srcPaths []string, password st
 			return unix.EINVAL
 		}
 	}
-	args := []string{"a", "-y", "-bso0", "-bsp0"}
+	args := []string{"a", "-y", "-spd", "-bso0", "-bsp0"}
 	stdin := ""
 	if password != "" {
 		args = append(args, "-p")
@@ -265,7 +346,7 @@ func Delete(ctx context.Context, archivePath string, entries []string, password 
 			return ErrOutside
 		}
 	}
-	args := append([]string{"d", "-y", "-bso0", "-bsp0", "--", archivePath}, entries...)
+	args := append([]string{"d", "-y", "-spd", "-bso0", "-bsp0", "--", archivePath}, entries...)
 	_, errBuf, err := run7z(ctx, password+"\n", args...)
 	return classify7zErr(errBuf, err)
 }
@@ -280,7 +361,7 @@ func Rename(ctx context.Context, archivePath, oldName, newName, password string)
 	if !typeable(password) {
 		return ErrPassword
 	}
-	_, errBuf, err := run7z(ctx, password+"\n", "rn", "-y", "-bso0", "-bsp0", "--", archivePath, oldName, newName)
+	_, errBuf, err := run7z(ctx, password+"\n", "rn", "-y", "-spd", "-bso0", "-bsp0", "--", archivePath, oldName, newName)
 	return classify7zErr(errBuf, err)
 }
 
@@ -303,7 +384,7 @@ func (t *Task) CreateWithOpts(ctx context.Context, src []string, dir, name, ext,
 		level = 5
 	}
 	dest := filepath.Join(dir, name+ext)
-	args := []string{"a", "-y", "-bso0", "-bsp0", "-mx=" + strconv.Itoa(level)}
+	args := []string{"a", "-y", "-spd", "-bso0", "-bsp0", "-mx=" + strconv.Itoa(level)}
 	stdin := ""
 	if password != "" {
 		args = append(args, "-p")
@@ -345,6 +426,8 @@ func ErrCode(err error) string {
 		return "outside"
 	case errors.Is(err, ErrFormat):
 		return "format"
+	case errors.Is(err, ErrExists):
+		return "exists"
 	default:
 		return "broken"
 	}

@@ -54,6 +54,7 @@ test("multi-volume detection and archive management line builders", () => {
     assert.equal(JSON.parse(A.listLine(3, "/a.7z", "pw")).op, "archiveList");
     assert.equal(JSON.parse(A.previewLine(4, "/a.7z", "sub/a.txt", "pw")).entry, "sub/a.txt");
     assert.deepEqual(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "")).entries, ["a.txt"]);
+    assert.equal(JSON.parse(A.extractSelectedLine(5, "/a.zip", ["a.txt"], "/out", "", "rename")).conflict, "rename");
     assert.equal(JSON.parse(A.testLine(6, "/a.zip", "")).op, "archiveTest");
     assert.equal(JSON.parse(A.addLine(7, "/a.zip", ["/f.txt"], "")).op, "archiveAdd");
     assert.equal(JSON.parse(A.deleteLine(8, "/a.zip", ["a.txt"], "")).op, "archiveDelete");

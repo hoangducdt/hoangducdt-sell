@@ -23,6 +23,7 @@ Item {
     property string statusText: ""
     property bool renaming: false
     property string renameFrom: ""
+    property bool conflictPending: false
     signal closed()
 
     readonly property var shownEntries: {
@@ -43,6 +44,7 @@ Item {
         previewText = "";
         statusText = "";
         renaming = false;
+        conflictPending = false;
         open = true;
         reload();
     }
@@ -68,9 +70,10 @@ Item {
         previewText = "";
         backend.send(A.previewLine(backend.nextId++, archivePath, p, secret));
     }
-    function extractPicked(): void {
+    function extractPicked(conflict: string): void {
         if (!selectedPaths.length || !destDir) return;
-        backend.send(A.extractSelectedLine(backend.nextId++, archivePath, selectedPaths, destDir, secret));
+        conflictPending = false;
+        backend.send(A.extractSelectedLine(backend.nextId++, archivePath, selectedPaths, destDir, secret, conflict || ""));
     }
     function deletePicked(): void {
         if (!selectedPaths.length) return;
@@ -105,11 +108,13 @@ Item {
             previewEntry = m.entry || "";
             previewText = m.text || "";
         } else if (m.ev === "archiveOk") {
+            conflictPending = false;
             if (m.op === "archiveTest") statusText = I18n.tr("Gói nén nguyên vẹn");
             else if (m.op === "archiveExtractSelected") statusText = I18n.tr("Đã giải nén mục đã chọn");
             else { statusText = I18n.tr("Đã cập nhật gói nén"); reload(); }
         } else if (m.ev === "archiveError") {
             if (m.code === "password") { needSecret = true; statusText = I18n.tr("Cần mật khẩu đúng để mở gói nén"); }
+            else if (m.code === "exists") { conflictPending = true; statusText = I18n.tr("Tệp đích đã tồn tại"); }
             else if (m.code === "format") statusText = I18n.tr("Định dạng này không hỗ trợ chỉnh sửa trực tiếp");
             else statusText = I18n.tr("Gói nén lỗi hoặc không đọc được");
         }
@@ -179,13 +184,24 @@ Item {
                     hint: I18n.tr("Tìm tệp trong gói nén…")
                     onTextChanged: root.query = text
                 }
-                Chip { visible: root.selectedPaths.length > 0; icon: "unarchive"; text: I18n.tr("Giải nén đã chọn"); selected: true; onClicked: root.extractPicked() }
+                Chip { visible: root.selectedPaths.length > 0; icon: "unarchive"; text: I18n.tr("Giải nén đã chọn"); selected: true; onClicked: root.extractPicked("") }
                 Chip { visible: root.selectedPaths.length === 1; icon: "drive_file_rename_outline"; text: I18n.tr("Đổi tên"); onClicked: root.startRename(root.selectedPaths[0]) }
                 Chip { visible: root.selectedPaths.length > 0; icon: "delete"; text: I18n.tr("Xoá"); onClicked: root.deletePicked() }
             }
 
+            RowLayout {
+                visible: root.conflictPending
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                StyledText { Layout.fillWidth: true; size: "small"; color: Theme.colors.m3error; text: I18n.tr("Tệp đích đã tồn tại") }
+                Chip { text: I18n.tr("Bỏ qua"); onClicked: root.extractPicked("skip") }
+                Chip { text: I18n.tr("Đổi tên"); onClicked: root.extractPicked("rename") }
+                Chip { text: I18n.tr("Ghi đè"); onClicked: root.extractPicked("overwrite") }
+                Chip { text: I18n.tr("Huỷ"); onClicked: root.conflictPending = false }
+            }
+
             StyledText {
-                visible: root.statusText !== ""
+                visible: root.statusText !== "" && !root.conflictPending
                 Layout.fillWidth: true
                 size: "small"
                 color: Theme.colors.m3primary

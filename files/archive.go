@@ -66,7 +66,7 @@ func (s *server) archiveManage(r request, path, dir string, src []string, bad fu
 				bad("name")
 				return
 			}
-			if err := archive.ExtractSelected(ctx, path, r.Entries, dir, r.Secret); err != nil {
+			if err := archive.ExtractSelectedWithMode(ctx, path, r.Entries, dir, r.Secret, r.Conflict); err != nil {
 				s.send(reply{"ev": "archiveError", "id": r.ID, "op": r.Op, "code": archive.ErrCode(err)})
 				return
 			}
