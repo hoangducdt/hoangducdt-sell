@@ -536,10 +536,6 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 		}
 		size, ranged = total, total >= 0
 	}
-	if err := roomFor(f.Dir, size); err != nil {
-		res.Body.Close()
-		return nil, err
-	}
 	name := CleanName(f.Wanted)
 	if name == "" {
 		name = NameFor(res.Header.Get("Content-Disposition"), res.Request.URL.String())
@@ -555,6 +551,10 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 			res.Body.Close()
 			return nil, fault(Write, "invalid category directory")
 		}
+	}
+	if err := roomFor(f.Dir, size); err != nil {
+		res.Body.Close()
+		return nil, err
 	}
 	out, err := reserve(f.Dir, name+".sellpart")
 	if err != nil {

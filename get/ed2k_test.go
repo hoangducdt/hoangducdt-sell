@@ -28,7 +28,7 @@ func TestED2KHandoff(t *testing.T) {
 	if err := handoff(order{URL: full}); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"ed2k://|server|test|1234|/", "ed2k://|file|a%0ab|4|0123456789abcdef0123456789abcdef|/"} {
+	for _, bad := range []string{"ed2k://|server|test|1234|/", "ed2k://|file|..|4|0123456789abcdef0123456789abcdef|/", "ed2k://|file|a%0ab|4|0123456789abcdef0123456789abcdef|/"} {
 		if handoff(order{URL: bad}) == nil {
 			t.Fatal(bad)
 		}

@@ -24,7 +24,7 @@ func handoff(o order) error {
 		return errors.New("link")
 	}
 	name, err := url.PathUnescape(m[1])
-	if err != nil || name == "" || strings.ContainsAny(name, "/\\|") || strings.ContainsFunc(name, unicode.IsControl) {
+	if err != nil || name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\|") || strings.ContainsFunc(name, unicode.IsControl) {
 		return errors.New("link")
 	}
 	if _, err := strconv.ParseInt(m[2], 10, 64); err != nil {

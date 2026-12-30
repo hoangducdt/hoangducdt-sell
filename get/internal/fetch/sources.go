@@ -29,6 +29,13 @@ func plainUser(user *url.Userinfo) bool {
 	return user == nil || plain(user.Username()) && plain(secret) && !strings.Contains(user.Username(), ":")
 }
 
+func Shown(link string) string {
+	if u, err := url.Parse(link); err == nil && u.User != nil {
+		return u.Redacted()
+	}
+	return link
+}
+
 func Endpoint(raw string, proxy bool) bool {
 	if raw == "" {
 		return true

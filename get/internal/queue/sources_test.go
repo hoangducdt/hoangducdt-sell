@@ -177,6 +177,9 @@ func TestFTPKnowsItsSizeAndGoesOnFromWhereItWasCut(t *testing.T) {
 	if jobs[0].Size != int64(len(body)) || len(s.rests) != 2 || s.rests[0] != 0 || s.rests[1] < 1<<19 {
 		t.Fatalf("size %d, starts %v", jobs[0].Size, s.rests)
 	}
+	if strings.Contains(jobs[0].URL, "m%22") || !strings.Contains(jobs[0].URL, "@"+s.control.Addr().String()) {
+		t.Fatalf("the list shows %s", jobs[0].URL)
+	}
 	if s.logins[0] != `tôi/m"\k` {
 		t.Fatalf("logged in as %q", s.logins[0])
 	}

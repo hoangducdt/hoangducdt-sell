@@ -606,7 +606,7 @@ func (q *Queue) view(j *Job) View {
 	if j.State == Done {
 		got = f.Size
 	}
-	v := View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: f.URL, Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
+	v := View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: fetch.Shown(f.URL), Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
 		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil, Missed: f.Missed}
 	if f.Torrent != nil {
 		v.Torrent, v.Seeding, v.Pick, v.Sent = true, f.Torrent.Finished, f.Torrent.Pick, f.Torrent.Uploaded
