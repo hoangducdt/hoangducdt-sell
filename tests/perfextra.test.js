@@ -87,3 +87,52 @@ test("processes: topArgv allUsers and filterRows", () => {
     assert.equal(P.filterRows(rows, "99").length, 1);
     assert.equal(P.filterRows(rows, "kit")[0].name, "kitty");
 });
+
+test("P1+P2+P6: parseServices tags scope, skips @.service templates, allows \\xNN escapes", () => {
+    const raw = "#units\nsystemd-fsck@dev-disk-by\\x2duuid-abc.service loaded active exited FSCK\ngetty@.service loaded inactive dead Getty\n\n#files\ngetty@.service enabled\nsystemd-fsck@dev-disk-by\\x2duuid-abc.service static\n";
+    const list = E.parseServices(raw, "system");
+    assert.equal(list.length, 1);
+    assert.equal(list[0].unit, "systemd-fsck@dev-disk-by\\x2duuid-abc.service");
+    assert.equal(list[0].scope, "system");
+    assert.equal(E.serviceActionArgv("getty@.service", "start", "system"), null);
+    assert.equal(E.serviceActionArgv("getty@.service", "stop", "system"), null);
+    assert.equal(E.serviceActionArgv("getty@.service", "restart", "system"), null);
+    assert.deepEqual(
+        E.serviceActionArgv("systemd-fsck@dev-disk-by\\x2duuid-abc.service", "restart", "system"),
+        ["pkexec", "systemctl", "restart", "systemd-fsck@dev-disk-by\\x2duuid-abc.service"]
+    );
+});
+
+test("P3: serviceError surfaces stderr and stays silent on polkit cancel (exit 126)", () => {
+    assert.equal(E.serviceError(0, ""), "");
+    assert.equal(E.serviceError(126, "Error executing command as another user: Request dismissed"), "");
+    assert.equal(E.serviceError(1, "Failed to start foo.service: Unit not found.\nSee logs"), "Failed to start foo.service: Unit not found.");
+});
+
+test("P4: formatRate shows em-dash for unknown null/undefined and 0 B/s for real zero; withIo preserves null", () => {
+    assert.equal(E.formatRate(null), "—");
+    assert.equal(E.formatRate(undefined), "—");
+    assert.equal(E.formatRate(0), "0 B/s");
+    const list = P.withIo([{ pid: 1 }, { pid: 2 }], { 1: 0 }, { 2: 500 });
+    assert.equal(list[0].io, 0);
+    assert.equal(list[0].net, null);
+    assert.equal(list[1].io, null);
+    assert.equal(list[1].net, 500);
+});
+
+test("procDetail + serviceDetail parsers and safe argv builders", () => {
+    assert.equal(E.procDetailArgv("abc"), null);
+    assert.ok(Array.isArray(E.procDetailArgv(1234)));
+    const pd = E.parseProcDetail("#cmd\n/usr/bin/firefox --profile x\n#cwd\n/home/user\n#threads\n42\n#fds\n120\n");
+    assert.equal(pd.cmd, "/usr/bin/firefox --profile x");
+    assert.equal(pd.cwd, "/home/user");
+    assert.equal(pd.threads, 42);
+    assert.equal(pd.fds, 120);
+
+    assert.equal(E.serviceDetailArgv("getty@.service", "system"), null);
+    assert.ok(Array.isArray(E.serviceDetailArgv("NetworkManager.service", "system")));
+    const sd = E.parseServiceDetail("#props\nMainPID=777\nMemoryCurrent=10485760\nFragmentPath=/usr/lib/systemd/system/nm.service\n#logs\nline 1\nline 2\n");
+    assert.equal(sd.mainPid, "777");
+    assert.equal(sd.fragmentPath, "/usr/lib/systemd/system/nm.service");
+    assert.equal(sd.logs, "line 1\nline 2");
+});

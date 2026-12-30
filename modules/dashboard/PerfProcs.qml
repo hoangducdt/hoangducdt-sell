@@ -44,6 +44,8 @@ ColumnLayout {
     property string opened: ""
     property string menu: ""
     property string asking: ""
+    property var inspected: null
+    property var inspectedDetail: null
     readonly property int shellPid: Quickshell.processId
     property int cores: 0
     property var termed: ({})
@@ -68,12 +70,26 @@ ColumnLayout {
         killer.command = argv;
         killer.running = true;
     }
+    function inspect(row: var): void {
+        if (!row) return;
+        if (inspected && inspected.pid === row.pid) { inspected = null; inspectedDetail = null; return; }
+        inspected = row;
+        inspectedDetail = null;
+        const argv = PE.procDetailArgv(row.pid);
+        if (!argv) return;
+        detailProc.command = Proc.run(argv);
+        detailProc.running = true;
+    }
     function percent(v: var): string { return v === null || v === undefined ? "—" : Number(v).toFixed(v >= 10 ? 0 : 1) + "%"; }
     function bytes(v: var): string { return v === null || v === undefined ? "—" : Sys.formatBytes(v); }
 
     Timer { id: askReset; interval: 4000; onTriggered: root.asking = "" }
     Process { running: true; command: Proc.run(["nproc"]); stdout: StdioCollector { onStreamFinished: root.cores = parseInt(text) || 0 } }
     Process { id: killer; onExited: if (root.want && !sampler.running) sampler.running = true }
+    Process {
+        id: detailProc
+        stdout: StdioCollector { onStreamFinished: root.inspectedDetail = PE.parseProcDetail(text) }
+    }
     Process {
         id: sampler
         command: Ps.sampleArgv(Paths.user, (root.from.fdinfo ? Gpu.FD_SH + "; " : "") + PE.PROC_EXTRA_SH, root.allUsers)
@@ -179,8 +195,43 @@ ColumnLayout {
     }
     StyledText {
         Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Làm mới mỗi 3 giây, bấm tên cột để xếp. CPU = phần trăm của cả máy (%1 luồng); RAM của một ứng dụng chỉ tính phần dùng chung một lần.").arg(root.cores || "?")
+        text: I18n.tr("Làm mới mỗi 3 giây, bấm tên cột để xếp. CPU = phần trăm của cả máy (%1 luồng); RAM của một ứng dụng chỉ tính phần dùng chung một lần. Cột Mạng dùng ss nên chỉ tính TCP (chưa gồm UDP/QUIC); tiến trình không đọc được ghi —.").arg(root.cores || "?")
               + (root.missing !== "" ? "\n" + (root.missing === "percent" ? I18n.tr("Card này không cho số phần trăm GPU theo từng tiến trình.") : I18n.tr("Card này không cho số GPU theo từng tiến trình.")) : "")
+    }
+    StyledRect {
+        visible: root.inspected !== null
+        Layout.fillWidth: true
+        implicitHeight: procDetCol.implicitHeight + Theme.padding.normal * 2
+        radius: Theme.rounding.small
+        color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
+        ColumnLayout {
+            id: procDetCol
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            anchors.margins: Theme.padding.normal
+            spacing: 4
+            RowLayout {
+                Layout.fillWidth: true
+                StyledText {
+                    Layout.fillWidth: true
+                    font.weight: Font.DemiBold
+                    text: root.inspected ? (root.inspected.name + " · PID " + root.inspected.pid + " · nice " + root.inspected.nice) : ""
+                }
+                IconButton { icon: "close"; padding: 4; onClicked: { root.inspected = null; root.inspectedDetail = null; } }
+            }
+            StyledText {
+                visible: !!root.inspectedDetail && root.inspectedDetail.cmd !== ""
+                Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; size: "small"; font.family: Theme.monoFamily
+                text: root.inspectedDetail ? root.inspectedDetail.cmd : ""
+            }
+            StyledText {
+                visible: !!root.inspectedDetail
+                Layout.fillWidth: true; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                text: root.inspectedDetail
+                    ? (I18n.tr("Luồng: ") + root.inspectedDetail.threads + " · FD: " + root.inspectedDetail.fds
+                       + (root.inspectedDetail.cwd ? " · " + I18n.tr("Thư mục: ") + root.inspectedDetail.cwd : ""))
+                    : ""
+            }
+        }
     }
     RowLayout {
         Layout.fillWidth: true
