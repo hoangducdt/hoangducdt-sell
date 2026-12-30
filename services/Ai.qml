@@ -483,17 +483,17 @@ Singleton {
             command: Proc.guarded(A.runArgv(cmd, limit)),
             workingDirectory: dir
         });
-        setRun(key, { state: "running", code: 0, out: "" });
+        setRun(key, { state: "running", code: 0, out: "", stopped: false });
         p.done.connect((code, out) => {
-            try { setRun(key, { state: "done", code, out: code === 124 ? out + I18n.tr("\n… (dừng sau ") + limit + I18n.tr(" giây)") : out, pid: 0 }); }
+            try { setRun(key, { state: "done", code, out: runs[key]?.stopped ? out + I18n.tr("\n… (đã dừng)") : code === 124 ? out + I18n.tr("\n… (dừng sau ") + limit + I18n.tr(" giây)") : out, pid: 0 }); }
             finally { p.destroy(); }
         });
         p.started.connect(() => setRun(key, { pid: p.processId ?? 0 }));
         p.running = true;
     }
     function stopCommand(key: string): void {
-        const pid = runs[key]?.pid ?? 0;
-        if (pid > 0) Quickshell.execDetached(["kill", "-TERM", "--", "-" + pid]);
+        const a = A.stopArgv(runs[key]?.pid ?? 0);
+        if (a) { setRun(key, { stopped: true }); Quickshell.execDetached(a); }
     }
     Component {
         id: cmdProc
