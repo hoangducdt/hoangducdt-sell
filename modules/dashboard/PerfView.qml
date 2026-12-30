@@ -21,6 +21,8 @@ ColumnLayout {
     property var prevCores: null
     property var coreList: []
     property var coreHist: ({})
+    property var coreKernelHist: ({})
+    property int refreshMs: PE.clampRefreshMs(Config.get("dashboard.perf.refreshMs", 2000))
     property var prevDisks: null
     property var diskList: []
     property var diskMeta: ({})
@@ -32,8 +34,8 @@ ColumnLayout {
     property var memBreakdown: ({})
     property var ramModules: null
     property var uptimeInfo: ({})
-    property var gpuExtra: null
-    property var gpuHist: ({ enc: [], dec: [] })
+    property var gpuList: []
+    property var gpuHist: ({})
     property var netList: []
     property var prevNetDev: null
     property var netRatesMap: ({})
@@ -109,8 +111,13 @@ ColumnLayout {
                 root.coreList = usages;
                 root.prevCores = curCores;
                 const nextCoreHist = Object.assign({}, root.coreHist);
-                for (let i = 0; i < usages.length; i++) nextCoreHist[usages[i].id] = PE.pushHist(nextCoreHist, usages[i].id, usages[i].pct, 30);
+                const nextKernelHist = Object.assign({}, root.coreKernelHist);
+                for (let i = 0; i < usages.length; i++) {
+                    nextCoreHist[usages[i].id] = PE.pushHist(nextCoreHist, usages[i].id, usages[i].pct, 30);
+                    nextKernelHist[usages[i].id] = PE.pushHist(nextKernelHist, usages[i].id, usages[i].kernelPct || 0, 30);
+                }
                 root.coreHist = nextCoreHist;
+                root.coreKernelHist = nextKernelHist;
 
                 const curDisks = PE.parseDiskStats(snap.diskstats);
                 const dRates = PE.diskRates(root.prevDisks, curDisks, dt);
@@ -133,14 +140,20 @@ ColumnLayout {
                 root.memBreakdown = PE.parseMemBreakdown(snap.meminfo, snap.zram);
                 root.uptimeInfo = PE.parseUptime(snap.uptime, snap.loadavg);
 
-                const gpu = PE.parseGpuExtra(snap.gpu);
-                root.gpuExtra = gpu;
-                if (gpu) {
-                    root.gpuHist = {
-                        enc: PE.pushHist(root.gpuHist, "enc", gpu.encPct || 0, 30),
-                        dec: PE.pushHist(root.gpuHist, "dec", gpu.decPct || 0, 30)
-                    };
+                const gpus = PE.parseGpuList(snap.gpu, snap.gpudrm);
+                root.gpuList = gpus;
+                const nextGpuHist = Object.assign({}, root.gpuHist);
+                for (let i = 0; i < gpus.length; i++) {
+                    const g = gpus[i];
+                    if (g.encPct !== null || g.decPct !== null) {
+                        const h = nextGpuHist[g.id] || { enc: [], dec: [] };
+                        nextGpuHist[g.id] = {
+                            enc: PE.pushHist(h, "enc", g.encPct || 0, 30),
+                            dec: PE.pushHist(h, "dec", g.decPct || 0, 30)
+                        };
+                    }
                 }
+                root.gpuHist = nextGpuHist;
 
                 root.netList = PE.parseNetInfo(snap.net, snap.netspeed);
                 const curNetDev = PE.parseNetDev(snap.netdev);
@@ -163,10 +176,10 @@ ColumnLayout {
         }
     }
     Timer {
-        running: root.want && !root.compact && root.tab === 0
+        running: root.want && !root.compact && root.tab === 0 && root.refreshMs > 0
         repeat: true
         triggeredOnStart: true
-        interval: 2000
+        interval: Math.max(500, root.refreshMs)
         onTriggered: if (!hwSnap.running) hwSnap.running = true
     }
 
@@ -177,6 +190,17 @@ ColumnLayout {
         Chip { icon: "monitoring"; text: I18n.tr("Hiệu năng"); selected: root.tab === 0; onClicked: root.tab = 0 }
         Chip { icon: "list_alt"; text: I18n.tr("Tiến trình"); selected: root.tab === 1; onClicked: root.tab = 1 }
         Chip { icon: "manufacturing"; text: I18n.tr("Dịch vụ"); selected: root.tab === 2; onClicked: root.tab = 2 }
+        Item { Layout.fillWidth: true }
+        Repeater {
+            model: PE.REFRESH_RATES
+            Chip {
+                required property int modelData
+                icon: modelData === 0 ? "pause" : ""
+                text: modelData === 0 ? I18n.tr("Tạm dừng") : (modelData / 1000) + "s"
+                selected: root.refreshMs === modelData
+                onClicked: { root.refreshMs = modelData; Config.set("dashboard.perf.refreshMs", modelData); }
+            }
+        }
     }
 
     UsageWidget {
@@ -215,6 +239,7 @@ ColumnLayout {
         visible: !root.compact && root.tab === 0
         cores: root.coreList
         coreHist: root.coreHist
+        coreKernelHist: root.coreKernelHist
     }
 
     PerfHardware {
@@ -228,7 +253,7 @@ ColumnLayout {
         disks: root.diskList
         diskMeta: root.diskMeta
         diskHist: root.diskHist
-        gpuExtra: root.gpuExtra
+        gpuList: root.gpuList
         gpuHist: root.gpuHist
         netList: root.netList
         netRatesMap: root.netRatesMap
@@ -242,6 +267,7 @@ ColumnLayout {
         visible: !root.compact && root.tab === 1
         Layout.fillWidth: true
         want: root.want && !root.compact && root.tab === 1
+        refreshMs: root.refreshMs
     }
 
     PerfServices {

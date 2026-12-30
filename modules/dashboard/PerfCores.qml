@@ -10,14 +10,27 @@ ColumnLayout {
 
     property var cores: []
     property var coreHist: ({})
+    property var coreKernelHist: ({})
+    property bool showKernel: false
 
     visible: cores.length > 0
     Layout.fillWidth: true
     spacing: Theme.spacing.small
 
-    StyledText {
-        text: I18n.tr("Tải theo từng nhân CPU")
-        font.weight: Font.DemiBold
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.small
+        StyledText {
+            Layout.fillWidth: true
+            text: I18n.tr("Tải theo từng nhân CPU")
+            font.weight: Font.DemiBold
+        }
+        Chip {
+            icon: "memory"
+            text: I18n.tr("Thời gian nhân")
+            selected: root.showKernel
+            onClicked: root.showKernel = !root.showKernel
+        }
     }
 
     Flow {
@@ -41,8 +54,10 @@ ColumnLayout {
                     anchors.margins: 4
                     height: 22
                     seriesA: root.coreHist[tile.modelData] || []
+                    seriesB: root.showKernel ? (root.coreKernelHist[tile.modelData] || []) : []
                     maxVal: 100
                     colorA: tile.live.pct >= 85 ? Theme.colors.m3error : tile.live.pct >= 60 ? Theme.colors.m3tertiary : Theme.colors.m3primary
+                    colorB: Theme.colors.m3error
                 }
 
                 RowLayout {

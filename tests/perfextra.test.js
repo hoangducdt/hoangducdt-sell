@@ -7,7 +7,7 @@ test("parseCores + coreUsages: per-core utilization deltas", () => {
     const s1 = "cpu 100 0 100 800 0\ncpu0 50 0 50 400 0\ncpu1 20 0 20 460 0\n";
     const s2 = "cpu 150 0 150 850 0\ncpu0 100 0 50 450 0\ncpu1 20 0 20 560 0\n";
     const u = E.coreUsages(E.parseCores(s1), E.parseCores(s2));
-    assert.deepEqual(u, [{ id: 0, pct: 50 }, { id: 1, pct: 0 }]);
+    assert.deepEqual(u, [{ id: 0, pct: 50, kernelPct: 0 }, { id: 1, pct: 0, kernelPct: 0 }]);
 });
 
 test("parseDiskStats + diskRates: physical disks only, skips partitions", () => {
@@ -267,4 +267,49 @@ test("eject: a busy partition stops the power-off, a disk without partitions is 
 test("services: an error without text and an empty journal are told in words", () => {
     assert.equal(E.serviceError(1, ""), "Không thực hiện được");
     assert.equal(E.parseServiceDetail("#props\nMainPID=0\n\n#logs\n-- No entries --\n").logs, "");
+});
+
+test("parseGpuList: multi-GPU NVIDIA + AMD + Intel sysfs, deduplicates NVIDIA by PCI bus ID", () => {
+    const nv = [
+        "NVIDIA GeForce RTX 4090, 565.77, 4, 16, 35, 12, 8, 2520, 10501, 220.5, 450.0, 00000000:01:00.0",
+        "NVIDIA GeForce RTX 3060, 565.77, 3, 16, 0, 0, 0, 1800, 7500, 45.0, 170.0, 00000000:02:00.0"
+    ].join("\n");
+    const drm = [
+        "card0\t0x10de\tnvidia\t0000:01:00.0\t16.0 GT/s PCIe\t16\t\t\t\t\t\t\t\t\t\t",
+        "card1\t0x1002\tamdgpu\t0000:03:00.0\t16.0 GT/s PCIe\t16\t42\t2147483648\t8589934592\t1850\t1000\t125000000\t220000000\t1450\t62000\tRadeon RX 7800 XT",
+        "card2\t0x8086\ti915\t0000:00:02.0\t\t\t\t\t\t1100\t\t\t\t\t\tIntel Graphics"
+    ].join("\n");
+    const list = E.parseGpuList(nv, drm);
+    assert.equal(list.length, 4);
+    assert.equal(list[0].name, "NVIDIA GeForce RTX 4090");
+    assert.equal(list[0].id, "0000:01:00.0");
+    assert.equal(list[1].name, "NVIDIA GeForce RTX 3060");
+    assert.equal(list[2].name, "Radeon RX 7800 XT");
+    assert.equal(list[2].driver, "amdgpu");
+    assert.equal(list[2].pcie, "PCIe Gen4 x16");
+    assert.equal(list[2].busyPct, 42);
+    assert.equal(list[2].gfxMhz, 1850);
+    assert.equal(list[2].memMhz, 1000);
+    assert.equal(list[2].powerW, 125);
+    assert.equal(list[2].powerLimitW, 220);
+    assert.equal(list[2].fanRpm, 1450);
+    assert.equal(list[2].tempC, 62);
+    assert.equal(list[3].name, "Intel Graphics");
+    assert.equal(list[3].driver, "i915");
+    assert.equal(list[3].gfxMhz, 1100);
+    assert.ok(E.hwSnapshotArgv().join(" ").includes("#gpudrm"));
+    assert.ok(!/nvidia-smi[^;]*head -n1/.test(E.hwSnapshotArgv().join(" ")));
+});
+
+test("coreUsages kernelPct and clampRefreshMs", () => {
+    const s1 = "cpu0 100 0 20 800 0 10 10\n";
+    const s2 = "cpu0 120 0 50 850 0 15 15\n";
+    const u = E.coreUsages(E.parseCores(s1), E.parseCores(s2));
+    assert.equal(u[0].pct, 54.5);
+    assert.equal(u[0].kernelPct, 36.4);
+    assert.deepEqual(E.REFRESH_RATES, [1000, 2000, 5000, 0]);
+    assert.equal(E.clampRefreshMs(1000), 1000);
+    assert.equal(E.clampRefreshMs(0), 0);
+    assert.equal(E.clampRefreshMs(999), 2000);
+    assert.equal(E.clampRefreshMs("bad"), 2000);
 });

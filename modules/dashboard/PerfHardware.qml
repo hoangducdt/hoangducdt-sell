@@ -21,8 +21,8 @@ ColumnLayout {
     property var disks: []
     property var diskMeta: ({})
     property var diskHist: ({})
-    property var gpuExtra: null
-    property var gpuHist: ({ enc: [], dec: [] })
+    property var gpuList: []
+    property var gpuHist: ({})
     property var netList: []
     property var netRatesMap: ({})
     property var netHist: ({})
@@ -143,42 +143,59 @@ ColumnLayout {
         }
     }
 
-    StyledRect {
-        visible: root.gpuExtra !== null
-        Layout.fillWidth: true
-        implicitHeight: gpuCol.implicitHeight + Theme.padding.normal * 2
-        radius: Theme.rounding.small
-        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
-        ColumnLayout {
-            id: gpuCol
-            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-            anchors.margins: Theme.padding.normal
-            spacing: 6
-            StyledText {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
-                text: root.gpuExtra ? ("GPU: " + root.gpuExtra.name
-                      + (root.gpuExtra.driver ? " · Driver " + root.gpuExtra.driver : "")
-                      + (root.gpuExtra.pcie ? " · " + root.gpuExtra.pcie : "")) : ""
-            }
-            StyledText {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: root.gpuExtra ? (
-                      (root.gpuExtra.gfxMhz !== null ? I18n.tr("Xung GPU: ") + Math.round(root.gpuExtra.gfxMhz) + " MHz" : "")
-                      + (root.gpuExtra.memMhz !== null ? " · VRAM " + Math.round(root.gpuExtra.memMhz) + " MHz" : "")
-                      + (root.gpuExtra.powerW !== null ? " · " + I18n.tr("Công suất: ") + root.gpuExtra.powerW.toFixed(1) + " W"
-                         + (root.gpuExtra.powerLimitW !== null ? " / " + Math.round(root.gpuExtra.powerLimitW) + " W" : "") : "")
-                      + (root.gpuExtra.encPct !== null ? " · " + I18n.tr("Mã hóa: ") + root.gpuExtra.encPct + "%" : "")
-                      + (root.gpuExtra.decPct !== null ? " · " + I18n.tr("Giải mã: ") + root.gpuExtra.decPct + "%" : "")
-                      + (root.gpuExtra.fanPct !== null ? " · " + I18n.tr("Quạt: ") + root.gpuExtra.fanPct + "%" : "")) : ""
-            }
-            PerfSparkline {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 36
-                seriesA: root.gpuHist.enc || []
-                seriesB: root.gpuHist.dec || []
-                colorA: Theme.colors.m3primary
-                colorB: Theme.colors.m3tertiary
-                maxVal: 100
+    Repeater {
+        model: ScriptModel { values: root.gpuList.map(g => g.id) }
+        StyledRect {
+            id: gpuCard
+            required property string modelData
+            readonly property var live: root.gpuList.find(g => g.id === modelData) || null
+            readonly property var hist: root.gpuHist[modelData] || ({ enc: [], dec: [] })
+            visible: live !== null
+            Layout.fillWidth: true
+            implicitHeight: gpuCol.implicitHeight + Theme.padding.normal * 2
+            radius: Theme.rounding.small
+            color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+            ColumnLayout {
+                id: gpuCol
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.margins: Theme.padding.normal
+                spacing: 6
+                StyledText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"
+                    text: gpuCard.live ? ("GPU: " + gpuCard.live.name
+                          + (gpuCard.live.driver ? " · Driver " + gpuCard.live.driver : "")
+                          + (gpuCard.live.pcie ? " · " + gpuCard.live.pcie : "")
+                          + (gpuCard.live.busyPct !== null ? " · " + Math.round(gpuCard.live.busyPct) + "%" : "")
+                          + (gpuCard.live.tempC !== null ? " · " + gpuCard.live.tempC + "°C" : "")) : ""
+                }
+                StyledText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
+                    text: {
+                        const g = gpuCard.live;
+                        if (!g) return "";
+                        const parts = [];
+                        if (g.vramUsed !== null && g.vramTotal) parts.push("VRAM " + Sys.formatBytes(g.vramUsed) + " / " + Sys.formatBytes(g.vramTotal));
+                        if (g.gfxMhz !== null) parts.push(I18n.tr("Xung GPU: ") + Math.round(g.gfxMhz) + " MHz");
+                        if (g.memMhz !== null) parts.push("VRAM " + Math.round(g.memMhz) + " MHz");
+                        if (g.powerW !== null) parts.push(I18n.tr("Công suất: ") + g.powerW.toFixed(1) + " W" + (g.powerLimitW !== null ? " / " + Math.round(g.powerLimitW) + " W" : ""));
+                        if (g.encPct !== null) parts.push(I18n.tr("Mã hóa: ") + g.encPct + "%");
+                        if (g.decPct !== null) parts.push(I18n.tr("Giải mã: ") + g.decPct + "%");
+                        if (g.fanPct !== null) parts.push(I18n.tr("Quạt: ") + g.fanPct + "%");
+                        else if (g.fanRpm !== null) parts.push(I18n.tr("Quạt: ") + g.fanRpm + " RPM");
+                        return parts.join(" · ");
+                    }
+                    visible: text !== ""
+                }
+                PerfSparkline {
+                    visible: !!gpuCard.live && (gpuCard.live.encPct !== null || gpuCard.live.decPct !== null)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    seriesA: gpuCard.hist.enc || []
+                    seriesB: gpuCard.hist.dec || []
+                    colorA: Theme.colors.m3primary
+                    colorB: Theme.colors.m3tertiary
+                    maxVal: 100
+                }
             }
         }
     }

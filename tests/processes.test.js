@@ -227,3 +227,24 @@ test("stopArgv: a row handed over by a QML list, whose arrays are not JavaScript
     assert.deepEqual(P.stopArgv(row, false, LIST, 60), guard("TERM", "30:300"));
     assert.deepEqual(P.stopArgv(Object.assign({}, app, { members: like(app.members) }), true, LIST, 60), guard("KILL", "30:300", "31:310"));
 });
+
+test("asTree: parent-child order, depth, sibling sort, cycle safe", () => {
+    const list = [
+        proc(10, "rootA", 2, 100, 10),
+        proc(11, "childA1", 8, 50, 5),
+        proc(12, "childA2", 1, 200, 5),
+        proc(13, "grandA1", 3, 20, 5),
+        proc(20, "rootB", 9, 300, 10),
+        proc(30, "cycA", 1, 10, 0),
+        proc(31, "cycB", 1, 10, 0)
+    ];
+    const parent = { 10: 1, 11: 10, 12: 10, 13: 11, 20: 1, 30: 31, 31: 30 };
+    const tree = P.asTree(list, parent, "cpu");
+    assert.deepEqual(tree.map(r => [r.pid, r.depth]), [
+        [20, 0], [10, 0], [11, 1], [13, 2], [12, 1], [30, 0], [31, 1]
+    ]);
+    const byMem = P.asTree(list.slice(0, 5), parent, "mem");
+    assert.deepEqual(byMem.map(r => [r.pid, r.depth]), [
+        [20, 0], [10, 0], [12, 1], [11, 1], [13, 2]
+    ]);
+});
