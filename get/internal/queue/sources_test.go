@@ -320,4 +320,15 @@ func TestDownloadThroughConfiguredMirrors(t *testing.T) {
 			t.Errorf("%s != %s", got, c.path)
 		}
 	}
+	gone := httptest.NewServer(http.NotFoundHandler())
+	defer gone.Close()
+	id, _ := q.Add(gone.URL+"/b.zip", "", "", "")
+	until(t, "a failure", func() bool { return state(q, id) == Failed })
+	if err := q.Relink(id, "https://github.com/org/project/b.zip"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "a relinked transfer", func() bool { return state(q, id) == Done })
+	if got := <-paths; got != "/https://github.com/org/project/b.zip" {
+		t.Error(got)
+	}
 }

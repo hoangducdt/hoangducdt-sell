@@ -85,15 +85,14 @@ func Category(name string) string {
 }
 
 const (
-	curlNoDir     = 9
-	curlNoFile    = 19
-	curlNoRange   = 33
-	curlNoResume  = 36
-	curlBadCert   = 60
-	curlNoLogin   = 67
-	curlNotFound  = 78
-	curlNoTLS     = 64
-	curlRefusedIt = 25
+	curlNoDir    = 9
+	curlNoFile   = 19
+	curlNoRange  = 33
+	curlNoResume = 36
+	curlBadCert  = 60
+	curlNoLogin  = 67
+	curlNotFound = 78
+	curlNoTLS    = 64
 )
 
 func quoted(text string) string {
@@ -132,9 +131,9 @@ func curlTrouble(err error) error {
 	}
 	detail := "FTP, curl " + strconv.Itoa(quit.ExitCode())
 	switch quit.ExitCode() {
-	case curlNoLogin, curlRefusedIt:
+	case curlNoLogin, curlNoDir:
 		return Fault(Denied, detail)
-	case curlNoDir, curlNoFile, curlNotFound:
+	case curlNoFile, curlNotFound:
 		return Fault(Gone, detail)
 	case curlNoRange, curlNoResume:
 		return Fault(Changed, detail)

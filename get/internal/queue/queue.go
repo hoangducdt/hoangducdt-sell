@@ -503,6 +503,9 @@ func (q *Queue) Relink(id int64, link string) error {
 			if j.Source != "" && !fetch.SameSite(link, j.Source) {
 				j.Visit = fetch.Visit{}
 			}
+			if j.Source == "" && j.Visit == (fetch.Visit{}) && j.Media == nil {
+				j.Source = fetch.Mirror(link, q.settings.GitHub, q.settings.Hugging)
+			}
 			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
 		}
 	})
