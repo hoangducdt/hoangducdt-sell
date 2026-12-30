@@ -172,3 +172,27 @@ func TestSlowHandlerDoesNotBlockStatus(t *testing.T) {
 		t.Fatalf("%s", line)
 	}
 }
+
+func TestStoppingDoesNotWaitForAnIdleWindow(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "run", "hoangducdt", "onedrive.sock")
+	s := &Server{Path: p, Handle: func(context.Context, Request) (any, error) { return nil, nil }}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(ctx) }()
+	var c net.Conn
+	for i := 0; i < 100 && c == nil; i++ {
+		c, _ = net.Dial("unix", p)
+		time.Sleep(10 * time.Millisecond)
+	}
+	if c == nil {
+		t.Fatal("no socket")
+	}
+	defer c.Close()
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the daemon waits for a window that sends nothing")
+	}
+}

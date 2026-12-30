@@ -116,6 +116,7 @@ func (s *Server) conn(ctx context.Context, c net.Conn) {
 		for {
 			select {
 			case <-ctx.Done():
+				c.Close()
 				return
 			case b := <-out:
 				if !send(b) {
