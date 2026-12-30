@@ -2,6 +2,7 @@ package disks
 
 import (
 	"errors"
+	"golang.org/x/sys/unix"
 	"os"
 	"path/filepath"
 	"testing"
@@ -135,5 +136,29 @@ func TestAnImageIsNotSavedOverAnotherFileUnlessAsked(t *testing.T) {
 	}
 	if errCode(ErrExists) != "exists" || errCode(ErrNoRoot) != "noroot" {
 		t.Fatal("codes")
+	}
+}
+
+func TestAnImageIsPutInPlaceOnFileSystemsWithoutLinksOrTheNewRename(t *testing.T) {
+	old := renameNew
+	defer func() { renameNew = old }()
+	for _, refuse := range []error{nil, unix.EINVAL} {
+		renameNew = old
+		if refuse != nil {
+			renameNew = func(string, string) error { return refuse }
+		}
+		dir := t.TempDir()
+		tmp, out := filepath.Join(dir, "tmp"), filepath.Join(dir, "a.img")
+		os.WriteFile(tmp, []byte("new"), 0o600)
+		if err := settle(tmp, out, false); err != nil {
+			t.Fatal(refuse, err)
+		}
+		os.WriteFile(tmp, []byte("newer"), 0o600)
+		if err := settle(tmp, out, false); !errors.Is(err, ErrExists) {
+			t.Fatal(refuse, err)
+		}
+		if raw, _ := os.ReadFile(out); string(raw) != "new" {
+			t.Fatalf("%v: %q", refuse, raw)
+		}
 	}
 }

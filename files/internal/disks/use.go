@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/godbus/dbus/v5"
+	"golang.org/x/sys/unix"
 )
 
 var (
@@ -143,17 +144,25 @@ func stillUsed(all []*Block) error {
 	return nil
 }
 
+var renameNew = func(from, to string) error {
+	return unix.Renameat2(unix.AT_FDCWD, from, unix.AT_FDCWD, to, unix.RENAME_NOREPLACE)
+}
+
 func settle(tmp, out string, replace bool) error {
 	if replace {
 		return os.Rename(tmp, out)
 	}
-	if err := os.Link(tmp, out); err != nil {
-		if errors.Is(err, os.ErrExist) {
+	err := renameNew(tmp, out)
+	if errors.Is(err, unix.EINVAL) || errors.Is(err, unix.ENOSYS) || errors.Is(err, unix.ENOTSUP) {
+		if _, seen := os.Lstat(out); seen == nil {
 			return ErrExists
 		}
-		return err
+		return os.Rename(tmp, out)
 	}
-	return os.Remove(tmp)
+	if errors.Is(err, os.ErrExist) {
+		return ErrExists
+	}
+	return err
 }
 
 func (c *Client) unmounted(objPath string, work func() error) error {
