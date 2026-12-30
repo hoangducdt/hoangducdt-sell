@@ -16,7 +16,7 @@ Video boot splash: Plymouth script theme "hoangducdt-video" built from a video.
   plymouth-video.sh list            installed themes + their PNGs (+ the video theme's fps)
 Exit codes (lib/plymouth.js errorKind): 10 no video, 11 ffmpeg failed, 12 too big,
 13 not enough space in /boot, 14 not built.
-PLYMOUTH_THEMES_DIR / PLYMOUTH_SET_DEFAULT / PLYMOUTH_BOOT_DIR / PLYMOUTH_MAX_BYTES /
+PLYMOUTH_THEMES_DIR / PLYMOUTH_SET_DEFAULT / PLYMOUTH_BOOT_DIR / PLYMOUTH_MAX_BYTES / PLYMOUTH_COPY_SLACK /
 PLYMOUTH_MIN_FREE_FACTOR override defaults (tests only; pkexec drops the environment).
 EOF
 }
@@ -26,6 +26,7 @@ THEMES_DIR=${PLYMOUTH_THEMES_DIR:-/usr/share/plymouth/themes}
 SET_DEFAULT=${PLYMOUTH_SET_DEFAULT:-plymouth-set-default-theme}
 BOOT_DIR=${PLYMOUTH_BOOT_DIR:-/boot}
 MAX_BYTES=${PLYMOUTH_MAX_BYTES:-83886080}
+COPY_SLACK=${PLYMOUTH_COPY_SLACK:-16777216}
 FREE_FACTOR=${PLYMOUTH_MIN_FREE_FACTOR:-4}
 die() { local code=$1; shift; echo "plymouth-video: $*" >&2; exit "$code"; }
 frames_in() { find "$1" -maxdepth 1 -name 'frame-*.png' | wc -l; }
@@ -33,7 +34,7 @@ frames_in() { find "$1" -maxdepth 1 -name 'frame-*.png' | wc -l; }
 # shellcheck disable=SC2016
 ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
 copy_as_caller() {
-    local src=$1 dst=$2 uid gid
+    local src=$1 dst=$2 most=$3 uid gid
     uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
     mkdir -m 700 -- "$dst" || return 1
     if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
@@ -41,7 +42,11 @@ copy_as_caller() {
         setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
     else
         bash -c "$ARCHIVE_REGULAR" archive "$src"
-    fi | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || return 1
+    fi | head -c "$most" | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || {
+        rm -rf -- "$dst"
+        [ "$(du -sb -- "$src" 2>/dev/null | cut -f1)" -lt "$most" ] || return 3
+        return 1
+    }
     [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
 }
 
@@ -81,7 +86,7 @@ install)
     src="$THEMES_DIR/.$THEME.src"
     rm -rf -- "$src"
     trap 'rm -rf -- "$src"' EXIT
-    copy_as_caller "$dir" "$src" || die 1 "build dir changed while copying, or holds something other than files and folders: $dir"
+    copy_as_caller "$dir" "$src" "$((MAX_BYTES + COPY_SLACK))" || { rc=$?; [ "$rc" != 3 ] || die 12 "build dir too large (over $((MAX_BYTES + COPY_SLACK)) bytes): $dir"; die 1 "build dir changed while copying, or holds something other than files and folders: $dir"; }
     [ -f "$src/$THEME.script" ] && [ -f "$src/frame-0.png" ] || die 14 "not a built theme: $dir"
     bytes=$(find "$src" -maxdepth 1 -type f \( -name 'frame-[0-9]*.png' -o -name "$THEME.script" \) -exec cat -- {} + | wc -c)
     [ "$bytes" -le "$MAX_BYTES" ] || die 12 "frames too big: $bytes bytes"

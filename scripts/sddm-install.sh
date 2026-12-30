@@ -14,7 +14,7 @@ Login screen theme (SDDM) "hoangducdt".
       The theme's numlock=true also turns NumLock on in weston, the greeter's compositor (weston.ini).
   sddm-install.sh restore              (root) removes both (and that weston.ini) → SDDM uses the previous theme again
   sddm-install.sh status               SDDM config files in read order + flags (lib/sddm.js parseStatus)
-SDDM_THEMES_DIR / SDDM_CONF_DIR / SDDM_MAIN_CONF / SDDM_LIB_CONF_DIR / SDDM_WESTON_INI override the system
+SDDM_THEMES_DIR / SDDM_CONF_DIR / SDDM_MAIN_CONF / SDDM_LIB_CONF_DIR / SDDM_WESTON_INI / SDDM_MAX_BYTES override the system
 paths (tests only; pkexec drops the environment, so the real install always uses them).
 EOF
 }
@@ -25,6 +25,7 @@ CONF_DIR=${SDDM_CONF_DIR:-/etc/sddm.conf.d}
 MAIN_CONF=${SDDM_MAIN_CONF:-/etc/sddm.conf}
 LIB_CONF_DIR=${SDDM_LIB_CONF_DIR:-/usr/lib/sddm/sddm.conf.d}
 WESTON_INI=${SDDM_WESTON_INI:-/etc/xdg/weston/weston.ini}
+MAX_BYTES=${SDDM_MAX_BYTES:-536870912}
 WESTON_MARK="# Written by Hoàng Đức Sell (Settings → Login): NumLock on the login screen. Delete to turn it off."
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/sddm/$THEME"
 die() { echo "sddm-install: $*" >&2; exit 1; }
@@ -32,7 +33,7 @@ die() { echo "sddm-install: $*" >&2; exit 1; }
 # shellcheck disable=SC2016
 ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
 copy_as_caller() {
-    local src=$1 dst=$2 uid gid
+    local src=$1 dst=$2 most=$3 uid gid
     uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
     mkdir -m 700 -- "$dst" || return 1
     if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
@@ -40,7 +41,11 @@ copy_as_caller() {
         setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
     else
         bash -c "$ARCHIVE_REGULAR" archive "$src"
-    fi | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || return 1
+    fi | head -c "$most" | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || {
+        rm -rf -- "$dst"
+        [ "$(du -sb -- "$src" 2>/dev/null | cut -f1)" -lt "$most" ] || return 3
+        return 1
+    }
     [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
 }
 
@@ -111,15 +116,20 @@ install)
     mkdir -p -- "$THEMES_DIR" "$CONF_DIR"
     tmp="$THEMES_DIR/.$THEME.new"
     rm -rf -- "$tmp"
-    copy_as_caller "$dir" "$tmp" || { rm -rf -- "$tmp"; die "stage changed while copying: $dir"; }
+    copy_as_caller "$dir" "$tmp" "$MAX_BYTES" || { rc=$?; rm -rf -- "$tmp"; [ "$rc" != 3 ] || die "stage too large (over $MAX_BYTES bytes): $dir"; die "stage changed while copying: $dir"; }
     bad() { rm -rf -- "$tmp"; die "$1"; }
     [ -d "$tmp" ] && ! [ -L "$tmp" ] || bad "stage dir changed while copying: $dir"
     [ -z "$(find "$tmp" ! -type f ! -type d -print -quit)" ] || bad "symlink or special file in the stage (only files and folders): $dir"
     is_staged "$tmp" || bad "not a staged theme: $dir"
     grep -q '^preview="\?true' "$tmp/theme.conf.user" 2>/dev/null && bad "staged for the preview, not for install: $dir"
     chmod -R u=rwX,go=rX -- "$tmp"
-    rm -rf -- "${THEMES_DIR:?}/$THEME"
-    mv -- "$tmp" "$THEMES_DIR/$THEME"
+    if [ -d "$THEMES_DIR/$THEME" ] && ! [ -L "$THEMES_DIR/$THEME" ]; then
+        mv -T --exchange -- "$tmp" "$THEMES_DIR/$THEME"
+        rm -rf -- "$tmp"
+    else
+        rm -rf -- "${THEMES_DIR:?}/$THEME"
+        mv -T -- "$tmp" "$THEMES_DIR/$THEME"
+    fi
     {
         echo "# Written by Hoàng Đức Sell (Settings → Login). Delete this file to go back to the previous theme."
         echo "[Theme]"

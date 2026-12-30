@@ -14,7 +14,7 @@ Sell's login manager on this computer (login/, docs/6.172-greeter.md).
   login-ctl.sh failed                 (root, from sell-login-rescue.service) counts; two in a row bring the previous version back
   login-ctl.sh remove                 (root) everything, once it is off and not running
   login-ctl.sh status                 what is installed, as key=value
-SELL_LOGIN_ROOT: tests only (pkexec and systemd drop it).
+SELL_LOGIN_ROOT, SELL_LOGIN_MAX_BYTES: tests only (pkexec and systemd drop them).
 EOF
 }
 
@@ -29,6 +29,7 @@ FILES=(sell-login sell-login-pam sell-login-rescue sell-greeter sell-safe safe.k
 SYS_PAM=(sell-login sell-login-autologin sell-login-greeter)
 SYS_UNITS=(sell-greeter.service sell-login-autologin.service sell-login-pam@.service sell-login-pam.socket sell-login-rescue.service sell-login.service)
 MAX_KIB=524288
+MAX_BYTES=${SELL_LOGIN_MAX_BYTES:-$((MAX_KIB * 1024))}
 die() { echo "login-ctl: $*" >&2; exit 1; }
 sys() { if [ -n "$R" ]; then echo "$*" >> "$R/calls"; else systemctl "$@"; fi; }
 number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-9]{1,9}$ ]] && echo "$((10#$n))" || echo 0; }
@@ -50,7 +51,7 @@ is_on() { [ "$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/de
 # shellcheck disable=SC2016
 ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
 copy_as_caller() {
-    local src=$1 dst=$2 uid gid
+    local src=$1 dst=$2 most=$3 uid gid
     uid=${PKEXEC_UID:-${SUDO_UID:-$(stat -c %u -- "$src")}}
     mkdir -m 700 -- "$dst" || return 1
     if [ "${SELL_TEST_EUID:-$(id -u)}" = 0 ] && [ "$uid" != 0 ]; then
@@ -58,7 +59,11 @@ copy_as_caller() {
         setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
     else
         bash -c "$ARCHIVE_REGULAR" archive "$src"
-    fi | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || return 1
+    fi | head -c "$most" | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || {
+        rm -rf -- "$dst"
+        [ "$(du -sb -- "$src" 2>/dev/null | cut -f1)" -lt "$most" ] || return 3
+        return 1
+    }
     [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
 }
 take() {
@@ -66,8 +71,8 @@ take() {
     [ -d "$from" ] && ! [ -L "$from" ] || die "no such folder: $from"
     mkdir -p -- "$(dirname -- "$to")"
     rm -rf -- "$to"
-    copy_as_caller "$from" "$to" || { rm -rf -- "$to"; die "the folder changed while copying: $from"; }
-    [ "$(du -sk --apparent-size -- "$to" | cut -f1)" -le "$MAX_KIB" ] || { rm -rf -- "$to"; die "too large: $from"; }
+    copy_as_caller "$from" "$to" "$MAX_BYTES" || { rc=$?; rm -rf -- "$to"; [ "$rc" != 3 ] || die "too large (over $MAX_BYTES bytes): $from"; die "the folder changed while copying: $from"; }
+    [ "$(du -sb -- "$to" | cut -f1)" -le "$MAX_BYTES" ] || { rm -rf -- "$to"; die "too large: $from"; }
     chmod -R u=rwX,go=rX -- "$to"
 }
 
