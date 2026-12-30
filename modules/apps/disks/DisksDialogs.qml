@@ -25,7 +25,7 @@ PdfCard {
     function show(m: string, b: var, v: var, more: var): void {
         const erase = m === "editPart";
         block = b; view = v; drive = v ? v.drive : null; can = null; smart = null;
-        form = Object.assign({ scheme: "gpt", fsType: "ext4", label: erase && b ? b.idLabel || "" : "", name: b ? b.partName || "" : "", partType: b ? b.partType || "" : "", boot: D.bootable(b), size: "", erase: "", kind: "", luks: false, pass: "", again: "", old: "", typed: "",
+        form = Object.assign({ scheme: "gpt", fsType: "ext4", samples: 40, sampleSize: 4 * D.MIB, by: D.nameNow(b), label: (erase || m === "label") && b ? b.idLabel || "" : "", name: b ? b.partName || "" : "", partType: b ? b.partType || "" : "", boot: D.bootable(b), size: "", erase: "", kind: "", luks: false, pass: "", again: "", old: "", typed: "",
             file: "", on: true, dir: "", options: D.MOUNT_OPTIONS, standby: drive ? drive.standby : -1, apm: drive ? drive.apm : -1, aam: drive ? drive.aam : -1 }, more || {});
         mode = m;
         open = true;
@@ -84,7 +84,7 @@ PdfCard {
         wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
         text: root.can ? I18n.tr("Cần cài gói %1 để định dạng kiểu này").arg(root.can.package || root.can.missing || "") : ""
     }
-    LabeledField { visible: root.makes && root.form.fsType !== "" || root.mode === "editPart" && !!root.block && root.block.hasFilesystem; title: I18n.tr("Nhãn"); value: root.form.label ?? ""; onEdited: t => root.put("label", t) }
+    LabeledField { visible: root.makes && root.form.fsType !== "" || root.mode === "label" || root.mode === "editPart" && !!root.block && root.block.hasFilesystem; title: I18n.tr("Nhãn"); value: root.form.label ?? ""; onEdited: t => root.put("label", t) }
     LabeledField { visible: root.mode === "editPart" && !!root.block && D.partTypes(root.block, root.blocks) === D.GPT_TYPES; title: I18n.tr("Tên phân vùng"); value: root.form.name ?? ""; onEdited: t => root.put("name", t) }
     ChoiceRow { visible: root.mode === "editPart"; title: I18n.tr("Loại phân vùng"); choices: D.partTypes(root.block, root.blocks); value: root.form.partType; onPicked: id => root.put("partType", id) }
     Chip { visible: root.mode === "editPart"; text: I18n.tr("Khởi động được từ phân vùng này"); selected: !!root.form.boot; onClicked: root.put("boot", !root.form.boot) }
@@ -121,6 +121,9 @@ PdfCard {
         StyledText { width: parent.width - chooser.width - parent.spacing; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: root.form.file || I18n.tr("Chưa chọn tệp") }
     }
     Chip { visible: root.mode === "fstab" || root.mode === "crypttab"; text: root.mode === "fstab" ? I18n.tr("Tự gắn mỗi lần khởi động") : I18n.tr("Tự mở khoá mỗi lần khởi động"); selected: !!root.form.on; onClicked: root.put("on", !root.form.on) }
+    ChoiceRow { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Nhận ra ổ theo"); choices: D.nameChoices(root.block); value: root.form.by; onPicked: id => root.put("by", id) }
+    ChoiceRow { visible: root.mode === "bench" || root.mode === "benchWrite"; title: I18n.tr("Số lần đo"); choices: D.SAMPLES; value: root.form.samples; onPicked: id => root.put("samples", id) }
+    ChoiceRow { visible: root.mode === "bench" || root.mode === "benchWrite"; title: I18n.tr("Cỡ mỗi lần đo"); choices: D.SAMPLE_SIZES; value: root.form.sampleSize; onPicked: id => root.put("sampleSize", id) }
     LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Thư mục gắn"); value: root.form.dir ?? ""; onEdited: t => root.put("dir", t.trim()) }
     LabeledField { visible: root.mode === "fstab" && !!root.form.on; title: I18n.tr("Tuỳ chọn gắn"); value: root.form.options ?? ""; onEdited: t => root.put("options", t.trim()) }
     StyledText { visible: root.mode === "power" && !!root.drive && root.drive.protected; width: parent.width; wrapMode: Text.Wrap; color: Theme.colors.m3onErrorContainer; text: I18n.tr(D.SYSTEM_DRIVE_NOTE) }

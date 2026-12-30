@@ -263,7 +263,7 @@ func (c *Client) NewImage(name string, size uint64) (string, error) {
 	return p, err
 }
 
-func (c *Client) Benchmark(ctx context.Context, objPath string, writeMode bool, g Guard, tell Progress) (*BenchResult, error) {
+func (c *Client) Benchmark(ctx context.Context, objPath string, writeMode bool, samples, sampleBytes int, g Guard, tell Progress) (*BenchResult, error) {
 	snap, err := c.Snapshot()
 	if err != nil {
 		return nil, err
@@ -287,5 +287,5 @@ func (c *Client) Benchmark(ctx context.Context, objPath string, writeMode bool, 
 		return nil, err
 	}
 	defer f.Close()
-	return RunBenchmarkFD(ctx, f, b.Size, writeMode, 40, 4<<20, paced(tell))
+	return RunBenchmarkFD(ctx, f, b.Size, writeMode, samples, sampleBytes, paced(tell))
 }

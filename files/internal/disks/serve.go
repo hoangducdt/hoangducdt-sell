@@ -44,6 +44,9 @@ type Request struct {
 	Aam        *int32  `json:"aam"`
 	Guard      Guard   `json:"guard"`
 	Replace    bool    `json:"replace"`
+	By         string  `json:"by"`
+	Samples    int     `json:"samples"`
+	SampleSize int     `json:"sampleSize"`
 }
 
 type reply = map[string]any
@@ -293,7 +296,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 	case "swapStop":
 		return nil, c.SwapStop(r.Path)
 	case "setFstab":
-		return nil, c.SetFstab(r.Path, r.Enable, r.Dir, r.Options)
+		return nil, c.SetFstab(r.Path, r.Enable, r.By, r.Dir, r.Options)
 	case "setCrypttab":
 		return nil, c.SetCrypttab(r.Path, r.Enable, r.Passphrase)
 	case "smartDetail":
@@ -311,7 +314,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 	case "restoreImage":
 		return nil, c.RestoreImage(ctx, r.Path, r.File, r.Guard, tell)
 	case "benchmark":
-		res, err := c.Benchmark(ctx, r.Path, r.WriteMode, r.Guard, tell)
+		res, err := c.Benchmark(ctx, r.Path, r.WriteMode, r.Samples, r.SampleSize, r.Guard, tell)
 		return reply{"ev": "benchmark", "path": r.Path, "result": res}, err
 	}
 	return nil, errors.Join(ErrInvalid)

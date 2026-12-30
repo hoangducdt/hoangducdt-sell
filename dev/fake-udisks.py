@@ -57,7 +57,7 @@ def drop(p):
 
 
 def block(dev, size, more=None, **g):
-    faces = {"Block": dict(Device=text("/dev/" + dev), PreferredDevice=text("/dev/" + dev), Id="by-id-" + dev, Size=size, Drive="/", CryptoBackingDevice="/", **g)}
+    faces = {"Block": dict(Device=text("/dev/" + dev), PreferredDevice=text("/dev/" + dev), Id="by-id-" + dev, Size=size, Drive="/", CryptoBackingDevice="/", Symlinks=[text("/dev/disk/by-id/thu-" + dev), text("/dev/disk/by-path/usb-" + dev)], **g)}
     faces.update(more or {})
     p = path("block_devices", dev.replace("-", "_2d"))
     raw[p] = faces

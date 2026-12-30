@@ -106,13 +106,20 @@ type Block struct {
 	Fstab               *Fstab   `json:"fstab,omitempty"`
 	HasFstab            bool     `json:"hasFstab"`
 	HasCrypttab         bool     `json:"hasCrypttab"`
+	Names               []Name   `json:"names,omitempty"`
 	Protected           bool     `json:"protected"`
 	ProtectReason       string   `json:"protectReason,omitempty"`
 }
 
 type Fstab struct {
+	Source  string `json:"source"`
 	Dir     string `json:"dir"`
 	Options string `json:"options"`
+}
+
+type Name struct {
+	By     string `json:"by"`
+	Source string `json:"source"`
 }
 
 type Job struct {
@@ -277,7 +284,7 @@ func fstabOf(v dbus.Variant) *Fstab {
 			continue
 		}
 		if m, ok := item[1].(map[string]dbus.Variant); ok {
-			return &Fstab{Dir: cstr(m["dir"]), Options: cstr(m["opts"])}
+			return &Fstab{Source: cstr(m["fsname"]), Dir: cstr(m["dir"]), Options: cstr(m["opts"])}
 		}
 	}
 	return nil
@@ -428,6 +435,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				b.IsLoop = true
 				b.LoopBackingFile = cstr(lp["BackingFile"])
 			}
+			b.Names = namesOf(b, cstrList(bm["Symlinks"]))
 			snap.Blocks[p] = b
 		}
 	}

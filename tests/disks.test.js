@@ -90,3 +90,26 @@ test("disks: a name already taken and an unknown system disk have their own word
     assert.match(D.errorText("noroot"), /ảnh đĩa/);
     assert.ok(D.SYSTEM_DRIVE_NOTE.length > 0);
 });
+
+test("a file system without a partition of its own can get a new label", () => {
+    const b = { path: "/dm", device: "/dev/dm-0", idLabel: "cũ" };
+    assert.equal(D.plan("label", b, { label: "cũ" }), null);
+    assert.deepEqual(D.plan("label", b, { label: "mới" }), { op: "editPartition", label: "mới" });
+});
+
+test("measuring sends how often and how much", () => {
+    assert.deepEqual(D.plan("bench", { path: "/x" }, { samples: 100, sampleSize: D.MIB }), { op: "benchmark", samples: 100, sampleSize: D.MIB });
+    assert.equal(D.plan("benchWrite", { device: "/dev/sdb1" }, { samples: 1, sampleSize: 1, typed: "sdb" }), null);
+    assert.equal(D.plan("benchWrite", { device: "/dev/sdb1" }, { samples: 20, sampleSize: 1, typed: "sdb1" }).samples, 20);
+});
+
+test("fstab: the name in use is chosen, an unknown one is kept", () => {
+    const names = [{ by: "uuid", source: "UUID=1" }, { by: "label", source: "LABEL=a" }];
+    assert.equal(D.nameNow({ names }), "uuid");
+    assert.equal(D.nameNow({ names, fstab: { source: "LABEL=a" } }), "label");
+    assert.equal(D.nameNow({ names, fstab: { source: "PARTLABEL=z" } }), "");
+    assert.deepEqual(D.nameChoices({ names }).map(x => x.hint), ["UUID=1", "LABEL=a"]);
+    assert.equal(D.plan("fstab", {}, { on: true, dir: "/mnt/a", options: "x", by: "label" }).by, "label");
+    const { DICT } = require("../lib/i18n.js");
+    for (const s of Object.values(D.BY_NAMES)) assert.ok(DICT[s], s);
+});

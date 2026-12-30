@@ -260,7 +260,7 @@ func okOptions(s string) bool {
 	return s != "" && len(s) < 500 && !strings.ContainsAny(s, " \t\n\r\x00\"'\\#")
 }
 
-func (c *Client) SetFstab(objPath string, enable bool, dir, options string) error {
+func (c *Client) SetFstab(objPath string, enable bool, by, dir, options string) error {
 	_, b, err := c.writableBlock(objPath)
 	if err != nil {
 		return err
@@ -268,10 +268,11 @@ func (c *Client) SetFstab(objPath string, enable bool, dir, options string) erro
 	if !enable {
 		return c.configure(objPath, "fstab", nil)
 	}
-	if b.IdUUID == "" || !okMount(dir) || !okOptions(options) {
+	source := sourceOf(b, by)
+	if source == "" || !okMount(dir) || !okOptions(options) {
 		return ErrInvalid
 	}
-	return c.configure(objPath, "fstab", map[string]dbus.Variant{"fsname": raw("UUID=" + b.IdUUID), "dir": raw(dir), "type": raw("auto"), "opts": raw(options),
+	return c.configure(objPath, "fstab", map[string]dbus.Variant{"fsname": raw(source), "dir": raw(dir), "type": raw("auto"), "opts": raw(options),
 		"freq": dbus.MakeVariant(int32(0)), "passno": dbus.MakeVariant(int32(0))})
 }
 

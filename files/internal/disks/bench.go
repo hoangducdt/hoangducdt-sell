@@ -24,12 +24,13 @@ func RunBenchmarkFD(ctx context.Context, f *os.File, size uint64, writeMode bool
 	if size < 1<<20 {
 		return nil, ErrInvalid
 	}
-	if samples <= 0 || samples > 50 {
-		samples = 16
+	if samples <= 0 {
+		samples = 40
 	}
-	if sampleBytes <= 0 || sampleBytes > 16<<20 {
+	if sampleBytes <= 0 {
 		sampleBytes = 4 << 20
 	}
+	samples, sampleBytes = min(samples, 1000), min(max(sampleBytes, 4096), 100<<20)
 	if uint64(sampleBytes) > size/2 {
 		sampleBytes = int(size / 2)
 	}
