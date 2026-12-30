@@ -39,6 +39,7 @@
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.171` `MEDIUM` Trình quản lý tệp của Sell: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén (sau `6.170`) → `docs/6.171-file-manager.md`
 - [ ] `6.175` `MEDIUM` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` → `docs/6.175-drop-replaced-packages.md`
+- [ ] `6.179` `MEDIUM` Trình tải xuống của Sell thay `ghost-downloader-git`: đã tải tệp trực tiếp; còn tiện ích trình duyệt (nút "Tải phương tiện này"), video theo đoạn, torrent → `docs/6.179-download-manager.md`
 - [ ] `6.142` `LOW` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác — chờ niri phát hành chụp cửa sổ + Quickshell hỗ trợ (kiểm 2026-12-17) → `docs/6.142-window-capture-wait.md`
 - [ ] `6.172` `LOW` Trình đăng nhập riêng của Sell (đã rà bảo mật, chờ thử máy thật; dịch vụ + màn chào Quickshell, chuyển người dùng nhanh), dùng chung mã với màn khoá; không dùng bên thứ ba, xong thì bỏ SDDM → `docs/6.172-greeter.md`
 

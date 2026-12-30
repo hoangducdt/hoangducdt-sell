@@ -562,6 +562,5 @@
 - [x] `6.176` Trình phát video và nhạc của Sell: phụ đề, rãnh tiếng, nhớ vị trí, MPRIS (2026-12-28; test + đo + niri lồng, chưa nghe tiếng thật) → `docs/6.176-media-player.md`
 - [x] `6.177` Trình xem PDF của Sell: đọc trong hộp cát, tìm không dấu, chép, mục lục, in, tệp có mật khẩu (2026-12-28; test + đo + niri lồng, chưa in thật) → `docs/6.177-pdf-viewer.md`
 - [x] `6.178` Mở rộng màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ, ghi nền (2026-12-28; test + đo + niri lồng, chưa thử card AMD / Intel) → `docs/6.178-performance-view.md`
-- [x] `6.179` Trình tải xuống của Sell: app + tiến trình nền Go `sell-get`, tải nhiều phần, tải tiếp có kiểm (2026-12-29; test + niri lồng, chưa thử máy chủ ngoài mạng) → `docs/6.179-download-manager.md`
 - [x] `6.180` Thêm và sửa máy in trong Cài đặt: tìm qua mạng, thêm không cần driver, đổi tên, bỏ, khổ giấy, hai mặt (2026-12-29; test + CUPS thật với máy in ảo + niri lồng, chưa thử máy in thật) → `docs/6.180-printer-setup.md`
 - [x] `6.181` Ánh sáng đêm bằng chương trình `sell-night` của Sell thay `wlsunset`: chuyển màu mượt, đổi nhiệt độ không khởi động lại (2026-12-29; test + sway thật trong máy ảo, chưa thử niri và card thật) → `docs/6.181-own-night-light.md`
