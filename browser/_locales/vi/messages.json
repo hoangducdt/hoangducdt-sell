@@ -1,0 +1,53 @@
+{
+  "name": {
+    "message": "Tải bằng Sell"
+  },
+  "description": {
+    "message": "Chuyển lượt tải, ảnh và video của trình duyệt sang trình tải xuống của Sell."
+  },
+  "button": {
+    "message": "Tải phương tiện này"
+  },
+  "hideHere": {
+    "message": "Ẩn nút trên trang này"
+  },
+  "sent": {
+    "message": "Đã gửi sang Sell"
+  },
+  "menuLink": {
+    "message": "Tải liên kết bằng Sell"
+  },
+  "menuMedia": {
+    "message": "Tải phương tiện này bằng Sell"
+  },
+  "optCatch": {
+    "message": "Chuyển lượt tải từ 1 MB trở lên sang Sell"
+  },
+  "optButton": {
+    "message": "Hiện nút trên ảnh và video"
+  },
+  "unhide": {
+    "message": "Hiện lại nút trên mọi trang đã ẩn"
+  },
+  "ready": {
+    "message": "Đã nối với Sell"
+  },
+  "why_host": {
+    "message": "Chưa nối được với Sell"
+  },
+  "why_service": {
+    "message": "Trình tải của Sell không trả lời"
+  },
+  "why_link": {
+    "message": "Liên kết này không tải được"
+  },
+  "why_twice": {
+    "message": "Đã có trong danh sách tải"
+  },
+  "why_dir": {
+    "message": "Không ghi được vào thư mục tải về"
+  },
+  "why_visit": {
+    "message": "Thông tin trang không hợp lệ"
+  }
+}

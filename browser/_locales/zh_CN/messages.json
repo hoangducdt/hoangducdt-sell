@@ -1,0 +1,53 @@
+{
+  "name": {
+    "message": "用 Sell 下载"
+  },
+  "description": {
+    "message": "把浏览器的下载、图片和视频交给 Sell 的下载管理器。"
+  },
+  "button": {
+    "message": "下载此媒体"
+  },
+  "hideHere": {
+    "message": "在此网站隐藏按钮"
+  },
+  "sent": {
+    "message": "已发送到 Sell"
+  },
+  "menuLink": {
+    "message": "用 Sell 下载链接"
+  },
+  "menuMedia": {
+    "message": "用 Sell 下载此媒体"
+  },
+  "optCatch": {
+    "message": "将 1 MB 及以上的下载交给 Sell"
+  },
+  "optButton": {
+    "message": "在图片和视频上显示按钮"
+  },
+  "unhide": {
+    "message": "在已隐藏的网站上重新显示按钮"
+  },
+  "ready": {
+    "message": "已连接到 Sell"
+  },
+  "why_host": {
+    "message": "未连接到 Sell"
+  },
+  "why_service": {
+    "message": "Sell 下载器没有响应"
+  },
+  "why_link": {
+    "message": "无法下载此链接"
+  },
+  "why_twice": {
+    "message": "已在下载列表中"
+  },
+  "why_dir": {
+    "message": "无法写入下载文件夹"
+  },
+  "why_visit": {
+    "message": "页面信息无效"
+  }
+}

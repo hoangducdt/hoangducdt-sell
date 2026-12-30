@@ -1,0 +1,60 @@
+"use strict";
+
+const SellRules = (() => {
+    const web = (link) => {
+        try { return ["http:", "https:"].includes(new URL(link).protocol); } catch { return false; }
+    };
+
+    const absolute = (link, base) => {
+        try { return new URL(link, base).href; } catch { return ""; }
+    };
+
+    const largest = (srcset, base) => {
+        let best = "", most = 0;
+        for (const m of String(srcset || "").matchAll(/([^\s,]\S*[^\s,])(?:\s+([\d.]+)([wx]))?\s*(?:,|$)/g)) {
+            const size = m[2] ? Number(m[2]) * (m[3] === "x" ? 1000 : 1) : 1000;
+            if (size > most) { most = size; best = absolute(m[1], base); }
+        }
+        return best;
+    };
+
+    const mediaLink = (el, base) => {
+        const tag = String(el.tagName).toLowerCase();
+        const options = tag === "img"
+            ? [largest(el.srcset, base), el.currentSrc, el.src]
+            : [el.currentSrc, el.src, ...Array.from(el.querySelectorAll ? el.querySelectorAll("source") : [], (s) => s.src)];
+        return options.map((o) => (o ? absolute(o, base) : "")).find(web) || "";
+    };
+
+    const bigEnough = (tag, w, h) => (tag === "audio" ? w > 0 : w >= 120 && h >= 80);
+
+    const place = (box, view, size) => {
+        const right = Math.min(box.right, view.width), top = Math.max(box.top, 0);
+        return {
+            left: Math.max(0, Math.min(right - size.width - 8, view.width - size.width)),
+            top: Math.max(0, Math.min(top + 8, view.height - size.height)),
+        };
+    };
+
+    const cookieLine = (list) => {
+        const seen = new Set();
+        return list.slice().sort((a, b) => (b.path || "").length - (a.path || "").length)
+            .filter((c) => !seen.has(c.name) && seen.add(c.name)).map((c) => `${c.name}=${c.value}`).join("; ");
+    };
+
+    const leaf = (name) => String(name || "").split(/[\\/]/).pop();
+
+    const takes = (item, settings, method) => {
+        const link = item.finalUrl || item.url;
+        if (!settings.catch || item.incognito || item.byExtensionId || !web(link)) return false;
+        if (method && method !== "GET") return false;
+        const size = Math.max(item.fileSize || 0, item.totalBytes || 0);
+        return size <= 0 || size >= settings.smallest;
+    };
+
+    const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [] };
+
+    return { web, absolute, largest, mediaLink, bigEnough, place, cookieLine, leaf, takes, defaults };
+})();
+
+if (typeof module !== "undefined") module.exports = SellRules;

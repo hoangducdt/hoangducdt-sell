@@ -1,0 +1,95 @@
+"use strict";
+
+(() => {
+    const R = SellRules, say = (k) => chrome.i18n.getMessage(k);
+    let on = false, target = null, bar = null, label = null, holder = null, timer = 0, busy = false;
+
+    const CSS = `:host{all:initial}
+.bar{position:fixed;display:flex;align-items:center;height:32px;border-radius:9px;background:#26262aee;color:#fff;
+font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px #0008;border:1px solid #ffffff22;z-index:2147483647;user-select:none}
+button{all:unset;display:flex;align-items:center;gap:8px;height:100%;padding:0 12px;cursor:pointer;border-radius:8px;white-space:nowrap}
+button:hover,button:focus-visible{background:#ffffff1f}
+.shut{padding:0 9px;border-left:1px solid #ffffff22}
+svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`;
+
+    const icon = (d) => {
+        const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        s.setAttribute("viewBox", "0 0 16 16");
+        p.setAttribute("d", d);
+        s.append(p);
+        return s;
+    };
+
+    const hide = () => { clearTimeout(timer); if (holder) holder.remove(); target = null; busy = false; };
+
+    function build() {
+        holder = document.createElement("div");
+        const root = holder.attachShadow({ mode: "closed" });
+        const css = new CSSStyleSheet();
+        css.replaceSync(CSS);
+        root.adoptedStyleSheets = [css];
+        bar = document.createElement("div");
+        bar.className = "bar";
+        const get = document.createElement("button"), shut = document.createElement("button");
+        label = document.createElement("span");
+        get.append(icon("M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"), label);
+        shut.className = "shut";
+        shut.title = say("hideHere");
+        shut.append(icon("M4 4l8 8M12 4l-8 8"));
+        bar.append(get, shut);
+        root.append(bar);
+        get.addEventListener("click", async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (!e.isTrusted || busy || !target) return;
+            const url = R.mediaLink(target, document.baseURI);
+            if (!url) return;
+            busy = true;
+            const r = await chrome.runtime.sendMessage({ ask: "media", url }).catch(() => null);
+            label.textContent = r?.ok ? say("sent") : say(`why_${r?.why}`) || say("why_service");
+            timer = setTimeout(hide, 1800);
+        });
+        shut.addEventListener("click", async (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (!e.isTrusted) return;
+            const { hidden } = await chrome.storage.local.get(R.defaults);
+            await chrome.storage.local.set({ hidden: [...new Set([...hidden, location.hostname])] });
+        });
+        holder.addEventListener("pointerenter", () => clearTimeout(timer));
+        holder.addEventListener("pointerleave", () => leave());
+    }
+
+    const leave = () => { if (!busy) { clearTimeout(timer); timer = setTimeout(hide, 350); } };
+
+    function show(el) {
+        if (!bar) build();
+        clearTimeout(timer);
+        if (target !== el) { target = el; busy = false; label.textContent = say("button"); }
+        if (!holder.isConnected) (document.fullscreenElement || document.documentElement).append(holder);
+        const p = R.place(el.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, bar.getBoundingClientRect());
+        bar.style.left = `${p.left}px`;
+        bar.style.top = `${p.top}px`;
+    }
+
+    const under = (x, y) => document.elementsFromPoint(x, y).find((el) => {
+        if (!/^(img|video|audio)$/i.test(el.tagName)) return false;
+        const b = el.getBoundingClientRect();
+        return R.bigEnough(el.tagName.toLowerCase(), b.width, b.height) && R.mediaLink(el, document.baseURI);
+    });
+
+    let last = 0;
+    addEventListener("pointermove", (e) => {
+        if (!on || e.timeStamp - last < 80 || e.composedPath()[0] === holder || e.target === holder) return;
+        last = e.timeStamp;
+        const el = under(e.clientX, e.clientY);
+        if (el) show(el); else if (target) leave();
+    }, { passive: true, capture: true });
+    addEventListener("scroll", () => { if (!busy) hide(); }, { passive: true, capture: true });
+
+    const load = async () => {
+        const s = await chrome.storage.local.get(R.defaults);
+        on = s.button && !s.hidden.includes(location.hostname);
+        if (!on) hide();
+    };
+    chrome.storage.onChanged.addListener(load);
+    load();
+})();

@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	usage    = "usage: sell-get talk | add URL… | serve"
+	usage    = "usage: sell-get talk | add URL… | serve | browser"
 	idleFor  = 5 * time.Second
 	tickTime = 500 * time.Millisecond
 )
@@ -363,6 +363,8 @@ func main() {
 		err = serve()
 	case len(args) == 1 && args[0] == "talk":
 		err = talk(os.Stdin, os.Stdout)
+	case len(args) > 0 && args[0] == "browser":
+		err = browser(os.Stdin, os.Stdout)
 	case len(args) > 1 && args[0] == "add":
 		err = add(args[1:])
 	}

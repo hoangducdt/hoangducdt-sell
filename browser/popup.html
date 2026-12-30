@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif }
+body { width: 280px; margin: 14px; display: grid; gap: 12px }
+h1 { font-size: 15px; margin: 0 }
+label { display: flex; justify-content: space-between; gap: 12px; align-items: center }
+#state[data-ok="no"] { color: #d32f2f }
+#state { margin: 0 }
+button { font: inherit; padding: 6px }
+</style>
+</head>
+<body>
+<h1 data-t="name"></h1>
+<p id="state" role="status"></p>
+<label><span data-t="optCatch"></span><input type="checkbox" id="catch"></label>
+<label><span data-t="optButton"></span><input type="checkbox" id="button"></label>
+<button id="unhide" data-t="unhide" hidden></button>
+<script src="rules.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
