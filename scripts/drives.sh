@@ -58,7 +58,8 @@ add)
     uid=${PKEXEC_UID:-} empty=1
     for e in "$mp"/* "$mp"/.[!.]*; do [ -e "$e" ] && [ "${e##*/}" != lost+found ] && empty=""; done
     if [[ "$uid" =~ ^[0-9]+$ ]] && [ "$uid" -ge 1000 ] && [ -n "$empty" ]; then
-        sys chown "$uid:" -- "$mp" || true
+        gid=$(id -g -- "$uid" 2>/dev/null) || gid=""
+        [[ "$gid" =~ ^[0-9]+$ ]] && sys chown "$uid:$gid" -- "$mp" || echo "drives: mounted, but the empty drive could not be given to you (chown $uid): it stays owned by root" >&2
     fi
     ;;
 remove)
