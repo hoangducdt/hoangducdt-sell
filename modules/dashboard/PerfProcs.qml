@@ -230,7 +230,7 @@ ColumnLayout {
     }
     StyledText {
         Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Làm mới mỗi 3 giây, bấm tên cột để xếp. CPU = phần trăm của cả máy (%1 luồng); RAM của một ứng dụng chỉ tính phần dùng chung một lần. Cột Mạng dùng ss nên chỉ tính TCP (chưa gồm UDP/QUIC); tiến trình không đọc được ghi —.").arg(root.cores || "?")
+        text: I18n.tr("Bấm tên cột để xếp. CPU = phần trăm của cả máy (%1 luồng); RAM của một ứng dụng chỉ tính phần dùng chung một lần. Cột Mạng dùng ss nên chỉ tính TCP (chưa gồm UDP/QUIC); tiến trình không đọc được ghi —.").arg(root.cores || "?")
               + (root.missing !== "" ? "\n" + (root.missing === "percent" ? I18n.tr("Card này không cho số phần trăm GPU theo từng tiến trình.") : I18n.tr("Card này không cho số GPU theo từng tiến trình.")) : "")
     }
     StyledRect {
@@ -291,7 +291,7 @@ ColumnLayout {
         spacing: 2
         interactive: root.more
         boundsBehavior: Flickable.StopAtBounds
-        model: root.more ? root.rows : Ps.shown(root.rows, 8)
+        model: ScriptModel { objectProp: "key"; values: root.more ? root.rows : Ps.shown(root.rows, 8) }
         delegate: PerfRow { table: root }
     }
     Chip {

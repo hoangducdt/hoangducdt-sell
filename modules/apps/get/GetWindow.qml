@@ -129,7 +129,7 @@ FloatingWindow {
         id: copies
         property bool primed: false
         running: link.settings.watch === true
-        command: Proc.run(["wl-paste", "--type", "text", "--watch", "sh", "-c", "head -c 65536; printf '\\036'"])
+        command: Proc.guarded(["wl-paste", "--type", "text", "--watch", "sh", "-c", "head -c 65536; printf '\\036'"])
         onRunningChanged: primed = false
         stdout: SplitParser {
             splitMarker: "\u001e"

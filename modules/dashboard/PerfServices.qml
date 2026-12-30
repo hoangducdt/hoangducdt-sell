@@ -191,7 +191,7 @@ ColumnLayout {
         spacing: Theme.spacing.small
         interactive: root.more
         boundsBehavior: Flickable.StopAtBounds
-        model: root.shownList
+        model: ScriptModel { objectProp: "unit"; values: root.shownList }
         delegate: StyledRect {
             id: svcRow
             required property var modelData

@@ -313,3 +313,21 @@ test("coreUsages kernelPct and clampRefreshMs", () => {
     assert.equal(E.clampRefreshMs(999), 2000);
     assert.equal(E.clampRefreshMs("bad"), 2000);
 });
+
+test("the graphics card reader finds an AMD card's load, memory, clocks and heat in the system files", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-drm-"));
+    try {
+        const put = (f, text) => { const p = path.join(d, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text + "\n"); };
+        for (const [f, text] of Object.entries({ vendor: "0x1002", uevent: "DRIVER=amdgpu\nPCI_SLOT_NAME=0000:ff:1f.7", current_link_speed: "16.0 GT/s PCIe", current_link_width: "16", gpu_busy_percent: "37", mem_info_vram_used: "1073741824", mem_info_vram_total: "8589934592",
+            pp_dpm_sclk: "0: 500Mhz\n1: 2100Mhz *", pp_dpm_mclk: "0: 96Mhz\n1: 1000Mhz *", "hwmon/hwmon3/power1_average": "85000000", "hwmon/hwmon3/power1_cap": "200000000", "hwmon/hwmon3/fan1_input": "1200", "hwmon/hwmon3/temp1_input": "61000" })) put("card1/device/" + f, text);
+        put("card1-DP-1/status", "connected");
+        const argv = E.hwSnapshotArgv(), at = argv.findIndex(a => a.includes("#gpudrm"));
+        const script = argv[at].slice(argv[at].indexOf("for d in /sys/class/drm")).split("done")[0] + "done";
+        const r = spawnSync("sh", ["-c", script.replace("/sys/class/drm", d)], { encoding: "utf8" });
+        const [g, more] = E.parseGpuList("", r.stdout);
+        assert.strictEqual(more, undefined);
+        const { pci, driver, pcie, busyPct, vramUsed, vramTotal, gfxMhz, memMhz, powerW, powerLimitW, fanRpm, tempC } = g;
+        assert.deepStrictEqual({ pci, driver, pcie, busyPct, vramUsed, vramTotal, gfxMhz, memMhz, powerW, powerLimitW, fanRpm, tempC }, { pci: "0000:ff:1f.7", driver: "amdgpu", pcie: "PCIe Gen4 x16", busyPct: 37, vramUsed: 1073741824, vramTotal: 8589934592, gfxMhz: 2100, memMhz: 1000, powerW: 85, powerLimitW: 200, fanRpm: 1200, tempC: 61 });
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
