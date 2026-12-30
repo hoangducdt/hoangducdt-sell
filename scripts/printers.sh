@@ -29,6 +29,15 @@ address() {
     awk -v n="$1" 'BEGIN { p = tolower("device for " n ": ") } index(tolower($0), p) == 1 { print substr($0, length(p) + 1) }' <<< "$all"
 }
 there() { local uri; uri=$(address "$1") || exit 1; [ -n "$uri" ]; }
+drop() {
+    local i
+    for i in 1 2 3 4 5; do
+        "$BIN/lpadmin" -x "$1" >/dev/null 2>&1 </dev/null || true
+        there "$1" || return 0
+        [ "$i" = 5 ] || sleep "${PRINTERS_PAUSE:-0.5}"
+    done
+    return 1
+}
 alone() { exec 9<"${BASH_SOURCE[0]}"; flock -w 170 9 || die "another printer is being added"; }
 
 case "${1:-}" in
@@ -40,7 +49,7 @@ add)
     alone
     ! there "$2" || die "there is a printer called $2 already"
     if ! why=$(timeout 150 "$BIN/lpadmin" -p "$2" -v "$3" -m everywhere -D "$4" -o printer-is-shared=false -E 2>&1 </dev/null); then
-        [ "$(address "$2" 2>/dev/null)" != "$3" ] || "$BIN/lpadmin" -x "$2" >/dev/null 2>&1 || true
+        [ "$(address "$2" 2>/dev/null)" != "$3" ] || drop "$2" || why="${why:-the printer did not answer}; the queue $2 is still there"
         die "${why:-the printer did not answer}"
     fi
     ;;
@@ -57,7 +66,7 @@ remove)
     queue "$2"
     alone
     there "$2" || die "no printer called $2"
-    "$BIN/lpadmin" -x "$2" </dev/null
+    drop "$2" || die "the printer $2 is still there after asking CUPS to remove it"
     ;;
 *) usage; exit 2 ;;
 esac

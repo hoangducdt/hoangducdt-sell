@@ -253,3 +253,28 @@ test("printers.sh: a list that could not be read is not an empty list, and names
         assert.deepEqual(s.list().map(p => p.name), ["Office"]);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("printers.sh: CUPS ignoring the first delete is asked again until the queue is gone; still there → an error (B17)", () => {
+    const s = sandbox();
+    try {
+        const bin = path.join(s.d, "bin"), real = path.join(root, "dev/fake-cups/lpadmin"), n = path.join(s.d, "x.count");
+        fs.mkdirSync(bin);
+        fs.symlinkSync(path.join(root, "dev/fake-cups/lpstat"), path.join(bin, "lpstat"));
+        const lazy = skip => fs.writeFileSync(path.join(bin, "lpadmin"), `#!/bin/sh\ncase "$1" in -x) c=$(cat "${n}" 2>/dev/null || echo 0); c=$((c + 1)); echo $c > "${n}"; [ $c -gt ${skip} ] || exit 0 ;; esac\nexec ${real} "$@"\n`, { mode: 0o755 });
+        lazy(1);
+        assert.equal(s.helper("add", "A", "ipp://h/ipp/print", "A").status, 0);
+        let r = s.helper2(bin, "remove", "A");
+        assert.equal(r.status, 0, r.stderr);
+        assert.deepEqual(s.list(), [], "remove said done while the queue was still there");
+        assert.equal(s.helper("add", "A", "ipp://h/ipp/print", "A").status, 0);
+        fs.rmSync(n); lazy(99);
+        r = s.helper2(bin, "remove", "A");
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /still there/);
+        fs.rmSync(n); lazy(1);
+        fs.writeFileSync(path.join(bin, "lpadmin"), fs.readFileSync(path.join(bin, "lpadmin"), "utf8").replace(`exec ${real} "$@"`, `[ "$1" = -x ] && exec ${real} "$@"\n${real} -p B -v ipp://slow/ipp/print -D B\necho "timed out" >&2; exit 1`));
+        r = s.helper2(bin, "add", "B", "ipp://slow/ipp/print", "B");
+        assert.equal(r.status, 1);
+        assert.deepEqual(s.list().map(p => p.name), ["A"], "the queue that did not answer stayed after the clean-up");
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
