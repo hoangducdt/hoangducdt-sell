@@ -140,7 +140,7 @@ test("no screen tells people to include niri/sell.kdl itself: the shell writes s
 test("B20: openrgb writes its refusals to stdout, so the shell reads both streams before judging an apply", () => {
     for (const f of ["services/Rgb.qml", "services/RgbReact.qml"]) {
         const src = read(f);
-        const proc = /Process \{\s*id: (applier|direct)\b[\s\S]*?\n    \}/.exec(src);
+        const proc = /Process \{\s*id: (applier|direct)\b[\s\S]*?\n {4}\}/.exec(src);
         assert.ok(proc, f);
         assert.match(proc[0], /stdout: StdioCollector \{ id: \w+Out \}/, f);
         assert.match(proc[0], /onExited: code => [^\n]*\w+Out\.text/, f);
