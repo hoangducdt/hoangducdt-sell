@@ -154,7 +154,7 @@ ColumnLayout {
     SectionTitle { text: "Quy tắc đổi hình nền" }
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Quy tắc đầu tiên đúng chọn hình từ danh sách của nó (Tự đổi hình nền xoay trong danh sách đó); không quy tắc nào đúng → trở lại hình trước. Mặt trời và thời tiết theo thành phố ở Cài đặt → Thời tiết.")
+        text: I18n.tr("Quy tắc đầu tiên đúng chọn hình từ danh sách của nó (Tự đổi hình nền xoay trong danh sách đó); không quy tắc nào đúng → trở lại hình trước. Mặt trời và thời tiết theo thành phố ở Cài đặt → Chung → Thời tiết.")
     }
     Repeater {
         id: wrules

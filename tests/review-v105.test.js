@@ -32,3 +32,22 @@ test("chat counts, Bluetooth battery and the command result sent to the AI are t
     assert.doesNotMatch(read("modules/network/NetworkPopup.qml"), /"Pin " \+/);
     assert.doesNotMatch(read("modules/ai/MessageView.qml"), /Ai\.send\("Kết quả lệnh/);
 });
+
+test("hints that point to a Settings page name a page that exists; Weather lives in General (AGY-06)", () => {
+    const labels = [...read("modules/settings/SettingsWindow.qml").matchAll(/label: "([^"]+)"/g)].map(m => m[1]);
+    const strings = [];
+    const walk = d => {
+        for (const e of fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true })) {
+            const f = path.join(d, e.name);
+            if (e.isDirectory()) walk(f);
+            else if (f.endsWith(".qml")) for (const m of read(f).matchAll(/I18n\.tr\("([^"]*→[^"]*)"/g)) strings.push([f, m[1]]);
+        }
+    };
+    walk("modules");
+    const bad = [];
+    for (const [f, s] of strings) {
+        for (const m of s.matchAll(/(?<!Steam \()Cài đặt → (.+)/g)) if (!labels.some(l => m[1] === l || /^[ .)→]/.test(m[1].slice(l.length)) && m[1].startsWith(l))) bad.push(f + ": " + m[0]);
+        if (/Thời tiết/.test(s) && / → Thời tiết/.test(s) && !/(?:Cài đặt → |\(|ở )Chung → Thời tiết/.test(s)) bad.push(f + ": " + s);
+    }
+    assert.deepEqual(bad, []);
+});

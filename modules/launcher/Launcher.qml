@@ -215,10 +215,10 @@ DrawerWindow {
             return term ? webRows(term) : [{ title: I18n.tr("Gõ nội dung cần tìm sau dấu ?"), subtitle: I18n.tr("Mặc định: ") + (engines.find(e => e.id === engine)?.label ?? "Google"), icon: "travel_explore", keep: true, run: () => {} }];
         if (mode === "translate") {
             if (!Ai.enabled)
-                return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Tính năng"), icon: "translate", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Tính năng AI đang tắt"), subtitle: I18n.tr("Bật lại trong Cài đặt → Chung → Tính năng"), icon: "translate", keep: true, run: () => {} }];
             const q = Tr.parse(term), where = Tr.target(Ai.provider, Ai.cli);
             if (!where)
-                return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → AI"), icon: "translate", keep: true, run: () => {} }];
+                return [{ title: I18n.tr("Dịch nhanh cần Ollama hoặc một dịch vụ API"), subtitle: I18n.tr("Agent CLI (Claude Code, Codex) có thể chạy lệnh — đổi nhà cung cấp trong Cài đặt → Trợ lý AI"), icon: "translate", keep: true, run: () => {} }];
             if (!q.text)
                 return [{ title: I18n.tr("Gõ chữ cần dịch sau dấu ! (mã ngôn ngữ tuỳ chọn: !en, !ja…)"), subtitle: I18n.tr("Không có mã: tiếng Việt → English, còn lại → tiếng Việt"), icon: "translate", keep: true, run: () => {} }];
             return [{ title: I18n.tr("Dịch sang %1: ").arg(Tr.NAMES[q.to]) + q.text,
