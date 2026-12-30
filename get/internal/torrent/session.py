@@ -400,7 +400,12 @@ class Session:
             peers.append({"host": host, "port": port, "client": p.client.decode("utf-8", "replace") if isinstance(p.client, bytes) else str(p.client),
                           "down": p.payload_down_speed, "up": p.payload_up_speed, "progress": round(p.progress, 4),
                           "seed": bool(p.flags & lt.peer_info.seed)})
-        say({"ev": "detail", "id": number, "trackers": trackers, "peers": peers})
+        s = h.status()
+        nxt = s.next_announce
+        health = {"copies": round(max(0.0, s.distributed_copies), 3), "next": int(nxt.total_seconds()) if hasattr(nxt, "total_seconds") else int(nxt),
+                  "down": s.all_time_download, "up": s.all_time_upload, "seeds": s.num_seeds, "peers": s.num_peers - s.num_seeds,
+                  "swarmSeeds": max(-1, s.num_complete), "swarmPeers": max(-1, s.num_incomplete)}
+        say({"ev": "detail", "id": number, "trackers": trackers, "peers": peers, "health": health})
 
     def alerts(self):
         for a in self.ses.pop_alerts():

@@ -25,7 +25,7 @@ Item {
 
     function show(j: var): void { jobId = j.id; files = null; detail = null; tab = "files"; want = []; ask(); }
     onJobChanged: if (jobId && !job) leave()
-    function ask(): void { if (jobId) { asked({ op: "files", id: jobId }); if (tab !== "files" && tab !== "info") asked({ op: "detail", id: jobId }); } }
+    function ask(): void { if (jobId) { asked({ op: "files", id: jobId }); if (tab !== "files") asked({ op: "detail", id: jobId }); } }
     function filed(m: var): void {
         const chosen = D.chosenFrom(m);
         if (!jobId || m.id !== jobId || !chosen) return;
@@ -207,7 +207,7 @@ Item {
                 spacing: Theme.spacing.small
                 Repeater {
                     model: {
-                        const i = root.files?.info ?? {};
+                        const i = root.files?.info ?? {}, h = root.detail?.health ?? null;
                         return [[I18n.tr("Dung lượng"), Sys.formatBytes(root.tree.reduce((n, f) => n + f.size, 0))],
                                 [I18n.tr("Số tệp"), String(root.tree.length)],
                                 [I18n.tr("Mã băm"), i.v1 || i.v2 || ""],
@@ -217,7 +217,11 @@ Item {
                                 [I18n.tr("Ngày tạo"), i.created > 0 ? new Date(i.created * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat) : ""],
                                 [I18n.tr("Người tạo"), i.creator ?? ""],
                                 [I18n.tr("Ghi chú"), i.comment ?? ""],
-                                [I18n.tr("Đã gửi đi"), root.job ? Sys.formatBytes(root.job.sent ?? 0) : ""],
+                                [I18n.tr("Nguồn đủ / người đang tải"), h ? D.swarm(h) : ""],
+                                [I18n.tr("Bản sao sẵn có"), h && h.copies > 0 ? h.copies.toFixed(2) : ""],
+                                [I18n.tr("Đã tải về / gửi đi"), h ? Sys.formatBytes(h.down) + " / " + Sys.formatBytes(h.up) : root.job ? Sys.formatBytes(root.job.sent ?? 0) : ""],
+                                [I18n.tr("Tỉ lệ chia sẻ"), h && h.down > 0 ? (h.up / h.down).toFixed(2) : ""],
+                                [I18n.tr("Báo tracker lần tới"), h && h.next > 0 ? D.clock(h.next) : ""],
                                 [I18n.tr("Nguồn"), root.job ? root.job.url : ""]].filter(r => r[1]);
                     }
                     Column {

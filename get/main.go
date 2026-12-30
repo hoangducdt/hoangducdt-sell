@@ -199,9 +199,9 @@ func (h *hub) obey(o order) any {
 	case "sequential":
 		err = h.q.Sequential(o.ID, o.On)
 	case "detail":
-		trackers, peers, bad := h.q.Detail(o.ID)
+		r, bad := h.q.Detail(o.ID)
 		if err = bad; err == nil {
-			return map[string]any{"ev": "detail", "id": o.ID, "trackers": trackers, "peers": peers}
+			return map[string]any{"ev": "detail", "id": o.ID, "trackers": r.Trackers, "peers": r.Peers, "health": r.Health}
 		}
 	case "look":
 		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() {

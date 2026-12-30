@@ -158,3 +158,8 @@ test("torrents: the choice follows the files once they are known, and never a re
     const w = fs.readFileSync(path.join(root, "modules/apps/get/GetTorrent.qml"), "utf8");
     assert.match(w, /D\.chosenFrom\(m\)/);
 });
+
+test("torrents: seeds and peers show how many are connected and, when known, how many there are", () => {
+    assert.equal(D.swarm({ seeds: 2, peers: 5, swarmSeeds: 40, swarmPeers: -1 }), "2 (40) / 5");
+    assert.equal(D.swarm({}), "0 / 0");
+});

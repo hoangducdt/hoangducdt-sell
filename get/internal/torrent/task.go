@@ -208,19 +208,23 @@ func (t *Task) Sequential(on bool) error {
 	return t.send(map[string]any{"op": "sequential", "id": key, "on": on})
 }
 
-func (t *Task) Detail(ctx context.Context) ([]Tracker, []Peer, error) {
+func (t *Task) Detail(ctx context.Context) (Report, error) {
 	select {
 	case <-t.details:
 	default:
 	}
 	if err := t.send(map[string]any{"op": "detail", "id": t.key()}); err != nil {
-		return nil, nil, err
+		return Report{}, err
 	}
 	select {
 	case ev := <-t.details:
-		return ev.Trackers, ev.Peers, nil
+		r := Report{Trackers: ev.Trackers, Peers: ev.Peers}
+		if ev.Health != nil {
+			r.Health = *ev.Health
+		}
+		return r, nil
 	case <-ctx.Done():
-		return nil, nil, ctx.Err()
+		return Report{}, ctx.Err()
 	}
 }
 

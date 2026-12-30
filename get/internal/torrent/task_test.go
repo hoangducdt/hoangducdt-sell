@@ -106,6 +106,12 @@ func TestMagnetResumesAfterTheEngineIsKilledAndEndsWithTheSeedsBytes(t *testing.
 	task.saveEvery = 500 * time.Millisecond
 	stop, done := run(task)
 	waitFor(t, "a first megabyte", func() bool { return task.File().Got() >= 1<<20 })
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	r, err := task.Detail(ctx)
+	cancel()
+	if err != nil || len(r.Peers) != 1 || !r.Peers[0].Seed || r.Health.Seeds != 1 || r.Health.Down < 1<<20 || r.Health.Copies < 1 {
+		t.Fatalf("details while downloading: %+v %v", r, err)
+	}
 	waitFor(t, "resume data written while downloading", func() bool {
 		_, err := os.Stat(filepath.Join(e.Dir(), "7.resume"))
 		return err == nil

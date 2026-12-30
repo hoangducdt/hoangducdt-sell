@@ -144,15 +144,15 @@ func (q *Queue) Sequential(id int64, on bool) error {
 	return t.Sequential(on)
 }
 
-func (q *Queue) Detail(id int64) ([]torrent.Tracker, []torrent.Peer, error) {
+func (q *Queue) Detail(id int64) (torrent.Report, error) {
 	q.mu.Lock()
 	j, t := q.torrentTask(id)
 	q.mu.Unlock()
 	if j == nil {
-		return nil, nil, ErrNone
+		return torrent.Report{}, ErrNone
 	}
 	if t == nil {
-		return []torrent.Tracker{}, []torrent.Peer{}, nil
+		return torrent.Report{Trackers: []torrent.Tracker{}, Peers: []torrent.Peer{}}, nil
 	}
 	ctx, stop := context.WithTimeout(context.Background(), 3*time.Second)
 	defer stop()

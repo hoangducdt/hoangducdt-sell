@@ -182,9 +182,9 @@ func TestALateDetailIsNotTakenForTheNextOne(t *testing.T) {
 		return nil
 	}
 	task.handle(Event{Ev: "detail", Trackers: []Tracker{{URL: "udp://old"}}})
-	trackers, _, err := task.Detail(context.Background())
-	if err != nil || len(trackers) != 1 || trackers[0].URL != "udp://new" {
-		t.Fatalf("%v %v", trackers, err)
+	r, err := task.Detail(context.Background())
+	if err != nil || len(r.Trackers) != 1 || r.Trackers[0].URL != "udp://new" {
+		t.Fatalf("%v %v", r, err)
 	}
 }
 

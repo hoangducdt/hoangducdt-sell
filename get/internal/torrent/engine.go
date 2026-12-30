@@ -87,8 +87,26 @@ type Event struct {
 	Jobs     []Stat    `json:"jobs"`
 	Trackers []Tracker `json:"trackers"`
 	Peers    []Peer    `json:"peers"`
+	Health   *Health   `json:"health,omitempty"`
 	Meta
 	Stat *Stat `json:"-"`
+}
+
+type Health struct {
+	Copies float64 `json:"copies"`
+	Next   int     `json:"next"`
+	Down   int64   `json:"down"`
+	Up     int64   `json:"up"`
+	Seeds  int     `json:"seeds"`
+	Peers  int     `json:"peers"`
+	Swarm  int     `json:"swarmSeeds"`
+	Crowd  int     `json:"swarmPeers"`
+}
+
+type Report struct {
+	Trackers []Tracker `json:"trackers"`
+	Peers    []Peer    `json:"peers"`
+	Health   Health    `json:"health"`
 }
 
 type box struct {
