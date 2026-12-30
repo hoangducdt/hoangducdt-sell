@@ -61,11 +61,14 @@ FloatingWindow {
     function openWith(): void {
         if (!file) return;
         pickerOn = !pickerOn;
-        if (!pickerOn || !info) return;
-        finder.command = ["sh", "-c", M.HANDLERS_SH, "sh", info.mime];
-        finder.running = true;
+        if (pickerOn && info) findHandlers();
     }
-    onFileChanged: { info = null; pickerOn = false; look(); }
+    function findHandlers(): void {
+        if (!info) return;
+        finder.command = ["sh", "-c", M.HANDLERS_SH, "sh", info.mime];
+        finder.rerun();
+    }
+    onFileChanged: { info = null; handlers = []; pickerOn = false; look(); }
     Component.onCompleted: look()
 
     FolderListModel {
@@ -79,9 +82,9 @@ FloatingWindow {
     }
     RerunProcess {
         id: probe
-        stdout: StdioCollector { onStreamFinished: win.info = V.parseInfo(text) }
+        stdout: StdioCollector { onStreamFinished: { win.info = V.parseInfo(text); if (win.pickerOn) win.findHandlers(); } }
     }
-    Process {
+    RerunProcess {
         id: finder
         stdout: StdioCollector { onStreamFinished: win.handlers = M.parseHandlers(text) }
     }
@@ -221,10 +224,10 @@ FloatingWindow {
                 IconButton { icon: "zoom_in"; tooltip: I18n.tr("Phóng to"); onClicked: view.zoomBy(V.STEP) }
                 IconButton { icon: "rotate_right"; tooltip: I18n.tr("Xoay"); onClicked: view.turn(90) }
                 IconButton { icon: win.fullscreen ? "fullscreen_exit" : "fullscreen"; tooltip: I18n.tr("Toàn màn hình"); onClicked: win.fullscreen = !win.fullscreen }
-                IconButton { icon: "content_copy"; onClicked: win.copy() }
+                IconButton { icon: "content_copy"; tooltip: I18n.tr("Sao chép"); onClicked: win.copy() }
                 IconButton { icon: "edit"; tooltip: I18n.tr("Chú thích ảnh"); onClicked: win.annotate() }
                 IconButton { icon: "wallpaper"; tooltip: I18n.tr("Đặt làm hình nền"); onClicked: win.wallpaper() }
-                IconButton { icon: "folder_open"; onClicked: win.openFolder() }
+                IconButton { icon: "folder_open"; tooltip: I18n.tr("Mở thư mục chứa"); onClicked: win.openFolder() }
                 IconButton { icon: "open_in_new"; tooltip: I18n.tr("Mở bằng ứng dụng khác"); toggled: win.pickerOn; onClicked: win.openWith() }
                 IconButton { icon: "info"; tooltip: I18n.tr("Thông tin ảnh"); toggled: win.infoOn; onClicked: win.infoOn = !win.infoOn }
                 IconButton { icon: "delete"; tooltip: I18n.tr("Bỏ vào thùng rác"); onClicked: win.trash() }

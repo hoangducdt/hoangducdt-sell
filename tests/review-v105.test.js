@@ -73,3 +73,10 @@ test("panels that stay alive read the date from a clock, not a new Date() taken 
 test("Esc does not close the share dialog while it is sending (AGY-09)", () => {
     assert.match(read("modules/apps/files/ShareDialog.qml"), /Keys\.onEscapePressed: if \(!root\.sending\) hide\(\)/);
 });
+
+test("image viewer: Open with waits for the probe and asks again for the new image; every toolbar button has a tooltip (AGY-10)", () => {
+    const qml = read("modules/apps/view/ViewerWindow.qml");
+    assert.match(qml, /RerunProcess \{\s*id: finder/);
+    assert.match(qml, /onStreamFinished: \{ win\.info = V\.parseInfo\(text\); if \(win\.pickerOn\) win\.findHandlers\(\); \}/);
+    assert.deepEqual(qml.split("\n").filter(l => /IconButton \{/.test(l) && !/tooltip:/.test(l)), []);
+});
