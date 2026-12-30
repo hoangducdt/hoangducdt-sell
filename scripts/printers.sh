@@ -6,7 +6,8 @@ usage() {
     cat <<'EOF'
 Print queues, from Settings → Hệ thống → Máy in (6.180; lib/printers.js).
   printers.sh add <queue> <uri> <title>   (root, via pkexec) a new driverless queue (IPP Everywhere); one that
-      could not be set up is taken away again (only when its address is ours), one that exists already is left alone
+      could not be set up is taken away again (only when its address is ours), one that exists already is left alone.
+      CUPS 2.4.21 keeps a thread busy for ever after a printer that never finished answering, so it is restarted then
   printers.sh title <queue> <title>       (root) the name people see
   printers.sh remove <queue>              (root)
 PRINTERS_BIN: tests only (pkexec drops the environment).
@@ -48,8 +49,11 @@ add)
     title "$4"
     alone
     ! there "$2" || die "there is a printer called $2 already"
-    if ! why=$(timeout 150 "$BIN/lpadmin" -p "$2" -v "$3" -m everywhere -D "$4" -o printer-is-shared=false -E 2>&1 </dev/null); then
+    result=0
+    why=$(timeout "${PRINTERS_WAIT:-150}" "$BIN/lpadmin" -p "$2" -v "$3" -m everywhere -D "$4" -o printer-is-shared=false -E 2>&1 </dev/null) || result=$?
+    if [ "$result" != 0 ]; then
         [ "$(address "$2" 2>/dev/null)" != "$3" ] || drop "$2" || why="${why:-the printer did not answer}; the queue $2 is still there"
+        [ "$result" != 124 ] || "$BIN/systemctl" try-restart cups.service </dev/null >/dev/null 2>&1 || true
         die "${why:-the printer did not answer}"
     fi
     ;;
