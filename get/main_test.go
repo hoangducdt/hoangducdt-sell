@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"math/rand"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -221,5 +223,28 @@ func TestAnUpdateTakesOverTheRunningServiceAndItsDownloads(t *testing.T) {
 	w.cmd.Wait()
 	if pid := servicePid(t, state); pid != 0 {
 		syscall.Kill(pid, syscall.SIGTERM)
+	}
+}
+
+func TestNobodyIsServedOnceTheServiceIsShuttingDown(t *testing.T) {
+	h := &hub{conns: map[chan []byte]net.Conn{}}
+	ours, theirs := net.Pipe()
+	go h.serve(ours)
+	for end := time.Now().Add(5 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		h.mu.Lock()
+		n := len(h.conns)
+		h.mu.Unlock()
+		if n == 1 || time.Now().After(end) {
+			break
+		}
+	}
+	h.shut()
+	late, other := net.Pipe()
+	go h.serve(late)
+	for _, c := range []net.Conn{theirs, other} {
+		c.SetReadDeadline(time.Now().Add(5 * time.Second))
+		if _, err := c.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
+			t.Fatalf("still open: %v", err)
+		}
 	}
 }

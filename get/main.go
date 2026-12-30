@@ -143,10 +143,11 @@ func absolute(path string) string {
 }
 
 type hub struct {
-	mu    sync.Mutex
-	q     *queue.Queue
-	conns map[chan []byte]net.Conn
-	last  time.Time
+	mu       sync.Mutex
+	q        *queue.Queue
+	conns    map[chan []byte]net.Conn
+	last     time.Time
+	shutting bool
 }
 
 func (h *hub) send(x any) {
@@ -266,6 +267,11 @@ func (h *hub) obey(o order) any {
 func (h *hub) serve(c net.Conn) {
 	ch := make(chan []byte, 256)
 	h.mu.Lock()
+	if h.shutting {
+		h.mu.Unlock()
+		c.Close()
+		return
+	}
 	h.conns[ch] = c
 	h.mu.Unlock()
 	over := make(chan struct{})
@@ -313,6 +319,15 @@ func (h *hub) serve(c net.Conn) {
 	h.last = time.Now()
 	h.mu.Unlock()
 	close(over)
+}
+
+func (h *hub) shut() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.shutting = true
+	for _, c := range h.conns {
+		c.Close()
+	}
 }
 
 func (h *hub) quiet() bool {
@@ -383,7 +398,6 @@ func hold(self string) (renew bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	defer l.Close()
 	os.Chmod(path, 0o600)
 	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now()}
 	q.Changed = func() { h.send(h.list()) }
@@ -403,6 +417,8 @@ func hold(self string) (renew bool, err error) {
 	tick := time.NewTicker(tickTime)
 	defer tick.Stop()
 	defer q.Close()
+	defer h.shut()
+	defer l.Close()
 	for n := 1; ; n++ {
 		select {
 		case <-stop:

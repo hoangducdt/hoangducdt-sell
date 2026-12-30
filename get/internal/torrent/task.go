@@ -514,7 +514,7 @@ func Drop(dir string, f fetch.File) {
 	os.Remove(filepath.Join(dir, strconv.FormatInt(f.Torrent.Key, 10)+".resume"))
 	os.Remove(filepath.Join(dir, strconv.FormatInt(f.Torrent.Key, 10)+".torrent"))
 	for _, hash := range []string{f.Torrent.V1, f.Torrent.V2} {
-		if len(hash) >= 40 && !strings.ContainsFunc(hash, func(r rune) bool { return !strings.ContainsRune("0123456789abcdef", r) }) {
+		if f.Dir != "" && len(hash) >= 40 && !strings.ContainsFunc(hash, func(r rune) bool { return !strings.ContainsRune("0123456789abcdef", r) }) {
 			os.Remove(filepath.Join(f.Dir, "."+hash[:40]+".parts"))
 		}
 	}
