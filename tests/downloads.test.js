@@ -134,3 +134,16 @@ test("torrents: tracker lists typed in the settings keep only announce links", (
     assert.deepEqual(D.SEED_RATIOS[0], 0);
     assert.ok(D.ENCRYPTION.includes("force") && D.ENCRYPTION.includes("off") && D.ENCRYPTION.includes("allow"));
 });
+
+test("app.sh get: a magnet stays a magnet and a .torrent file is given by its full path; the app opens both", () => {
+    const os = require("node:os"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-get-")), log = path.join(d, "log");
+    try {
+        fs.writeFileSync(path.join(d, "qs"), '#!/bin/sh\n[ "$6" = raise ] && { echo ok; exit 0; }\nprintf "%s|" "$7" >> "$LOG"; echo ok\n', { mode: 0o755 });
+        const m = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=x";
+        spawnSync("bash", [path.join(root, "scripts/app.sh"), "get", m, "a b.torrent", "https://a/b"], { cwd: d, env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log } });
+        assert.equal(fs.readFileSync(log, "utf8"), m + "|" + path.join(fs.realpathSync(d), "a b.torrent") + "|https://a/b|");
+    } finally { fs.rmSync(d, { recursive: true }); }
+    const desk = fs.readFileSync(path.join(root, "assets/apps/dev.hoangducdt.sell.get.desktop"), "utf8");
+    assert.match(desk, /^MimeType=.*application\/x-bittorrent;.*x-scheme-handler\/magnet;/m);
+});
