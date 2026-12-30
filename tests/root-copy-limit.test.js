@@ -59,3 +59,28 @@ test("sddm-install: the new theme takes the old one's place in one step, never l
     assert.doesNotMatch(install, /rm -rf -- "\$\{THEMES_DIR:\?\}\/\$THEME"\n\s*mv -- "\$tmp"/);
     assert.match(install, /mv -T --exchange -- "\$tmp" "\$THEMES_DIR\/\$THEME"/);
 });
+
+test("copy_as_caller: a cut that lands right on a file's header is still too large, never a short install that says ok", t => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sddm-edge-"));
+    t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+    const themes = path.join(tmp, "themes"), conf = path.join(tmp, "conf.d"), stage = path.join(tmp, "stage", "hoangducdt");
+    fs.mkdirSync(themes); fs.mkdirSync(conf);
+    const env = { ...process.env, SDDM_THEMES_DIR: themes, SDDM_CONF_DIR: conf, SDDM_MAIN_CONF: path.join(tmp, "sddm.conf"), SDDM_LIB_CONF_DIR: path.join(tmp, "nolib") };
+    const run = (extra, ...a) => spawnSync("bash", [path.join(root, "scripts/sddm-install.sh"), ...a], { encoding: "utf8", env: { ...env, ...extra } });
+    fs.mkdirSync(stage, { recursive: true });
+    fs.writeFileSync(path.join(stage, "Main.qml"), "Item {}\n");
+    fs.writeFileSync(path.join(stage, "metadata.desktop"), "[SddmGreeterTheme]\nMainScript=Main.qml\n");
+    fs.writeFileSync(path.join(stage, "theme.conf.user"), "[General]\n");
+    for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(stage, "part" + i + ".qml"), "x".repeat(600));
+    const tar = spawnSync("bash", ["-c", 'cd -- "$1" && find . -mindepth 1 \\( -type f -o -type d \\) -printf "%P\\0" | tar --null --no-recursion -T - -cf -', "x", stage], { maxBuffer: 1 << 28 }).stdout;
+    let at = 0, last = 0;
+    while (at + 512 <= tar.length && tar[at] !== 0) {
+        if (/^part/.test(tar.subarray(at, at + 100).toString().replace(/\0.*$/s, ""))) last = at;
+        const size = parseInt(tar.subarray(at + 124, at + 136).toString().replace(/\0.*$/s, "").trim() || "0", 8);
+        at += 512 + Math.ceil(size / 512) * 512;
+    }
+    const r = run({ SDDM_MAX_BYTES: String(last) }, "install", stage, "0");
+    assert.equal(r.status, 1, "installed with a short copy: " + r.stderr);
+    assert.match(r.stderr, /too large/);
+    assert.ok(!fs.existsSync(path.join(themes, "hoangducdt")));
+});

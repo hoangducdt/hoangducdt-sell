@@ -42,9 +42,10 @@ copy_as_caller() {
         setpriv --reuid="$uid" --regid="$gid" --clear-groups -- bash -c "$ARCHIVE_REGULAR" archive "$src"
     else
         bash -c "$ARCHIVE_REGULAR" archive "$src"
-    fi | head -c "$most" | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || {
+    fi | { head -c "$most"; [ "$(head -c 1 | wc -c)" = 0 ] || exit 3; } | (umask 077; tar -C "$dst" -xf - --no-same-owner --no-same-permissions) || {
+        local st=("${PIPESTATUS[@]}")
         rm -rf -- "$dst"
-        [ "$(du -sb -- "$src" 2>/dev/null | cut -f1)" -lt "$most" ] || return 3
+        [ "${st[1]}" != 3 ] || return 3
         return 1
     }
     [ -z "$(find "$dst" ! -type f ! -type d -print -quit)" ] || { rm -rf -- "$dst"; return 1; }
