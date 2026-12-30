@@ -23,6 +23,7 @@ FloatingWindow {
     property string sheet: ""
     property int relinking: 0
     property string into: ""
+    property bool classifyFiles: false
     property bool video: false
     property string lookingAt: ""
     property var found: null
@@ -124,6 +125,7 @@ FloatingWindow {
         onLooked: m => { if (m.ask !== win.turn || m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; win.picked = (win.found?.entries ?? []).map(e => e.url); }
         onFiled: m => detail.filed(m)
         onDetailed: m => detail.detailed(m)
+        onSentToAmule: win.say(I18n.tr("Đã gửi liên kết sang aMule"))
     }
     Timer { id: lookSoon; interval: 600; onTriggered: win.look() }
     Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
@@ -260,7 +262,7 @@ FloatingWindow {
                 text: I18n.tr("Lấy lại liên kết mới của đúng tệp này rồi dán vào. Phần đã tải được giữ và kiểm lại trước khi tải tiếp.")
             }
             GetChoice {
-                visible: win.typed.length === 1 && !win.torrentTyped
+                visible: win.typed.length === 1 && !win.torrentTyped && /^https?:/i.test(win.typed[0])
                 title: I18n.tr("Kiểu tải"); choices: [false, true]; value: win.video
                 nameOf: v => v ? I18n.tr("Video của trang") : I18n.tr("Tệp"); onChosen: v => win.video = v
             }
@@ -322,6 +324,7 @@ FloatingWindow {
             GetChoice { title: I18n.tr("Số tệp tải cùng lúc"); choices: D.ACTIVE; value: link.settings.active; onChosen: v => link.send({ op: "set", active: v }) }
             GetChoice { title: I18n.tr("Số phần của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
             Chip { text: I18n.tr("Mạng và phân loại"); onClicked: {
+                win.classifyFiles = !!link.settings.classify;
                 proxy.text = link.settings.proxy || "";
                 github.text = link.settings.github || "";
                 hugging.text = link.settings.hugging || "";
@@ -349,10 +352,10 @@ FloatingWindow {
             accept: I18n.tr("Lưu")
             onClosed: win.sheet = "tune"
             onAccepted: {
-                link.send({ op: "set", proxy: proxy.text.trim(), github: github.text.trim(), hugging: hugging.text.trim() });
+                link.send({ op: "set", classify: win.classifyFiles, proxy: proxy.text.trim(), github: github.text.trim(), hugging: hugging.text.trim() });
                 win.sheet = "tune";
             }
-            GetChoice { title: I18n.tr("Xếp thư mục theo loại tệp"); choices: [false, true]; value: !!link.settings.classify; nameOf: v => v ? I18n.tr("Bật") : I18n.tr("Tắt"); onChosen: v => link.send({ op: "set", classify: v }) }
+            GetChoice { title: I18n.tr("Xếp thư mục theo loại tệp"); choices: [false, true]; value: win.classifyFiles; nameOf: v => v ? I18n.tr("Bật") : I18n.tr("Tắt"); onChosen: v => win.classifyFiles = v }
             StyledText { text: I18n.tr("Proxy"); size: "small" }
             DialogField { id: proxy; width: parent.width; hint: "socks5://127.0.0.1:1080" }
             StyledText { text: I18n.tr("Máy chủ trung gian GitHub"); size: "small" }

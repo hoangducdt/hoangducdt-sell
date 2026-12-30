@@ -142,6 +142,7 @@ func SameSite(a, b string) bool {
 }
 
 type File struct {
+	SortRoot string   `json:"sortRoot,omitempty"`
 	Source   string   `json:"source,omitempty"`
 	Proxy    string   `json:"-"`
 	URL      string   `json:"url"`
@@ -543,6 +544,18 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	if name == "" {
 		name = NameFor(res.Header.Get("Content-Disposition"), res.Request.URL.String())
 	}
+	if f.SortRoot != "" {
+		f.Dir = filepath.Join(f.SortRoot, Category(name))
+		if err := os.Mkdir(f.Dir, 0755); err != nil && !errors.Is(err, fs.ErrExist) {
+			res.Body.Close()
+			return nil, writeFault(err)
+		}
+		st, err := os.Lstat(f.Dir)
+		if err != nil || !st.IsDir() {
+			res.Body.Close()
+			return nil, fault(Write, "invalid category directory")
+		}
+	}
 	out, err := reserve(f.Dir, name+".sellpart")
 	if err != nil {
 		res.Body.Close()
@@ -554,6 +567,7 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	}
 	t.mu.Lock()
 	t.out = out
+	t.f.Dir = f.Dir
 	t.f.Inode = own
 	t.f.Name, t.f.Temp, t.f.Size, t.f.Ranged = name, filepath.Base(out.Name()), size, ranged
 	t.f.ETag, t.f.Modified = res.Header.Get("ETag"), res.Header.Get("Last-Modified")

@@ -12,6 +12,7 @@ for a in "$@"; do
         ftp://*|ftps://*) case "$app" in get|play) ;; *) a="$PWD/$a" ;; esac ;;
         http://*|https://*) [ "$app" = get ] || [ "$app" = play ] || a="$PWD/$a" ;;
         magnet:*) [ "$app" = get ] || a="$PWD/$a" ;;
+        ed2k://*) [ "$app" = get ] || a="$PWD/$a" ;;
         rtsp://*|rtsps://*|rtmp://*|rtmps://*|mms://*|mmsh://*|srt://*|rtp://*|udp://*|smb://*|sftp://*|dvd://*|bd://*|cdda://*) [ "$app" = play ] || a="$PWD/$a" ;;
         *) a="$PWD/$a" ;;
     esac

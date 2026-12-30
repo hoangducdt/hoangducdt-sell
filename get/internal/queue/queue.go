@@ -352,6 +352,12 @@ func (q *Queue) AddFrom(link, dir, name, hash string, visit fetch.Visit) (int64,
 
 func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice *fetch.Media) (int64, error) {
 	link, hash = strings.TrimSpace(link), strings.ToLower(strings.TrimSpace(hash))
+	if choice == nil && fetch.Bilibili(link) {
+		choice = &fetch.Media{}
+	}
+	if choice != nil && hash != "" {
+		return 0, ErrHash
+	}
 	if !fetch.ValidLink(link) && !(fetch.FTP(link) && choice == nil && visit == (fetch.Visit{})) {
 		return 0, ErrLink
 	}
@@ -362,28 +368,36 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 		return 0, ErrVisit
 	}
 	q.mu.Lock()
-	source := ""
-	if visit == (fetch.Visit{}) && choice == nil {
+	source, paperName := fetch.Paper(link)
+	if source != "" && choice == nil {
+		if !fetch.SameSite(link, source) {
+			visit = fetch.Visit{}
+		}
+		if name == "" {
+			name = paperName
+		}
+	} else {
+		source = ""
+	}
+	if source == "" && visit == (fetch.Visit{}) && choice == nil {
 		source = fetch.Mirror(link, q.settings.GitHub, q.settings.Hugging)
 	}
+	sortRoot := ""
 	if dir == "" {
 		dir = q.dir()
 		if q.settings.Classify {
-			label := name
-			if label == "" {
-				label = fetch.NameFor("", link)
-			}
-			category := fetch.Category(label)
-			if choice != nil {
-				category = "Videos"
+			if choice == nil {
+				sortRoot = dir
+			} else {
+				category := "Videos"
 				if choice.Quality < 0 {
 					category = "Music"
 				}
-			}
-			dir = filepath.Join(dir, category)
-			if st, err := os.Lstat(dir); err == nil && !st.IsDir() {
-				q.mu.Unlock()
-				return 0, ErrDir
+				dir = filepath.Join(dir, category)
+				if st, err := os.Lstat(dir); err == nil && !st.IsDir() {
+					q.mu.Unlock()
+					return 0, ErrDir
+				}
 			}
 		}
 	}
@@ -404,7 +418,7 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 		shown = fetch.NameFor("", link)
 	}
 	q.jobs = append(q.jobs, &Job{ID: id, State: Queued, Added: time.Now().UnixMilli(),
-		File: fetch.File{URL: link, Source: source, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit, Media: choice}})
+		File: fetch.File{URL: link, Source: source, SortRoot: sortRoot, Dir: filepath.Clean(dir), Wanted: name, Name: shown, Size: -1, Hash: hash, Visit: visit, Media: choice}})
 	q.fill()
 	q.mu.Unlock()
 	q.touched()
@@ -463,7 +477,7 @@ func (q *Queue) forget(j *Job) {
 	if j.Torrent != nil {
 		tor = &fetch.Torrent{Key: j.Torrent.Key, Want: j.Torrent.Want, Sequential: j.Torrent.Sequential}
 	}
-	j.File = fetch.File{URL: j.URL, Source: j.Source, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
+	j.File = fetch.File{URL: j.URL, Source: j.Source, SortRoot: j.SortRoot, Dir: j.Dir, Wanted: j.Wanted, Name: j.Name, Size: -1, Hash: j.Hash, Visit: j.Visit, Media: j.Media, Torrent: tor}
 }
 
 func (q *Queue) Relink(id int64, link string) error {
@@ -479,10 +493,16 @@ func (q *Queue) Relink(id int64, link string) error {
 			if !fetch.SameSite(j.URL, link) {
 				j.Visit = fetch.Visit{}
 			}
-			if j.Media != nil && j.URL != link {
+			if j.URL != link && (j.Media != nil || fetch.FTP(link) || fetch.FTP(j.URL)) {
 				q.forget(j)
 			}
-			j.Source = ""
+			if fetch.FTP(link) {
+				j.Media = nil
+			}
+			j.Source, _ = fetch.Paper(link)
+			if j.Source != "" && !fetch.SameSite(link, j.Source) {
+				j.Visit = fetch.Visit{}
+			}
 			j.URL, j.State, j.Trouble, j.Detail, j.Ended = link, Queued, "", "", 0
 		}
 	})

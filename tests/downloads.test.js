@@ -170,3 +170,13 @@ test("torrents: seeds and peers show how many are connected and, when known, how
     assert.equal(D.swarm({ seeds: 2, peers: 5, swarmSeeds: 40, swarmPeers: -1 }), "2 (40) / 5");
     assert.equal(D.swarm({}), "0 / 0");
 });
+
+test("recognizes eD2k files and Bilibili video pages", () => {
+    const link = "ed2k://|file|example.txt|4|" + "a".repeat(32) + "|/";
+    assert.deepEqual(D.links(link), [link]);
+    const full = link.slice(0, -1) + "h=ABCDEF|/|sources,1.2.3.4:4662|/";
+    assert.deepEqual(D.links(full), [full]);
+    assert.deepEqual(D.links("ed2k://|server|example|80|/"), []);
+    assert.ok(D.looksVideo("https://www.bilibili.com/video/BV1xx"));
+    assert.ok(!D.looksVideo("https://www.bilibili.com.example/video/BV1xx"));
+});

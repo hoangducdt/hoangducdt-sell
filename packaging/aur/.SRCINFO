@@ -107,6 +107,7 @@ pkgbase = hoangducdt-sell-git
 	optdepends = btrfs-progs: format drives as NTFS, btrfs, XFS and F2FS
 	optdepends = xfsprogs: format drives as NTFS, btrfs, XFS and F2FS
 	optdepends = f2fs-tools: format drives as NTFS, btrfs, XFS and F2FS
+	optdepends = amule: send eD2k file links to aMule
 	provides = hoangducdt-sell
 	conflicts = hoangducdt-sell
 	source = hoangducdt-sell-git::git+https://github.com/hoangducdt/hoangducdt-sell.git

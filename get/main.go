@@ -182,6 +182,12 @@ func (h *hub) obey(o order) any {
 	case "list":
 		return h.list()
 	case "add":
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(o.URL)), "ed2k:") {
+			if err = handoff(o); err == nil {
+				return map[string]any{"ev": "added", "external": "aMule"}
+			}
+			break
+		}
 		dir := ""
 		if o.Dir != nil {
 			dir = *o.Dir

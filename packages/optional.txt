@@ -64,3 +64,6 @@ ntfs-3g
 btrfs-progs
 xfsprogs
 f2fs-tools
+
+## ed2k | Chuyển liên kết tệp eD2k sang aMule
+amule

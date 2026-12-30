@@ -28,3 +28,12 @@ test("desktop paths must fit on one line", t => {
     const env = { HOME: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: path.join(home, "two\nlines") };
     assert.notEqual(spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh")], { env }).status, 0);
 });
+
+test("a literal backslash in the executable survives both desktop-entry decoding steps", t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "sell-entry-"));
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+    const env = { HOME: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: path.join(home, "a\\b") };
+    assert.equal(spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh")], { env }).status, 0);
+    const entry = fs.readFileSync(path.join(home, ".local/share/applications/dev.hoangducdt.sell.files.desktop"), "utf8");
+    assert.ok(entry.includes("a" + "\\".repeat(4) + "b/quickshell"));
+});

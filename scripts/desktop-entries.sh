@@ -35,7 +35,7 @@ touch "$theme"
 if [[ "$run" =~ ^[A-Za-z0-9/._+@-]+$ ]]; then
     command="$run"
 else
-    command="\"$(printf '%s' "$run" | sed -e 's/[\\"`$]/\\\\&/g' -e 's/%/%%/g')\""
+    command="\"$(printf '%s' "$run" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')\""
 fi
 for src in "$repo"/assets/apps/*.desktop; do
     out="$dir/$(basename "$src")"

@@ -24,6 +24,7 @@ func TestProxyAndSortedFolder(t *testing.T) {
 		if r.URL.Host != "source.invalid" {
 			t.Errorf("unexpected proxy destination %v", r.URL)
 		}
+		w.Header().Set("Content-Disposition", `attachment; filename="book.pdf"`)
 		io.WriteString(w, "book")
 	}))
 	defer proxy.Close()
@@ -31,7 +32,7 @@ func TestProxyAndSortedFolder(t *testing.T) {
 	q := open(t, filepath.Join(t.TempDir(), "jobs.json"), dir)
 	defer q.Close()
 	q.Set(func(s *Settings) { s.Proxy = proxy.URL; s.Classify = true })
-	id, err := q.Add("http://source.invalid/book.pdf", "", "", "")
+	id, err := q.Add("http://source.invalid/download", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,6 +267,54 @@ func TestPublicMirrors(t *testing.T) {
 	} {
 		if got := fetch.Mirror(input, "https://mirror.test", "https://hf.test"); got != want {
 			t.Errorf("%s: %s", input, got)
+		}
+	}
+}
+
+func TestPaperNamesAndRouting(t *testing.T) {
+	for _, id := range []string{"2401.01234v2", "hep-th/9901001"} {
+		pdf, name := fetch.Paper("https://arxiv.org/abs/" + id)
+		if pdf != "https://arxiv.org/pdf/"+id || name != strings.ReplaceAll(id, "/", "-")+".pdf" {
+			t.Fatal(pdf, name)
+		}
+	}
+	if pdf, _ := fetch.Paper("https://arxiv.org.example/abs/2401.01234"); pdf != "" {
+		t.Fatal(pdf)
+	}
+	q, dir, _ := studio(t)
+	id, err := q.Add("https://www.bilibili.com/video/BV1xx/", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	until(t, "Bilibili media", func() bool { return state(q, id) == Done })
+	if !strings.HasSuffix(names(t, dir), ".mp4") {
+		t.Fatal(names(t, dir))
+	}
+}
+
+func TestDownloadThroughConfiguredMirrors(t *testing.T) {
+	paths := make(chan string, 2)
+	mirror := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths <- r.URL.Path
+		io.WriteString(w, "mirror")
+	}))
+	defer mirror.Close()
+	dir := t.TempDir()
+	q := open(t, filepath.Join(t.TempDir(), "jobs.json"), dir)
+	defer q.Close()
+	q.Set(func(s *Settings) { s.GitHub = mirror.URL; s.Hugging = mirror.URL })
+	q.client = mirror.Client()
+	for _, c := range []struct{ link, path string }{
+		{"https://github.com/org/project/releases/download/v1/app.zip", "/https://github.com/org/project/releases/download/v1/app.zip"},
+		{"https://huggingface.co/org/model/resolve/main/file.txt", "/org/model/resolve/main/file.txt"},
+	} {
+		id, err := q.Add(c.link, "", "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		until(t, "mirror transfer", func() bool { return state(q, id) == Done })
+		if got := <-paths; got != c.path {
+			t.Errorf("%s != %s", got, c.path)
 		}
 	}
 }
