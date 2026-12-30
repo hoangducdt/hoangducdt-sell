@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
+import qs.components
 import "../lib/github.js" as G
 import "../lib/proc.js" as Proc
 
@@ -23,17 +24,22 @@ Singleton {
 
     function acquire(): void { users++; if (users === 1) check.running = true; }
     function release(): void { users = Math.max(0, users - 1); }
-    function refresh(): void { if (ready && !lister.running && !alerter.running) lister.running = true; }
+    function refresh(): void { if (users > 0 && ready && !lister.running && !alerter.running) lister.running = true; }
 
     Process {
         id: check
+        property bool failed: false
         command: ["sh", "-c", 'command -v gh >/dev/null 2>&1 || exit 2; gh auth status >/dev/null 2>&1']
         onExited: code => {
-            root.installed = code !== 2;
-            root.signedIn = code === 0;
-            root.refresh();
+            const s = G.afterCheck(code, check.failed);
+            check.failed = false;
+            root.installed = s.installed;
+            root.signedIn = s.signedIn;
+            if (s.refresh) root.refresh();
+            if (s.retry) retry.failed();
         }
     }
+    RetryLater { id: retry; active: root.users > 0 && root.ready; onDue: root.refresh() }
     Timer {
         interval: Math.max(1, root.minutes) * 60000; repeat: true
         running: root.users > 0 && root.ready
@@ -50,7 +56,7 @@ Singleton {
                 else root.settle({});
             }
         }
-        onExited: code => { if (code !== 0) check.running = true; }
+        onExited: code => { if (code !== 0) { check.failed = true; check.running = true; } else retry.succeeded(); }
     }
     Process {
         id: alerter

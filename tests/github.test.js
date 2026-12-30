@@ -57,3 +57,26 @@ test("newlyRed: PRs red now that were not red before (one notification per chang
     assert.deepEqual(G.newlyRed(before, l, {}).map(p => p.number), [13]);
     assert.deepEqual(G.newlyRed(G.redKeys(l, {}), l, { "me/sell#17": 1 }).map(p => p.number), [17]);
 });
+
+test("a failed list while gh is still signed in waits and backs off instead of asking GitHub again at once (B9)", () => {
+    const P = require("../lib/proc.js");
+    assert.deepEqual(G.afterCheck(0, false), { installed: true, signedIn: true, refresh: true, retry: false });
+    assert.deepEqual(G.afterCheck(0, true), { installed: true, signedIn: true, refresh: false, retry: true });
+    assert.deepEqual(G.afterCheck(1, true), { installed: true, signedIn: false, refresh: false, retry: false });
+    assert.deepEqual(G.afterCheck(2, false), { installed: false, signedIn: false, refresh: false, retry: false });
+    let t = 0, calls = 0, fails = 0;
+    const hour = 3600000;
+    while (t < hour) {
+        calls++;
+        const s = G.afterCheck(0, true);
+        if (!s.retry) break;
+        const p = P.restartPlan({ fails }, 0, { base: 30000, cap: 600000 });
+        fails = p.fails; t += p.delay;
+    }
+    assert.ok(calls <= 12, "calls to the API in an hour of errors: " + calls);
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "services", "GitHub.qml"), "utf8");
+    assert.match(src, /function refresh\(\): void \{ if \(users > 0 && ready && !lister\.running && !alerter\.running\) lister\.running = true; \}/, "no list with no one looking");
+    assert.match(src, /onExited: code => \{ if \(code !== 0\) \{ check\.failed = true; check\.running = true; \} else retry\.succeeded\(\); \}/);
+    assert.match(src, /const s = G\.afterCheck\(code, check\.failed\);/);
+    assert.match(src, /RetryLater \{ id: retry; active: root\.users > 0 && root\.ready; onDue: root\.refresh\(\) \}/, "it comes back by itself once the API works");
+});
