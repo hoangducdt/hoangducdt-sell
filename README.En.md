@@ -128,6 +128,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `photos` | file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran) |
 | `archives` | file manager: create and extract archives in a sandbox (bubblewrap), open locked 7z / rar (7zip) |
 | `pdf` | Sell's PDF viewer (poppler-glib, python-gobject, python-cairo), files are read in a sandbox (bubblewrap) |
+| `torrent` | Sell's download manager: torrents and magnet links (libtorrent-rasterbar) |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |

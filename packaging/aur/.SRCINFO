@@ -90,6 +90,7 @@ pkgbase = hoangducdt-sell-git
 	optdepends = libjpeg-turbo: file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran)
 	optdepends = bubblewrap: file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip); the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)
 	optdepends = 7zip: file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip)
+	optdepends = libtorrent-rasterbar: torrents and magnet links in the Sell download manager (libtorrent)
 	optdepends = poppler-glib: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)
 	optdepends = python-gobject: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap); unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)
 	optdepends = python-cairo: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)
