@@ -114,3 +114,10 @@ test("RGB: a helper or an OpenRGB server that keeps dying is started again later
     assert.match(rgb, /id: server[\s\S]*?onExited: if \(root\.active\) root\.serverDied\(\)/);
     assert.match(rgb, /Proc\.restartPlan\(\{ fails: serverFails, since: serverSince \}/);
 });
+
+test("orbit links draw once and stop while Theme.calm, and draw again when what they show changes (AGY-02)", () => {
+    const q = read("components/OrbitLinks.qml");
+    assert.match(q, /Timer \{[^}]*running: root\.live && !Theme\.calm/);
+    assert.match(q, /onLinksChanged: if \(live\) requestPaint\(\)/);
+    assert.match(q, /function onCalmChanged\(\): void \{ if \(root\.live\) root\.requestPaint\(\); \}/);
+});
