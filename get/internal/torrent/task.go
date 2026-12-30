@@ -3,6 +3,7 @@ package torrent
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -34,6 +35,18 @@ type Settings struct {
 	Port        int      `json:"port"`
 	Connections int      `json:"connections"`
 	Up          int64    `json:"up"`
+	NoWeb       bool     `json:"noWebTrackers,omitempty"`
+	WebSources  []string `json:"webSources,omitempty"`
+}
+
+func (s Settings) Sources() []string {
+	if s.NoWeb {
+		return nil
+	}
+	if len(s.WebSources) > 0 {
+		return s.WebSources
+	}
+	return WebSources
 }
 
 func (s *Settings) Mend() {
@@ -53,12 +66,25 @@ func (s *Settings) Mend() {
 	s.SeedRatio = min(max(0, s.SeedRatio), 10000)
 	s.SeedMinutes = min(max(0, s.SeedMinutes), 43200)
 	s.Trackers = slices.DeleteFunc(slices.Clone(s.Trackers), func(t string) bool { return !Announce(t) })
+	s.WebSources = slices.DeleteFunc(slices.Clone(s.WebSources), func(w string) bool {
+		u, err := url.Parse(w)
+		return err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http"
+	})
 }
 
 func Announce(link string) bool {
-	low := strings.ToLower(link)
-	return len(link) <= 2048 && !strings.ContainsAny(link, " \t\r\n") &&
-		(strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") || strings.HasPrefix(low, "udp://") || strings.HasPrefix(low, "wss://"))
+	if len(link) > 2048 || strings.ContainsAny(link, " \t\r\n") {
+		return false
+	}
+	u, err := url.Parse(link)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https", "udp", "ws", "wss":
+		return true
+	}
+	return false
 }
 
 func (s Settings) Config(down int64) map[string]any {

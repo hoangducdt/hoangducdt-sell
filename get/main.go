@@ -87,6 +87,8 @@ type torrentSettings struct {
 	Port        *int     `json:"port"`
 	Connections *int     `json:"connections"`
 	Up          *int64   `json:"up"`
+	NoWeb       *bool    `json:"noWebTrackers"`
+	WebSources  []string `json:"webSources"`
 }
 
 func keep[T any](to *T, from *T) {
@@ -107,6 +109,10 @@ func (c *torrentSettings) apply(s *torrent.Settings) {
 	keep(&s.Port, c.Port)
 	keep(&s.Connections, c.Connections)
 	keep(&s.Up, c.Up)
+	keep(&s.NoWeb, c.NoWeb)
+	if c.WebSources != nil {
+		s.WebSources = c.WebSources
+	}
 	if c.Trackers != nil {
 		s.Trackers = c.Trackers
 	}

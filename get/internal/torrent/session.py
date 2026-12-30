@@ -55,6 +55,7 @@ class Job:
         self.started = False
         self.finished = False
         self.unloading = False
+        self.own_trackers = None
         self.added = time.monotonic()
 
 
@@ -131,7 +132,9 @@ class Session:
             flags |= lt.torrent_flags.sequential_download
         atp.flags = flags
         extra = [t for t in order.get("trackers") or [] if t]
-        if extra:
+        private = atp.ti is not None and atp.ti.priv()
+        if extra and not private:
+            job.own_trackers = list(atp.trackers)
             atp.trackers = list(atp.trackers) + [t for t in extra if t not in atp.trackers]
         for peer in order.get("peers") or []:
             host, _, port = peer.rpartition(":")
@@ -173,6 +176,8 @@ class Session:
         if ti is None:
             return
         job.meta_sent = True
+        if ti.priv() and job.own_trackers is not None:
+            h.replace_trackers([lt.announce_entry(u) for u in job.own_trackers])
         files = ti.layout()
         listed = []
         for i in range(files.num_files()):

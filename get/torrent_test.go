@@ -31,6 +31,8 @@ func asMap(t *testing.T, x any) map[string]any {
 
 func TestTorrentOrders(t *testing.T) {
 	h := hubFor(t)
+	noWeb := true
+	h.obey(order{Op: "set", Torrent: &torrentSettings{NoWeb: &noWeb}})
 	dir := t.TempDir()
 	magnet := "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=phim"
 	added := asMap(t, h.obey(order{Op: "add", URL: magnet, Dir: &dir, Pick: true}))

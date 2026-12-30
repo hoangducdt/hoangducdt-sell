@@ -3,16 +3,21 @@ package queue
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"sell-get/internal/fetch"
 )
 
 func TestTorrentSourcesAreCheckedAndAddedOnce(t *testing.T) {
 	_, _, _, q := setup(t)
-	q.Set(func(s *Settings) { s.Active = 0 })
+	q.Set(func(s *Settings) { s.Torrent.NoWeb = true })
 	file := filepath.Join(t.TempDir(), "Phim hay.torrent")
 	if err := os.WriteFile(file, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 		t.Fatal(err)
@@ -118,5 +123,37 @@ func TestRemovedAndClearedTorrentsLeaveNoResumeData(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(resume, n)); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("%s left behind", n)
 		}
+	}
+}
+
+func TestWebTrackerListsAreFetchedOnlyOnceATorrentRuns(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Write([]byte("udp://from-web:1/announce\n"))
+	}))
+	defer srv.Close()
+	_, link, _, q := setup(t)
+	q.Set(func(s *Settings) {
+		s.Torrent.WebSources = []string{srv.URL + "/list"}
+		s.Torrent.Trackers = []string{"udp://own:2"}
+	})
+	if _, err := q.Add(link, "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if hits.Load() != 0 {
+		t.Fatal("tracker lists fetched without a torrent")
+	}
+	if _, err := q.AddTorrent("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567", "", true); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "the web list", func() bool {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		return slices.Equal(q.trackers, []string{"udp://from-web:1/announce", "udp://own:2"})
+	})
+	if hits.Load() != 1 {
+		t.Fatalf("fetched %d times", hits.Load())
 	}
 }

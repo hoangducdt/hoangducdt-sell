@@ -96,25 +96,28 @@ type running struct {
 }
 
 type Queue struct {
-	mu       sync.Mutex
-	path     string
-	fallback string
-	client   *http.Client
-	bucket   *fetch.Bucket
-	torrents *torrent.Engine
-	tune     fetch.Tuning
-	next     int64
-	jobs     []*Job
-	live     map[int64]*running
-	settings Settings
-	wg       sync.WaitGroup
-	closing  bool
-	saving   sync.Mutex
-	saves    sync.WaitGroup
-	unsaved  atomic.Bool
-	Again    time.Duration
-	Changed  func()
-	Ended    func(job Job, words map[string]string)
+	mu         sync.Mutex
+	path       string
+	fallback   string
+	client     *http.Client
+	bucket     *fetch.Bucket
+	torrents   *torrent.Engine
+	lists      *torrent.Lists
+	trackers   []string
+	refreshing bool
+	tune       fetch.Tuning
+	next       int64
+	jobs       []*Job
+	live       map[int64]*running
+	settings   Settings
+	wg         sync.WaitGroup
+	closing    bool
+	saving     sync.Mutex
+	saves      sync.WaitGroup
+	unsaved    atomic.Bool
+	Again      time.Duration
+	Changed    func()
+	Ended      func(job Job, words map[string]string)
 }
 
 var (
@@ -150,6 +153,8 @@ func Open(path, downloads string, tune fetch.Tuning) (*Queue, error) {
 	q.settings.mend()
 	q.torrents = torrent.NewEngine(filepath.Join(filepath.Dir(path), "torrent"))
 	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
+	q.lists = &torrent.Lists{Dir: q.torrents.Dir(), Client: q.client}
+	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	for _, j := range s.Jobs {
 		if j.State == Running || j.State == Waiting {
 			j.State = Queued
@@ -186,6 +191,21 @@ func (q *Queue) Start() {
 	q.fill()
 	q.mu.Unlock()
 	q.touched()
+}
+
+func (q *Queue) refreshTrackers() {
+	sources := q.settings.Torrent.Sources()
+	if q.refreshing || q.closing || len(sources) == 0 || !q.lists.Due(sources, time.Now()) {
+		return
+	}
+	q.refreshing = true
+	q.wg.Go(func() {
+		q.lists.Refresh(context.Background(), sources)
+		q.mu.Lock()
+		q.refreshing = false
+		q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
+		q.mu.Unlock()
+	})
 }
 
 func (q *Queue) touched() {
@@ -226,7 +246,10 @@ func (q *Queue) fill() {
 			task = media.NewTask(j.File, q.settings.Limit, changed)
 		}
 		if j.Torrent != nil {
-			task = torrent.NewTask(j.File, q.torrents, q.settings.Torrent, changed)
+			q.refreshTrackers()
+			s := q.settings.Torrent
+			s.Trackers = q.trackers
+			task = torrent.NewTask(j.File, q.torrents, s, changed)
 		}
 		j.State, j.Trouble, j.Detail = Running, "", ""
 		q.live[j.ID] = &running{task: task, stop: stop, got: j.Got(), start: j.Got()}
@@ -470,6 +493,7 @@ func (q *Queue) Set(change func(*Settings)) {
 	change(&q.settings)
 	q.settings.mend()
 	_ = q.torrents.Configure(q.settings.Torrent.Config(q.settings.Limit))
+	q.trackers = q.lists.Merged(q.settings.Torrent.Sources(), q.settings.Torrent.Trackers)
 	q.bucket.SetRate(q.settings.Limit)
 	q.fill()
 	q.mu.Unlock()
