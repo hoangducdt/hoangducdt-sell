@@ -134,8 +134,9 @@ Singleton {
     }
     Process {
         id: applier
+        stdout: StdioCollector { id: applierOut }
         stderr: StdioCollector { id: applierErr }
-        onExited: code => root.stepDone(code, applierErr.text)
+        onExited: code => root.stepDone(code, applierOut.text + "\n" + applierErr.text)
     }
 
     onSavedKeyChanged: apply()

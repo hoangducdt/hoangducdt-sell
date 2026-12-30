@@ -88,8 +88,9 @@ Singleton {
 
     Process {
         id: direct
+        stdout: StdioCollector { id: directOut }
         stderr: StdioCollector { id: directErr }
-        onExited: code => { const e = R.applyResult(code, directErr.text); if (e) Rgb.applyError = e; }
+        onExited: code => { const e = R.applyResult(code, directOut.text + "\n" + directErr.text); if (e) Rgb.applyError = e; }
     }
     Process {
         id: helper
