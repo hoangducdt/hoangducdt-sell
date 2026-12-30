@@ -73,6 +73,7 @@ ColumnLayout {
                 ValueSlider { from: 1; to: 2.5; stepSize: 0.05; decimals: 2; suffix: "×"; value: dsc.get("magnify", 1.7); onMoved: v => dsc.put("magnify", Math.round(v * 100) / 100) }
             }
             SettingRow {
+                enabled: !dsc.scoped; opacity: enabled ? 1 : 0.4
                 icon: "preview"; title: I18n.tr("Xem trước cửa sổ khi rê icon")
                 description: I18n.tr("Các cửa sổ của app mọc ra từ dock; có ảnh khi biết cửa sổ nằm đâu trên màn (cửa sổ nổi, cửa sổ gần kín màn), còn lại là thẻ icon")
                 CfgSwitch { key: "dock.windowPreviews"; def: true }

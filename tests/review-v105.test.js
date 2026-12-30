@@ -51,3 +51,14 @@ test("hints that point to a Settings page name a page that exists; Weather lives
     }
     assert.deepEqual(bad, []);
 });
+
+test("next to a per-screen scope, every setting kept for all screens is greyed out while one screen is picked (AGY-07)", () => {
+    const bad = [];
+    for (const f of ["modules/settings/pages/BarPage.qml", "modules/settings/pages/DockDesktopPage.qml"]) {
+        const s = read(f), m = s.match(/ScreenScope \{ id: (\w+)/), from = m.index;
+        const block = s.slice(from, s.indexOf("\n        ColumnLayout {", from));
+        for (const row of block.split("SettingRow {").slice(1))
+            if (/Cfg(?:Switch|Slider) \{/.test(row) && !row.includes("!" + m[1] + ".scoped")) bad.push(f + ": " + row.match(/key: "([^"]+)"/)[1]);
+    }
+    assert.deepEqual(bad, []);
+});

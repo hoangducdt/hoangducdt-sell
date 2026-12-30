@@ -253,6 +253,7 @@ ColumnLayout {
                 StyledSwitch { checked: sc.get("taskbar.titles", true); onToggled: sc.put("taskbar.titles", checked) }
             }
             SettingRow {
+                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4
                 icon: "preview"; title: I18n.tr("Thanh tác vụ: xem trước cửa sổ khi rê")
                 description: I18n.tr("Thay cho chú thích tên: cửa sổ mọc ra từ bar; Alt+Tab dùng ảnh gần nhất đã xem trước")
                 CfgSwitch { key: "bar.taskbar.previews"; def: true }
