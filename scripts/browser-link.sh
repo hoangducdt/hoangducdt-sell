@@ -9,6 +9,20 @@ host="$state/browser-host"
 chromium=(microsoft-edge BraveSoftware/Brave-Browser chromium google-chrome vivaldi)
 gecko=("$HOME/.mozilla" "$config/mozilla")
 
+here() {
+    local c
+    [ ! -d "$config/$1" ] || return 0
+    case "$1" in
+        microsoft-edge) set -- microsoft-edge-stable microsoft-edge ;;
+        BraveSoftware/*) set -- brave brave-browser ;;
+        chromium) set -- chromium ;;
+        google-chrome) set -- google-chrome-stable google-chrome ;;
+        vivaldi) set -- vivaldi-stable vivaldi ;;
+    esac
+    for c in "$@"; do ! command -v "$c" >/dev/null || return 0; done
+    return 1
+}
+
 remove() {
     local d f
     for d in "${chromium[@]/#/$config/}"; do
@@ -57,11 +71,17 @@ else:
     print(json.dumps({"name": name, "description": "Hoàng Đức Sell", "path": host, "type": "stdio", kind: [who]}, ensure_ascii=False))
 P
 }
-for d in "${chromium[@]/#/$config/}"; do
-    [ -d "$d" ] || continue
+for b in "${chromium[@]}"; do
+    here "$b" || continue
+    d="$config/$b"
     place "$(json allowed_origins "$name" "$host" "chrome-extension://$id/")" "$d/NativeMessagingHosts/$name.json" 644
     place "$(json extension "$state/extension.crx" "$version")" "$d/External Extensions/$id.json" 644
 done
+fox="$(json allowed_extensions "$name" "$host" sell-get@hoangducdt.github.io)"
+linked=""
 for d in "${gecko[@]}"; do
-    [ ! -d "$d" ] || place "$(json allowed_extensions "$name" "$host" sell-get@hoangducdt.github.io)" "$d/native-messaging-hosts/$name.json" 644
+    [ -d "$d" ] || continue
+    linked=1
+    place "$fox" "$d/native-messaging-hosts/$name.json" 644
 done
+if [ -z "$linked" ] && command -v firefox >/dev/null; then place "$fox" "$HOME/.mozilla/native-messaging-hosts/$name.json" 644; fi
