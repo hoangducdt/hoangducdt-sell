@@ -122,8 +122,32 @@ test("orbit links draw once and stop while Theme.calm, and draw again when what 
     assert.match(q, /function onCalmChanged\(\): void \{ if \(root\.live\) root\.requestPaint\(\); \}/);
 });
 
+function winSession() {
+    const qml = read("services/WinSession.qml");
+    const save = /function saveThen\(argv: var\): void \{([\s\S]*?)\n {4}\}/.exec(qml)[1];
+    const exit = /id: writer\s*onExited: \{([^\n]*)\}/.exec(qml)[1].replace(/root\./g, "");
+    const ran = [];
+    const s = { after: null, file: "/f", writer: { running: false }, W: { snapshot: () => ({}) }, Niri: {}, Quickshell: { execDetached: a => ran.push(a) }, store: { reload() {} }, JSON };
+    const call = new Function("s", "argv", "with (s) {" + save + "}");
+    const done = new Function("s", "with (s) {" + exit + "}");
+    return { ran, s, saveThen: argv => call(s, argv), exited: () => { s.writer.running = false; done(s); } };
+}
 test("a command waiting on the window-session save is kept while a save is already being written (B12)", () => {
-    assert.match(read("services/WinSession.qml"), /function saveThen\(argv: var\): void \{\s*if \(writer\.running\) \{ if \(argv\) after = argv; return; \}/);
+    const w = winSession();
+    w.saveThen(null);
+    w.saveThen(["systemctl", "reboot"]);
+    w.exited();
+    assert.deepEqual(w.ran, [["systemctl", "reboot"]]);
+});
+test("power commands asked while the session is being saved: the later one replaces the earlier, and only it runs, once (B12, Codex)", () => {
+    const w = winSession();
+    w.saveThen(["systemctl", "reboot"]);
+    w.saveThen(["systemctl", "poweroff"]);
+    w.saveThen(null);
+    w.exited();
+    assert.deepEqual(w.ran, [["systemctl", "poweroff"]]);
+    w.exited();
+    assert.deepEqual(w.ran, [["systemctl", "poweroff"]], "never twice");
 });
 
 test("wallpaper resolution over IPC: a value that is not JSON is refused with a reason, not a thrown error (F8)", () => {
