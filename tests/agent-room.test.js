@@ -446,3 +446,29 @@ test("lệnh: wait in tin cần bên đó, status nêu còn chờ ai, sai tên t
     assert.equal(run("say", "thu", R.USER).status, 1);
     assert.equal(run("say", "../x", "lam").status, 1);
 });
+
+test("the page opens a cut or silent connection again by itself, keeping the draft", () => {
+    const page = fs.readFileSync(path.join(path.dirname(TOOL), "index.html"), "utf8");
+    const body = page.match(/^const QUIET = [\s\S]*?^function listen\(\) \{[\s\S]*?^\}$/m)[0];
+    let clock = 0, timers = [], made = [];
+    class Source { constructor(url) { this.url = url; this.readyState = 0; this.on = {}; made.push(this); } addEventListener(n, f) { this.on[n] = f; } close() { this.readyState = 2; } }
+    const text = {}, run = new Function("EventSource", "setTimeout", "clearTimeout", "now", "$", "handlers", `let live, id = "p"; ${body}; return { listen, again, state: () => live };`);
+    const page2 = run(Source, (f, ms) => { timers.push({ f, at: clock + ms }); return timers.length; }, i => { if (timers[i - 1]) timers[i - 1].f = () => {}; }, () => clock, () => text, { init() {}, message() {}, status() {}, room() {} });
+    const pass = ms => { const end = clock + ms; for (;;) { const t = timers.filter(x => !x.done && x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; clock = t.at; t.done = true; t.f(); } clock = end; };
+    page2.listen();
+    made[0].on.init({ data: "{}" });
+    made[0].readyState = 2; made[0].onerror();
+    assert.equal(text.textContent, "Mất kết nối, đang nối lại");
+    pass(1500);
+    assert.equal(made.length, 2, "a source the browser closed for good is replaced");
+    made[1].on.init({ data: "{}" });
+    for (let i = 0; i < 4; i++) { pass(20000); made[1].on.beat({}); }
+    assert.equal(made.length, 2, "beats keep it");
+    pass(60000);
+    assert.ok(made.length > 2, "silence means a dead connection");
+    const n = made.length; made.at(-1).readyState = 2; page2.again();
+    assert.equal(made.length, n + 1, "back on the tab: at once");
+    made.at(-1).readyState = 1; page2.again();
+    assert.equal(made.length, n + 1, "an open one is left alone");
+    assert.match(fs.readFileSync(path.join(path.dirname(TOOL), "server.js"), "utf8"), /event: beat\\ndata: 1\\n\\n"\), 20000/);
+});

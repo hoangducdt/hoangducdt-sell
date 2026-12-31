@@ -494,11 +494,13 @@ function busy() {
 }
 function connect(room) {
     if (room !== id) { $("#viewer").close(); answer(null); $("#info").textContent = ""; if (settingsOpen()) $("#settings").hidePopover(); }
-    live?.close(); id = room; location.hash = room; $("#q").value = ""; $("#hits").textContent = "";
+    id = room; location.hash = room; $("#q").value = ""; $("#hits").textContent = "";
     $("#text").value = store(`phong:${room}`); drawPics();
-    live = new EventSource(`/api/room/${room}/events`);
-    live.addEventListener("init", e => {
-        const r = JSON.parse(e.data), again = shown.size && box.dataset.room === room;
+    listen();
+}
+const handlers = {
+    init(e) {
+        const room = id, r = JSON.parse(e.data), again = shown.size && box.dataset.room === room;
         parties = r.parties; user = r.user; state = r.status; limits = { now: r.maxTurns, usual: r.defaultTurns ?? 6, top: r.topTurns ?? 60 }; if (!settingsOpen()) $("#max").value = limits.now; steps();
         $("#title").textContent = document.title = r.title;
         $("#about").hidden = !r.topic; topic = r.topic; $("#topic-text").replaceChildren();
@@ -515,11 +517,27 @@ function connect(room) {
         asks(); listens(); fold(mark); trim();
         const newest = r.messages.at(-1); if (newest) expand(shown.get(newest.n).e, true);
         if (mark) { follow = false; mark.scrollIntoView({ block: "start" }); read(); if (!atEnd()) unread = r.messages.filter(m => m.n > seen).length; down(); } else toEnd();
-    });
-    live.addEventListener("message", e => { arrive(JSON.parse(e.data)); count(); });
-    live.addEventListener("status", e => { const s = JSON.parse(e.data); state[s.who] = s; busy(); count(); });
-    live.addEventListener("room", () => { box.dataset.room = ""; connect(room); });
-    live.onerror = () => { $("#state").className = "off"; $("#state").textContent = "Mất kết nối, đang nối lại"; };
+    },
+    message(e) { arrive(JSON.parse(e.data)); count(); },
+    status(e) { const s = JSON.parse(e.data); state[s.who] = s; busy(); count(); },
+    room() { box.dataset.room = ""; connect(id); },
+};
+const QUIET = 50000;
+let watch = 0, tries = 0;
+function later(ms) { clearTimeout(watch); watch = setTimeout(listen, ms); }
+function again() { if (id && live?.readyState === 2) listen(); }
+function listen() {
+    live?.close();
+    const source = live = new EventSource(`/api/room/${id}/events`);
+    const mine = f => e => { if (source === live) { tries = 0; later(QUIET); f(e); } };
+    for (const n of Object.keys(handlers)) source.addEventListener(n, mine(handlers[n]));
+    source.addEventListener("beat", mine(() => {}));
+    source.onerror = () => {
+        if (source !== live) return;
+        $("#state").className = "off"; $("#state").textContent = "Mất kết nối, đang nối lại";
+        later(source.readyState === 2 ? Math.min(1000 * 2 ** tries++, 15000) : 5000);
+    };
+    later(QUIET);
 }
 async function api(url, data) {
     const r = await fetch(url, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }), j = await r.json();
@@ -593,7 +611,8 @@ document.querySelectorAll(".pane").forEach(b => {
 });
 for (const e of ["wheel", "touchmove", "keyup", "pointerup"]) box.addEventListener(e, () => { follow = atEnd(); }, { passive: true });
 box.onscroll = () => { if (atEnd()) { follow = true; read(); } else { down(); if (box.scrollTop < 300 && !follow && $("#msgs:not(.finding)>#older")) older(); } };
-document.onvisibilitychange = () => { if (!document.hidden && id) { read(); count(); } };
+document.onvisibilitychange = () => { if (!document.hidden && id) { again(); read(); count(); } };
+addEventListener("online", again);
 new ResizeObserver(() => { if (follow) toEnd(); else down(); }).observe(box);
 $("#send").onsubmit = async e => {
     e.preventDefault();
