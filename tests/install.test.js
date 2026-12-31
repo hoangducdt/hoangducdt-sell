@@ -601,6 +601,17 @@ test("install.sh --uninstall: the Sell file chooser is handed back to the system
     } finally { fs.rmSync(off.d, { recursive: true, force: true }); }
 });
 
+test("install.sh --uninstall: the GTK chooser Sell put in place without Nautilus is taken away too, though the switch says off", () => {
+    const s = sandbox();
+    try {
+        const unit = path.join(s.d, "home/.config/systemd/user/xdg-desktop-portal.service.d");
+        fs.mkdirSync(unit, { recursive: true });
+        fs.writeFileSync(path.join(unit, "hoangducdt-sell.conf"), "");
+        assert.equal(s.run("--uninstall").status, 0);
+        assert.match(s.calls(), /^file-portal remove$/m);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
 test("install.sh: go is not installed when the package carries the binaries built from it (hoangducdt-sell-bin / -git); the login manager still asks for it", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pre-"));
     try {
