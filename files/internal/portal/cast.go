@@ -82,7 +82,7 @@ type session struct {
 	multiple bool
 	persist  uint32
 	restore  []Source
-	handed   []string
+	code     string
 	pass     string
 	mutter   dbus.ObjectPath
 	started  bool
@@ -322,7 +322,7 @@ func (c *Cast) SelectSources(sender dbus.Sender, handle, sessionHandle dbus.Obje
 		return 2, none(), nil
 	}
 	s.types, s.cursor, s.multiple, s.persist, s.restore = types, cursor, multiple, min(persist, 2), old
-	s.handed = c.redeem(code, app, time.Now())
+	s.code = code
 	return 0, none(), nil
 }
 
@@ -427,9 +427,12 @@ func (c *Cast) Start(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, 
 		c.drop(s, true)
 		return 2, none(), nil
 	}
+	c.mu.Lock()
+	passed := c.redeem(s.code, app, time.Now())
+	c.mu.Unlock()
 	picked, keep := recall(s.restore, now, s.multiple), true
-	if len(s.handed) > 0 {
-		if picked = chosen(now, s.handed, s.multiple); len(picked) != len(s.handed) {
+	if len(passed) > 0 {
+		if picked = chosen(now, passed, s.multiple); len(picked) != len(passed) {
 			picked = nil
 		}
 		keep = false

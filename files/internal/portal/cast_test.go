@@ -694,3 +694,46 @@ func TestNoChildOutlivesTheService(t *testing.T) {
 		}
 	}
 }
+
+func TestAParkedSessionAsksAgainAfterTheUserStops(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+	code, res := x.cast(opts)
+	if code != 0 {
+		t.Fatal(code)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	const parked = dbus.ObjectPath("/org/freedesktop/portal/desktop/session/1_1/b")
+	const req2 = dbus.ObjectPath("/org/freedesktop/portal/desktop/request/1_1/b")
+	opts["restore_data"] = dbus.MakeVariant(back)
+	if c, _ := x.call(castInterface+".CreateSession", req2, parked, "app", none()); c != 0 {
+		t.Fatal("no second session")
+	}
+	if c, _ := x.call(castInterface+".SelectSources", req2, parked, "app", opts); c != 0 {
+		t.Fatal("refused")
+	}
+	gone := make(chan *dbus.Signal, 4)
+	_ = x.c.AddMatchSignal(dbus.WithMatchInterface(sessionInterface))
+	x.c.Signal(gone)
+	if err := n.c.Emit("/org/gnome/Mutter/ScreenCast/Session/u1", mutterSession+".Closed"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("not told")
+	}
+	c, _ := x.call(castInterface+".Start", req2, parked, "app", "", none())
+	if c != 0 {
+		t.Fatal(c)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	if share.asked() != 2 {
+		t.Fatal("shared again without asking, after the user pressed stop")
+	}
+}
