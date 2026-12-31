@@ -228,6 +228,68 @@ func TestOneWindowIsSharedAndTheChoiceIsRememberedOnlyWhenAsked(t *testing.T) {
 	over(t, svc)
 }
 
+func TestABrowserPreviewIsHandedOnOnceWithoutASecondQuestion(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	ask := func(back any) (uint32, map[string]dbus.Variant) {
+		opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+		if back != nil {
+			opts["restore_data"] = dbus.MakeVariant(back)
+		}
+		return x.cast(opts)
+	}
+	end := func() {
+		_ = x.c.Object(BusName, sess).Call(sessionInterface+".Close", 0)
+		heard(t, n, "stop")
+	}
+	code, res := ask(nil)
+	if code != 0 || res["persist_mode"].Value() != uint32(1) || res["restore_data"].Signature().String() != "(suv)" {
+		t.Fatal("the browser cannot go on from its preview", code, res)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	if text := fmt.Sprint(back.Data.Value()); strings.Contains(text, "title") || strings.Contains(text, "w7") {
+		t.Fatal("the pass says what was shared", text)
+	}
+	code, res = ask(back)
+	if code != 0 || share.asked() != 1 || res["restore_data"].Value() != nil || res["persist_mode"].Value() != uint32(0) {
+		t.Fatal("asked again, or the pass was renewed", code, share.asked(), res)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+	if code, _ = ask(back); code != 0 || share.asked() != 2 {
+		t.Fatal("the pass worked twice", code, share.asked())
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+}
+
+func TestAPassEndsSoonAfterItsPreviewAndIsForOneApp(t *testing.T) {
+	now := time.Now()
+	fresh := func() *Cast {
+		return &Cast{passes: map[string]*pass{"open": {app: "a", keys: []string{"w7"}}, "just": {app: "a", keys: []string{"w7"}, closed: now.Add(-time.Second)}, "late": {app: "a", keys: []string{"w7"}, closed: now.Add(-passLife - time.Second)}}}
+	}
+	for _, x := range []struct {
+		code, app string
+		want      int
+	}{{"open", "a", 1}, {"just", "a", 1}, {"late", "a", 0}, {"open", "b", 0}, {"none", "a", 0}, {"", "a", 0}} {
+		c := fresh()
+		if got := c.redeem(x.code, x.app, now); len(got) != x.want {
+			t.Error(x, got)
+		}
+		if got := c.redeem(x.code, "a", now); len(got) != 0 {
+			t.Error("used twice", x)
+		}
+		if c.passes["late"] != nil {
+			t.Error("an old pass stays in memory")
+		}
+	}
+}
+
 func TestNothingIsSharedWithoutAChoice(t *testing.T) {
 	share := &fakeShare{}
 	x, n, svc, _ := setup(t, share)
