@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/proc.js" as Proc
+import "../lib/maintenance.js" as Mt
+import "../lib/launcher.js" as L
 
 Singleton {
     id: root
@@ -11,16 +13,18 @@ Singleton {
     readonly property string script: Quickshell.shellDir + "/scripts/cpu-power.sh"
     property string state: ""
     property real watts: -1
-    property bool installing: false
-    property string error: ""
     readonly property bool counter: state !== "" && state !== "none"
     readonly property bool wanted: SysInfo.needPower && !Idle.screensOff
     readonly property bool usable: state === "ok" || state === "old"
 
-    onWantedChanged: { if (wanted) { if (!usable) check(); } else drop(); }
+    readonly property bool listening: wanted && usable
+    onWantedChanged: if (wanted && !usable) check()
+    onListeningChanged: { link.connected = listening; if (!listening) watts = -1; }
     function check(): void { if (!probe.running) probe.running = true; }
-    function drop(): void { link.connected = false; watts = -1; }
-    function install(): void { if (!installing) { error = ""; installing = true; setup.running = true; } }
+    function install(): void {
+        Quickshell.execDetached(Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), ["sudo", "bash", root.script, "install"], L.terminalArgv));
+        watchInstall.tries = 100;
+    }
 
     readonly property bool offer: GameHud.cfg.enabled && GameHud.cfg.blocks.indexOf("cpu") >= 0 && (state === "missing" || state === "old")
     onOfferChanged: if (offer) askLater.restart()
@@ -31,15 +35,13 @@ Singleton {
         command: ["bash", root.script, "status"]
         stdout: StdioCollector { onStreamFinished: root.state = text.trim() }
     }
-    Process {
-        id: setup
-        command: ["pkexec", "bash", root.script, "install"]
-        stderr: StdioCollector { id: setupErr }
-        onExited: code => {
-            root.installing = false;
-            if (code !== 0 && code !== 126) root.error = setupErr.text.trim().split("\n").pop();
-            root.check();
-        }
+    Timer {
+        id: watchInstall
+        property int tries: 0
+        interval: 3000
+        repeat: true
+        running: tries > 0
+        onTriggered: { tries = root.state === "ok" ? 0 : tries - 1; if (tries > 0) root.check(); }
     }
     Socket {
         id: link
@@ -50,8 +52,7 @@ Singleton {
     Timer {
         interval: 3000
         repeat: true
-        triggeredOnStart: true
-        running: root.wanted && root.usable && !link.connected
+        running: root.listening && !link.connected
         onTriggered: link.connected = true
     }
 

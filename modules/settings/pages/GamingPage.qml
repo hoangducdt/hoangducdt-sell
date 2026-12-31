@@ -227,13 +227,12 @@ ColumnLayout {
         SettingRow {
             visible: CpuPower.counter
             icon: "bolt"; title: I18n.tr("Công suất CPU")
-            description: CpuPower.error ? I18n.tr("Chưa cài được: %1").arg(CpuPower.error)
-                : CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
+            description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
                 : CpuPower.state === "old" ? I18n.tr("Dịch vụ đo có bản mới, cập nhật cần mật khẩu")
                 : I18n.tr("Cần cài một dịch vụ đo nhỏ, hỏi mật khẩu một lần.")
             Chip {
                 visible: CpuPower.state !== "ok"
-                text: CpuPower.installing ? I18n.tr("Đang cài…") : CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài"); icon: "download"
+                text: CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài"); icon: "download"
                 onClicked: CpuPower.install()
             }
         }

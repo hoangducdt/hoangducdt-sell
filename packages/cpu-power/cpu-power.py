@@ -7,6 +7,12 @@ import struct
 import time
 
 PER_ACCOUNT = 8
+LONGEST_GAP = 5.0
+MOST_WATTS_PER_CPU = 2000
+
+
+def clock():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
 
 
 class Counter:
@@ -40,10 +46,11 @@ def counters(fds):
 
 def watts(before, after, limits):
     seconds = after[0] - before[0]
-    if seconds <= 0 or None in before[1] or None in after[1]:
+    if not 0 < seconds <= LONGEST_GAP or None in before[1] or None in after[1]:
         return None
     used = sum(b - a if b >= a else b + limit - a for a, b, limit in zip(before[1], after[1], limits, strict=True))
-    return round(used / 1e6 / seconds)
+    power = round(used / 1e6 / seconds)
+    return power if power <= MOST_WATTS_PER_CPU * len(limits) else None
 
 
 def account(conn):
@@ -102,12 +109,12 @@ def serve(listener, zones, allowed, tick=1.0, idle=10.0):
     listener.setblocking(False)
     limits = [z.limit for z in zones]
     clients, before = [], None
-    quiet = time.monotonic()
+    quiet = clock()
     due = quiet + tick
     while True:
-        if select.select([listener], [], [], max(0, due - time.monotonic()))[0]:
+        if select.select([listener], [], [], max(0, due - clock()))[0]:
             admit(listener, clients, allowed)
-        now = time.monotonic()
+        now = clock()
         if now < due:
             continue
         due = now + tick

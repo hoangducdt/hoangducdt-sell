@@ -49,6 +49,21 @@ test("watts: whole numbers, counters added up, the counter's wrap, nothing from 
     assert.equal(py("print(m.watts((5,[0]),(5,[1]),[10**12]), m.watts((0,[None]),(1,[1]),[10**12]))"), "None None");
 });
 
+test("watts: a counter that went back to zero while the machine slept is not a wrap; a number no CPU can draw is dropped", () => {
+    assert.equal(py("print(m.watts((0,[30000000000]),(3600,[5000000]),[65532610987]))"), "None");
+    assert.equal(py("print(m.watts((0,[30000000000]),(1,[5000000]),[65532610987]))"), "None");
+    assert.equal(py("print(m.watts((0,[0,0]),(1,[350000000,350000000]),[10**12]*2))"), "700");
+    assert.match(fs.readFileSync(daemon, "utf8"), /clock_gettime\(time\.CLOCK_BOOTTIME\)/, "the clock counts the time asleep");
+});
+
+test("Sell waits between tries when the service turns it away, and installs in a terminal that shows the command", () => {
+    const src = fs.readFileSync(path.join(root, "services/CpuPower.qml"), "utf8"), i = src.indexOf("onTriggered: link.connected = true"), timer = src.slice(src.lastIndexOf("Timer {", i), i);
+    assert.match(timer, /interval: 3000/);
+    assert.doesNotMatch(timer, /triggeredOnStart/);
+    assert.doesNotMatch(src, /pkexec/);
+    assert.match(src, /Mt\.inTerminal\([^\n]*\["sudo", "bash", root\.script, "install"\]/);
+});
+
 test("only whole CPU packages are counted, not their cores nor the platform", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-zone-"));
     for (const [z, name] of [["intel-rapl:0", "package-0"], ["intel-rapl:1", "psys"], ["intel-rapl:2", "package-1"]]) {
