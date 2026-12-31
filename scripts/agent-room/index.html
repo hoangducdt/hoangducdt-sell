@@ -52,7 +52,8 @@ textarea{display:block;width:100%;font-size:16px;line-height:1.5;resize:none;fie
 .go{border:0;border-radius:6px;background:var(--accent);color:var(--on);font-weight:650;padding:8px 18px;min-height:52px;white-space:nowrap}.go:disabled{opacity:.45;cursor:default}
 #info{color:var(--warn);font-size:14px;margin:8px 0 0}#info:empty{display:none}#login{margin:auto;width:min(380px,92vw);display:grid;gap:10px;background:var(--panel);padding:24px;border-radius:8px}#login input{width:100%;font-size:16px}#bad{color:var(--warn);font-size:14px}
 .stats>p{margin:0 0 14px;color:var(--soft);font-size:14px}.stat{padding:14px 0;border-top:1px solid var(--line)}.stat h3{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:baseline;margin:0;font-size:16px;color:var(--who,var(--ink))}.stat h3 span{font-weight:400;color:var(--soft);font-size:13px}.stat.working h3 span{color:var(--ink);font-weight:600}.stat.limit h3 span,.stat.error h3 span{color:var(--warn);font-weight:600}.stat p{margin:4px 0;line-height:1.5;overflow-wrap:anywhere}.stat .meta{color:var(--soft);font-size:13px}.quota{display:grid;grid-template-columns:42px minmax(50px,1fr) 42px;gap:2px 10px;align-items:center;font-size:13px;margin-top:8px;max-width:420px;font-variant-numeric:tabular-nums}.quota meter{width:100%;height:10px}.quota .late{grid-column:2/-1;color:var(--soft);margin-bottom:4px}.quota .late:empty{display:none}
-#people h2{margin-bottom:4px}#people h2{display:flex;align-items:center;justify-content:space-between}.icon{width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--soft)}.icon:hover:not(:disabled){background:var(--raise);color:var(--ink)}.icon:disabled{opacity:.35;cursor:default}.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#people h2{margin-bottom:4px}.pic{display:block;max-width:100%;border:0;padding:0;background:none;cursor:zoom-in}#viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b0f18fc;color:#e9edf5;--raise:#ffffff1f;--ink:#fff;--soft:#c3ccdb;overflow:hidden}#viewer[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#viewer::backdrop{background:none}#viewer header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left));border:0;background:none;z-index:1}#viewer header div{flex:1;min-width:0}#viewer header b,#viewer header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}#viewer header small,#viewer .count{color:var(--soft);font-size:13px}#viewer .count{padding:0 8px;font-variant-numeric:tabular-nums}#viewer .icon{width:44px;height:44px;flex:none}#viewer .stage{min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none}#viewer img{max-width:100%;max-height:100%;min-width:0;min-height:0;transform-origin:0 0;cursor:zoom-in;user-select:none}#viewer.big img{cursor:grab}#viewer .go-by{position:absolute;top:50%;margin-top:-22px;left:max(10px,env(safe-area-inset-left));background:#0b0f18a0;border-radius:50%}#viewer .go-by[data-do="1"]{left:auto;right:max(10px,env(safe-area-inset-right))}#pics .pic{border-radius:6px}#pics .pic,#pics .pic:hover{position:static;width:auto;height:auto;border:0;border-radius:0;background:none}
+#people h2{display:flex;align-items:center;justify-content:space-between}.icon{width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--soft)}.icon:hover:not(:disabled){background:var(--raise);color:var(--ink)}.icon:disabled{opacity:.35;cursor:default}.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #settings{position:fixed;inset:auto;width:300px;margin:0;padding:14px 18px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 12px 36px #0006}#settings::backdrop{background:none}#settings header{display:flex;align-items:center;justify-content:space-between;padding:0;border:0;background:none}#settings h2{margin:0;font-size:16px}#settings label{display:block;margin-top:8px;font-weight:600}#settings small{display:block;color:var(--soft);font-size:13px;line-height:1.5}
 .step{display:flex;margin:12px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise);overflow:hidden}.step .icon{width:52px;height:48px;border-radius:0;color:var(--ink)}.step .icon:hover:not(:disabled){background:var(--bg)}.step input{flex:1;width:0;min-width:0;border:0;border-inline:1px solid var(--line);background:none;text-align:center;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}.step input:focus-visible{outline-offset:-2px}
 #settings [role=alert]{margin:8px 0 0;color:var(--warn);font-size:14px}#settings [role=alert]:empty{display:none}#settings footer{display:flex;align-items:center;justify-content:space-between;margin-top:16px}#settings .reset{border:0;background:none;padding:8px 0;color:var(--link);min-height:40px}#settings .reset:disabled{color:var(--soft);opacity:.6;cursor:default}#settings .go{min-height:40px;padding:6px 22px;border-radius:8px;background:var(--link);color:var(--on)}#settings .go:disabled{background:var(--raise);color:var(--soft);opacity:1}
@@ -73,6 +74,8 @@ body #room-body#room-body{grid-template:"one" minmax(0,1fr)/minmax(0,1fr)}#room-
 <label for="max">Giới hạn lượt gọi</label><small id="max-hint">Mỗi bên, trong một giờ (1 đến 60)</small>
 <div class="step"><button type="button" class="icon" data-by="-1" aria-label="Bớt một lượt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><input id="max" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="max-hint"><button type="button" class="icon" data-by="1" aria-label="Thêm một lượt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>
 <small>Không làm tăng hạn mức của tài khoản.</small><p role="alert"></p><footer><button type="button" class="reset"></button><button class="go">Lưu</button></footer></form></div>
+<dialog id="viewer" aria-label="Xem ảnh"><header><div><b></b><small></small></div><span class="count"></span><button type="button" class="icon" data-do="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5M10.5 8v5"/></svg></button><a class="icon" aria-label="Tải ảnh xuống" title="Tải ảnh xuống"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a><button type="button" class="icon" data-do="close" aria-label="Đóng" title="Đóng (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+<div class="stage"><img alt="" draggable="false"></div><button type="button" class="icon go-by" data-do="-1" aria-label="Ảnh trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="icon go-by" data-do="1" aria-label="Ảnh sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></dialog>
 <div id="topic" popover role="dialog" aria-label="Chủ đề của phòng"><p><button type="button" class="go" popovertarget="topic" popovertargetaction="hide">Đóng</button></p><div id="topic-text"></div></div>
 <div id="room-body" hidden>
 <aside id="asks" aria-label="Việc cần quyết"></aside>
@@ -195,7 +198,7 @@ function look(label, file, write) {
         try {
             const r = await fetch(`/api/room/${room}/media/${encodeURIComponent(file)}`); if (!r.ok) throw new Error("mất tệp");
             const url = URL.createObjectURL(await r.blob()); blobs.push(url); show.src = url;
-            if (picture) { const a = el("a"); a.href = url; a.target = "_blank"; a.title = "Mở cỡ đầy đủ"; a.append(show); wait.replaceWith(a); }
+            if (picture) { const b = press("pic", null, () => { const g = f.closest(".gallery"), all = [...g.querySelectorAll(".pic")]; openViewer(all.map(p => p.item), all.indexOf(b), g.from); }); b.ariaLabel = `Xem ảnh ${label}`; b.item = { src: url, label, file }; b.append(show); wait.replaceWith(b); }
             else wait.replaceWith(show);
             if (write && !picture) cap.append(press("note", "Ghi ý tại chỗ đang xem", () => mark(write, label, show.currentTime)));
         } catch { wait.textContent = "không mở được"; }
@@ -297,6 +300,52 @@ function asks() {
     $("[data-pane=asks] b").textContent = open.length || "";
     $("#tabs [data-view=asks]").textContent = open.length ? `Cần xem (${open.length})` : "Cần xem";
 }
+const viewer = $("#viewer"), stage = $("#viewer .stage"), shot = $("#viewer img"), fingers = new Map();
+let album = [], at = 0, from = "", zoom = { k: 1, x: 0, y: 0 }, moved = false, swipe = 0;
+const fullSize = () => Math.max(1, shot.naturalWidth / (shot.offsetWidth || 1));
+function openViewer(list, n, about) { album = list; from = about; showAt(n); if (!viewer.open) viewer.showModal(); fit(); }
+function showAt(n) {
+    at = (n + album.length) % album.length; const p = album[at], a = viewer.querySelector("a");
+    shot.src = p.src; shot.alt = p.label; a.href = p.src; a.download = p.file; viewer.querySelector("b").textContent = p.label; viewer.querySelector("small").textContent = from;
+    viewer.querySelector(".count").textContent = album.length > 1 ? `${at + 1}/${album.length}` : ""; viewer.querySelectorAll(".go-by").forEach(b => { b.hidden = album.length < 2; }); fit();
+}
+function fit() { zoom = { k: 1, x: 0, y: 0 }; paintZoom(); }
+function paintZoom() {
+    const { offsetWidth: w, offsetHeight: h, offsetLeft: l, offsetTop: t } = shot, W = stage.clientWidth, H = stage.clientHeight, x0 = l - stage.offsetLeft, y0 = t - stage.offsetTop;
+    const hold = (v, start, size, room) => size * zoom.k <= room ? (room - size * zoom.k) / 2 - start : Math.min(-start, Math.max(room - size * zoom.k - start, v));
+    if (zoom.k === 1) zoom.x = zoom.y = 0; else { zoom.x = hold(zoom.x, x0, w, W); zoom.y = hold(zoom.y, y0, h, H); }
+    shot.style.transform = zoom.k === 1 ? "" : `translate(${zoom.x}px,${zoom.y}px) scale(${zoom.k})`; viewer.classList.toggle("big", zoom.k > 1);
+    const b = viewer.querySelector("[data-do=zoom]"); b.ariaLabel = b.title = zoom.k > 1 ? "Vừa màn hình" : "Phóng to";
+}
+function zoomTo(k, cx, cy) {
+    const r = shot.getBoundingClientRect(), next = Math.min(Math.max(1, k), Math.max(4, fullSize() * 2)), by = next / zoom.k;
+    cx ??= r.left + r.width / 2; cy ??= r.top + r.height / 2;
+    zoom = { k: next, x: zoom.x - (cx - r.left) * (by - 1), y: zoom.y - (cy - r.top) * (by - 1) }; paintZoom();
+}
+const flip = (cx, cy) => zoom.k > 1 ? fit() : zoomTo(Math.max(2, fullSize()), cx, cy);
+viewer.onclick = e => { const act = e.target.closest("[data-do]")?.dataset.do; if (act === "close") viewer.close(); else if (act === "zoom") flip(); else if (act) showAt(at + +act); };
+viewer.onkeydown = e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && album.length > 1) { e.preventDefault(); showAt(at + by); } };
+viewer.onclose = () => { fingers.clear(); if (document.activeElement === document.body) [...document.querySelectorAll(".pic")].find(b => b.item?.file === album[at]?.file)?.focus(); };
+shot.onload = fit;
+addEventListener("resize", () => { if (viewer.open) paintZoom(); });
+stage.addEventListener("wheel", e => { e.preventDefault(); zoomTo(zoom.k * Math.exp(-e.deltaY / 400), e.clientX, e.clientY); }, { passive: false });
+const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+stage.onpointerdown = e => { if (e.button) return; if (!fingers.size) { moved = false; swipe = 0; } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); stage.setPointerCapture(e.pointerId); };
+stage.onpointermove = e => {
+    const p = fingers.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y, two = fingers.size === 2 && spread();
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (two) { const now = spread(); swipe = NaN; zoomTo(zoom.k * now.d / two.d, now.x, now.y); }
+    else if (zoom.k > 1) { zoom.x += dx; zoom.y += dy; swipe = NaN; paintZoom(); } else swipe += dx;
+};
+stage.onpointerup = e => {
+    if (!fingers.delete(e.pointerId) || fingers.size) return;
+    if (moved) { if (Math.abs(swipe) > 60 && album.length > 1) showAt(at + (swipe < 0 ? 1 : -1)); return; }
+    const r = shot.getBoundingClientRect(), on = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (on) flip(e.clientX, e.clientY); else viewer.close();
+};
+stage.onpointercancel = e => fingers.delete(e.pointerId);
 const cards = new Map(), headline = m => (m.body.split("\n").find(l => l.trim() && !/^(!\[|>)/.test(l)) ?? "").replace(/^#+\s*|[*`]/g, "").trim().replace(/(?<=\S{2}[.!?])\s.*$/, "") || "Tệp đính kèm";
 function gather() {
     const by = new Map();
@@ -347,7 +396,7 @@ function card(line) {
     if (!old) { const [, about, text] = store(key).match(/^(\d+)\n([\s\S]*)$/) ?? []; note.value = text ?? ""; note.about = +about || 0; }
     Object.assign(note, { rows: 1, placeholder: "Ý của bạn", ariaLabel: `Ý kiến: ${line.text || title.textContent}` });
     note.oninput = () => { note.about = note.value.trim() ? note.about || newest : 0; store(key, note.about ? `${note.about}\n${note.value}` : ""); noted(); };
-    const play = take => { const g = gallery(note); take.tracks.forEach(t => g.add(t.label.replace(/\s+câu\s+\S+$/i, ""), t.file)); return g; };
+    const play = take => { const g = gallery(note); g.from = `${line.text || headline(take.m)}, tin ${take.m.n}`; take.tracks.forEach(t => g.add(t.label.replace(/\s+câu\s+\S+$/i, ""), t.file)); return g; };
     if (line.text !== headline(line.takes[0].m)) e.append(title);
     e.append(play(line.takes[0]));
     if (line.takes.length > 1) {
@@ -444,7 +493,7 @@ function busy() {
     }));
 }
 function connect(room) {
-    if (room !== id) { answer(null); $("#info").textContent = ""; if (settingsOpen()) $("#settings").hidePopover(); }
+    if (room !== id) { $("#viewer").close(); answer(null); $("#info").textContent = ""; if (settingsOpen()) $("#settings").hidePopover(); }
     live?.close(); id = room; location.hash = room; $("#q").value = ""; $("#hits").textContent = "";
     $("#text").value = store(`phong:${room}`); drawPics();
     live = new EventSource(`/api/room/${room}/events`);
@@ -459,7 +508,7 @@ function connect(room) {
         const seen = +store(`phong-doc:${room}`) || Infinity;
         box.dataset.room = room; shown.clear(); cards.clear(); box.replaceChildren(); lastDay = ""; unread = 0; $("#new").hidden = true;
         $("#by").replaceChildren(new Option("Mọi người gửi", ""), ...[user, ...parties].map(p => new Option(name(p), p)));
-        playing?.pause(); blobs.splice(0).forEach(URL.revokeObjectURL);
+        playing?.pause(); for (const url of blobs.splice(0)) if (viewer.open && album.some(p => p.src === url)) blobs.push(url); else URL.revokeObjectURL(url);
         let mark;
         for (const m of r.messages) { if (!mark && m.n > seen) box.append(mark = el("p", "fresh", "Tin mới từ lần xem trước")); add(m); }
         if (!r.messages.length) box.append(el("p", "", "Phòng chưa có tin nào. Gửi tin đầu tiên để bắt đầu."));
@@ -484,8 +533,8 @@ function drawPics() {
     $("#pics").hidden = !pics().length;
     $("#pics").replaceChildren(...pics().map((p, n) => {
         const f = el("figure"), i = el("img"), b = el("button", "", "×");
-        i.src = p.src; i.alt = `Ảnh ${n + 1}`; f.title = p.name; b.type = "button"; b.ariaLabel = `Bỏ ảnh ${n + 1}`; b.disabled = sending; b.onclick = () => dropPic(p);
-        f.append(i, b); return f;
+        const open = press("pic", null, () => openViewer(pics().map((x, k) => ({ src: x.src, label: `Ảnh ${k + 1}`, file: x.name })), n, "Ảnh chưa gửi")); open.ariaLabel = `Xem ảnh ${n + 1}`; open.append(i); i.src = p.src; i.alt = `Ảnh ${n + 1}`; f.title = p.name; b.type = "button"; b.ariaLabel = `Bỏ ảnh ${n + 1}`; b.disabled = sending; b.onclick = () => dropPic(p);
+        f.append(open, b); return f;
     }));
     ready();
 }

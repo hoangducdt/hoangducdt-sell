@@ -386,6 +386,12 @@ test("ảnh đăng từ trang: từ chối tệp giả ảnh, SVG, quá cỡ, tr
     assert.ok(!fs.existsSync(path.join(dir, "anh-cho")));
 });
 
+test("bấm ảnh thì xem ngay trong trang, không mở trang mới", async t => {
+    const port = await start(t, { root: room(t).base }), { text } = await request(port, "GET", "/");
+    assert.match(text, /<dialog id="viewer" aria-label="Xem ảnh">/);
+    assert.doesNotMatch(text, /_blank|window\.open/);
+});
+
 test("trang phòng có nút đính kèm ảnh, chỉ chọn loại ảnh máy chủ nhận", async t => {
     const port = await start(t, { root: room(t).base }), { text } = await request(port, "GET", "/");
     assert.match(text, /<input id="file" type="file" accept="image\/png,image\/jpeg,image\/webp,image\/gif" multiple hidden>/);
