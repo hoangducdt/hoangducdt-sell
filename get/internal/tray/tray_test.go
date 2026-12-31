@@ -120,3 +120,28 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 		}
 	}
 }
+
+type deaf struct{ held chan bool }
+
+func (d deaf) RegisterStatusNotifierItem(string) *dbus.Error {
+	<-d.held
+	return nil
+}
+
+func TestATrayThatDoesNotAnswerHoldsNothingUp(t *testing.T) {
+	c := bus(t)
+	d := deaf{make(chan bool)}
+	defer close(d.held)
+	c.Export(d, "/StatusNotifierWatcher", watcher)
+	c.RequestName(watcher, dbus.NameFlagDoNotQueue)
+	opened := make(chan *Tray, 1)
+	go func() {
+		tr, _ := Open(Face{}, func(string) {})
+		opened <- tr
+	}()
+	tr := next(t, opened, "opened while the tray is silent")
+	if tr.Held() {
+		t.Fatal("held by a tray that never answered")
+	}
+	tr.Close()
+}

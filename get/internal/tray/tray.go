@@ -1,11 +1,13 @@
 package tray
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -19,6 +21,7 @@ const (
 	watcher   = "org.kde.StatusNotifierWatcher"
 	busName   = "org.freedesktop.DBus"
 	Icon      = "dev.hoangducdt.sell.get"
+	patience  = 5 * time.Second
 )
 
 type Entry struct {
@@ -109,8 +112,8 @@ func Open(face Face, do func(string)) (*Tray, error) {
 	}
 	changes := make(chan *dbus.Signal, 8)
 	conn.Signal(changes)
-	t.register()
 	go func() {
+		t.register()
 		for s := range changes {
 			if s.Name == busName+".NameOwnerChanged" && len(s.Body) == 3 {
 				if owner, _ := s.Body[2].(string); owner == "" {
@@ -132,7 +135,9 @@ func (t *Tray) mark(held bool) {
 }
 
 func (t *Tray) register() {
-	t.mark(t.conn.Object(watcher, "/StatusNotifierWatcher").Call(watcher+".RegisterStatusNotifierItem", dbus.FlagNoAutoStart, t.name).Err == nil)
+	ctx, stop := context.WithTimeout(context.Background(), patience)
+	defer stop()
+	t.mark(t.conn.Object(watcher, "/StatusNotifierWatcher").CallWithContext(ctx, watcher+".RegisterStatusNotifierItem", dbus.FlagNoAutoStart, t.name).Err == nil)
 }
 
 func (t *Tray) Held() bool {
