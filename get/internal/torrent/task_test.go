@@ -533,3 +533,64 @@ func TestAFilePutThereWhileChoosingIsNeverTakenOrOverwritten(t *testing.T) {
 		t.Error("a torrent already begun was moved to another name", orders[1])
 	}
 }
+
+func TestAFileChosenLaterDoesNotTakeOneOfTheUserWithItsName(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name string) {
+		if err := os.WriteFile(filepath.Join(dir, "gói", name), []byte("personal"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "gói"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	put("a")
+	put("b")
+	files := []Entry{{Path: "gói/a", Size: 8}, {Path: "gói/b", Size: 8}, {Path: "gói/b (1)", Size: 8}, {Path: "gói/c", Size: 8}}
+	paused := fetch.File{Dir: dir, Name: "gói", Made: []fetch.Made{fetch.Mark(dir, "gói/a")},
+		Torrent: &fetch.Torrent{Key: 1, Begun: true, Files: files, Want: []bool{true, false, false, false}}}
+	for _, live := range []bool{true, false} {
+		var order map[string]any
+		f := paused
+		tor := *paused.Torrent
+		f.Torrent = &tor
+		all := []bool{true, true, true, true}
+		if !live {
+			tor.Want = all
+		}
+		task := NewTask(f, nil, Settings{}, nil)
+		task.send = func(o map[string]any) error { order = o; return nil }
+		if live {
+			if err := task.Want(all); err != nil {
+				t.Fatal(err)
+			}
+		} else if err, _ := task.meta(Meta{Name: "gói", Files: files}); err != nil {
+			t.Fatal(err)
+		}
+		task.record(Stat{})
+		got := task.File()
+		if got.Torrent.Files[1].Path != "gói/b (2)" || got.Torrent.Files[0].Path != "gói/a" || got.Torrent.Files[3].Path != "gói/c" || got.Name != "gói" {
+			t.Error(live, got.Torrent.Files)
+		}
+		if renames := order["rename"].(map[string]string); len(renames) != 1 || renames["1"] != "gói/b (2)" {
+			t.Error(live, renames)
+		}
+		if len(got.Made) != 1 || got.Made[0].Name != "gói/a" {
+			t.Error(live, "the file of the user was marked", got.Made)
+		}
+	}
+	if paused.Torrent.Files[1].Path != "gói/b" {
+		t.Error("the list of another copy was changed")
+	}
+}
+
+func TestAFolderThatCannotBeReadDoesNotHoldTheStart(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "gói"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Files: []Entry{{Path: "gói/a"}}, Want: []bool{true}}}
+	if got := strangers(&f); len(got) != 0 {
+		t.Error(got)
+	}
+}

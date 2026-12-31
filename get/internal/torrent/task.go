@@ -348,12 +348,12 @@ func (t *Task) Run(ctx context.Context) error {
 
 func (t *Task) begin(f *fetch.File) map[string]any {
 	tor := f.Torrent
+	renames := maps.Clone(t.renames)
+	if renames == nil {
+		renames = map[string]string{}
+	}
 	if !tor.Begun && tor.Got == 0 && len(f.Made) == 0 {
 		name, taken := Place(f.Dir, tor.Files, map[int]string{})
-		renames := maps.Clone(t.renames)
-		if renames == nil {
-			renames = map[string]string{}
-		}
 		tor.Files = slices.Clone(tor.Files)
 		for i, p := range taken {
 			tor.Files[i].Path, renames[strconv.Itoa(i)] = p, p
@@ -361,10 +361,43 @@ func (t *Task) begin(f *fetch.File) map[string]any {
 		if len(taken) > 0 {
 			f.Name = name
 		}
-		t.renames = renames
 	}
-	tor.Begun = true
-	return map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": t.renames}
+	if tor.Begun {
+		tor.Files = slices.Clone(tor.Files)
+		for i, p := range strangers(f) {
+			tor.Files[i].Path, renames[strconv.Itoa(i)] = p, p
+		}
+	}
+	t.renames, tor.Begun = renames, true
+	return map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": renames}
+}
+
+func strangers(f *fetch.File) map[int]string {
+	mine, used := map[string]bool{}, map[string]bool{}
+	for _, m := range f.Made {
+		mine[m.Name] = true
+	}
+	for _, e := range f.Torrent.Files {
+		used[strings.ToLower(e.Path)] = true
+	}
+	free := func(p string) bool {
+		_, err := os.Lstat(filepath.Join(f.Dir, p))
+		return err != nil
+	}
+	moved := map[int]string{}
+	for i, e := range f.Torrent.Files {
+		if e.Pad || i >= len(f.Torrent.Want) || !f.Torrent.Want[i] || mine[e.Path] || free(e.Path) {
+			continue
+		}
+		dir, base := path.Split(e.Path)
+		for n := 1; ; n++ {
+			if to := dir + numberedName(base, n); !used[strings.ToLower(to)] && free(to) {
+				moved[i], used[strings.ToLower(to)] = to, true
+				break
+			}
+		}
+	}
+	return moved
 }
 
 type moment int
