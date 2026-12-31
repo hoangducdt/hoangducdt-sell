@@ -267,7 +267,7 @@ func (q *Queue) fill() {
 		if j.State == Waiting && !time.Now().Before(j.due) {
 			j.State = Queued
 		}
-		if j.State != Queued || q.live[j.ID] != nil {
+		if j.State != Queued || q.live[j.ID] != nil || q.erasing[j.ID] {
 			continue
 		}
 		ctx, stop := context.WithCancel(context.Background())
@@ -313,7 +313,6 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 	j := q.find(id)
 	var told, leaving *Job
 	erasing := q.erasing[id]
-	delete(q.erasing, id)
 	if j != nil {
 		link := j.URL
 		j.File = task.File()
@@ -338,16 +337,17 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 		if erasing {
 			var kept bool
 			if trash, kept = products(j.File); kept {
+				delete(q.erasing, id)
 				j.State, j.Trouble, j.Detail, j.Ended = Failed, ErrKept.Error(), "", time.Now().UnixMilli()
 			} else {
-				leaving = j
-				q.jobs = slices.DeleteFunc(q.jobs, func(o *Job) bool { return o == j })
+				j.State, leaving = Paused, j
 			}
 		} else if j.State == Done || j.State == Failed {
 			c := *j
 			told = &c
 		}
 	} else {
+		delete(q.erasing, id)
 		q.drop(task.File())
 	}
 	words := q.settings.Words
@@ -372,11 +372,12 @@ func (q *Queue) leave(j *Job, trash []string) {
 		err = q.Trash(trash)
 	}
 	q.mu.Lock()
+	delete(q.erasing, j.ID)
 	if err == nil {
+		q.jobs = slices.DeleteFunc(q.jobs, func(o *Job) bool { return o == j })
 		q.drop(j.File)
 	} else {
 		j.State, j.Trouble, j.Detail, j.Ended = Failed, ErrTrash.Error(), "", time.Now().UnixMilli()
-		q.jobs = append(q.jobs, j)
 	}
 	q.mu.Unlock()
 	q.touched()
@@ -482,7 +483,7 @@ func (q *Queue) AddMedia(link, dir, name, hash string, visit fetch.Visit, choice
 func (q *Queue) edit(id int64, f func(*Job)) error {
 	q.mu.Lock()
 	j := q.find(id)
-	if j == nil {
+	if j == nil || q.erasing[id] {
 		q.mu.Unlock()
 		return ErrNone
 	}
@@ -582,6 +583,10 @@ func (q *Queue) remove(id int64, files bool) error {
 		return ErrNone
 	}
 	j := q.jobs[i]
+	if q.erasing[id] {
+		q.mu.Unlock()
+		return nil
+	}
 	files = files && (j.State == Done || j.Torrent != nil)
 	if files && q.live[id] != nil {
 		j.State, q.erasing[id] = Paused, true
@@ -599,11 +604,16 @@ func (q *Queue) remove(id int64, files bool) error {
 		}
 	}
 	if len(trash) > 0 {
+		q.erasing[id] = true
 		q.mu.Unlock()
-		if err := q.Trash(trash); err != nil {
+		err := q.Trash(trash)
+		q.mu.Lock()
+		delete(q.erasing, id)
+		if err != nil {
+			q.fill()
+			q.mu.Unlock()
 			return ErrTrash
 		}
-		q.mu.Lock()
 		if i = slices.Index(q.jobs, j); i < 0 {
 			q.mu.Unlock()
 			return nil

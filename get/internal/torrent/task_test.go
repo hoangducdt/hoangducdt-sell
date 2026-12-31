@@ -426,33 +426,60 @@ func TestPeersAreReachedThroughTheProxy(t *testing.T) {
 	<-done
 }
 
-func TestMarksFollowTheEngineUntilTheEndAndNotTheUserAfterIt(t *testing.T) {
+func TestMarksFollowTheEngineUntilTheEndAndNotTheUser(t *testing.T) {
 	dir := t.TempDir()
-	put := func(name, text string) {
-		if err := os.WriteFile(filepath.Join(dir, name+".new"), []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Rename(filepath.Join(dir, name+".new"), filepath.Join(dir, name)); err != nil {
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	put("a", "part")
-	put("mine", "skipped")
+	write("a", "part")
+	write("mine", "skipped")
 	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Files: []Entry{{Path: "a"}, {Path: "mine"}, {Path: "none"}}, Want: []bool{true, false, true}}}
-	mark(&f)
+	mark(&f, growing)
 	if len(f.Made) != 1 || f.Made[0].Name != "a" {
 		t.Fatal(f.Made)
 	}
-	put("a", "whole")
-	mark(&f)
-	f.Torrent.Finished = true
-	whole := f.Made[0]
-	if whole != fetch.Mark(dir, "a") {
+	write("a", "whole")
+	first := f.Made[0]
+	if mark(&f, growing); f.Made[0] != first {
+		t.Error("a known file was looked at again")
+	}
+	if mark(&f, halted); f.Made[0] != fetch.Mark(dir, "a") {
 		t.Fatal("an unfinished file was not marked again")
 	}
-	put("a", "personal")
-	mark(&f)
-	if len(f.Made) != 1 || f.Made[0] != whole {
-		t.Error("the file of the user was marked as downloaded", f.Made)
+	write("b", "personal")
+	if err := os.Rename(filepath.Join(dir, "b"), filepath.Join(dir, "a")); err != nil {
+		t.Fatal(err)
+	}
+	before := f.Made[0]
+	if mark(&f, halted); f.Made[0] != before {
+		t.Error("a file put in place of an unfinished one was marked")
+	}
+}
+
+func TestAFileEditedInPlaceWhileSeedingKeepsItsOldMark(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a")
+	if err := os.WriteFile(path, []byte("whole"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := fetch.File{Dir: dir, Size: 5, Torrent: &fetch.Torrent{Key: 1, Files: []Entry{{Path: "a"}}, Want: []bool{true}}}
+	task := NewTask(f, nil, Settings{}, nil)
+	task.send = func(map[string]any) error { return nil }
+	task.handle(Event{Ev: "finished"})
+	if err := os.WriteFile(path, []byte("mine!"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(path, later, later); err != nil {
+		t.Fatal(err)
+	}
+	ready := make(chan struct{}, 1)
+	ready <- struct{}{}
+	task.unload(ready, func() []Event { return []Event{{Ev: "unloaded"}} })
+	st, err := os.Lstat(path)
+	if made := task.File().Made; err != nil || len(made) != 1 || made[0].Same(st) {
+		t.Error("the edit was taken for the work of the engine", made, err)
 	}
 }

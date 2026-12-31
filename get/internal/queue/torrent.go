@@ -76,7 +76,7 @@ func (q *Queue) AddTorrent(source, dir string, pick bool) (int64, error) {
 
 func (q *Queue) torrentTask(id int64) (*Job, *torrent.Task) {
 	j := q.find(id)
-	if j == nil || j.Torrent == nil {
+	if j == nil || j.Torrent == nil || q.erasing[id] {
 		return nil, nil
 	}
 	if r := q.live[id]; r != nil {

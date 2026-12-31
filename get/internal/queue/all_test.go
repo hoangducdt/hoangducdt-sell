@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -211,9 +212,24 @@ func TestErasingARunningTorrentKeepsTheRowWhenItsFilesStay(t *testing.T) {
 	}
 	until(t, "the row comes back", func() bool { return trouble(901) == "trash" })
 	taken := make(chan []string, 1)
-	q.Trash = func(paths []string) error { taken <- paths; return nil }
+	asked, gone := make(chan bool, 1), make(chan bool)
+	q.Trash = func(paths []string) error { asked <- true; <-gone; taken <- paths; return nil }
 	start(902)
 	_ = q.Erase(902)
+	select {
+	case <-asked:
+	case <-time.After(10 * time.Second):
+		t.Fatal("nothing was put in the trash")
+	}
+	q.ResumeAll()
+	if q.Resume(902) != ErrNone || q.Erase(902) != nil || state(q, 902) != Paused {
+		t.Error("the row could be used while its files were leaving", state(q, 902))
+	}
+	q.Save()
+	if raw, _ := os.ReadFile(q.path); !strings.Contains(string(raw), `"id":902`) && !strings.Contains(string(raw), `"id": 902`) {
+		t.Error("the row was not kept on disk while its files were leaving")
+	}
+	close(gone)
 	until(t, "the row goes", func() bool { return state(q, 902) == "" })
 	if got := <-taken; !slices.Equal(got, []string{path}) {
 		t.Error(got)

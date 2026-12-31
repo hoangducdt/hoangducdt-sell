@@ -176,6 +176,7 @@ type Made struct {
 	Inode    uint64 `json:"inode"`
 	Modified int64  `json:"modified"`
 	Size     int64  `json:"size"`
+	Whole    bool   `json:"whole,omitempty"`
 }
 
 func Mark(dir, name string) Made {

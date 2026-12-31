@@ -345,33 +345,40 @@ func (t *Task) Run(ctx context.Context) error {
 	}
 }
 
-func mark(f *fetch.File) {
+type moment int
+
+const (
+	growing moment = iota
+	halted
+	whole
+)
+
+func mark(f *fetch.File, at moment) {
 	old := map[string]fetch.Made{}
 	for _, m := range f.Made {
 		old[m.Name] = m
 	}
-	var made []fetch.Made
+	made := make([]fetch.Made, 0, len(old))
 	for i, e := range f.Torrent.Files {
 		if e.Pad {
 			continue
 		}
-		before, known := old[e.Path]
-		if i < len(f.Torrent.Want) && f.Torrent.Want[i] {
-			now := fetch.Mark(f.Dir, e.Path)
-			isOther := f.Torrent.Finished && known && (now.Inode != before.Inode || now.Size != before.Size)
-			if now.Inode != 0 && !isOther {
-				before, known = now, true
+		m, known := old[e.Path]
+		if i < len(f.Torrent.Want) && f.Torrent.Want[i] && !m.Whole && !(known && at == growing) {
+			if now := fetch.Mark(f.Dir, e.Path); now.Inode != 0 && (!known || now.Inode == m.Inode) {
+				m, known = now, true
+				m.Whole = at == whole
 			}
 		}
 		if known {
-			made = append(made, before)
+			made = append(made, m)
 		}
 	}
 	f.Made = made
 }
 
 func (t *Task) unload(ready chan struct{}, take func() []Event) {
-	defer t.set(mark)
+	defer t.set(func(f *fetch.File) { mark(f, halted) })
 	key := t.key()
 	if t.send(map[string]any{"op": "unload", "id": key}) != nil {
 		return
@@ -402,6 +409,9 @@ func (t *Task) record(s Stat) {
 		}
 		f.Torrent.Uploaded = max(f.Torrent.Uploaded, s.Uploaded)
 		f.Torrent.Seeded = max(f.Torrent.Seeded, s.Seeded)
+		if !f.Torrent.Finished {
+			mark(f, growing)
+		}
 	})
 	t.mu.Lock()
 	t.live.Stat = s
@@ -429,7 +439,7 @@ func (t *Task) handle(ev Event) (error, bool) {
 			return nil, true
 		}
 	case "finished":
-		t.set(func(f *fetch.File) { mark(f); f.Torrent.Finished = true; f.Torrent.Got = f.Size })
+		t.set(func(f *fetch.File) { mark(f, whole); f.Torrent.Finished = true; f.Torrent.Got = f.Size })
 		if t.limitReached() {
 			return nil, true
 		}

@@ -21,7 +21,9 @@ var (
 func (q *Queue) each(change func(*Job)) {
 	q.mu.Lock()
 	for _, j := range q.jobs {
-		change(j)
+		if !q.erasing[j.ID] {
+			change(j)
+		}
 	}
 	q.fill()
 	q.mu.Unlock()

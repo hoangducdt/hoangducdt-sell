@@ -19,6 +19,7 @@ ALERTS = (
     | lt.alert.category_t.storage_notification
 )
 ALLOW_MISSING_PIECE_LAYER = 1
+LONGEST_FLUSH = 30
 SPARSE = lt.storage_mode_t.storage_mode_sparse
 ALLOCATE = lt.storage_mode_t.storage_mode_allocate
 
@@ -84,6 +85,7 @@ class Job:
         self.meta_sent = False
         self.started = False
         self.finished = False
+        self.flushing = None
         self.unloading = False
         self.own_trackers = None
         self.peers = []
@@ -280,6 +282,7 @@ class Session:
         h.prioritize_files(priorities)
         job.started = True
         job.finished = False
+        job.flushing = None
         h.resume()
         for peer in job.peers:
             try:
@@ -454,6 +457,10 @@ class Session:
                     self.forget(job)
             elif isinstance(a, (lt.file_error_alert, lt.torrent_error_alert)):
                 say({"ev": "error", "id": number, "code": "storage", "detail": a.message()})
+            elif isinstance(a, lt.cache_flushed_alert):
+                job = self.jobs.get(number)
+                if job and job.flushing is not None and self.complete(job):
+                    self.finish(job)
             elif isinstance(a, lt.storage_moved_alert):
                 job = self.jobs.get(number)
                 if job:
@@ -464,6 +471,12 @@ class Session:
                 self.renewed(a)
             elif isinstance(a, lt.metadata_failed_alert):
                 say({"ev": "error", "id": number, "code": "source", "detail": a.message()})
+
+    def finish(self, job):
+        job.finished = True
+        job.flushing = None
+        say({"ev": "finished", "id": job.number})
+        self.save(job.number)
 
     def complete(self, job):
         s = job.handle.status()
@@ -489,10 +502,14 @@ class Session:
                 s = self.stat(job)
                 if s is not None:
                     stats.append(s)
-                if job.started and not job.finished and self.complete(job):
-                    job.finished = True
-                    say({"ev": "finished", "id": job.number})
-                    self.save(job.number)
+                if job.started and not job.finished:
+                    if not self.complete(job):
+                        job.flushing = None
+                    elif job.flushing is None:
+                        job.flushing = time.monotonic()
+                        job.handle.flush_cache()
+                    elif time.monotonic() - job.flushing > LONGEST_FLUSH:
+                        self.finish(job)
         if stats:
             say({"ev": "stats", "jobs": stats})
 

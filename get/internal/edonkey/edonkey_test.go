@@ -300,18 +300,10 @@ func TestPartsAreRemovedByNameInAnyFolder(t *testing.T) {
 	}
 }
 
-func TestAProxyChangedJustBeforeTheStartIsStillChecked(t *testing.T) {
+func TestTheProxyIsCheckedOnTheSettingsTheDaemonStartsWith(t *testing.T) {
 	e, _, _ := fake(t)
-	if err := os.MkdirAll(e.dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		e.Configure(Settings{Proxy: "https://127.0.0.1:9"})
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	defer server.Close()
-	e.Lists = map[string]string{"server.met": server.URL}
-	if err := e.Acquire(context.Background(), http.DefaultClient); !errors.Is(err, ErrProxy) || exists(filepath.Join(e.dir, "pid")) {
+	e.Configure(Settings{Proxy: "https://127.0.0.1:9"})
+	if err := e.start(context.Background()); !errors.Is(err, ErrProxy) || e.alive || exists(filepath.Join(e.dir, "pid")) {
 		t.Error(err, "the daemon was started with a proxy it cannot use")
 	}
 }
