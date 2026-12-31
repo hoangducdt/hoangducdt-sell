@@ -8,7 +8,7 @@ const BUILD_ONLY = ["go"];
 const req = names(fs.readFileSync(path.join(root, "packages/required.txt"), "utf8")).filter(p => !NOT_ARCH[p] && !BUILD_ONLY.includes(p));
 const opt = Object.entries(NOT_ARCH);
 const GROUP_EN = {
-    record: "screen recording and screenshot editing",
+    record: "screen recording",
     mirror: "mirror one screen onto another (wl-mirror)",
     disks: "format drives as NTFS, btrfs, XFS and F2FS",
     codes: "QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)",

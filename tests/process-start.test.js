@@ -85,7 +85,7 @@ test("every Process waiting on onStreamFinished starts something that always sta
     assert.equal(bad.length, 0, "\n" + bad.join("\n"));
 });
 
-const OPTIONAL_PROGS = { "wf-recorder": "wf-recorder", "gpu-screen-recorder": "gpu-screen-recorder", swappy: "swappy", zint: "zint",
+const OPTIONAL_PROGS = { "wf-recorder": "wf-recorder", "gpu-screen-recorder": "gpu-screen-recorder", zint: "zint",
     zbar: "zbarimg", tesseract: "tesseract", "whisper-cpp": "whisper-cli", plocate: "locate", fd: "fd", fprintd: "fprintd-list", wtype: "wtype", "wl-mirror": "wl-mirror" };
 test("a Process of an optional program goes through Proc.run / guarded / haveArgv (audit 10 R1#3)", () => {
     const opt = fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim()).filter(Boolean);

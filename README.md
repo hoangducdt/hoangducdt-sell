@@ -108,7 +108,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 
 | Nhóm | Nội dung |
 | --- | --- |
-| `record` | quay màn hình, quay một vùng (slurp), chỉnh ảnh chụp bằng công cụ ngoài (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | quay màn hình (wf-recorder, gpu-screen-recorder), quay một vùng (slurp) |
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `disks` | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |

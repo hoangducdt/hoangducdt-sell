@@ -97,7 +97,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 
 | 组 | 内容 |
 | --- | --- |
-| `record` | 录屏、录制区域（slurp）、用外部工具编辑截图（wf-recorder、gpu-screen-recorder、swappy） |
+| `record` | 录屏（wf-recorder、gpu-screen-recorder）、录制区域（slurp） |
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `disks` | 将磁盘格式化为 NTFS、btrfs、XFS、F2FS |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |

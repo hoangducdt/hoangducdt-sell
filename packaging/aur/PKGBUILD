@@ -64,10 +64,9 @@ depends=(
 )
 optdepends=(
     'mpvpaper: video wallpapers (CachyOS repo, or the AUR on Arch)'
-    'wf-recorder: screen recording and screenshot editing'
-    'gpu-screen-recorder: screen recording and screenshot editing'
-    'slurp: screen recording and screenshot editing'
-    'swappy: screen recording and screenshot editing'
+    'wf-recorder: screen recording'
+    'gpu-screen-recorder: screen recording'
+    'slurp: screen recording'
     'wl-mirror: mirror one screen onto another (wl-mirror)'
     'zint: QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)'
     'zbar: QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)'

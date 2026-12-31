@@ -48,3 +48,8 @@ test("openArgv: the shell snippet copies, then execs the rest", () => {
 test("fileName: per entry id, in the runtime dir", () => {
     assert.equal(C.fileName("/run/u", "sell", { id: "42", preview: "[[ binary data 1 KiB jpeg 1x1 ]]" }), "/run/u/sell-clip-42.jpg");
 });
+
+test("no optional group installs an outside annotator: the shell draws on pictures itself", () => {
+    const names = require("node:fs").readFileSync(require("node:path").join(__dirname, "../packages/optional.txt"), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim());
+    assert.deepEqual(names.filter(n => ["swappy", "satty"].includes(n)), []);
+});

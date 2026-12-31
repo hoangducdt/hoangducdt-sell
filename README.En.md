@@ -116,7 +116,7 @@ Optional groups (`scripts/install.sh --list groups`):
 
 | Group | Contents |
 | --- | --- |
-| `record` | screen recording, recording a region (slurp), editing screenshots with an outside tool (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | screen recording (wf-recorder, gpu-screen-recorder), recording a region (slurp) |
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `disks` | Format drives as NTFS, btrfs, XFS, F2FS |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
