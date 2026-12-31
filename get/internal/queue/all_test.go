@@ -62,17 +62,83 @@ func TestErasingTakesTheFileAndKeepsTheRowWhenItCannot(t *testing.T) {
 
 func TestOnlyFilesOfTheDownloadAreErased(t *testing.T) {
 	dir := t.TempDir()
-	for _, n := range []string{"film.mkv", "film.vi.srt", "film.en.srt", "other"} {
-		os.WriteFile(filepath.Join(dir, n), nil, 0o600)
+	for _, n := range []string{"film.mkv", "film.vi.srt", "film (1).vi.srt", "film.en.srt", "other"} {
+		os.WriteFile(filepath.Join(dir, n), []byte(n), 0o600)
 	}
-	f := fetch.File{Dir: dir, Name: "film.mkv", Media: &fetch.Media{Loose: true, Subs: []string{"vi", "../other"}}}
-	if got := products(f); !slices.Equal(got, []string{filepath.Join(dir, "film.mkv"), filepath.Join(dir, "film.vi.srt")}) {
-		t.Error(got)
+	f := fetch.File{Dir: dir, Name: "film.mkv", Media: &fetch.Media{Loose: true, Subs: []string{"vi", "en"}}}
+	f.Made = []fetch.Made{fetch.Mark(dir, "film.mkv"), fetch.Mark(dir, "film (1).vi.srt")}
+	if got, kept := products(f); kept || !slices.Equal(got, []string{filepath.Join(dir, "film.mkv"), filepath.Join(dir, "film (1).vi.srt")}) {
+		t.Error(got, kept)
 	}
 	for _, name := range []string{"", ".", "..", "../other", "a/b"} {
-		if got := products(fetch.File{Dir: dir, Name: name}); got != nil {
+		g := fetch.File{Dir: dir, Name: name, Made: []fetch.Made{{Name: name}}}
+		if got, _ := products(g); got != nil {
 			t.Error(name, got)
 		}
+	}
+	if got, kept := products(fetch.File{Dir: dir, Name: "film.mkv"}); got != nil || !kept {
+		t.Error("a row saved before files were marked took a file:", got)
+	}
+}
+
+func TestAFileChangedAfterTheDownloadIsKept(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "film.mkv")
+	os.WriteFile(path, []byte("downloaded"), 0o600)
+	f := fetch.File{Dir: dir, Name: "film.mkv", Made: []fetch.Made{fetch.Mark(dir, "film.mkv")}}
+	os.WriteFile(path, []byte("edited by the user"), 0o600)
+	if got, kept := products(f); got != nil || !kept {
+		t.Error("an edited file was taken:", got, kept)
+	}
+	os.Remove(path)
+	os.WriteFile(path, []byte("downloaded"), 0o600)
+	later := time.Now().Add(time.Hour)
+	os.Chtimes(path, later, later)
+	if got, kept := products(f); got != nil || !kept {
+		t.Error("a file put in its place was taken:", got, kept)
+	}
+	os.Remove(path)
+	os.Symlink(filepath.Join(dir, "elsewhere"), path)
+	if got, _ := products(f); got != nil {
+		t.Error("a link was taken:", got)
+	}
+}
+
+func TestAMagnetWithoutItsFileListTakesNothing(t *testing.T) {
+	dir := t.TempDir()
+	os.Mkdir(filepath.Join(dir, "Phim"), 0o700)
+	os.WriteFile(filepath.Join(dir, "Phim", "mine.txt"), nil, 0o600)
+	f := fetch.File{Dir: dir, Name: "Phim", Torrent: &fetch.Torrent{}}
+	if got, _ := products(f); got != nil {
+		t.Error("a folder of the user was taken by a magnet with no metadata:", got)
+	}
+}
+
+func TestATorrentFolderWithFilesOfTheUserLosesOnlyItsOwnFiles(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "Album")
+	os.MkdirAll(filepath.Join(root, "cd1"), 0o700)
+	for _, n := range []string{"cd1/a.flac", "b.flac", "cover.jpg"} {
+		os.WriteFile(filepath.Join(root, n), nil, 0o600)
+	}
+	files := []fetch.TorrentFile{{Path: "Album/cd1/a.flac"}, {Path: "Album/b.flac"}, {Path: "Album/pad", Pad: true}}
+	f := fetch.File{Dir: dir, Name: "Album", Torrent: &fetch.Torrent{Files: files}}
+	if got, kept := products(f); kept || !slices.Equal(got, []string{filepath.Join(root, "b.flac"), filepath.Join(root, "cd1", "a.flac")}) {
+		t.Error(got, kept)
+	}
+	os.Remove(filepath.Join(root, "cover.jpg"))
+	if got, kept := products(f); kept || !slices.Equal(got, []string{root}) {
+		t.Error(got, kept)
+	}
+	os.RemoveAll(root)
+	os.Symlink(dir, root)
+	if got, _ := products(f); got != nil {
+		t.Error("a linked folder was taken:", got)
+	}
+	single := fetch.File{Dir: dir, Name: "one.iso", Torrent: &fetch.Torrent{Files: []fetch.TorrentFile{{Path: "one.iso"}}}}
+	os.WriteFile(filepath.Join(dir, "one.iso"), nil, 0o600)
+	if got, _ := products(single); !slices.Equal(got, []string{filepath.Join(dir, "one.iso")}) {
+		t.Error(got)
 	}
 }
 

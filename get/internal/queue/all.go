@@ -2,6 +2,7 @@ package queue
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,25 +54,101 @@ func (q *Queue) seeding(j *Job) bool {
 	return ok && s.Seeding()
 }
 
-func products(f fetch.File) []string {
-	if f.Name == "" || f.Name == "." || f.Name == ".." || filepath.Base(f.Name) != f.Name || !filepath.IsAbs(f.Dir) {
-		return nil
+func products(f fetch.File) ([]string, bool) {
+	if !filepath.IsAbs(f.Dir) {
+		return nil, false
 	}
-	names := []string{f.Name}
-	if f.Media != nil && f.Media.Loose {
-		stem := strings.TrimSuffix(f.Name, filepath.Ext(f.Name))
-		for _, sub := range f.Media.Subs {
-			names = append(names, stem+"."+sub+".srt")
-		}
+	dir := filepath.Clean(f.Dir)
+	if f.Torrent != nil {
+		return torrentProducts(dir, f.Torrent.Files), false
+	}
+	if len(f.Made) == 0 {
+		name := filepath.Base(f.Name)
+		_, err := os.Lstat(filepath.Join(dir, name))
+		return nil, name == f.Name && name != "." && name != ".." && err == nil
 	}
 	var out []string
-	for _, name := range names {
-		path := filepath.Join(f.Dir, name)
-		if _, err := os.Lstat(path); err == nil && filepath.Dir(path) == filepath.Clean(f.Dir) {
-			out = append(out, path)
+	kept := false
+	for _, m := range f.Made {
+		if m.Name == "" || m.Name == "." || m.Name == ".." || filepath.Base(m.Name) != m.Name {
+			continue
 		}
+		path := filepath.Join(dir, m.Name)
+		st, err := os.Lstat(path)
+		if err != nil {
+			continue
+		}
+		if !m.Same(st) {
+			kept = true
+			continue
+		}
+		out = append(out, path)
+	}
+	return out, kept
+}
+
+func torrentProducts(dir string, files []fetch.TorrentFile) []string {
+	own := map[string]map[string]bool{}
+	var roots []string
+	for _, file := range files {
+		if file.Pad {
+			continue
+		}
+		rel := filepath.Clean(filepath.FromSlash(file.Path))
+		if rel == "." || filepath.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return nil
+		}
+		root, _, _ := strings.Cut(rel, string(filepath.Separator))
+		if own[root] == nil {
+			own[root] = map[string]bool{}
+			roots = append(roots, root)
+		}
+		own[root][rel] = true
+	}
+	var out []string
+	for _, root := range roots {
+		out = append(out, rootProducts(dir, root, own[root])...)
 	}
 	return out
+}
+
+func rootProducts(dir, root string, own map[string]bool) []string {
+	top := filepath.Join(dir, root)
+	st, err := os.Lstat(top)
+	if err != nil {
+		return nil
+	}
+	if st.Mode().IsRegular() {
+		if own[root] {
+			return []string{top}
+		}
+		return nil
+	}
+	if !st.IsDir() {
+		return nil
+	}
+	var mine []string
+	stranger := false
+	filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			stranger = true
+			return nil
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, _ := filepath.Rel(dir, path)
+		if own[rel] && d.Type().IsRegular() {
+			mine = append(mine, path)
+		} else {
+			stranger = true
+		}
+		return nil
+	})
+	if !stranger {
+		return []string{top}
+	}
+	return mine
 }
 
 func (q *Queue) After(how string) error {

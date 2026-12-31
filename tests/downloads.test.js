@@ -189,6 +189,7 @@ test("an eD2k job says it is looking for people until one is found, and its link
     assert.deepEqual(D.actions({ ...j, state: "failed", trouble: "amule" }), ["resume", "restart", "remove"]);
     assert.match(D.troubleText("amule"), /amule/);
     assert.match(D.refusalText("amule"), /amule/);
+    assert.match(D.refusalText("kept"), /giữ lại/);
 });
 
 test("shown: a search by name or address, without accents or case", () => {

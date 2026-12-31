@@ -3,6 +3,7 @@ package queue
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -215,5 +216,25 @@ func TestAVideoWithANewLinkStartsAfresh(t *testing.T) {
 	until(t, "done", func() bool { return state(q, id) == Done })
 	if got := names(t, dir); got != "tên.mp4" {
 		t.Fatal("parts of the old video are left: ", got)
+	}
+}
+
+func TestErasingAVideoLeavesASubtitleThatWasThereBefore(t *testing.T) {
+	q, dir, _ := studio(t)
+	box := filepath.Join(dir, "[phim]")
+	os.Mkdir(box, 0o700)
+	os.WriteFile(filepath.Join(box, "tên.vi.srt"), []byte("mine"), 0o600)
+	id, _ := q.AddMedia("https://video.example/watch", box, "tên", "", fetch.Visit{}, &fetch.Media{Subs: []string{"vi", "en"}, Loose: true})
+	until(t, "done", func() bool { return state(q, id) == Done })
+	if jobs, _ := q.List(); len(jobs[0].Missed) != 0 {
+		t.Fatal("subtitles in a folder with brackets were lost:", jobs[0].Missed, names(t, box))
+	}
+	var gone []string
+	q.Trash = func(paths []string) error { gone = paths; return nil }
+	if err := q.Erase(id); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(gone, filepath.Join(box, "tên.vi.srt")) || len(gone) != 3 {
+		t.Fatal(gone, names(t, box))
 	}
 }

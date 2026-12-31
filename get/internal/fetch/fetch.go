@@ -168,6 +168,26 @@ type File struct {
 	Torrent  *Torrent `json:"torrent,omitempty"`
 	Donkey   *Donkey  `json:"donkey,omitempty"`
 	Parts    []Part   `json:"parts,omitempty"`
+	Made     []Made   `json:"made,omitempty"`
+}
+
+type Made struct {
+	Name     string `json:"name"`
+	Inode    uint64 `json:"inode"`
+	Modified int64  `json:"modified"`
+	Size     int64  `json:"size"`
+}
+
+func Mark(dir, name string) Made {
+	m := Made{Name: name}
+	if st, err := os.Lstat(filepath.Join(dir, name)); err == nil && st.Mode().IsRegular() {
+		m.Inode, m.Modified, m.Size = inode(st), st.ModTime().UnixNano(), st.Size()
+	}
+	return m
+}
+
+func (m Made) Same(st os.FileInfo) bool {
+	return m.Inode != 0 && st.Mode().IsRegular() && inode(st) == m.Inode && st.ModTime().UnixNano() == m.Modified && st.Size() == m.Size
 }
 
 func (f File) Got() int64 {
@@ -875,6 +895,7 @@ func (t *Task) finish(ctx context.Context) error {
 	}
 	t.mu.Lock()
 	t.f.Name, t.f.Temp, t.f.Inode, t.f.Parts = name, "", 0, nil
+	t.f.Made = append(t.f.Made, Mark(f.Dir, name))
 	t.mu.Unlock()
 	return nil
 }

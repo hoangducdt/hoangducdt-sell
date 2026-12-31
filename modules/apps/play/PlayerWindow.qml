@@ -121,13 +121,14 @@ FloatingWindow {
     function move(from: int, delta: int): void { const a = E.moveArgs(from, delta, list.length); if (a) core.run(a); }
     function drop(i: int): void { if (list.length < 2) wanted = ""; core.run(["playlist-remove", i]); }
     function saveList(): void {
-        FilePicker.pick({ title: I18n.tr("Lưu danh sách phát"), save: true, start: (local ? V.dirOf(file) : core.videos) + "/" + I18n.tr("Danh sách phát") + ".m3u8" }, p => { if (!p) return; paper.path = p; paper.setText(E.sheet(s.list)); });
+        FilePicker.pick({ title: I18n.tr("Lưu danh sách phát"), save: true, start: (local ? V.dirOf(file) : core.videos) + "/" + I18n.tr("Danh sách phát") + ".m3u8" }, p => { if (!p) return; paper.path = p; paper.dropped = E.unlisted(s.list); paper.setText(E.sheet(s.list)); });
     }
     FileView {
         id: paper
+        property int dropped: 0
         blockLoading: true
         printErrors: false
-        onSaved: win.say(I18n.tr("Đã lưu vào") + " " + V.nameOf(paper.path))
+        onSaved: win.say(I18n.tr("Đã lưu vào") + " " + V.nameOf(paper.path) + (dropped ? " · " + I18n.tr("bỏ %1 mục có xuống dòng trong tên").arg(dropped) : ""))
         onSaveFailed: win.say(I18n.tr("Không lưu được danh sách phát"))
     }
     onFileChanged: marks = P.marksOf(P.loadState(store.text()), file)

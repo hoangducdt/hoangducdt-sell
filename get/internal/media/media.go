@@ -337,6 +337,7 @@ func (t *Task) finish(dir, made, said string) error {
 	if err != nil {
 		return fetch.WriteFault(err)
 	}
+	marks := []fetch.Made{fetch.Mark(f.Dir, placed)}
 	var missed []string
 	for _, m := range refusedSub.FindAllStringSubmatch(said, -1) {
 		missed = append(missed, m[1])
@@ -349,16 +350,26 @@ func (t *Task) finish(dir, made, said string) error {
 			}
 		}
 		bare := strings.TrimSuffix(placed, ext)
-		subs, _ := filepath.Glob(filepath.Join(dir, "media.*.srt"))
-		for _, s := range subs {
-			if _, err := fetch.Place(s, f.Dir, fetch.CleanName(bare+strings.TrimPrefix(filepath.Base(s), "media"))); err != nil {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return fetch.Fault(fetch.Lost, err.Error())
+		}
+		for _, e := range entries {
+			name := e.Name()
+			if !e.Type().IsRegular() || !strings.HasPrefix(name, "media.") || !strings.HasSuffix(name, ".srt") {
+				continue
+			}
+			sub, err := fetch.Place(filepath.Join(dir, name), f.Dir, fetch.CleanName(bare+strings.TrimPrefix(name, "media")))
+			if err != nil {
 				return fetch.WriteFault(err)
 			}
+			marks = append(marks, fetch.Mark(f.Dir, sub))
 		}
 	}
 	Drop(f)
 	t.set(func(f *fetch.File) {
 		f.Name, f.Temp, f.Inode, f.Size, f.Parts, f.Missed = placed, "", 0, st.Size(), nil, missed
+		f.Made = append(f.Made, marks...)
 	})
 	return nil
 }

@@ -439,6 +439,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			snap.Blocks[p] = b
 		}
 	}
+	dropShared(snap.Blocks)
 	sort.Slice(snap.Jobs, func(i, j int) bool { return snap.Jobs[i].Path < snap.Jobs[j].Path })
 	BuildViews(snap)
 	return snap
