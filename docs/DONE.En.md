@@ -330,6 +330,7 @@
 - [x] `4.1` Separating the core config from personal customisation → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: requirements, shortcuts, updating, uninstalling, troubleshooting → `docs/4.2-docs-onboarding.md`
 - [x] `4.3` Pre-release Audit — 5 independent reviewers → `docs/4.3-pre-release-audit.md`
+- [x] `4.45` `HIGH` Fixes of audit 15: 3 HIGH, 9 MEDIUM (screen sharing, disk images, microphone bars, power service, opening a game again…) (2027-01-01, with tests) → `docs/4.45-audit15-fixes.En.md`
 - [x] `4.4.1.1` Long-running processes die with the shell: helpers + lock screen → `docs/4.4.1.1-pdeathsig-lock.md`
 - [x] `4.4.1.2` Long-running processes die with the shell: watchers → `docs/4.4.1.2-pdeathsig-watchers.md`
 - [x] `4.4.1.3` Long-running processes die with the shell: the rest → `docs/4.4.1.3-pdeathsig-rest.md`

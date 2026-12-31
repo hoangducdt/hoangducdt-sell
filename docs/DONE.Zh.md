@@ -330,6 +330,7 @@
 - [x] `4.1` 分离核心配置与个人自定义 → `docs/4.1-local-overrides.md`
 - [x] `4.2` README：要求、快捷键、更新、卸载、故障排查 → `docs/4.2-docs-onboarding.md`
 - [x] `4.3` 发布前审计 — 5 个独立评审 → `docs/4.3-pre-release-audit.md`
+- [x] `4.45` `HIGH` 第 15 次审查的修复：HIGH 3、MEDIUM 9（屏幕共享、磁盘映像、麦克风电平条、功耗服务、再次打开游戏…）（2027-01-01，有测试）→ `docs/4.45-audit15-fixes.Zh.md`
 - [x] `4.4.1.1` 长时间运行的进程随 shell 一起结束：辅助程序 + 锁屏 → `docs/4.4.1.1-pdeathsig-lock.md`
 - [x] `4.4.1.2` 长时间运行的进程随 shell 一起结束：监视器 → `docs/4.4.1.2-pdeathsig-watchers.md`
 - [x] `4.4.1.3` 长时间运行的进程随 shell 一起结束：其余部分 → `docs/4.4.1.3-pdeathsig-rest.md`
