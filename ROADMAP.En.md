@@ -44,6 +44,8 @@
 
 ## 5. Audit fixes
 
+- *(done: `docs/DONE.md`)*
+
 ## 6. Optimization & pre-release verification
 
 - *(no open work — done: `docs/DONE.md`; tag `v1.0.0` + Release + Discussions: `../hoangducdt-dot/docs/5.9-community-release.En.md`)*
