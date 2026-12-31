@@ -27,6 +27,7 @@ import (
 const (
 	usage    = "usage: sell-get talk | add URL… | serve | browser | pack DIR STATE"
 	idleFor  = 5 * time.Second
+	opened   = "SELL_GET_OPENED"
 	tickTime = 500 * time.Millisecond
 )
 
@@ -467,7 +468,8 @@ func hold(self string) (renew bool, err error) {
 		return false, err
 	}
 	os.Chmod(path, 0o600)
-	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now()}
+	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now(), home: os.Getenv(opened) != ""}
+	os.Unsetenv(opened)
 	q.Changed = func() { h.send(h.list()) }
 	q.Ended = func(j queue.Job, w map[string]string) { go tell(j, w) }
 	q.Trash = trash
@@ -503,6 +505,9 @@ func hold(self string) (renew bool, err error) {
 		case <-tick.C:
 		}
 		if replaced(self) {
+			if h.atHome() {
+				os.Setenv(opened, "1")
+			}
 			return true, nil
 		}
 		moving, waiting := q.Busy()
