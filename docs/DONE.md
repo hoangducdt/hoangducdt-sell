@@ -569,3 +569,5 @@
 - [x] `6.169` Quản lý Docker trong Sell: thư mục dữ liệu, container / image / volume / mạng, bộ compose, tự động hoá (2026-12-31; test + Docker và systemd thật trong máy ảo) → `docs/6.169-docker-manager.md`
 - [x] `6.180` Thêm và sửa máy in trong Cài đặt: tìm qua mạng, thêm không cần driver, đổi tên, bỏ, khổ giấy, hai mặt (2026-12-29; test + CUPS thật với máy in ảo + niri lồng, chưa thử máy in thật) → `docs/6.180-printer-setup.md`
 - [x] `6.181` Ánh sáng đêm bằng chương trình `sell-night` của Sell thay `wlsunset`: chuyển màu mượt, đổi nhiệt độ không khởi động lại (2026-12-29; test + sway thật trong máy ảo, chưa thử niri và card thật) → `docs/6.181-own-night-light.md`
+- [x] `6.155` Game Steam mở từ Sell không còn đen màn hình: mở trang của game trong Steam trước, rồi mới mở game (2027-01-01; máy thật, từ launcher: 5/5 khi Steam tắt sẵn, 10/10 khi đang chạy; cách tránh, lỗi gốc ở lớp phủ Steam) → `docs/6.155-steam-cold-black-screen.md`
+- [x] `6.183` Game HUD: FPS tự hiện với game Steam lẫn không Steam (Vulkan, Proton, OpenGL trên X11 và Wayland), công suất CPU, tên game trong hồ sơ (2027-01-01; máy thật, bốn game) → `docs/6.183-hud-every-game.md`

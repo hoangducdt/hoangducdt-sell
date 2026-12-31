@@ -42,6 +42,11 @@ Singleton {
 
     Component.onCompleted: refresh()
 
+    Connections {
+        target: Niri
+        function onWindowsChanged() { if (root.opening) root.opening = E.openingAfter(root.opening, Niri.windows); }
+    }
+
     Process {
         id: probe
 

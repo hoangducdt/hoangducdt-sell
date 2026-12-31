@@ -88,6 +88,10 @@ test("a second click while Steam is still opening the game does not open it twic
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/LoginEnv.qml"), "utf8");
     assert.match(src, /if \(E\.stillOpening\(root\.opening, game, Date\.now\(\), Niri\.windows\)\) return;/);
     assert.match(src, /ShellState\.osdText\(/);
+    const shown = E.openingAfter(E.openingAfter(opening, []), [{ app_id: "steam_app_42" }]);
+    assert.equal(E.openingAfter(opening, [{ app_id: "steam" }]), opening);
+    assert.equal(E.stillOpening(shown, "42", 1000 + 35000, []), false, "opened, quit early, opened again: not held back");
+    assert.match(src, /function onWindowsChanged\(\) \{ if \(root\.opening\) root\.opening = E\.openingAfter\(root\.opening, Niri\.windows\); \}/);
 });
 
 test("every program Sell starts goes through launchCommand", () => {
