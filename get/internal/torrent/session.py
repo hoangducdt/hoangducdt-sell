@@ -275,10 +275,16 @@ class Session:
         want = order.get("want") or []
         count = h.torrent_file().num_files()
         priorities = [4 if i < len(want) and want[i] else 0 for i in range(count)]
-        for index, path in (order.get("rename") or {}).items():
+        renames = order.get("rename") or {}
+        settled = os.path.normpath(h.status().save_path) == os.path.normpath(job.final)
+        if settled and renames:
+            h.move_storage(self.stage_path(job), lt.move_flags_t.reset_save_path_unchecked)
+        for index, path in renames.items():
             h.rename_file(int(index), path)
-        if os.path.normpath(h.status().save_path) != os.path.normpath(job.final):
+        if not settled:
             h.move_storage(job.final, lt.move_flags_t.fail_if_exist)
+        elif renames:
+            h.move_storage(job.final, lt.move_flags_t.reset_save_path_unchecked)
         h.prioritize_files(priorities)
         job.started = True
         job.finished = False
@@ -447,7 +453,9 @@ class Session:
             elif isinstance(a, lt.save_resume_data_alert):
                 job = self.jobs.get(number)
                 if job:
-                    write_file(self.resume_path(job), lt.write_resume_data_buf(a.params))
+                    away = os.path.normpath(a.params.save_path) == self.stage_path(job)
+                    if job.unloading or not job.started or not away:
+                        write_file(self.resume_path(job), lt.write_resume_data_buf(a.params))
                     say({"ev": "saved", "id": number})
                     if job.unloading:
                         self.forget(job)

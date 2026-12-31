@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -592,5 +593,70 @@ func TestAFolderThatCannotBeReadDoesNotHoldTheStart(t *testing.T) {
 	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Files: []Entry{{Path: "gói/a"}}, Want: []bool{true}}}
 	if got := strangers(&f); len(got) != 0 {
 		t.Error(got)
+	}
+}
+
+func TestTheEngineLeavesFilesOfTheUserAloneWhenMoreAreChosen(t *testing.T) {
+	needLibtorrent(t)
+	s := seed(t, 0, 3<<20)
+	e := engine(t)
+	dir := t.TempDir()
+	peers := Settings{Peers: []string{"127.0.0.1:" + strconv.Itoa(s.Port)}}
+	f := job(s.Torrent, dir)
+	f.Torrent.Pick = true
+	task := NewTask(f, e, peers, nil)
+	stop, done := run(task)
+	waitFor(t, "metadata", func() bool { return len(task.File().Torrent.Files) == 3 })
+	names := []string{}
+	for _, x := range task.File().Torrent.Files {
+		names = append(names, x.Path)
+	}
+	choose := func(chosen ...string) []bool {
+		want := make([]bool, len(names))
+		for i, n := range names {
+			want[i] = slices.Contains(chosen, n)
+		}
+		return want
+	}
+	put := func(name string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("personal"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const a, b, c = "gói/a.bin", "gói/sub/b.bin", "gói/sub/c.txt"
+	if err := task.Want(choose(c)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the first file", func() bool { return task.Seeding() })
+	put(b)
+	if err := task.Want(choose(c, b)); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the second file", func() bool { return task.Seeding() })
+	stop()
+	<-done
+	put(a)
+	f = task.File()
+	tor := *f.Torrent
+	tor.Want, tor.Finished = choose(a, b, c), false
+	f.Torrent = &tor
+	again := NewTask(f, e, peers, nil)
+	stop, done = run(again)
+	waitFor(t, "the third file", func() bool { return again.Seeding() })
+	stop()
+	<-done
+	for _, name := range []string{a, b} {
+		if raw, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(raw) != "personal" {
+			t.Error("the file of the user was moved or changed", name, len(raw), err)
+		}
+	}
+	sameFiles(t, dir, map[string]string{"gói/a (1).bin": s.Files[a], "gói/sub/b (1).bin": s.Files[b], c: s.Files[c]})
+	for _, m := range again.File().Made {
+		if m.Name == a || m.Name == b {
+			t.Error("the file of the user was marked", m)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(e.Dir(), "stage", "7")); err == nil {
+		t.Error("an empty working folder was left behind")
 	}
 }
