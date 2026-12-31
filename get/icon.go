@@ -124,7 +124,7 @@ func (s *sign) keep(wanted bool) {
 	s.t.Show(f)
 }
 
-func (s *sign) held() bool { return s.t != nil && s.h.atHome() && s.t.Held() }
+func (s *sign) held() bool { return s.t != nil && s.h.atHome() && s.t.Expected() }
 
 func (s *sign) away() {
 	if s.t != nil {

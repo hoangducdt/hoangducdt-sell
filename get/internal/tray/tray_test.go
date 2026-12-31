@@ -61,7 +61,7 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tr.Close()
-	if tr.Held() {
+	if tr.Held() || tr.Expected() {
 		t.Fatal("held without a tray")
 	}
 	h := host{make(chan string, 9)}
@@ -118,6 +118,19 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 		if time.Now().After(end) {
 			t.Fatal("still held after the tray left")
 		}
+	}
+	if !tr.Expected() {
+		t.Fatal("a tray that starts again finds nobody")
+	}
+	c.RequestName(watcher, dbus.NameFlagDoNotQueue)
+	if again := next(t, h.came, "registered with the tray that started again"); again != name {
+		t.Fatal(again)
+	}
+	tr.mu.Lock()
+	tr.held, tr.lost = false, time.Now().Add(-comeBack)
+	tr.mu.Unlock()
+	if tr.Expected() {
+		t.Fatal("waits for ever")
 	}
 }
 

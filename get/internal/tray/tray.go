@@ -22,6 +22,7 @@ const (
 	busName   = "org.freedesktop.DBus"
 	Icon      = "dev.hoangducdt.sell.get"
 	patience  = 5 * time.Second
+	comeBack  = time.Minute
 )
 
 type Entry struct {
@@ -75,6 +76,7 @@ type Tray struct {
 	face     Face
 	revision uint32
 	held     bool
+	lost     time.Time
 	do       func(string)
 }
 
@@ -130,6 +132,9 @@ func Open(face Face, do func(string)) (*Tray, error) {
 
 func (t *Tray) mark(held bool) {
 	t.mu.Lock()
+	if t.held && !held {
+		t.lost = time.Now()
+	}
 	t.held = held
 	t.mu.Unlock()
 }
@@ -144,6 +149,12 @@ func (t *Tray) Held() bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.held
+}
+
+func (t *Tray) Expected() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.held || !t.lost.IsZero() && time.Since(t.lost) < comeBack
 }
 
 func (t *Tray) Close() { t.conn.Close() }
