@@ -51,8 +51,9 @@ Singleton {
     function ingest(line: string): void {
         const r = H.parseLine(line);
         if (!r) return;
+        if (H.doubled(sources, r)) return;
         H.feed(sources, r, Date.now());
-        GameSessions.feed(r.exe, r.ft);
+        if (r.game) GameSessions.feed(r.exe, r.ft);
         live = true;
         const n = r.exe.toLowerCase();
         if (n && seen.indexOf(n) < 0) seen = seen.concat([n]).slice(-20);
@@ -112,6 +113,23 @@ Singleton {
     readonly property bool listen: cfg.enabled
     onListenChanged: { retry.stop(); failures = 0; listener.running = listen; }
 
+    readonly property string windowPids: Niri.windows.map(w => w.pid).filter((p, i, a) => p > 0 && a.indexOf(p) === i).sort().join(" ")
+    property bool x11: false
+    onWindowPidsChanged: findX11.running = true
+    Process {
+        id: findX11
+        command: ["sh", "-c", 'for p in $1; do read -r c < "/proc/$p/comm" && case $c in xwayland*) echo "$p" ;; esac; done 2>/dev/null; true', "sh", root.windowPids]
+        stdout: StdioCollector { onStreamFinished: root.x11 = text.trim() !== "" }
+    }
+    readonly property bool readX11: listen && x11 && listenerState === "ok" && layerState === "ok"
+    onReadX11Changed: { x11Again.stop(); x11Reader.running = readX11; }
+    Process {
+        id: x11Reader
+        command: Proc.guarded([Paths.dataHome + "/hoangducdt/fps-layer/sell-fps-x11"])
+        onExited: if (root.readX11) x11Again.start()
+    }
+    Timer { id: x11Again; interval: 5000; onTriggered: if (root.readX11) x11Reader.running = true }
+
     Timer {
         interval: root.cfg.periodMs
         running: H.ticking({ enabled: root.cfg.enabled, live: root.live, visible: root.visible, forced: root.forced })
@@ -161,8 +179,8 @@ Singleton {
     readonly property var layerFiles: H.layerFiles(baseCfg, GameProfiles.profiles, Apps.list)
     readonly property string excludeText: layerFiles.exclude
     readonly property string gamesText: layerFiles.games
-    onExcludeTextChanged: excludeFile.setText(excludeText)
-    onGamesTextChanged: gamesFile.setText(gamesText)
+    onExcludeTextChanged: { excludeFile.setText(excludeText); x11Reader.running = false; }
+    onGamesTextChanged: { gamesFile.setText(gamesText); x11Reader.running = false; }
     Component.onCompleted: { excludeFile.setText(excludeText); gamesFile.setText(gamesText); check.running = true; listener.running = listen; }
 
     readonly property string buildScript: Quickshell.shellDir + "/scripts/fps-layer-build.sh"

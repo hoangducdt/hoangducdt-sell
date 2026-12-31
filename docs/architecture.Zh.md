@@ -158,6 +158,7 @@ flowchart TD
     FM -->|"每个项目的状态：xattr user.sell.state / pinned（仅在 FUSE 上）；保留、释放；通过 onedrive.sock / gdrive.sock 获取链接"| ODM
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"徽标: xattr user.sell.state; 菜单: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton 游戏 + native/fps-layer"] -->|"帧时间经 ~/.local/state/hoangducdt/fps.sock、scripts/fps-listen.py"| S
+    GAMEX["OpenGL 游戏（X11 窗口）"] -->|"X 服务器的 Present 事件，sell-fps-x11，同一 fps.sock"| S
     CPUW["packages/cpu-power：systemd 服务，非 root"] -->|"每秒经 /run/hoangducdt-cpu-power.sock 发送整数瓦，services/CpuPower"| S
     U --> ST["services/ShellState：哪个 panel 打开，哪个标签页"]
     S["services/*.qml singletons"] --> L["lib/*.js：纯逻辑，有测试"]

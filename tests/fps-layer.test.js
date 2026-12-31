@@ -9,6 +9,7 @@ const script = path.join(__dirname, "..", "scripts", "fps-layer-build.sh");
 const src = path.join(__dirname, "..", "native", "fps-layer", "sell_fps.c");
 const probe = spawnSync("sh", ["-c", "printf '#include <vulkan/vk_layer.h>\\n' | cc -E -x c - >/dev/null 2>&1"]);
 const noBuild = probe.status !== 0 && "no cc / vulkan-headers";
+const noX11 = spawnSync("sh", ["-c", "printf '#include <xcb/present.h>\\n#include <xcb/res.h>\\n' | cc -E -x c - >/dev/null 2>&1"]).status !== 0 && "no cc / libxcb";
 const run = (cwd, args, env) => spawnSync("bash", [script].concat(args),
     { cwd, env: Object.assign({}, process.env, env || {}), encoding: "utf8" });
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "sell-fps-"));
@@ -76,7 +77,7 @@ test("frame clock: a pause starts the 2 s warmup again; the idle gap is never se
     assert.equal(r, 0);
     await new Promise(res => setTimeout(res, 100));
     srv.close();
-    const fts = got.trim().split("\n").filter(l => l).map(l => l.split(" ")[4].split(",").map(Number)).flat();
+    const fts = got.trim().split("\n").filter(l => l).map(l => l.split(" ")[5].split(",").map(Number)).flat();
     assert.ok(fts.length > 0, "frames before the pause were sent: " + got.slice(0, 200));
     assert.ok(Math.max(...fts) < 50000, "the pause was sent as a frame: " + Math.max(...fts));
     fs.rmSync(d, { recursive: true });
@@ -88,8 +89,8 @@ test("wanted: games are measured by themselves, other programs are never touched
     assert.equal(cc.status, 0, cc.stderr);
     const want = (name, file, env) => {
         const r = spawnSync(exe, ["wanted", name, file], { env: Object.assign({ HOME: d }, env || {}) });
-        assert.ok(r.status === 0 || r.status === 10, "harness status " + r.status);
-        return r.status === 0;
+        assert.ok([0, 10, 11].includes(r.status), "harness status " + r.status);
+        return { 0: "game", 11: "app", 10: "" }[r.status];
     };
     const lists = (exclude, games) => {
         fs.mkdirSync(conf, { recursive: true });
@@ -101,8 +102,9 @@ test("wanted: games are measured by themselves, other programs are never touched
         assert.ok(want("Game.exe", "/usr/bin/wine64-preloader", env), JSON.stringify(env));
     assert.ok(!want("Game.exe", "/usr/bin/x", { SteamGameId: "" }), "an empty mark is no mark");
     assert.ok(want("vkquake", "/usr/bin/vkquake"), "an installed app of the Game group");
-    assert.ok(want("MyGame", d + "/games/MyGame"), "a program file in the home folder");
-    assert.ok(want("MyGame", "/srv/games/MyGame"));
+    assert.equal(want("vkquake", "/usr/bin/vkquake"), "game");
+    assert.equal(want("MyGame", d + "/games/MyGame"), "app", "a program file in the home folder: measured, no game sign");
+    assert.equal(want("MyGame", "/srv/games/MyGame", { SteamGameId: "1" }), "game");
     for (const f of ["/usr/bin/mpv", "/usr/lib/x/y", "/opt/a/b", "/tmp/.mount_App/x", "/nix/store/x", "/app/bin/x", "/snap/x/y", ""])
         assert.ok(!want("mpv", f), f || "no path");
     assert.ok(!want("firefox", d + "/firefox/firefox"));
@@ -178,5 +180,39 @@ test("the header probe never pipes into the compiler (pipefail + an early exit =
         const r = run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") });
         assert.equal(r.status, 0, r.stdout + r.stderr);
     }
+    fs.rmSync(d, { recursive: true });
+});
+
+test("the outside reader judges a running program by the same rules, reading its own environment", { skip: noX11 }, async () => {
+    const { spawn } = require("node:child_process");
+    const d = scratch(), exe = path.join(d, "x11"), conf = path.join(d, ".config", "hoangducdt"), game = path.join(d, "My Game");
+    const cc = spawnSync("cc", ["-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-o", exe, path.join(__dirname, "..", "native", "fps-layer", "sell_fps_x11.c"), "-lxcb", "-lxcb-present", "-lxcb-res"], { encoding: "utf8" });
+    assert.equal(cc.status, 0, cc.stderr);
+    fs.mkdirSync(conf, { recursive: true });
+    fs.writeFileSync(path.join(conf, "fps-layer.exclude"), "firefox\n");
+    fs.copyFileSync("/usr/bin/sleep", game); fs.chmodSync(game, 0o755);
+    const said = async (file, env) => {
+        const p = spawn(file, ["30"], { env });
+        await new Promise(r => p.on("spawn", r));
+        for (let i = 0; i < 100 && fs.readlinkSync("/proc/" + p.pid + "/exe") !== fs.realpathSync(file); i++) await new Promise(r => setTimeout(r, 10));
+        const out = spawnSync(exe, ["explain", String(p.pid)], { env: { HOME: d, SteamGameId: "" }, encoding: "utf8" }).stdout.trim();
+        p.kill();
+        return out;
+    };
+    assert.equal(await said("/usr/bin/sleep", {}), "not " + process.pid + " sleep");
+    assert.equal(await said("/usr/bin/sleep", { A: "1", SteamGameId: "42" }), "game " + process.pid + " sleep");
+    assert.equal(await said("/usr/bin/sleep", { SteamGameId: "42", SELL_FPS: "0" }), "not " + process.pid + " sleep");
+    assert.equal(await said(game, {}), "app " + process.pid + " My Game");
+    assert.equal(spawnSync(exe, [], { env: { HOME: d, DISPLAY: ":987" } }).status, 4, "no X server");
+    fs.rmSync(d, { recursive: true });
+});
+
+test("build: the outside reader is installed next to the layer; without the xcb headers the layer still is", { skip: noX11 || noBuild }, () => {
+    const d = scratch();
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m"]).status, 0);
+    assert.ok(fs.statSync(path.join(d, "p", "sell-fps-x11")).mode & 0o100);
+    fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -lxcb ] && exit 1; done\nexec cc "$@"\n', { mode: 0o755 });
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") }).status, 0);
+    assert.ok(!fs.existsSync(path.join(d, "p", "sell-fps-x11")) && fs.existsSync(path.join(d, "p/x86_64/libsell_fps.so")));
     fs.rmSync(d, { recursive: true });
 });

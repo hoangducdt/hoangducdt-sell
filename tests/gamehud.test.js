@@ -5,12 +5,14 @@ const { DEFAULTS } = require("../lib/defaults.js");
 
 test("parseLine reads one layer line (comm last, may hold spaces)", () => {
     assert.deepEqual(H.parseLine("v1 10 1 3 16667,16667 Elden Ring.exe"),
-        { pid: 10, ppid: 1, sc: 3, ft: [16667, 16667], exe: "Elden Ring.exe" });
+        { pid: 10, ppid: 1, sc: 3, ft: [16667, 16667], exe: "Elden Ring.exe", outside: false, game: true });
+    assert.deepEqual(H.parseLine("v2 xa 10 1 3 5 glxgears"), { pid: 10, ppid: 1, sc: 3, ft: [5], exe: "glxgears", outside: true, game: false });
+    assert.equal(H.parseLine("v2 lg 10 1 3 5 g").outside, false);
     assert.deepEqual(H.parseLine("v1 10 1 3 16667\n").exe, "");
 });
 
 test("parseLine refuses a wrong version, bad numbers, empty or oversized lines", () => {
-    for (const l of ["v2 10 1 3 16667 a", "v1 x 1 3 5 a", "v1 10 1 3  a", "v1 10 1 3 5,abc a", "v1 10 1 3 -5 a", "",
+    for (const l of ["v2 10 1 3 16667 a", "v2 qg 10 1 3 5 a", "v3 lg 10 1 3 5 a", "v1 x 1 3 5 a", "v1 10 1 3  a", "v1 10 1 3 5,abc a", "v1 10 1 3 -5 a", "",
                      "v1 10 1 3 " + Array(5000).fill(1000).join(",") + " a", "v1 1 1 1 1 " + "x".repeat(70000)])
         assert.equal(H.parseLine(l), null, l.slice(0, 40));
 });
@@ -135,6 +137,20 @@ test("followed: the HUD shows for the focused window's own frames, or any game b
     assert.equal(H.followed(src, "9:1", 555, "firefox"), false);
     assert.equal(H.followed(src, "9:1", 1155881, "xwayland-satell"), true);
     assert.equal(H.followed(src, "", 9, ""), false);
+});
+
+test("a game seen both by the Vulkan layer and from outside is counted once, whichever comes first", () => {
+    const layer = { pid: 9, ppid: 1, sc: 1, exe: "g", ft: [16667] }, out = { pid: 9, ppid: 1, sc: 700, exe: "g", ft: [16667], outside: true };
+    for (const order of [[out, layer], [layer, out]]) assert.deepEqual(Object.keys(order.reduce((s, r) => H.feed(s, r, 1000), {})), ["9:1"]);
+    assert.equal(H.doubled(H.feed({}, layer, 1000), out), true);
+    assert.equal(H.doubled(H.feed({}, layer, 1000), Object.assign({}, out, { pid: 8 })), false);
+    assert.deepEqual(Object.keys(H.feed({}, out, 1000)), ["9:700"], "an OpenGL game has only the outside reading");
+});
+
+test("a program without any game sign is measured but does not bring the HUD up by itself", () => {
+    const src = H.feed({}, { pid: 9, ppid: 4, sc: 1, exe: "blender", ft: [16667], game: false }, 1000);
+    assert.equal(H.pickSource(src, 9, 1000), "9:1");
+    assert.equal(H.followed(src, "9:1", 9, ""), false);
 });
 
 test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead one of the same game (review M4)", () => {

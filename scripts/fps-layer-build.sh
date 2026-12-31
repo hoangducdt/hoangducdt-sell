@@ -2,7 +2,8 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-src=${SELL_FPS_SRC:-$here/../native/fps-layer/sell_fps.c}
+code=$here/../native/fps-layer
+src=${SELL_FPS_SRC:-$code/sell_fps.c}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 prefix=$data/hoangducdt/fps-layer
 manifests=$data/vulkan/implicit_layer.d
@@ -18,7 +19,7 @@ done
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 case $manifests in /*) ;; *) manifests=$PWD/$manifests ;; esac
 cc=${CC:-cc}
-want=$(cat "$src" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
+want=$(cat "$src" "$code/shared.h" "$code/sell_fps_x11.c" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 
 if [ "$check" = 1 ]; then
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
@@ -46,6 +47,8 @@ if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
 fi
 archs=(x86_64)
 if "$cc" -m32 "${flags[@]}" -o "$tmp/x86.so" "$src" 2>/dev/null; then archs+=(x86); fi
+outside=0
+if "$cc" -std=gnu11 -O2 -Wall -Wextra -o "$tmp/sell-fps-x11" "$code/sell_fps_x11.c" -lxcb -lxcb-present -lxcb-res 2>/dev/null; then outside=1; fi
 
 mkdir -p "$manifests"
 for a in "${archs[@]}"; do
@@ -82,5 +85,10 @@ for d in "$prefix"/*/; do
     a=$(basename "$d")
     case " ${archs[*]} " in *" $a "*) ;; *) [ -f "$d/libsell_fps.so" ] && rm -rf -- "${d:?}" ;; esac
 done
+if [ "$outside" = 1 ]; then
+    install -m 0755 "$tmp/sell-fps-x11" "$prefix/.sell-fps-x11.new" && mv -f "$prefix/.sell-fps-x11.new" "$prefix/sell-fps-x11"
+else
+    rm -f -- "$prefix/sell-fps-x11"
+fi
 printf '%s\n' "$want" > "$prefix/.VERSION.new" && mv -f "$prefix/.VERSION.new" "$prefix/VERSION"
 echo "installed: ${archs[*]}"

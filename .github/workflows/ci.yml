@@ -28,7 +28,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed git nodejs npm python ruff shellcheck actionlint gcc vulkan-headers
+        run: pacman -Syu --noconfirm --needed git nodejs npm python ruff shellcheck actionlint gcc vulkan-headers libxcb
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
       - name: Python (ruff — ruff.toml)
         run: ruff check .
       - name: C (gcc warnings as errors; dev/vinput.c needs generated Wayland headers, built by dev/vinput-build.sh)
-        run: for f in native/fps-layer/sell_fps.c tests/c/fps_layer_harness.c; do gcc -std=gnu11 -Wall -Wextra -Werror -fsyntax-only -Inative/fps-layer "$f" || exit 1; done
+        run: for f in native/fps-layer/sell_fps.c native/fps-layer/sell_fps_x11.c tests/c/fps_layer_harness.c; do gcc -std=gnu11 -Wall -Wextra -Werror -fsyntax-only -Inative/fps-layer "$f" || exit 1; done
       - name: C with the analyzer (sign-in helper)
         run: gcc -std=gnu17 -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=3 -fanalyzer -o /dev/null login/pam/sell-login-pam.c -lpam -lsystemd
       - name: Workflows (actionlint)

@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
         t += 5000000000ull;
         for (int i = 0; i < 60; i++) { tick_at(&info, VK_SUCCESS, t); t += step; }
     }
-    if (argc > 3 && !strcmp(argv[1], "wanted")) return wanted(argv[2], argv[3]) ? 0 : 10;
+    if (argc > 3 && !strcmp(argv[1], "wanted")) return (int[]){ 10, 11, 0 }[verdict(argv[2], argv[3], getenv)];
     if (argc > 1 && !strcmp(argv[1], "negotiate")) {
         VkNegotiateLayerInterface v = { .sType = LAYER_NEGOTIATE_INTERFACE_STRUCT, .loaderLayerInterfaceVersion = 2 };
         return vkNegotiateLoaderLayerInterfaceVersion(&v) == VK_SUCCESS && v.pfnGetInstanceProcAddr ? 0 : 10;
