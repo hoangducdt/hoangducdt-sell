@@ -52,7 +52,7 @@ depends=(
     'imagemagick'
     'ttf-material-symbols-variable'
     'ttf-jetbrains-mono-nerd'
-    'xdg-desktop-portal-gnome'
+    'xdg-desktop-portal'
     'xdg-desktop-portal-gtk'
     'xwayland-satellite'
     'socat'

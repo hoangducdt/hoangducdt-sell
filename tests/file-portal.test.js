@@ -34,18 +34,19 @@ const DROPIN = ["config", "systemd", "user", "xdg-desktop-portal.service.d", "ho
 const SERVICE = ["data", "dbus-1", "services", "org.freedesktop.impl.portal.desktop.sell.service"];
 const PORTAL = ["data", "hoangducdt", "portal", "xdg-desktop-portal"];
 
-test("file-portal on: Sell's own portal folder first for the portal service, the chooser set to sell then the old ones; off takes it all away", () => {
+test("file-portal on: Sell's own portal folder first for the portal service, the chooser set to sell then the old ones; off gives the chooser back and keeps screen sharing; remove takes it all away", () => {
     const r = rig();
     assert.equal(r.run("status").stdout.trim(), "off");
     const on = r.run("on");
     assert.equal(on.status, 0, on.stderr);
     assert.equal(r.run("status").stdout.trim(), "on");
     assert.match(r.read(...PORTAL, "portals", "sell.portal"), /^DBusName=org\.freedesktop\.impl\.portal\.desktop\.sell$/m);
-    assert.match(r.read(...PORTAL, "portals", "sell.portal"), /^Interfaces=org\.freedesktop\.impl\.portal\.FileChooser$/m);
+    assert.match(r.read(...PORTAL, "portals", "sell.portal"), /^Interfaces=org\.freedesktop\.impl\.portal\.FileChooser;org\.freedesktop\.impl\.portal\.ScreenCast;/m);
     const conf = r.read(...PORTAL, "niri-portals.conf");
     assert.match(conf, /^org\.freedesktop\.impl\.portal\.FileChooser=sell;gtk;gnome;$/m);
     assert.match(conf, /^org\.freedesktop\.impl\.portal\.Access=gtk;$/m);
     assert.match(conf, /^default=gnome;gtk;$/m);
+    for (const i of ["ScreenCast", "Screenshot", "Wallpaper", "Background", "Usb", "Settings"]) assert.match(conf, new RegExp(`^org\\.freedesktop\\.impl\\.portal\\.${i}=sell;gnome;gtk;$`, "m"));
     const svc = r.read(...SERVICE);
     assert.match(svc, /^Name=org\.freedesktop\.impl\.portal\.desktop\.sell$/m);
     assert.ok(svc.includes(`Exec=${r.p("bin", "sell-files")} portal --app ${path.join(__dirname, "..", "scripts", "app.sh")}`), svc);
@@ -58,7 +59,11 @@ test("file-portal on: Sell's own portal folder first for the portal service, the
 
     const off = r.run("off");
     assert.equal(off.status, 0, off.stderr);
+    assert.equal(off.stdout.trim(), "off");
     assert.equal(r.run("status").stdout.trim(), "off");
+    assert.doesNotMatch(r.read(...PORTAL, "niri-portals.conf"), /FileChooser/, "the system's own chooser answers");
+    assert.match(r.read(...PORTAL, "niri-portals.conf"), /ScreenCast=sell;/, "screen sharing does not depend on the chooser setting");
+    assert.equal(r.run("remove").status, 0);
     assert.ok(!r.has(...DROPIN) && !r.has(...SERVICE) && !r.has("data", "hoangducdt", "portal"));
     assert.equal(r.read("data", "dbus-1", "services", "other.service"), "keep");
     r.done();
@@ -73,7 +78,7 @@ test("file-portal on: an existing chooser line is replaced, not doubled; no syst
     r.done();
     const bare = rig({ conf: null });
     assert.equal(bare.run("on").status, 0);
-    assert.match(bare.read(...PORTAL, "niri-portals.conf"), /^\[preferred\]\ndefault=\*\norg\.freedesktop\.impl\.portal\.FileChooser=sell;\*;$/m);
+    assert.match(bare.read(...PORTAL, "niri-portals.conf"), /^\[preferred\]\norg\.freedesktop\.impl\.portal\.FileChooser=sell;\*;$/m);
     bare.done();
 });
 
@@ -114,8 +119,9 @@ test("file-portal auto: on by itself at the first start, untouched after that, n
     assert.equal(r.run("auto").stdout.trim(), "on");
     assert.equal(r.calls(), once);
     r.run("off");
+    const settled = r.calls();
     assert.equal(r.run("auto").stdout.trim(), "off");
-    assert.ok(!r.has(...SERVICE));
+    assert.equal(r.calls(), settled, "no restart at every login");
     r.run("on");
     r.run("remove");
     assert.ok(!r.has(...SERVICE));
@@ -135,7 +141,7 @@ test("file-portal auto: on by itself at the first start, untouched after that, n
 test("no app that Sell replaced is installed by Sell", () => {
     for (const f of ["required.txt", "optional.txt"]) {
         const names = fs.readFileSync(path.join(__dirname, "..", "packages", f), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]);
-        for (const n of names) assert.doesNotMatch(n, /^(nautilus.*|gnome-disk-utility|micro|ark|file-roller|loupe|papers|evince|vlc|pavucontrol|meld|mission-center|ghost-downloader.*|gnome-text-editor|gnome-system-monitor)$/, f);
+        for (const n of names) assert.doesNotMatch(n, /^(xdg-desktop-portal-gnome|nautilus.*|gnome-disk-utility|micro|ark|file-roller|loupe|papers|evince|vlc|pavucontrol|meld|mission-center|ghost-downloader.*|gnome-text-editor|gnome-system-monitor)$/, f);
     }
 });
 
@@ -145,6 +151,7 @@ test("file-portal off without Nautilus: the system's choice is the GTK chooser, 
     assert.equal(r.run("off").stdout.trim(), "off");
     assert.equal(r.run("status").stdout.trim(), "off");
     assert.match(r.read(...PORTAL, "niri-portals.conf"), /FileChooser=gtk;/);
+    assert.match(r.read(...PORTAL, "niri-portals.conf"), /ScreenCast=sell;/);
     assert.equal(r.run("auto").stdout.trim(), "off");
     assert.equal(r.run("on").stdout.trim(), "on");
     assert.match(r.read(...PORTAL, "niri-portals.conf"), /FileChooser=sell;gtk;gnome;/);

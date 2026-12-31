@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     files/
-      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · show: Show in folder, D-Bus FileManager1 · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: Sell's portal for every app: file chooser, screen sharing, screenshots, wallpaper, autostart, USB, appearance · show: Show in folder, D-Bus FileManager1 · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
     get/
       sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer · tray: system tray icon over D-Bus
     browser/
@@ -151,7 +151,9 @@ flowchart TD
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
     APPF -->|"eject from the sidebar: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab with user)"| DRV["USB and network drives"]
-    XDP["xdg-desktop-portal (GTK, Qt, Electron, Flatpak apps)"] -->|"FileChooser over D-Bus: sell-files portal opens app-files.qml in chooser mode (SELL_PICK); on / off: scripts/file-portal.sh; on failure forwards to the gtk / gnome backend"| APPF
+    XDP["xdg-desktop-portal (GTK, Qt, Electron, Flatpak apps)"] -->|"FileChooser over D-Bus: sell-files portal opens app-files.qml in chooser mode (SELL_PICK); on / off: scripts/file-portal.sh; on failure forwards to the gtk backend"| APPF
+    XDP -->|"ScreenCast, Screenshot, Wallpaper, Usb: sell-files portal asks through app-share.qml (SELL_SHARE), lib/shareask.js"| APPSH["app-share.qml"]
+    XDP -->|"RecordWindow / RecordMonitor: niri's org.gnome.Mutter.ScreenCast; the picture goes straight through PipeWire"| N
     FM["files/ sell-files: Go helper"] -->|"freedesktop thumbnails, makers run inside bwrap"| TH["~/.cache/thumbnails/"]
     FM -->|"per-item state: xattrs user.sell.state / pinned (only on FUSE); keep, free up; links over onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM

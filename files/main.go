@@ -502,7 +502,7 @@ func portalMain(args []string, errs io.Writer) int {
 		return 1
 	}
 	defer conn.Close()
-	svc, err := portal.Start(conn, portal.App{Script: *app}, portal.SystemBackends, *idle)
+	svc, err := portal.Start(conn, portal.App{Script: *app}, portal.SystemBackends, portal.App{Script: *app}, *idle)
 	if err != nil {
 		fmt.Fprintln(errs, "sell-files portal:", err)
 		return 1

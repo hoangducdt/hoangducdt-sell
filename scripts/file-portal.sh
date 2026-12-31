@@ -14,6 +14,7 @@ dropin="$cfg/systemd/user/xdg-desktop-portal.service.d/hoangducdt-sell.conf"
 service="$data/dbus-1/services/org.freedesktop.impl.portal.desktop.sell.service"
 kept_off="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/file-portal.off"
 chooser="org.freedesktop.impl.portal.FileChooser"
+own=(ScreenCast Screenshot Wallpaper Background Usb Settings)
 
 desktops() {
     local IFS=: d
@@ -46,49 +47,74 @@ blocked() {
 
 installed() { [ -f "$dropin" ] && [ -f "$service" ] && [ -d "$portal_dir" ]; }
 
+nautilus() { command -v "${SELL_PORTAL_NAUTILUS:-nautilus}" > /dev/null; }
+
+interfaces() {
+    local i all="$chooser"
+    for i in "${own[@]}"; do all="$all;org.freedesktop.impl.portal.$i"; done
+    printf '%s\n' "$all"
+}
+
 conf_for() {
-    local d="$1" src="" f
+    local d="$1" how="$2" src="" f i keys=""
     for f in "$sys/usr/local/share/xdg-desktop-portal/$d-portals.conf" "$sys/usr/share/xdg-desktop-portal/$d-portals.conf"; do
         [ -f "$f" ] && { src="$f"; break; }
     done
-    if [ -z "$src" ]; then
-        printf '[preferred]\ndefault=*\n%s=sell;*;\n' "$chooser"
-        return 0
-    fi
-    awk -v key="$chooser" '
+    if [ "$how" != gtk ]; then for i in "${own[@]}"; do keys="$keys org.freedesktop.impl.portal.$i"; done; fi
+    { if [ -n "$src" ]; then cat "$src"; else printf '[preferred]\ndefault=*\n'; fi; } | awk -v chooser="$chooser" -v how="$how" -v keys="$keys" '
+        function rest(key,    pick) {
+            pick = key in old ? old[key] : def != "" ? def : "*;"
+            if (key == chooser && !(key in old) && (";" pick ";") ~ /;gnome;/) { gsub(/(gtk|gnome);?/, "", pick); pick = "gtk;gnome;" pick }
+            return pick ~ /;$/ ? pick : pick ";"
+        }
+        function add(    i) {
+            if (how == "sell") print chooser "=sell;" rest(chooser)
+            else if (how == "gtk" || how == "plain") print chooser "=gtk;" rest(chooser)
+            for (i = 1; i <= m; i++) print mine[i] "=sell;" rest(mine[i])
+        }
+        BEGIN { m = split(keys, mine, " "); for (i = 1; i <= m; i++) known[mine[i]] = 1; if (how != "keep") known[chooser] = 1 }
         /^\[/ { section = $0 }
-        section == "[preferred]" && index($0, key "=") == 1 { old = substr($0, length(key) + 2); next }
-        section == "[preferred]" && index($0, "default=") == 1 { def = substr($0, 9) }
+        section == "[preferred]" && (at = index($0, "=")) > 0 {
+            key = substr($0, 1, at - 1); value = substr($0, at + 1)
+            if (key in known) { old[key] = value; next }
+            if (key == "default") def = value
+        }
         { lines[++n] = $0 }
         END {
-            pick = old != "" ? old : def != "" ? def : "*;"
-            if (old == "" && (";" pick ";") ~ /;gnome;/) { gsub(/(gtk|gnome);?/, "", pick); pick = "gtk;gnome;" pick }
-            if (pick !~ /;$/) pick = pick ";"
-            added = 0
             for (i = 1; i <= n; i++) {
                 print lines[i]
-                if (lines[i] == "[preferred]" && !added) { print key "=sell;" pick; added = 1 }
+                if (lines[i] == "[preferred]" && !added) { add(); added = 1 }
             }
-            if (!added) { print "[preferred]"; print key "=sell;" pick }
-        }' "$src"
+            if (!added) { print "[preferred]"; add() }
+        }'
+}
+
+write_confs() {
+    local d text
+    mkdir -p "$portal_dir"
+    while read -r d; do
+        text="$(conf_for "$d" "$1")"
+        [ "$(cat "$portal_dir/$d-portals.conf" 2> /dev/null)" = "$text" ] || { printf '%s\n' "$text" > "$portal_dir/$d-portals.conf"; changed=1; }
+    done < <(desktops)
+}
+
+put() {
+    mkdir -p "$(dirname "$1")"
+    [ "$(cat "$1" 2> /dev/null)" = "$2" ] || { printf '%s\n' "$2" > "$1"; changed=1; }
 }
 
 write_dropin() {
-    mkdir -p "$(dirname "$dropin")"
     # shellcheck disable=SC2016
-    printf '[Service]\nExecStart=\nExecStart=/bin/sh -c '\''XDG_DATA_DIRS="$$1:$${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" exec %s'\'' sh %s\n' "$(portal_bin)" "$base" > "$dropin"
+    put "$dropin" "$(printf '[Service]\nExecStart=\nExecStart=/bin/sh -c '\''XDG_DATA_DIRS="$$1:$${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" exec %s'\'' sh %s' "$(portal_bin)" "$base")"
 }
 
 gtk_only() {
-    local d
-    [ ! -f "$dropin" ] || [ -f "$service" ] || return 0
+    changed=0
+    [ ! -f "$service" ] && [ ! -f "$portal_dir/portals/sell.portal" ] || changed=1
     rm -f -- "$service" "$portal_dir/portals/sell.portal"
-    mkdir -p "$portal_dir"
-    while read -r d; do
-        conf_for "$d" | sed "s/^\($chooser=\)sell;/\1gtk;/" > "$portal_dir/$d-portals.conf"
-    done < <(desktops)
+    write_confs gtk
     write_dropin
-    restart
+    [ "$changed" = 0 ] || restart
 }
 
 restart() {
@@ -97,18 +123,24 @@ restart() {
 }
 
 turn_on() {
-    local why d
+    local why
     why="$(blocked)"
     [ -z "$why" ] || { echo "blocked:$why"; exit 3; }
-    mkdir -p "$portal_dir/portals" "$(dirname "$service")"
-    printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.sell\nInterfaces=%s\n' "$chooser" > "$portal_dir/portals/sell.portal"
-    while read -r d; do
-        conf_for "$d" > "$portal_dir/$d-portals.conf"
-    done < <(desktops)
-    printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.sell\nExec=%s portal --app %s\n' "$bin" "$repo/scripts/app.sh" > "$service"
+    changed=0
+    put "$portal_dir/portals/sell.portal" "$(printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.sell\nInterfaces=%s' "$(interfaces)")"
+    write_confs "$1"
+    put "$service" "$(printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.sell\nExec=%s portal --app %s' "$bin" "$repo/scripts/app.sh")"
     write_dropin
-    restart
-    echo on
+    [ "$changed" = 0 ] || restart
+}
+
+chooser_off() {
+    case "$(blocked)" in
+        "") if nautilus; then turn_on keep; else turn_on plain; fi ;;
+        nobinary) if nautilus; then turn_off > /dev/null; else gtk_only; fi ;;
+        *) turn_off > /dev/null ;;
+    esac
+    echo off
 }
 
 turn_off() {
@@ -119,21 +151,18 @@ turn_off() {
 }
 
 case "$1" in
-    on) rm -f -- "$kept_off"; turn_on ;;
-    off) mkdir -p "$(dirname "$kept_off")"; : > "$kept_off"; turn_off
-        if ! command -v "${SELL_PORTAL_NAUTILUS:-nautilus}" > /dev/null && [[ "$(blocked)" =~ ^(nobinary)?$ ]]; then gtk_only; fi ;;
+    on) rm -f -- "$kept_off"; turn_on sell; echo on ;;
+    off) mkdir -p "$(dirname "$kept_off")"; : > "$kept_off"; chooser_off ;;
     auto)
-        if [ -e "$kept_off" ]; then echo off; exit 0; fi
         [ -x "$bin" ] || bash "${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}" > /dev/null 2>&1 || true
+        if [ -e "$kept_off" ]; then chooser_off; exit 0; fi
         [ "$(blocked)" != nobinary ] || gtk_only
-        if installed && [ -z "$(blocked)" ] && grep -qxF "Exec=$bin portal --app $repo/scripts/app.sh" "$service"; then echo on
-        else turn_on; fi ;;
+        turn_on sell; echo on ;;
     remove) turn_off ;;
     status)
-        if installed; then echo on
-        else
-            why="$(blocked)"
-            if [ -n "$why" ]; then echo "blocked:$why"; else echo off; fi
-        fi ;;
+        why="$(blocked)"
+        if [ -n "$why" ] && { [ "$why" != nobinary ] || [ ! -e "$kept_off" ]; }; then echo "blocked:$why"
+        elif installed && [ ! -e "$kept_off" ]; then echo on
+        else echo off; fi ;;
     *) usage ;;
 esac
