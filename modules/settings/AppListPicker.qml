@@ -29,6 +29,7 @@ ColumnLayout {
                 id: tag
                 required property string modelData
                 readonly property var entry: Apps.lookup(modelData)
+                readonly property var known: entry ?? (root.extra ?? []).find(e => e.id === modelData) ?? null
                 implicitWidth: Math.min(280, row.implicitWidth + Theme.padding.normal * 2)
                 implicitHeight: 34
                 radius: Theme.rounding.full
@@ -44,12 +45,12 @@ ColumnLayout {
                     }
                     MaterialIcon {
                         visible: !tag.entry
-                        icon: "apps"
+                        icon: tag.known?.icon ?? "apps"
                         font.pixelSize: 16
                         color: Theme.colors.m3onSecondaryContainer
                     }
                     StyledText {
-                        text: tag.entry ? tag.entry.name : tag.modelData
+                        text: tag.known?.name ?? tag.modelData
                         size: "small"
                         color: Theme.colors.m3onSecondaryContainer
                         elide: Text.ElideRight

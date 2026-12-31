@@ -35,6 +35,7 @@
 ## 4. 功能
 
 - [ ] `6.182` `HIGH` 替代 Ghost Downloader、VLC、pavucontrol、Ark、Meld、Mission Center 的应用具备完整功能 → `docs/6.182-full-replacements.Zh.md`
+- [ ] `6.183` `HIGH` Game HUD：所有游戏（无论是否 Steam）自动显示 FPS、CPU 功耗、配置中的游戏名称 → `docs/6.183-hud-every-game.Zh.md`
 - [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（已与 OneDrive 同时真实运行；Google 应用已内置；还剩自 2026-12-28 起的令牌检查；审计 F 及审查员 1、3 的复审均已完成，已修复 77 / 77 个问题，无未解决的 CRITICAL / HIGH，`gdrive` 组已在安装器中列出：[`6.160.8`](docs/6.160.8-gdrive-audit.Zh.md)） → `docs/6.160-google-drive.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.171` `MEDIUM` Sell 的文件管理器：浏览文件、云盘、文件选择框、压缩包（在 `6.170` 之后） → `docs/6.171-file-manager.Zh.md`

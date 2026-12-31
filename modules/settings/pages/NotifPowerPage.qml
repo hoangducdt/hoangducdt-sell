@@ -326,13 +326,7 @@ ColumnLayout {
                 Layout.leftMargin: Theme.padding.extraLarge
                 title: ""
                 items: GameMode.autoCfg.apps
-                extra: Games.list.map(g => ({
-                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
-                    name: g.title,
-                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
-                    icon: "sports_esports",
-                    image: g.cover ? "file://" + g.cover : ""
-                }))
+                extra: Games.entries
                 onAdded: id => {
                     const cur = GameMode.autoCfg.apps;
                     if (cur.indexOf(id) < 0) Config.set("gameMode.apps", cur.concat([id]));

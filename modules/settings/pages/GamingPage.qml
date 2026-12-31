@@ -397,13 +397,7 @@ ColumnLayout {
                 title: I18n.tr("Thêm hồ sơ game")
                 placeholder: I18n.tr("Gõ tên game / ứng dụng để lọc, hoặc app_id / mẫu (*) rồi Enter")
                 exclude: Object.keys(GameProfiles.profiles)
-                extra: Games.list.map(g => ({
-                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
-                    name: g.title,
-                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
-                    icon: "sports_esports",
-                    image: g.cover ? "file://" + g.cover : ""
-                }))
+                extra: Games.entries
                 onPicked: id => GameProfiles.set(id, {})
             }
         }

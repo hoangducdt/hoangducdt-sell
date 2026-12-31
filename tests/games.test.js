@@ -115,3 +115,21 @@ test("LIST_SH reads Lutris' database read-only (sqlite3), with its banner", { sk
         assert.equal(fs.statSync(d + "/pga.db").mtimeMs, before);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+test("entry / find: a game's profile key gives back its name and cover; unknown ids and patterns give nothing", () => {
+  const list = [
+    { source: "steam", id: "3357650", title: "PRAGMATA", cover: "/c/p #1.jpg" },
+    { source: "heroic", id: "Fortnite", runner: "legendary", title: "Fortnite", cover: "" },
+    { source: "lutris", id: "7", title: "Osu", cover: "" },
+  ];
+  assert.deepEqual(G.entry(list[0]), { id: "steam_app_3357650", name: "PRAGMATA", comment: "Steam", icon: "sports_esports", image: "file:///c/p%20%231.jpg" });
+  assert.deepEqual(G.entry(list[1]), { id: "Fortnite", name: "Fortnite", comment: "legendary", icon: "sports_esports", image: "" });
+  assert.equal(G.entry(list[2]).comment, "lutris");
+  const all = list.map(G.entry);
+  assert.equal(G.find(all, "steam_app_3357650").name, "PRAGMATA");
+  assert.equal(G.find(all, "STEAM_APP_3357650").name, "PRAGMATA");
+  assert.equal(G.find(all, "steam_app_1"), null);
+  assert.equal(G.find(all, "steam_app_*"), null);
+  assert.equal(G.find(all, ""), null);
+  assert.equal(G.find(null, "x"), null);
+});
