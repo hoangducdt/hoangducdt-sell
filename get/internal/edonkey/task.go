@@ -12,6 +12,7 @@ import (
 
 const (
 	Missing      = "amule"
+	NoProxy      = "edproxy"
 	mostAbsences = 15
 	mostFailures = 5
 )
@@ -61,13 +62,19 @@ func (t *Task) Run(ctx context.Context) error {
 	if !ok {
 		return fetch.Fault(fetch.Status, "link")
 	}
-	t.e.keep(link.Hash)
+	if err := t.e.hold(ctx, link.Hash); err != nil {
+		return err
+	}
+	defer t.e.free(link.Hash)
 	if err := t.e.Acquire(ctx, t.client); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if errors.Is(err, ErrMissing) {
 			return fetch.Fault(Missing, err.Error())
+		}
+		if errors.Is(err, ErrProxy) {
+			return fetch.Fault(NoProxy, err.Error())
 		}
 		return fetch.Passing(err.Error())
 	}

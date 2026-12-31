@@ -206,3 +206,93 @@ func TestTroublesAreNamed(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func orders(e *Engine) string {
+	raw, _ := os.ReadFile(filepath.Join(e.dir, "orders"))
+	return string(raw)
+}
+
+func TestAChangedProxyReplacesTheRunningDaemon(t *testing.T) {
+	e, task, _ := fake(t)
+	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	defer stop()
+	over := make(chan error, 1)
+	go func() { over <- task.Run(ctx) }()
+	waitFor(t, "progress", func() bool { f := task.File(); return f.Got() == 500 })
+	first := e.daemon.Process.Pid
+	e.Configure(Settings{Proxy: "socks5://127.0.0.1:9"})
+	var tr *fetch.Trouble
+	if err := <-over; !errors.As(err, &tr) || tr.Code != fetch.Network {
+		t.Fatal(err)
+	}
+	if err := e.Acquire(context.Background(), http.DefaultClient); err != nil {
+		t.Fatal(err)
+	}
+	defer e.Release()
+	raw, _ := os.ReadFile(filepath.Join(e.dir, "amule.conf"))
+	if e.daemon.Process.Pid == first || !strings.Contains(string(raw), "ProxyEnableProxy=1") {
+		t.Error("the old daemon went on")
+	}
+}
+
+func TestAProxyTheDaemonCannotUseIsRefusedInsteadOfBypassed(t *testing.T) {
+	e, task, _ := fake(t)
+	for _, proxy := range []string{"https://127.0.0.1:9", "://", "http://"} {
+		e.Configure(Settings{Proxy: proxy})
+		var tr *fetch.Trouble
+		if err := task.Run(context.Background()); !errors.As(err, &tr) || tr.Code != NoProxy {
+			t.Error(proxy, err)
+		}
+	}
+	if exists(filepath.Join(e.dir, "pid")) {
+		t.Error("the daemon started")
+	}
+}
+
+func TestALinkAddedAgainWaitsForItsRemoval(t *testing.T) {
+	e, task, _ := fake(t)
+	if err := e.Acquire(context.Background(), http.DefaultClient); err != nil {
+		t.Fatal(err)
+	}
+	defer e.Release()
+	slow := strings.Replace(fakeRemote, `echo "$4" >>`, `case "$4" in cancel*) sleep 0.5 ;; esac
+echo "$4" >>`, 1)
+	if err := os.WriteFile(filepath.Join(strings.Split(os.Getenv("PATH"), ":")[0], Remote), []byte(slow), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	e.Drop(hash)
+	ctx, stop := context.WithCancel(context.Background())
+	over := make(chan error, 1)
+	go func() { over <- task.Run(ctx) }()
+	waitFor(t, "progress", func() bool { f := task.File(); return f.Got() == 500 })
+	e.Drop(hash)
+	stop()
+	<-over
+	said := orders(e)
+	if strings.Count(said, "cancel ") != 1 || strings.Index(said, "cancel ") > strings.Index(said, "add ") {
+		t.Error(said)
+	}
+	e.Close()
+	if !exists(filepath.Join(e.dir, "Temp", "001.part.met")) {
+		t.Error("a late removal took the part of the link added again")
+	}
+}
+
+func TestPartsAreRemovedByNameInAnyFolder(t *testing.T) {
+	e := NewEngine(filepath.Join(t.TempDir(), "a[b]"))
+	temp := filepath.Join(e.dir, "Temp")
+	if err := os.MkdirAll(temp, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := hex.DecodeString("0000000000" + hash)
+	for _, name := range []string{"001.part", "001.part.met", "001.part.met.bak", "0010.part", "001.partial"} {
+		if err := os.WriteFile(filepath.Join(temp, name), raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.Drop(hash)
+	left, _ := os.ReadDir(temp)
+	if len(left) != 2 || left[0].Name() != "001.partial" || left[1].Name() != "0010.part" {
+		t.Error(left)
+	}
+}

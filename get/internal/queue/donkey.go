@@ -1,6 +1,7 @@
 package queue
 
 import (
+	"os"
 	"path/filepath"
 	"time"
 
@@ -21,6 +22,15 @@ func (q *Queue) donkeySettings() edonkey.Settings {
 	return edonkey.Settings{Down: s.Limit, Up: s.Torrent.Up, NoUPnP: s.Torrent.NoUPnP, Proxy: s.Proxy}
 }
 
+func within(root, dir string) bool {
+	if !Usable(root) {
+		return false
+	}
+	_ = os.Mkdir(dir, 0o755)
+	st, err := os.Lstat(dir)
+	return err == nil && st.IsDir()
+}
+
 func (q *Queue) AddDonkey(raw, dir, name string) (int64, error) {
 	link, ok := edonkey.Parse(raw)
 	if !ok {
@@ -33,10 +43,11 @@ func (q *Queue) AddDonkey(raw, dir, name string) (int64, error) {
 		name = fetch.CleanName(link.Name)
 	}
 	q.mu.Lock()
+	root := ""
 	if dir == "" {
 		dir = q.dir()
 		if q.settings.Classify {
-			dir = filepath.Join(dir, fetch.Category(name))
+			root, dir = dir, filepath.Join(dir, fetch.Category(name))
 		}
 	}
 	for _, j := range q.jobs {
@@ -45,7 +56,7 @@ func (q *Queue) AddDonkey(raw, dir, name string) (int64, error) {
 			return 0, ErrTwice
 		}
 	}
-	if !Usable(dir) {
+	if root != "" && !within(root, dir) || !Usable(dir) {
 		q.mu.Unlock()
 		return 0, ErrDir
 	}

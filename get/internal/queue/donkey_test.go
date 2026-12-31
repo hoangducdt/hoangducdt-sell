@@ -51,6 +51,13 @@ func TestAnED2KLinkIsQueuedOnceAndSorted(t *testing.T) {
 	if _, err := q.AddDonkey(link[:len(link)-1]+"h=AB|/", "", ""); !errors.Is(err, ErrTwice) {
 		t.Error(err)
 	}
+	elsewhere := t.TempDir()
+	if err := os.Symlink(elsewhere, filepath.Join(dir, "down", "Music")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.AddDonkey("ed2k://|file|a.mp3|4|1123456789abcdef0123456789abcdef|/", "", ""); !errors.Is(err, ErrDir) {
+		t.Error(err)
+	}
 	if _, err := q.AddDonkey("ed2k://|server|a|1|/", "", ""); !errors.Is(err, ErrLink) {
 		t.Error(err)
 	}

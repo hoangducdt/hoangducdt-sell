@@ -36,6 +36,7 @@ const (
 var (
 	ErrMissing = errors.New("amule")
 	ErrStopped = errors.New("amuled stopped")
+	ErrProxy   = errors.New("edproxy")
 	Lists      = map[string]string{
 		"server.met": "https://upd.emule-security.org/server.met",
 		"nodes.dat":  "https://upd.emule-security.org/nodes.dat",
@@ -58,6 +59,7 @@ type Engine struct {
 	over     chan struct{}
 	rest     *time.Timer
 	gone     map[string]bool
+	busy     map[string]chan struct{}
 
 	poll     sync.Mutex
 	polled   time.Time
@@ -66,7 +68,7 @@ type Engine struct {
 }
 
 func NewEngine(dir string) *Engine {
-	return &Engine{dir: dir, Linger: time.Minute, Lists: Lists, gone: map[string]bool{}}
+	return &Engine{dir: dir, Linger: time.Minute, Lists: Lists, gone: map[string]bool{}, busy: map[string]chan struct{}{}}
 }
 
 func Installed() bool {
@@ -83,7 +85,31 @@ func (e *Engine) incoming() string { return filepath.Join(e.dir, "Incoming") }
 func (e *Engine) Configure(s Settings) {
 	e.mu.Lock()
 	e.settings = s
+	stale := e.stale()
 	e.mu.Unlock()
+	if stale {
+		go e.renew()
+	}
+}
+
+func (e *Engine) stale() bool {
+	return e.alive && (e.settings.Proxy != e.applied.Proxy || e.settings.NoUPnP != e.applied.NoUPnP)
+}
+
+func (e *Engine) renew() {
+	e.life.Lock()
+	defer e.life.Unlock()
+	e.shed()
+}
+
+func (e *Engine) shed() {
+	e.mu.Lock()
+	c, over, stale := e.daemon, e.over, e.stale()
+	e.mu.Unlock()
+	if c != nil && stale {
+		end(c, over)
+		e.dead()
+	}
 }
 
 func fresh(path string) bool {
@@ -186,12 +212,19 @@ func (e *Engine) Acquire(ctx context.Context, client *http.Client) error {
 	if err := os.MkdirAll(e.dir, 0o700); err != nil {
 		return err
 	}
+	if !e.reachable() {
+		return ErrProxy
+	}
 	e.fetchLists(ctx, client)
 	e.life.Lock()
 	defer e.life.Unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if !e.reachable() {
+		return ErrProxy
+	}
+	e.shed()
 	if !e.running() {
 		if err := e.start(ctx); err != nil {
 			return err
@@ -205,6 +238,12 @@ func (e *Engine) Acquire(ctx context.Context, client *http.Client) error {
 	}
 	e.users++
 	return nil
+}
+
+func (e *Engine) reachable() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return proxyFits(e.settings.Proxy)
 }
 
 func (e *Engine) start(ctx context.Context) error {
@@ -379,7 +418,7 @@ func (e *Engine) limit(ctx context.Context) {
 func (e *Engine) Drop(hash string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if len(hash) != 32 {
+	if len(hash) != 32 || e.busy[hash] != nil {
 		return
 	}
 	e.gone[hash] = true
@@ -391,13 +430,40 @@ func (e *Engine) Drop(hash string) {
 }
 
 func (e *Engine) cancel(hash string) {
-	go func() { _, _ = e.command(context.Background(), "cancel "+hash) }()
+	if e.busy[hash] != nil {
+		return
+	}
+	e.busy[hash] = make(chan struct{})
+	go func() {
+		defer e.free(hash)
+		_, _ = e.command(context.Background(), "cancel "+hash)
+	}()
 }
 
-func (e *Engine) keep(hash string) {
+func (e *Engine) hold(ctx context.Context, hash string) error {
+	for {
+		e.mu.Lock()
+		held := e.busy[hash]
+		if held == nil {
+			e.busy[hash] = make(chan struct{})
+			delete(e.gone, hash)
+			e.mu.Unlock()
+			return nil
+		}
+		e.mu.Unlock()
+		select {
+		case <-held:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (e *Engine) free(hash string) {
 	e.mu.Lock()
-	delete(e.gone, hash)
-	e.mu.Unlock()
+	defer e.mu.Unlock()
+	close(e.busy[hash])
+	delete(e.busy, hash)
 }
 
 func (e *Engine) purge() {
@@ -405,12 +471,15 @@ func (e *Engine) purge() {
 		return
 	}
 	temp := filepath.Join(e.dir, "Temp")
-	parts, _ := filepath.Glob(filepath.Join(temp, "*.part.met"))
-	for _, met := range parts {
-		if e.gone[partHash(met)] {
-			files, _ := filepath.Glob(strings.TrimSuffix(met, ".met") + "*")
-			for _, file := range files {
-				os.Remove(file)
+	files, _ := os.ReadDir(temp)
+	for _, met := range files {
+		part, isMet := strings.CutSuffix(met.Name(), ".met")
+		if !isMet || !strings.HasSuffix(part, ".part") || !e.gone[partHash(filepath.Join(temp, met.Name()))] {
+			continue
+		}
+		for _, file := range files {
+			if name := file.Name(); name == part || strings.HasPrefix(name, part+".") {
+				os.Remove(filepath.Join(temp, name))
 			}
 		}
 	}

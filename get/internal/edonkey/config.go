@@ -34,6 +34,14 @@ func flag(on bool) int {
 	return 0
 }
 
+func proxyFits(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Hostname() != "" && (u.Scheme == "http" || strings.HasPrefix(u.Scheme, "socks5"))
+}
+
 func proxyLines(raw string) (lines string, hasUDP bool) {
 	u, err := url.Parse(raw)
 	if raw == "" || err != nil {
@@ -44,10 +52,7 @@ func proxyLines(raw string) (lines string, hasUDP bool) {
 		kind = proxySocks5
 	}
 	if port == "" {
-		port = map[string]string{"http": "80", "https": "443"}[u.Scheme]
-	}
-	if port == "" {
-		port = "1080"
+		port = map[int]string{proxyHTTP: "80", proxySocks5: "1080"}[kind]
 	}
 	password, hasPassword := u.User.Password()
 	return fmt.Sprintf("ProxyEnableProxy=1\nProxyType=%d\nProxyName=%s\nProxyPort=%s\nProxyEnablePassword=%d\nProxyUser=%s\nProxyPassword=%s\n",
