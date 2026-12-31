@@ -38,7 +38,7 @@
 - [ ] `6.160` `MEDIUM` Sell 自己的 Google Drive 集成，复用 OneDrive 守护进程（已与 OneDrive 同时真实运行；Google 应用已内置；还剩自 2026-12-28 起的令牌检查；审计 F 及审查员 1、3 的复审均已完成，已修复 77 / 77 个问题，无未解决的 CRITICAL / HIGH，`gdrive` 组已在安装器中列出：[`6.160.8`](docs/6.160.8-gdrive-audit.Zh.md)） → `docs/6.160-google-drive.Zh.md`
 - [ ] `6.155` `MEDIUM` 通过 `steam://rungameid` 启动 Steam 游戏时黑屏（从 shell 和终端启动均会出现，原因未明）→ `docs/6.155-steam-cold-black-screen.Zh.md`
 - [ ] `6.171` `MEDIUM` Sell 的文件管理器：浏览文件、云盘、文件选择框、压缩包（在 `6.170` 之后） → `docs/6.171-file-manager.Zh.md`
-- [ ] `6.175` `MEDIUM` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp` → `docs/6.175-drop-replaced-packages.Zh.md`
+- [ ] `6.175.1` `MEDIUM` AUR 预编译 `-bin` 软件包：等待首次发布 → `docs/6.175.1-prebuilt-bin.Zh.md`
 - [ ] `6.179` `MEDIUM` Sell 的下载管理器，用于取代 `ghost-downloader-git`：所有子项均已完成；尚需用真实浏览器登录账号和公共 eD2k 网络测试 → `docs/6.179-download-manager.Zh.md`
 - [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 - [ ] `6.172` `LOW` Sell 自己的登录管理器（安全审查已完成，等待实体机试验，服务 + Quickshell 欢迎程序，快速切换用户），与锁屏共用代码；不使用第三方，完成后移除 SDDM → `docs/6.172-greeter.Zh.md`

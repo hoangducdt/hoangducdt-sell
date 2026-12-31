@@ -560,6 +560,7 @@
 - [x] `6.174.2` Sell 文本编辑器核心：标签页、分屏、多光标、超过 100 MB 的文件、未保存文字不丢失（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.2-text-editor-core.Zh.md`
 - [x] `6.174` Sell 文本编辑器的大型工具：18 种编码、在文件和文件夹中查找 / 替换、行 / 列编辑、高亮、折叠、宏、比较、十六进制（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174-text-editor.Zh.md`、`docs/6.174.3-text-editor-tools.Zh.md`
 - [x] `6.174.8` 文本编辑器完整菜单：菜单栏、右键、293 个命令、52 种编码、75 种语言、在文件夹中替换、自定义快捷键（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.8-text-editor-full.Zh.md`
+- [x] `6.175` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp`（2026-12-31；测试 + 只含必需软件包的 Arch 容器） → `docs/6.175-drop-replaced-packages.Zh.md`
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`

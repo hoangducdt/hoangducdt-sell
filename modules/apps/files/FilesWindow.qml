@@ -313,7 +313,7 @@ FloatingWindow {
             t[path] = file + "#" + (++win.thumbRound);
             win.thumbs = t;
         }
-        onDirChanged: dir => { if (dir === win.here) refresh.restart(); }
+        onDirChanged: dir => { if (dir === win.here) { refresh.restart(); rethumb.restart(); } }
     }
     Timer { id: refresh; interval: 300; onTriggered: win.load() }
     Timer { id: rethumb; interval: 2500; onTriggered: win.load() }
