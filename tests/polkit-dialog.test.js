@@ -27,3 +27,13 @@ test("PolkitDialog: a temporarily locked account says how long and takes no pass
     const pill = Q.blocks(src, "InputPill").map(b => b.own).join("\n");
     assert.match(pill, /visible: win\.locked < 0/);
 });
+
+test("a full-screen drawer without a blur region has a solid card, so the text behind it cannot show through", () => {
+    const root = path.join(__dirname, "../modules"), bad = [];
+    for (const f of fs.readdirSync(root, { recursive: true }).filter(f => f.endsWith(".qml"))) {
+        const s = fs.readFileSync(path.join(root, f), "utf8");
+        if (!/^DrawerWindow \{/m.test(s) || /panelCard:/.test(s)) continue;
+        if (Q.blocks(s, "StyledRect").some(b => /anchors\.centerIn: parent/.test(b.own) && /color: Theme\.tint\(Theme\.colors\.m3surfaceContainer/.test(b.own))) bad.push(f);
+    }
+    assert.deepEqual(bad, []);
+});

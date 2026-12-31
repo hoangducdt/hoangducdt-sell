@@ -54,7 +54,7 @@ DrawerWindow {
         width: 420
         height: col.implicitHeight + Theme.padding.extraLarge * 2
         radius: Theme.rounding.extraLarge
-        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+        color: Theme.colors.m3surfaceContainerHigh
 
         ColumnLayout {
             id: col
