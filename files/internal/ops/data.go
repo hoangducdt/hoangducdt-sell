@@ -169,8 +169,48 @@ func looseOrder(dir string) bool {
 			return true
 		}
 	}
+	return overUSB(blockOf(dir), 4)
+}
+
+func blockOf(dir string) string {
 	var st unix.Stat_t
-	return unix.Stat(dir, &st) == nil && overUSB(fmt.Sprintf("/sys/dev/block/%d:%d", unix.Major(st.Dev), unix.Minor(st.Dev)), 4)
+	if unix.Stat(dir, &st) != nil {
+		return ""
+	}
+	dev := st.Dev
+	if unix.Major(dev) == 0 {
+		at, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			return ""
+		}
+		table, err := os.ReadFile("/proc/self/mountinfo")
+		if err != nil || unix.Stat(sourceOf(string(table), at), &st) != nil || st.Mode&unix.S_IFMT != unix.S_IFBLK {
+			return ""
+		}
+		dev = st.Rdev
+	}
+	return fmt.Sprintf("/sys/dev/block/%d:%d", unix.Major(dev), unix.Minor(dev))
+}
+
+var unspace = strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
+
+func sourceOf(table, dir string) string {
+	best, from := "", ""
+	for line := range strings.Lines(table) {
+		left, right, _ := strings.Cut(line, " - ")
+		l, r := strings.Fields(left), strings.Fields(right)
+		if len(l) < 5 || len(r) < 2 {
+			continue
+		}
+		at := unspace.Replace(l[4])
+		if len(at) >= len(best) && (at == dir || strings.HasPrefix(dir, strings.TrimSuffix(at, "/")+"/")) {
+			best, from = at, unspace.Replace(r[1])
+		}
+	}
+	if !strings.HasPrefix(from, "/dev/") {
+		return ""
+	}
+	return from
 }
 
 func overUSB(block string, depth int) bool {

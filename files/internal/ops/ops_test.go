@@ -952,6 +952,26 @@ func TestUSBIsFoundThroughPartitionsAndEncryption(t *testing.T) {
 	}
 }
 
+func TestTheDriveOfAFolderIsFoundWhenItsNumberIsNotADrive(t *testing.T) {
+	table := `43 1 0:35 /@ / rw,noatime shared:1 - btrfs /dev/nvme0n1p2 rw
+58 43 0:57 / /run/media/an/A\\040B rw shared:153 - btrfs /dev/sdb1 rw
+59 58 0:58 / /run/media/an/A\\040B/in rw - btrfs /dev/sdc1 rw
+60 43 0:96 / /home/an/OneDrive rw - fuse.onedrive sell-onedrive rw
+61 43 0:99 / /run/media/an/twice rw - btrfs /dev/sdd1 rw
+62 61 0:98 / /run/media/an/twice rw - btrfs /dev/sde1 rw
+bad line`
+	table = strings.ReplaceAll(table, `\\`, `\`)
+	for dir, want := range map[string]string{
+		"/home/an": "/dev/nvme0n1p2", "/run/media/an/A B": "/dev/sdb1", "/run/media/an/A B/x/y": "/dev/sdb1",
+		"/run/media/an/A B/in/x": "/dev/sdc1", "/run/media/an/A B2": "/dev/nvme0n1p2",
+		"/home/an/OneDrive/x": "", "/run/media/an/twice": "/dev/sde1",
+	} {
+		if got := sourceOf(table, dir); got != want {
+			t.Errorf("%s: %q", dir, got)
+		}
+	}
+}
+
 func TestABigFileGetsItsNameOnAUSBDriveOnlyOnceItIsThere(t *testing.T) {
 	a, _ := two(t)
 	big := put(t, filepath.Join(a, "big"), strings.Repeat("b", settleFrom))
