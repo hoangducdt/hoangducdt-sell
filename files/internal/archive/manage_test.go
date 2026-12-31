@@ -13,6 +13,7 @@ import (
 )
 
 func TestManageListPreviewExtractEditAndIntegrity(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx := context.Background()
 	dir := t.TempDir()
 	f1 := filepath.Join(dir, "hello.txt")
@@ -108,6 +109,7 @@ func TestManageListPreviewExtractEditAndIntegrity(t *testing.T) {
 }
 
 func TestManageWildcardAndDashEntries(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx := context.Background()
 	dir := t.TempDir()
 	fWild := filepath.Join(dir, "a*.txt")
@@ -180,6 +182,7 @@ func TestManageWildcardAndDashEntries(t *testing.T) {
 }
 
 func TestManageExtractSelectedNoSilentOverwrite(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx := context.Background()
 	dir := t.TempDir()
 	f1 := filepath.Join(dir, "one.txt")
@@ -252,6 +255,7 @@ func TestManageExtractSelectedNoSilentOverwrite(t *testing.T) {
 }
 
 func TestManagePreviewStopsEarlyOnLargeEntry(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx := context.Background()
 	dir := t.TempDir()
 	huge := filepath.Join(dir, "huge.bin")
@@ -302,6 +306,7 @@ func put1(t *testing.T, p, text string) string {
 }
 
 func TestBookEveryKind(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	for _, kind := range []struct{ ext, password string }{{".tar", ""}, {".tar.gz", ""}, {".tar.xz", ""}, {".tar.zst", ""}, {".tar.bz2", ""}, {".zip", ""}, {".zip", "mk"}, {".7z", ""}, {".7z", "mk"}} {
 		t.Run(kind.ext+kind.password, func(t *testing.T) {
 			t.Parallel()
@@ -377,6 +382,7 @@ func TestBookEveryKind(t *testing.T) {
 }
 
 func TestBookFailuresKeepTheArchive(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx, dir := t.Context(), t.TempDir()
 	f := put1(t, filepath.Join(dir, "a.txt"), "một")
 	res := (&Task{}).CreateWithOpts(ctx, []string{f}, dir, "kín", ".7z", "mk", CreateOpts{Level: 5, EncryptNames: true})
@@ -413,6 +419,7 @@ func TestBookFailuresKeepTheArchive(t *testing.T) {
 }
 
 func TestBookLoneFile(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx, dir := t.Context(), t.TempDir()
 	f := put1(t, filepath.Join(dir, "a.txt"), "một")
 	if out, err := exec.Command("zstd", "-q", f).CombinedOutput(); err != nil {
@@ -443,6 +450,7 @@ func TestBookLoneFile(t *testing.T) {
 }
 
 func TestBookNote(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	need(t, "7z")
 	at := filepath.Join(t.TempDir(), "n.zip")
 	f, err := os.Create(at)
