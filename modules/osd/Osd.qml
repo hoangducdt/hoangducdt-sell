@@ -117,6 +117,10 @@ PanelWindow {
             win.levelIcon = icon; win.levelImage = image; win.levelLabel = label; win.levelValue = value;
             win.pop("level");
         }
+        function onOsdText(icon, label, value) {
+            win.tInfo = { icon: icon, label: label, value: value, on: true };
+            win.pop("toggle");
+        }
     }
     Connections {
         target: Locks

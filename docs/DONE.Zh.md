@@ -563,7 +563,6 @@
 - [x] `6.174.8` 文本编辑器完整菜单：菜单栏、右键、293 个命令、52 种编码、75 种语言、在文件夹中替换、自定义快捷键（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.8-text-editor-full.Zh.md`
 - [x] `6.175` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp`（2026-12-31；测试 + 只含必需软件包的 Arch 容器） → `docs/6.175-drop-replaced-packages.Zh.md`
 - [x] `6.142` 平铺 / 其他工作区窗口的预览画面，使用 `grim -T` 截取（2026-12-31；测试 + 隐藏的 niri）→ `docs/6.142-window-capture-wait.Zh.md`
-- [x] `6.155` 从 Sell 打开 Steam 游戏不再黑屏：改用链接 `steam://launch/<id>/dialog`（2026-12-31；真机，Steam 未启动时 5/5，运行中 5/5） → `docs/6.155-steam-cold-black-screen.Zh.md`
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`

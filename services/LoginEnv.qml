@@ -11,6 +11,7 @@ Singleton {
     property var delta: ({})
     property real readAt: 0
     property var waiting: []
+    property var opening: null
 
     function refresh(): void {
         if (probe.running || Date.now() - readAt < E.MAX_AGE) return;
@@ -18,6 +19,12 @@ Singleton {
         probe.running = true;
     }
     function launch(spec: var): void {
+        const game = E.steamGame(spec.command);
+        if (game) {
+            ShellState.osdText("sports_esports", I18n.tr("Đang mở game"), "Steam");
+            if (E.stillOpening(root.opening, game, Date.now(), Niri.windows)) return;
+            root.opening = { id: game, at: Date.now() };
+        }
         if (E.launchNow(readAt, Date.now(), probe.running)) { start(spec); return; }
         waiting = waiting.concat([spec]);
         if (!probe.running) { readAt = Date.now(); probe.running = true; }
