@@ -182,15 +182,25 @@ func (c *Client) FormatDisk(objPath, scheme, erase string, g Guard) error {
 	if scheme != "gpt" && scheme != "dos" && scheme != "empty" || !erases[erase] {
 		return ErrInvalid
 	}
-	if _, _, err := c.take(objPath, g); err != nil {
+	snap, b, err := c.take(objPath, g)
+	if err != nil {
 		return err
 	}
-	opts := emptyOpts()
-	opts["tear-down"] = dbus.MakeVariant(true)
+	opts := teardown(snap, b, emptyOpts())
 	if erase != "" {
 		opts["erase"] = dbus.MakeVariant(erase)
 	}
 	return c.at(objPath).Call("org.freedesktop.UDisks2.Block.Format", 0, scheme, opts).Err
+}
+
+func teardown(snap *Snapshot, b *Block, opts map[string]dbus.Variant) map[string]dbus.Variant {
+	for _, x := range append(inside(snap, b), b) {
+		if x.HasFstab || x.HasCrypttab || x.childConf {
+			opts["tear-down"] = dbus.MakeVariant(true)
+			break
+		}
+	}
+	return opts
 }
 
 var erases = map[string]bool{"": true, "zero": true, "ata-secure-erase": true, "ata-secure-erase-enhanced": true}
@@ -236,12 +246,11 @@ func (c *Client) FormatPartition(objPath, fsType, label string, luks bool, passp
 	if err := c.formattable(fsType); err != nil {
 		return err
 	}
-	_, b, err := c.take(objPath, g)
+	snap, b, err := c.take(objPath, g)
 	if err != nil {
 		return err
 	}
-	opts := buildFormatOpts(fsType, label, luks, passphrase, erase, b.IsPartition)
-	opts["tear-down"] = dbus.MakeVariant(true)
+	opts := teardown(snap, b, buildFormatOpts(fsType, label, luks, passphrase, erase, b.IsPartition))
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.Format", 0, fsType, opts).Err
 }
 
@@ -282,11 +291,11 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 }
 
 func (c *Client) DeletePartition(objPath string, g Guard) error {
-	if _, _, err := c.take(objPath, g); err != nil {
+	snap, b, err := c.take(objPath, g)
+	if err != nil {
 		return err
 	}
-	opts := emptyOpts()
-	opts["tear-down"] = dbus.MakeVariant(true)
+	opts := teardown(snap, b, emptyOpts())
 	return c.at(objPath).Call("org.freedesktop.UDisks2.Partition.Delete", 0, opts).Err
 }
 

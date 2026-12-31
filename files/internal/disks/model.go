@@ -108,6 +108,7 @@ type Block struct {
 	IsContained         bool     `json:"isContained"`
 	Fstab               *Fstab   `json:"fstab,omitempty"`
 	fstabDirs           []string
+	childConf           bool
 	HasFstab            bool   `json:"hasFstab"`
 	HasCrypttab         bool   `json:"hasCrypttab"`
 	Names               []Name `json:"names,omitempty"`
@@ -449,6 +450,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			if enc, ok := ifaces["org.freedesktop.UDisks2.Encrypted"]; ok {
 				b.IsEncrypted = true
 				b.CleartextDevice = objPathVal(enc, "CleartextDevice")
+				b.childConf = hasConfigKind(enc["ChildConfiguration"], "fstab") || hasConfigKind(enc["ChildConfiguration"], "crypttab")
 			}
 			if sw, ok := ifaces["org.freedesktop.UDisks2.Swapspace"]; ok {
 				b.IsSwap = true
