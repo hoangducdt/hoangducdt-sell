@@ -154,6 +154,7 @@ type hub struct {
 	q        *queue.Queue
 	conns    map[chan []byte]net.Conn
 	last     time.Time
+	home     bool
 	shutting bool
 }
 
@@ -184,6 +185,9 @@ func (h *hub) obey(o order) any {
 	var err error
 	switch o.Op {
 	case "list":
+		h.mu.Lock()
+		h.home = true
+		h.mu.Unlock()
 		return h.list()
 	case "add":
 		dir := ""
@@ -377,6 +381,12 @@ func (h *hub) shut() {
 	}
 }
 
+func (h *hub) atHome() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.home
+}
+
 func (h *hub) quiet() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -472,6 +482,9 @@ func hold(self string) (renew bool, err error) {
 			go h.serve(c)
 		}
 	}()
+	quit := make(chan bool, 1)
+	icon := &sign{h: h, quit: quit}
+	defer icon.away()
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	tick := time.NewTicker(tickTime)
@@ -482,6 +495,10 @@ func hold(self string) (renew bool, err error) {
 	for n := 1; ; n++ {
 		select {
 		case <-stop:
+			return false, nil
+		case <-quit:
+			h.send(map[string]any{"ev": "bye"})
+			time.Sleep(200 * time.Millisecond)
 			return false, nil
 		case <-tick.C:
 		}
@@ -495,8 +512,11 @@ func hold(self string) (renew bool, err error) {
 		if n%10 == 0 && (moving || q.Unsaved()) {
 			q.Save()
 		}
+		if n%4 == 1 {
+			icon.keep(moving || h.atHome())
+		}
 		if !moving {
-			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() {
+			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() && !icon.held() {
 				return false, nil
 			}
 			continue

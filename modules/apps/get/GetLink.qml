@@ -41,6 +41,7 @@ Item {
                 const m = D.parse(line);
                 if (!m) return;
                 if (m.ev === "jobs") { root.jobs = m.jobs || []; root.settings = m.settings; root.unsaved = m.unsaved === true; root.after = m.after || ""; root.leaving = m.leaving || 0; root.ready = true; root.falls = 0; }
+                else if (m.ev === "bye") Qt.quit();
                 else if (m.ev === "tick") root.jobs = D.ticked(root.jobs, m.jobs);
                 else if (m.ev === "looked") root.looked(m);
                 else if (m.ev === "files") root.filed(m);
@@ -49,7 +50,7 @@ Item {
             }
         }
         onStarted: {
-            write(JSON.stringify({ op: "set", words: { done: I18n.tr("Đã tải xong"), failed: I18n.tr("Tải không xong") } }) + "\n" + JSON.stringify({ op: "list" }) + "\n");
+            write(JSON.stringify({ op: "set", words: { done: I18n.tr("Đã tải xong"), failed: I18n.tr("Tải không xong"), name: I18n.tr("Tải xuống"), idle: I18n.tr("Không có lượt tải nào đang chạy"), busy: I18n.tr("Đang tải"), open: I18n.tr("Mở Tải xuống"), folder: I18n.tr("Mở thư mục tải về"), pauseAll: I18n.tr("Tạm dừng tất cả"), resumeAll: I18n.tr("Tiếp tục tất cả"), quit: I18n.tr("Thoát") } }) + "\n" + JSON.stringify({ op: "list" }) + "\n");
             const l = root.pending;
             root.pending = [];
             root.started = true;

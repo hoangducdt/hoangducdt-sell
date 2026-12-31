@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -52,5 +53,35 @@ func TestADamagedKeyIsNotReplacedInSilence(t *testing.T) {
 	os.WriteFile(filepath.Join(state, "extension-key.pem"), []byte("x"), 0o600)
 	if _, _, err := pack("../browser", state); err == nil {
 		t.Fatal("packed with a new identity")
+	}
+}
+
+func TestFirefoxGetsAFormThatMayReadSitesWithoutAsking(t *testing.T) {
+	state := t.TempDir()
+	if _, _, err := pack("../browser", state); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.OpenReader(filepath.Join(state, "extension.xpi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	f, err := z.Open("manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var m struct {
+		Version     int            `json:"manifest_version"`
+		Permissions []string       `json:"permissions"`
+		Button      map[string]any `json:"browser_action"`
+		Background  map[string]any `json:"background"`
+		Hosts       []string       `json:"host_permissions"`
+	}
+	if err := json.NewDecoder(f).Decode(&m); err != nil {
+		t.Fatal(err)
+	}
+	if m.Version != 2 || !slices.Contains(m.Permissions, "https://*/*") || !slices.Contains(m.Permissions, "http://*/*") || m.Button == nil || m.Background["service_worker"] != nil || m.Hosts != nil {
+		t.Fatalf("%+v", m)
 	}
 }

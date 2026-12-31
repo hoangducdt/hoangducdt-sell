@@ -20,19 +20,46 @@ for a in "$@"; do
     n=$((n + 1))
 done
 export SELL_APP_ARGC="$n"
-if [ "$app" = edit ]; then
-    call() { timeout 5 qs ipc -p "$repo/app-edit.qml" call editor "$@" 2>/dev/null; }
-    if [ "$(call raise)" = ok ]; then
-        for ((i = 0; i < n; i++)); do v="SELL_APP_ARG$i"; [ "$(call openFile "${!v}")" = ok ] || break; done
-        [ "$i" -lt "$n" ] || exit 0
-    fi
-fi
-if [ "$app" = get ]; then
-    call() { timeout 5 qs ipc -p "$repo/app-get.qml" call downloads "$@" 2>/dev/null; }
-    if [ "$(call raise)" = ok ]; then
-        for ((i = 0; i < n; i++)); do v="SELL_APP_ARG$i"; call add "${!v}" >/dev/null; done
-        exit 0
-    fi
+other=""
+claim() {
+    local f="${XDG_RUNTIME_DIR:-}/sell-$app.pid" pid
+    [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -w "$XDG_RUNTIME_DIR" ] || return 0
+    exec 9>> "$f"
+    flock -w 5 9 || { exec 9>&-; return 0; }
+    pid="$(cat "$f")"
+    if [[ "$pid" =~ ^[0-9]+$ ]] && alive "$pid"; then other="$pid"; exec 9>&-; return 1; fi
+    printf '%s' "$$" > "$f"
+    exec 9>&-
+}
+alive() {
+    local line
+    [ "$1" != "$$" ] && line="$({ tr '\0' ' ' < "/proc/$1/cmdline"; } 2>/dev/null)" || return 1
+    [[ "$line" =~ app(\.sh\ $app|-$app\.qml)(\ |$) ]]
+}
+if [ "$app" = edit ] || [ "$app" = get ]; then
+    given=0
+    call() { timeout 5 qs ipc -p "$repo/app-$app.qml" call "$@" 2>/dev/null; }
+    hand() {
+        if [ "$app" = edit ]; then
+            [ "$(call editor raise)" = ok ] || return 1
+            for ((; given < n; given++)); do v="SELL_APP_ARG$given"; [ "$(call editor openFile "${!v}")" = ok ] || return 1; done
+        else
+            [ "$(call downloads raise)" = ok ] || return 1
+            for ((; given < n; given++)); do v="SELL_APP_ARG$given"; call downloads add "${!v}" >/dev/null; done
+        fi
+    }
+    hand && exit 0
+    until claim; do
+        for ((tries = 0; tries < 40; tries++)); do
+            hand && exit 0
+            alive "$other" || break
+            sleep 0.25
+        done
+        [ "$tries" -lt 40 ] || break
+    done
+    left=0
+    for ((i = given; i < n; i++)); do v="SELL_APP_ARG$i"; export "SELL_APP_ARG$left=${!v}"; left=$((left + 1)); done
+    export SELL_APP_ARGC="$left"
 fi
 if [ "$app" = play ] && [ "$n" -gt 0 ]; then
     call() { timeout 5 qs ipc --pid "$pid" call player "$@" 2>/dev/null; }

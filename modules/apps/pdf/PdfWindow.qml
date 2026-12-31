@@ -424,7 +424,7 @@ FloatingWindow {
             self: "dev.hoangducdt.sell.pdf"
             anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.small }
             handlers: win.handlers
-            onPicked: id => { win.pickerOn = false; const a = V.launchArgv(id, win.file); if (a) Quickshell.execDetached(a); }
+            onPicked: id => { win.pickerOn = false; const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này")); if (a) Quickshell.execDetached(a); }
         }
         StyledRect {
             visible: win.note !== "" || win.hint !== ""

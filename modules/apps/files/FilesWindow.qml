@@ -261,6 +261,7 @@ FloatingWindow {
         id: store
         path: Paths.stateDir + "/files-tabs.json"
         blockLoading: true
+        blockWrites: true
         printErrors: false
         atomicWrites: true
     }
@@ -344,8 +345,6 @@ FloatingWindow {
             else if (ctrl && k === Qt.Key_A) win.pickState = FB.pickAll(win.shown);
             else if (k === Qt.Key_Escape && win.pickState.sel.length) win.pickState = FB.pickNone();
             else if (ctrl && shift && win.viewKeys.indexOf(k) >= 0) win.viewMode = ["xl", "large", "medium", "small", "list", "details"][win.viewKeys.indexOf(k) % 6];
-            else if (ctrl && k === Qt.Key_1) win.viewMode = "large";
-            else if (ctrl && k === Qt.Key_2) win.viewMode = "details";
             else if (ctrl && k >= Qt.Key_1 && k <= Qt.Key_8) win.set(FB.activate(win.tabSet, k - Qt.Key_1));
             else return;
             e.accepted = true;

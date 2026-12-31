@@ -46,6 +46,23 @@ func signer(path string) (*rsa.PrivateKey, error) {
 	return key, errors.Join(err, out.Sync(), out.Close())
 }
 
+func forFirefox(m map[string]any) error {
+	may, ok := m["permissions"].([]any)
+	sites, ok2 := m["host_permissions"].([]any)
+	back, ok3 := m["background"].(map[string]any)
+	if !ok || !ok2 || !ok3 || m["action"] == nil {
+		return errors.New("the manifest lacks permissions, background or action")
+	}
+	m["manifest_version"] = 2
+	m["permissions"] = append(may, sites...)
+	m["browser_action"] = m["action"]
+	delete(back, "service_worker")
+	for _, k := range []string{"host_permissions", "action", "key", "minimum_chrome_version"} {
+		delete(m, k)
+	}
+	return nil
+}
+
 func zipped(dir string, public []byte) (body []byte, version string, err error) {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
@@ -72,6 +89,8 @@ func zipped(dir string, public []byte) (body []byte, version string, err error) 
 			version, _ = m["version"].(string)
 			if public != nil {
 				m["key"] = base64.StdEncoding.EncodeToString(public)
+			} else if err := forFirefox(m); err != nil {
+				return err
 			}
 			if raw, err = json.MarshalIndent(m, "", "  "); err != nil {
 				return err

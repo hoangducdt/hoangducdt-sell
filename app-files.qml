@@ -5,5 +5,8 @@ import Quickshell
 import "modules/apps/files"
 
 ShellRoot {
-    FilesWindow { onClosed: Qt.quit() }
+    FilesWindow {
+        id: win
+        onClosed: { win.save(); Qt.quit(); }
+    }
 }

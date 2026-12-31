@@ -311,7 +311,7 @@ FloatingWindow {
         onFileAsked: { tools.visible = false; win.choose(); }
         onJumpAsked: ms => { win.seek(ms); tools.visible = false; }
         onSectionChanged: if (section === "with" && win.local) { probe.command = V.infoArgv(win.file); probe.rerun(); }
-        onAppAsked: id => { const a = V.launchArgv(id, win.file); if (a) { core.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
+        onAppAsked: id => { const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này")); if (a) { core.put("pause", true); Quickshell.execDetached(a); } tools.visible = false; }
     }
     function queueAsk(what: string, a: var, b: var): void {
         if (what === "pick") core.put("playlist-pos", a);
@@ -557,7 +557,7 @@ FloatingWindow {
             handlers: win.handlers
             onPicked: id => {
                 win.pickerOn = false;
-                const a = V.launchArgv(id, win.file);
+                const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này"));
                 if (a) { core.put("pause", true); Quickshell.execDetached(a); }
             }
         }

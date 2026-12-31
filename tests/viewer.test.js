@@ -194,3 +194,46 @@ test("app names carry no brand suffix", () => {
         for (const line of fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(x => /^Name(\[|=)/.test(x)))
             assert.doesNotMatch(line, /Sell/i, f);
 });
+
+test("open with: one row for each app that can open the file, with its id and name, without the app itself", () => {
+    const M = require("../lib/mimeapps.js");
+    const apps = [{ id: "org.b", name: "B" }, { id: "org.a", name: "A" }, { id: "org.hid", name: "H", noDisplay: true }, { id: "me", name: "Me" }, { id: "org.no", name: "N" }];
+    assert.deepEqual(M.openers(apps, ["org.a.desktop", "me.desktop", "org.hid.desktop"].concat(["org.b.desktop", "org.a.desktop"]), "me").map(a => [a.id, a.name]), [["org.a", "A"], ["org.b", "B"]]);
+});
+
+test("open with: an entry in a subfolder is found by its id; a failure is told", () => {
+    const d = sandbox();
+    try {
+        fs.mkdirSync(path.join(d, "data/applications/sub"), { recursive: true });
+        fs.writeFileSync(path.join(d, "data/applications/sub/x.desktop"), "");
+        fs.writeFileSync(path.join(d, "gio"), '#!/bin/sh\nprintf "%s|" "$@"\n[ -z "$BAD" ]\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "notify-send"), '#!/bin/sh\nprintf "NOTE:%s|" "$@"\n', { mode: 0o755 });
+        const env = { PATH: d + ":" + process.env.PATH, XDG_DATA_HOME: path.join(d, "data"), XDG_DATA_DIRS: "/none" };
+        const run = (id, more) => { const a = V.launchArgv(id, "/p/a", "không mở"); return spawnSync(a[0], a.slice(1), { encoding: "utf8", env: Object.assign({}, env, more) }).stdout; };
+        assert.equal(run("sub-x"), `launch|${d}/data/applications/sub/x.desktop|/p/a|`);
+        assert.match(run("sub-x", { BAD: "1" }), /NOTE:không mở\|$/);
+        assert.match(run("gone"), /^NOTE:.*NOTE:không mở\|$/);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("app.sh: two files opened at the same moment go to one editor, also while it is still starting", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash
+if [ "$1" = ipc ]; then
+    [ -e "${d}/ready" ] || exit 1
+    case "$*" in *" raise") echo ok ;; *" openFile "*) echo "\${@: -1}" >> "${d}/handed"; echo ok ;; esac
+    exit 0
+fi
+echo "$SELL_APP_ARG0" >> "${d}/started"
+sleep 1; touch "${d}/ready"; sleep 4
+`, { mode: 0o755 });
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d };
+        const go = f => new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "edit", f], { env, stdio: "ignore" }).on("exit", r));
+        await Promise.all([go("/a.txt"), go("/b.txt")]);
+        const lines = f => fs.readFileSync(path.join(d, f), "utf8").trim().split("\n");
+        assert.equal(lines("started").length, 1);
+        assert.deepEqual(lines("started").concat(lines("handed")).sort(), ["/a.txt", "/b.txt"]);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});

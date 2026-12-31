@@ -139,7 +139,7 @@ Item {
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
                     font.family: Theme.monoFamily
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fontSize.small
                     color: root.binary ? Theme.colors.m3onSurfaceVariant : Theme.colors.m3onSurface
                 }
             }

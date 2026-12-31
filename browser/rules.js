@@ -1,5 +1,7 @@
 "use strict";
 
+const api = globalThis.chrome?.runtime?.getManifest?.().manifest_version === 2 ? globalThis.browser : globalThis.chrome;
+
 const SellRules = (() => {
     const web = (link) => {
         try { return ["http:", "https:"].includes(new URL(link).protocol); } catch { return false; }
@@ -36,12 +38,13 @@ const SellRules = (() => {
         };
     };
 
-    const streamKind = (link, type) => {
+    const streamKind = (link, type, piece) => {
         const t = String(type || "").split(";")[0].trim().toLowerCase();
         let path = "";
         try { path = new URL(link).pathname.toLowerCase(); } catch { return ""; }
         if (/mpegurl$/.test(t) || /\.m3u8$/.test(path)) return "list";
         if (t === "application/dash+xml" || /\.mpd$/.test(path)) return "list";
+        if (piece || /\/videoplayback$/.test(path)) return "";
         if (/^(video|audio)\//.test(t) && !/\.(ts|m4s|aac|vtt)$/.test(path) && t !== "video/mp2t" && t !== "video/iso.segment") return "file";
         return "";
     };
@@ -50,7 +53,7 @@ const SellRules = (() => {
 
     const bestStream = (list, frame) => {
         const near = list.filter((x) => x.frame === frame), from = near.length ? near : list;
-        return from.find((x) => x.kind === "list") || from.findLast((x) => x.kind === "file") || null;
+        return from.find((x) => x.kind === "list") || from.findLast((x) => x.kind === "file" && x.film) || null;
     };
 
     const videoWish = (direct, stream, page) => {
@@ -67,6 +70,8 @@ const SellRules = (() => {
 
     const leaf = (name) => String(name || "").split(/[\\/]/).pop();
 
+    const titleFor = (wish, tab) => (wish.media && wish.url !== tab?.url ? leaf(tab?.title) : "");
+
     const host = (link) => { try { return new URL(link).hostname; } catch { return ""; } };
 
     const streamName = (link) => {
@@ -82,9 +87,23 @@ const SellRules = (() => {
         return size <= 0 || size >= settings.smallest;
     };
 
-    const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [], skip: [] };
+    const boxes = ["", "mp4", "mkv", "webm"], sounds = ["", "mp3", "m4a", "opus", "flac", "wav"], usual = [2160, 1440, 1080, 720, 480, 360];
 
-    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, host, streamName, takes, defaults };
+    const heights = (found) => {
+        const real = (found?.heights || []).filter((h) => Number.isInteger(h) && h > 0);
+        return [...new Set(real.length ? real : usual)].sort((a, b) => b - a);
+    };
+
+    const mediaOf = (s) => {
+        const q = Number(s.quality) || 0, m = {};
+        if (q) m.quality = q;
+        if (q < 0) { if (sounds.includes(s.sound) && s.sound) m.sound = s.sound; } else if (boxes.includes(s.box) && s.box) m.box = s.box;
+        return m;
+    };
+
+    const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [], skip: [], quality: 0, box: "", sound: "" };
+
+    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, titleFor, host, streamName, takes, boxes, sounds, usual, heights, mediaOf, defaults };
 })();
 
 if (typeof module !== "undefined") module.exports = SellRules;

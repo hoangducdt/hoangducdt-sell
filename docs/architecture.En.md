@@ -80,9 +80,9 @@ mindmap
     files/
       sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
     get/
-      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer
+      sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer · tray: system tray icon over D-Bus
     browser/
-      Manifest V3 browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
+      Manifest V3 (the Firefox build is packed as V2) browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
     night/
       sell-night – night light over the wlr-gamma-control protocol · way: Wayland · colour: temperature to colour table · plan: the schedule
     clip/

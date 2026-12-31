@@ -76,7 +76,13 @@ FloatingWindow {
             return picked.length;
         }
         const plain = sheet === "add" && !video && extras.visible ? { name: l.length === 1 ? rename.text.trim() : "", visit: D.headers(headers.text) || {}, login: login } : {};
-        for (const url of l) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: dir, pick: true } : one ? { op: "add", url: url, dir: dir, media: how, name: rename.text.trim() } : Object.assign({ op: "add", url: url, hash: l.length === 1 ? hash : "", dir: dir }, plain));
+        if (one && !D.isTorrent(l[0])) link.send({ op: "add", url: l[0], dir: dir, media: how, name: rename.text.trim() });
+        else for (const m of D.plainAdds(l, hash, dir, plain)) link.send(m);
+        return l.length;
+    }
+    function give(text: string): int {
+        const l = D.links(text);
+        for (const m of D.plainAdds(l, "", "")) link.send(m);
         return l.length;
     }
     function begin(text: string): void { sheet = "add"; video = false; address.text = text; into = ""; sum.text = ""; rename.text = ""; headers.text = ""; login = ""; more = false; focusAddress(); }
@@ -115,7 +121,7 @@ FloatingWindow {
     function toggle(): void { const j = current(); if (j) { const a = D.actions(j); ask(j, a.includes("resume") ? "resume" : a[0]); } }
     function pickDir(then: var): void { FilePicker.pick({ title: I18n.tr("Chọn thư mục tải về"), folder: true, start: (into || link.settings.dir) + "/" }, p => { if (p) then(p); }); }
 
-    Component.onCompleted: { for (const url of given) link.send(D.isTorrent(url) ? { op: "add", url: url, dir: "", pick: true } : { op: "add", url: url, hash: "", dir: "" }); keys.forceActiveFocus(); }
+    Component.onCompleted: { for (const m of D.plainAdds(given, "", "")) link.send(m); keys.forceActiveFocus(); }
     function seekNow(): void { seeking = true; seek.field.forceActiveFocus(); seek.field.selectAll(); }
     function leaveSeek(): void { seeking = false; seek.text = ""; keys.forceActiveFocus(); }
     function noticeCopy(text: string): void {
@@ -171,7 +177,7 @@ FloatingWindow {
     IpcHandler {
         target: "downloads"
         function raise(): string { raiser.running = true; return "ok"; }
-        function add(url: string): string { return win.add(url, "", "") ? "ok" : "no"; }
+        function add(url: string): string { return win.give(url) ? "ok" : "no"; }
         function act(id: int, what: string): string { win.ask(link.jobs.find(j => j.id === id), what); return "ok"; }
         function set(settings: string): string { try { link.send(Object.assign(JSON.parse(settings), { op: "set" })); return "ok"; } catch (e) { return "no"; } }
         function sheetAdd(url: string, asVideo: bool): string { win.begin(url); win.video = asVideo; return "ok"; }
@@ -294,6 +300,7 @@ FloatingWindow {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
                 text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.seeking && seek.text ? I18n.tr("Không có mục nào khớp") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
             }
+            StyledText { visible: !link.failure && link.ready && !win.seeking && win.view === "all"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Nút tải trên trang web: tiện ích đã được đặt sẵn cho Firefox, Edge và Brave. Đóng hẳn trình duyệt rồi mở lại; Edge và Brave hỏi một lần thì bấm bật. Trên video, đưa chuột vào khung hình để thấy nút.") }
             Chip { visible: link.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: link.restart() }
         }
         Rectangle { visible: drop.containsDrag; anchors.fill: parent; color: "transparent"; border.width: 3; border.color: Theme.colors.m3primary }

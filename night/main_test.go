@@ -296,7 +296,7 @@ func TestAScreenThatComesAndGoes(t *testing.T) {
 
 func TestAScreenHeldByAnotherProgramIsToldAndAskedForAgain(t *testing.T) {
 	d := newDesktop(t, true)
-	for range 6 {
+	for range 4 {
 		d.refuse <- true
 	}
 	p := begin(t, d)

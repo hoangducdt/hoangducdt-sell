@@ -22,6 +22,7 @@ Item {
     signal opDone(var msg)
     signal opError(string op, string code, string message)
 
+    function restart(): void { failure = ""; dead = false; proc.running = true; }
     function send(line: string): void {
         if (!line) return;
         if (dead) { opError("", "failed", I18n.tr("Chương trình nền đã dừng")); return; }

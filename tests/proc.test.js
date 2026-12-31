@@ -45,7 +45,7 @@ test("a notify-send argv built outside notifyArgv escapes its body", () => {
     const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..");
     const files = require("child_process").execFileSync("git", ["ls-files", "*.qml", "lib/*.js", "services/*.js"], { cwd: root, encoding: "utf8" }).split("\n").filter(f => f && f !== "lib/proc.js" && f !== "lib/i18n.js");
     const own = /./;
-    const ok = { "lib/drives.js": /&amp;/, "config/Config.qml": /Proc\.escBody\(/, "lib/ai.js": /sell-chat-|"\$f"/, "services/Events.qml": /Proc\.escBody\(/,
+    const ok = { "lib/viewer.js": /notify-send -a "Hoàng Đức Sell" -- "\$3"/, "lib/drives.js": /&amp;/, "config/Config.qml": /Proc\.escBody\(/, "lib/ai.js": /sell-chat-|"\$f"/, "services/Events.qml": /Proc\.escBody\(/,
         "services/NextSteps.qml": own, "services/Welcome.qml": own, "services/Screenshot.qml": own };
     const bad = [];
     for (const f of files) {

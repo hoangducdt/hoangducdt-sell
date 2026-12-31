@@ -750,6 +750,12 @@ func (q *Queue) List() ([]View, Settings) {
 	return out, s
 }
 
+func (q *Queue) Words() map[string]string {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.settings.Words
+}
+
 func (q *Queue) Tick(passed time.Duration) []View {
 	q.mu.Lock()
 	defer q.mu.Unlock()
