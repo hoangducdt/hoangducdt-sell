@@ -46,7 +46,7 @@
 
 ## 5. Audit fixes
 
-- [ ] `4.43` `HIGH` Four-party review before v1.0.5: fix the agreed items (sell + dot) → `docs/4.43-review-v105.En.md`
+- [ ] `4.44` `LOW` Leftovers of the v1.0.5 review: load Performance tabs one by one, bandwidth limiters, failed-recording notice, partial stamp → `docs/4.44-review-leftovers.En.md`
 
 ## 6. Optimization & pre-release verification
 

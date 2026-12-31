@@ -46,7 +46,7 @@
 
 ## 5. Sửa lỗi audit
 
-- [ ] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5: sửa các mục đã chốt (sell + dot) → `docs/4.43-review-v105.md`
+- [ ] `4.44` `LOW` Việc còn lại của đợt rà soát v1.0.5: nạp từng tab Hiệu năng, giới hạn băng thông, báo quay màn hình lỗi, dấu ghi dở → `docs/4.44-review-leftovers.md`
 
 ## 6. Tối ưu & Kiểm định trước Release
 
