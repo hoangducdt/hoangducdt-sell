@@ -125,6 +125,7 @@ type Visit struct {
 	Page   string `json:"page,omitempty"`
 	Agent  string `json:"agent,omitempty"`
 	Cookie string `json:"cookie,omitempty"`
+	Shared string `json:"shared,omitempty"`
 	More   string `json:"more,omitempty"`
 }
 
@@ -133,6 +134,9 @@ func (v Visit) Valid() bool {
 		if len(s) > 64<<10 || strings.ContainsFunc(s, control) {
 			return false
 		}
+	}
+	if _, ok := readShared(v.Shared); !ok {
+		return false
 	}
 	return validHeaders(v.More) && (v.Page == "" || ValidLink(v.Page))
 }
@@ -365,6 +369,8 @@ func ProxyClient(proxy string) *http.Client {
 			return errUnsafe
 		}
 		keepHeadersHome(r, via[0])
+		scopeCookies(r, via[0])
+		tellReferer(r, via[0].Header.Get("Referer"))
 		return nil
 	}}
 }
@@ -395,12 +401,8 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 	if f.Visit.Agent != "" {
 		r.Header.Set("User-Agent", f.Visit.Agent)
 	}
-	if f.Visit.Page != "" {
-		r.Header.Set("Referer", f.Visit.Page)
-	}
-	if f.Visit.Cookie != "" {
-		r.Header.Set("Cookie", f.Visit.Cookie)
-	}
+	tellReferer(r, f.Visit.Page)
+	r = withCookies(r, f.Visit)
 	r = withHeaders(r, f.Visit.More)
 	r.Header.Set("Accept-Encoding", "identity")
 	if from >= 0 {

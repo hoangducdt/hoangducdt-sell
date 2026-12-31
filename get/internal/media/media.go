@@ -110,8 +110,8 @@ func common(f fetch.File, dir string) ([]string, error) {
 	if f.Visit.Agent != "" {
 		args = append(args, "--user-agent", f.Visit.Agent)
 	}
-	if f.Visit.Page != "" {
-		args = append(args, "--referer", f.Visit.Page)
+	if fetch.Referer(f.Visit.Page, f.URL) != "" {
+		args = append(args, "--referer", fetch.Origin(f.Visit.Page))
 	}
 	if f.Visit.Cookie != "" {
 		path, err := cookieFile(dir, f)

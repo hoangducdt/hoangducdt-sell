@@ -37,6 +37,13 @@ test("a download is left to the browser when Sell could not repeat it", () => {
     assert.equal(R.streamName("https://v.example/a/m%20x.m3u8?k=1"), "m x.m3u8");
 });
 
+test("cookies: only those of the whole domain may follow a redirect to another server", () => {
+    assert.equal(R.cookieShared([{ name: "own", value: "1", domain: "www.example.com", hostOnly: true, path: "/" },
+        { name: "shared", value: "2", domain: ".example.com", hostOnly: false, path: "/", secure: false },
+        { name: "safe", value: "4", domain: "example.com", hostOnly: false, path: "/files", secure: true },
+        { name: "odd", value: "a\tb", domain: ".example.com", hostOnly: false, path: "/" }]), "example.com\t/files\t1\tsafe=4\nexample.com\t/\t\tshared=2");
+});
+
 test("cookies: the most exact path wins", () => {
     assert.equal(R.cookieLine([{ name: "a", value: "1", path: "/" }, { name: "a", value: "2", path: "/p" }, { name: "b", value: "3", path: "/" }]), "a=2; b=3");
 });
