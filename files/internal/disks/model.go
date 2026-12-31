@@ -35,6 +35,8 @@ type SmartInfo struct {
 	Supported       bool        `json:"supported"`
 	Kind            string      `json:"kind"`
 	Failing         bool        `json:"failing"`
+	Unread          bool        `json:"unread,omitempty"`
+	Off             bool        `json:"off,omitempty"`
 	TempC           int         `json:"tempC"`
 	PowerOnHours    uint64      `json:"powerOnHours"`
 	BadSectors      int64       `json:"badSectors"`
@@ -353,6 +355,8 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 						Supported:       true,
 						Kind:            "ata",
 						Failing:         boolVal(ata, "SmartFailing"),
+						Unread:          !boolVal(ata, "SmartEnabled") || u64Val(ata, "SmartUpdated") == 0,
+						Off:             !boolVal(ata, "SmartEnabled"),
 						TempC:           tempC,
 						PowerOnHours:    u64Val(ata, "SmartPowerOnSeconds") / 3600,
 						BadSectors:      i64Val(ata, "SmartNumBadSectors"),
@@ -377,6 +381,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 					Supported:       true,
 					Kind:            "nvme",
 					Failing:         crit,
+					Unread:          u64Val(nvme, "SmartUpdated") == 0,
 					TempC:           tempC,
 					PowerOnHours:    u64Val(nvme, "SmartPowerOnHours"),
 					SelftestStatus:  strVal(nvme, "SmartSelftestStatus"),

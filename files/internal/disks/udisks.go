@@ -195,8 +195,9 @@ func (c *Client) FormatDisk(objPath, scheme, erase string, g Guard) error {
 
 var erases = map[string]bool{"": true, "zero": true, "ata-secure-erase": true, "ata-secure-erase-enhanced": true}
 
-func buildFormatOpts(fsType, label string, luks bool, passphrase string, erase string) map[string]dbus.Variant {
+func buildFormatOpts(fsType, label string, luks bool, passphrase string, erase string, partition bool) map[string]dbus.Variant {
 	opts := emptyOpts()
+	opts["update-partition-type"] = dbus.MakeVariant(partition)
 	if label != "" {
 		opts["label"] = dbus.MakeVariant(label)
 	}
@@ -239,9 +240,8 @@ func (c *Client) FormatPartition(objPath, fsType, label string, luks bool, passp
 	if err != nil {
 		return err
 	}
-	opts := buildFormatOpts(fsType, label, luks, passphrase, erase)
+	opts := buildFormatOpts(fsType, label, luks, passphrase, erase, b.IsPartition)
 	opts["tear-down"] = dbus.MakeVariant(true)
-	opts["update-partition-type"] = dbus.MakeVariant(b.IsPartition)
 	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Block.Format", 0, fsType, opts).Err
 }
 
@@ -274,7 +274,7 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 	if err := c.formattable(fsType); err != nil {
 		return "", err
 	}
-	fopts := buildFormatOpts(fsType, label, luks, passphrase, erase)
+	fopts := buildFormatOpts(fsType, label, luks, passphrase, erase, true)
 	if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartitionAndFormat", 0, offset, size, partType, name, opts, fsType, fopts).Store(&created); err != nil {
 		return "", err
 	}
@@ -492,11 +492,13 @@ func (c *Client) RepairFS(objPath string, g Guard) (bool, error) {
 	return ok, err
 }
 
-func (c *Client) TakeOwnership(objPath string) error {
+func (c *Client) TakeOwnership(objPath string, inside bool) error {
 	if _, _, err := c.writableBlock(objPath); err != nil {
 		return err
 	}
-	return c.conn.Object(udisksBus, dbus.ObjectPath(objPath)).Call("org.freedesktop.UDisks2.Filesystem.TakeOwnership", 0, emptyOpts()).Err
+	opts := emptyOpts()
+	opts["recursive"] = dbus.MakeVariant(inside)
+	return c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.TakeOwnership", 0, opts).Err
 }
 
 func (c *Client) Unlock(objPath, passphrase string) (string, error) {
@@ -629,6 +631,11 @@ func (c *Client) SmartTest(drivePath, kind string) error {
 		iface = "org.freedesktop.UDisks2.NVMe.Controller"
 	}
 	switch kind {
+	case "enable":
+		if d.Smart.Kind != "ata" {
+			return ErrUnsupported
+		}
+		return c.at(drivePath).Call(iface+".SmartSetEnabled", 0, true, emptyOpts()).Err
 	case "abort":
 		return c.at(drivePath).Call(iface+".SmartSelftestAbort", 0, emptyOpts()).Err
 	case "short", "extended":
