@@ -190,9 +190,7 @@ func (c *Cast) drop(s *session, stop bool) {
 		return
 	}
 	delete(c.sessions, s.handle)
-	if p := c.passes[s.pass]; p != nil {
-		p.closed = time.Now()
-	}
+	delete(c.passes, s.pass)
 	mutter := s.mutter
 	close(s.over)
 	c.mu.Unlock()
@@ -212,6 +210,12 @@ func (x closer) Close(sender dbus.Sender) *dbus.Error {
 	if x.s.owner != string(sender) {
 		return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"not your session"})
 	}
+	x.c.mu.Lock()
+	if p := x.c.passes[x.s.pass]; p != nil {
+		p.closed = time.Now()
+		x.s.pass = ""
+	}
+	x.c.mu.Unlock()
 	x.c.drop(x.s, true)
 	return nil
 }
@@ -234,11 +238,10 @@ func (c *Cast) handOn(s *session, app string, picked []Source) string {
 	code := rand.Text()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.sessions[s.handle] != s {
-		p.closed = time.Now()
+	if c.sessions[s.handle] == s {
+		s.pass = code
+		c.passes[code] = p
 	}
-	s.pass = code
-	c.passes[code] = p
 	return code
 }
 

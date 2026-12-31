@@ -268,6 +268,38 @@ func TestABrowserPreviewIsHandedOnOnceWithoutASecondQuestion(t *testing.T) {
 	end()
 }
 
+func TestStoppingTheShareFromOutsideKillsThePass(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+	code, res := x.cast(opts)
+	if code != 0 {
+		t.Fatal(code)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	gone := make(chan *dbus.Signal, 4)
+	if err := x.c.AddMatchSignal(dbus.WithMatchInterface(sessionInterface)); err != nil {
+		t.Fatal(err)
+	}
+	x.c.Signal(gone)
+	if err := n.c.Emit("/org/gnome/Mutter/ScreenCast/Session/u1", mutterSession+".Closed"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the app was not told")
+	}
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	opts["restore_data"] = dbus.MakeVariant(back)
+	if code, _ = x.cast(opts); code != 0 || share.asked() != 2 {
+		t.Fatal("shared again without asking after the user pressed stop", code, share.asked())
+	}
+}
+
 func TestAPassEndsSoonAfterItsPreviewAndIsForOneApp(t *testing.T) {
 	now := time.Now()
 	fresh := func() *Cast {
