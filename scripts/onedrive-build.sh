@@ -92,7 +92,7 @@ mv -f "$bindir/.sell-drive.new" "$bin"
 ln -sfn sell-drive "$bindir/.sell-onedrive.new"
 mv -fT "$bindir/.sell-onedrive.new" "$old_bin"
 
-install -Dm 0644 "$src/integrations/nautilus/sell_drive.py" "$ext"
+if command -v nautilus >/dev/null 2>&1; then install -Dm 0644 "$src/integrations/nautilus/sell_drive.py" "$ext"; else rm -f "$ext"; fi
 rm -f "$old_ext" "$emblems"/sell-onedrive-*.svg
 mkdir -p "$emblems"
 for f in "$src"/integrations/emblems/sell-drive-*.svg; do install -m 0644 "$f" "$emblems/"; done

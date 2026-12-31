@@ -63,7 +63,7 @@ mindmap
       audioports · audiometer · perfextra · editdiff · playengine · playconvert · playlan · downloads · filearchive – pure logic for audio, performance, diff, player, downloads, archives
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – shared helpers of user scripts
-      app – opens one of Sell's apps · diff – opens 2/3-file or folder diff and acts as Git difftool / mergetool · browser-link – install / remove Native Messaging & browser extension package · audio-meter.py – live per-stream VU meter via parec · desktop-entries – the apps' application entries and icons
+      app – opens one of Sell's apps · diff – opens 2/3-file or folder diff and acts as Git difftool / mergetool · browser-link – install / remove Native Messaging & browser extension package · audio-meter.py – live per-stream VU meter via parec · desktop-entries – the apps' application entries, icons and the Show in folder service, run through show-files
       fps-layer-build · fps-listen – Game HUD: build the layer, listen on the socket · pad-rumble – gamepad rumble test · pad-read – read the gamepad for the tester alone · mouse-dpi – reads a Razer mouse's DPI level
       onedrive-build – build sell-drive, install the Nautilus menu and two user services: OneDrive, Google Drive
       files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · night-build – build sell-night · go-build: Go build with the user's go settings turned off, shared; takes a prebuilt binary in bin/ that matches the source · prebuild: prebuilds sell-files, sell-clip, sell-get, sell-night, sell-drive for the packages · login-build, login-look, login-ctl – build the login manager, collect UI files and install the manager
@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – C Vulkan layer measuring FPS, draws nothing · built by scripts/fps-layer-build.sh
     files/
-      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
+      sell-files – the file manager's Go helper, line-by-line JSON over stdin / stdout · listing: listing, natural name order · ops: copy, move, rename through a temporary file · watch: change watching · thumbs: freedesktop thumbnails inside bwrap · cloud: cloud drive state, keep / free up, links · portal: a file chooser for every app over D-Bus FileChooser · show: Show in folder, D-Bus FileManager1 · archive: create, extract and manage archives, archive.Book through bsdtar / 7z inside bwrap · lan: DLNA / Chromecast discovery, SSDP, mDNS and local HTTP streaming · mpris: the player's MPRIS name · disks: drives through UDisks2
     get/
       sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer · tray: system tray icon over D-Bus
     browser/
@@ -151,7 +151,7 @@ flowchart TD
     APPF -->|"gio trash; undo: scripts/trash-restore.sh reads .trashinfo"| TRASH["freedesktop trash"]
     APPF -->|"Share (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Nearby devices, Bluetooth, email"]
     APPF -->|"eject from the sidebar: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab with user)"| DRV["USB and network drives"]
-    XDP["xdg-desktop-portal (GTK, Qt, Electron, Flatpak apps)"] -->|"FileChooser over D-Bus: sell-files portal opens app-files.qml in chooser mode (SELL_PICK); on / off: scripts/file-portal.sh; on failure forwards to the gnome / gtk backend"| APPF
+    XDP["xdg-desktop-portal (GTK, Qt, Electron, Flatpak apps)"] -->|"FileChooser over D-Bus: sell-files portal opens app-files.qml in chooser mode (SELL_PICK); on / off: scripts/file-portal.sh; on failure forwards to the gtk / gnome backend"| APPF
     FM["files/ sell-files: Go helper"] -->|"freedesktop thumbnails, makers run inside bwrap"| TH["~/.cache/thumbnails/"]
     FM -->|"per-item state: xattrs user.sell.state / pinned (only on FUSE); keep, free up; links over onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM

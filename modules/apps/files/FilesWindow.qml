@@ -87,6 +87,7 @@ FloatingWindow {
     }
     function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
     property string wantPick: ""
+    property var toShow: FB.showList(Quickshell.env("SELL_SHOW") || "")
     readonly property var takenNames: entries.map(e => e.n)
     function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
     function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
@@ -278,6 +279,11 @@ FloatingWindow {
             if (win.wantPick) {
                 const i = list.findIndex(x => x.p === win.wantPick);
                 if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
+            }
+            if (win.toShow.length) {
+                const there = win.toShow.filter(p => list.some(x => x.p === p));
+                if (there.length) win.pickState = { sel: there, anchor: -1 };
+                if (!partial || there.length) win.toShow = [];
             }
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
             win.freshDir = false;

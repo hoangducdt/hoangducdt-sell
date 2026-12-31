@@ -24,7 +24,7 @@ const (
 	version          = uint32(4)
 )
 
-var SystemBackends = []string{"org.freedesktop.impl.portal.desktop.gnome", "org.freedesktop.impl.portal.desktop.gtk"}
+var SystemBackends = []string{"org.freedesktop.impl.portal.desktop.gtk", "org.freedesktop.impl.portal.desktop.gnome"}
 
 type Rule struct {
 	Kind    uint32

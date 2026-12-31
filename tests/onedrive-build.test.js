@@ -20,6 +20,7 @@ echo "cache GOMODCACHE=$GOMODCACHE GOCACHE=$GOCACHE GOPATH=$GOPATH" >> "${d}/cal
 [ "$FAIL_GO" = 1 ] && { echo "main.go:1: syntax error" >&2; exit 1; }
 while [ $# -gt 0 ]; do [ "$1" = -o ] && { printf '#!/bin/sh\\necho sell-onedrive\\n' > "$2"; chmod +x "$2"; }; shift; done
 `, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "nautilus"), "#!/bin/sh\n", { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${d}/calls"\n[ "$2" = is-active ] && [ "$ACTIVE" = 1 ] && exit 0\n[ "$2" = is-active ] && exit 3\n[ "$2" = try-restart ] && [ "$FAIL_RESTART" = 1 ] && exit 1\nexit 0\n`, { mode: 0o755 });
     return d;
 }

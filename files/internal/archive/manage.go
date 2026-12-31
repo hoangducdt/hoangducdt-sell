@@ -312,7 +312,7 @@ func parseNote(raw []byte) string {
 }
 
 func (b *Book) Note(ctx context.Context) string {
-	if _, ok := b.lone(); ok || b.tarred() || b.check() != nil {
+	if _, ok := b.lone(); ok || b.tarred() || b.check() != nil || strings.EqualFold(filepath.Ext(b.Path), ".iso") {
 		return ""
 	}
 	var raw bytes.Buffer

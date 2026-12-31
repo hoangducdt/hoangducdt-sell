@@ -294,13 +294,14 @@ function odSandbox(state, buildExit = 0) {
     return Object.assign(s, { run });
 }
 
-test("install.sh --groups onedrive: go (required) / fuse3 / nautilus-python / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
+test("install.sh --groups onedrive: go (required) / fuse3 / xdg-user-dirs (folder backup — audit 6.159.10 F-17), the build, the service turned on", () => {
     const s = odSandbox("missing");
     try {
         const r = s.run("--yes", "--groups", "onedrive");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         const calls = s.calls();
-        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3.*nautilus-python.*xdg-user-dirs/);
+        assert.doesNotMatch(calls, /nautilus/);
+        assert.match(calls, /pacman -S --needed --noconfirm .*\bgo\b(.*\n)*.*fuse3.*xdg-user-dirs/);
         assert.match(calls, /^od-build $/m);
         assert.match(calls, /systemctl --user enable --now sell-onedrive\.service/);
         assert.match(calls, /^sudo -k\n(?:.*\n)*?od-build $/m);
@@ -591,12 +592,12 @@ test("install.sh --uninstall: the Sell file chooser is handed back to the system
     const on = sandbox({ "file-portal": '[ "$1" = status ] && echo on; exit 0' });
     try {
         assert.equal(on.run("--uninstall").status, 0);
-        assert.match(on.calls(), /^file-portal off$/m);
+        assert.match(on.calls(), /^file-portal remove$/m);
     } finally { fs.rmSync(on.d, { recursive: true, force: true }); }
     const off = sandbox();
     try {
         assert.equal(off.run("--uninstall").status, 0);
-        assert.doesNotMatch(off.calls(), /^file-portal off$/m);
+        assert.doesNotMatch(off.calls(), /^file-portal remove$/m);
     } finally { fs.rmSync(off.d, { recursive: true, force: true }); }
 });
 

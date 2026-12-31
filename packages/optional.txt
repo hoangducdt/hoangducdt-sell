@@ -50,13 +50,12 @@ bubblewrap
 ## fingerprint | Mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd; python-gobject để xoá một ngón)
 fprintd
 python-gobject
-## onedrive | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus
+## onedrive | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong trình quản lý tệp
 go
 fuse3
-nautilus-python
 xdg-user-dirs
 # gdrive: the same program and packages as onedrive (install.sh lists them for it)
-## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus; Docs / Sheets / Slides mở trong trình duyệt
+## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong trình quản lý tệp; Docs / Sheets / Slides mở trong trình duyệt
 ## cliphist | Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell
 cliphist
 ## disks | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS

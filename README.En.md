@@ -131,7 +131,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `pdf` | Sell's PDF viewer (poppler-glib, python-gobject, python-cairo), files are read in a sandbox (bubblewrap) |
 | `torrent` | Sell's download manager: torrents and magnet links (libtorrent-rasterbar) |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
-| `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
+| `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a file manager menu (go, fuse3) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
 | `ed2k` | Sell downloads: eD2k file links (aMule runs in the background) |
 | `cliphist` | the old clipboard history: only needed to keep an old history not yet moved to the Sell clipboard store |
@@ -192,7 +192,7 @@ dependencies, the optional groups its `optdepends`. The PKGBUILD lives in the re
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + install (pulls in the dependencies)
 hoangducdt-sell-setup       # once per user: links ~/.config/quickshell/hoangducdt, autostart in niri, services
-hoangducdt-sell-setup --groups onedrive   # (optional) OneDrive: installs fuse3, nautilus-python; sell-drive comes with the package
+hoangducdt-sell-setup --groups onedrive   # (optional) OneDrive: installs fuse3; sell-drive comes with the package
 ```
 
 The `-bin` package before it is on the AUR: download `PKGBUILD-hoangducdt-sell-bin` from the GitHub release page, save it as

@@ -21,7 +21,7 @@ function rig(opts = {}) {
     fs.writeFileSync(p("data", "dbus-1", "services", "other.service"), "keep");
     const env = {
         PATH: process.env.PATH, HOME: p("home"), XDG_DATA_HOME: p("data"), XDG_CONFIG_HOME: p("config"), XDG_CONFIG_DIRS: p("etcxdg"),
-        XDG_CURRENT_DESKTOP: opts.desktop ?? "niri", SELL_PORTAL_SYSROOT: sys, SELL_FILES_BINDIR: p("bin"), SYSTEMCTL: p("systemctl"),
+        XDG_CURRENT_DESKTOP: opts.desktop ?? "niri", SELL_PORTAL_SYSROOT: sys, SELL_FILES_BINDIR: p("bin"), SYSTEMCTL: p("systemctl"), SELL_FILES_BUILD: p("build"), SELL_PORTAL_NAUTILUS: opts.nautilus ?? "sh",
     };
     const run = (...args) => spawnSync("bash", [SCRIPT, ...args], { encoding: "utf8", env });
     const read = (...a) => fs.readFileSync(p(...a), "utf8");
@@ -43,7 +43,7 @@ test("file-portal on: Sell's own portal folder first for the portal service, the
     assert.match(r.read(...PORTAL, "portals", "sell.portal"), /^DBusName=org\.freedesktop\.impl\.portal\.desktop\.sell$/m);
     assert.match(r.read(...PORTAL, "portals", "sell.portal"), /^Interfaces=org\.freedesktop\.impl\.portal\.FileChooser$/m);
     const conf = r.read(...PORTAL, "niri-portals.conf");
-    assert.match(conf, /^org\.freedesktop\.impl\.portal\.FileChooser=sell;gnome;gtk;$/m);
+    assert.match(conf, /^org\.freedesktop\.impl\.portal\.FileChooser=sell;gtk;gnome;$/m);
     assert.match(conf, /^org\.freedesktop\.impl\.portal\.Access=gtk;$/m);
     assert.match(conf, /^default=gnome;gtk;$/m);
     const svc = r.read(...SERVICE);
@@ -105,5 +105,50 @@ test("file-portal: a folder name the unit file cannot carry safely is refused; u
     assert.equal(odd.status, 3);
     assert.equal(odd.stdout.trim(), "blocked:path");
     assert.equal(r.run("maybe").status, 2);
+    r.done();
+});
+
+test("file-portal auto: on by itself at the first start, untouched after that, never against the user's choice; remove leaves no choice behind", () => {
+    const r = rig(), once = "--user daemon-reload\n--user try-restart xdg-desktop-portal.service\n";
+    assert.equal(r.run("auto").stdout.trim(), "on");
+    assert.equal(r.run("auto").stdout.trim(), "on");
+    assert.equal(r.calls(), once);
+    r.run("off");
+    assert.equal(r.run("auto").stdout.trim(), "off");
+    assert.ok(!r.has(...SERVICE));
+    r.run("on");
+    r.run("remove");
+    assert.ok(!r.has(...SERVICE));
+    assert.equal(r.run("auto").stdout.trim(), "on");
+    fs.rmSync(r.p("bin", "sell-files"));
+    r.run("remove");
+    assert.equal(r.run("auto").stdout.trim(), "blocked:nobinary");
+    assert.match(r.read(...PORTAL, "niri-portals.conf"), /^org\.freedesktop\.impl\.portal\.FileChooser=gtk;/m, "without Sell's helper the GTK chooser answers, not the one that needs Nautilus");
+    const before = r.calls();
+    r.run("auto");
+    assert.equal(r.calls(), before, "no restart at every login");
+    fs.writeFileSync(r.p("build"), `#!/bin/bash\nprintf '#!/bin/sh\\n' > "${r.p("bin", "sell-files")}"; chmod +x "${r.p("bin", "sell-files")}"\n`);
+    assert.equal(r.run("auto").stdout.trim(), "on", "a clean install builds the helper first");
+    r.done();
+});
+
+test("no app that Sell replaced is installed by Sell", () => {
+    for (const f of ["required.txt", "optional.txt"]) {
+        const names = fs.readFileSync(path.join(__dirname, "..", "packages", f), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]);
+        for (const n of names) assert.doesNotMatch(n, /^(nautilus.*|gnome-disk-utility|micro|ark|file-roller|loupe|papers|evince|vlc|pavucontrol|meld|mission-center|ghost-downloader.*|gnome-text-editor|gnome-system-monitor)$/, f);
+    }
+});
+
+test("file-portal off without Nautilus: the system's choice is the GTK chooser, since the GNOME one needs Nautilus", () => {
+    const r = rig({ nautilus: "no-such-program" });
+    r.run("auto");
+    assert.equal(r.run("off").stdout.trim(), "off");
+    assert.equal(r.run("status").stdout.trim(), "off");
+    assert.match(r.read(...PORTAL, "niri-portals.conf"), /FileChooser=gtk;/);
+    assert.equal(r.run("auto").stdout.trim(), "off");
+    assert.equal(r.run("on").stdout.trim(), "on");
+    assert.match(r.read(...PORTAL, "niri-portals.conf"), /FileChooser=sell;gtk;gnome;/);
+    r.run("remove");
+    assert.ok(!r.has(...DROPIN) && !r.has("data", "hoangducdt", "portal"));
     r.done();
 });

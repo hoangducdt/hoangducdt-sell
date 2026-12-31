@@ -7,5 +7,6 @@ QT_LOGGING_RULES="qt.accessibility.atspi.warning=false${QT_LOGGING_RULES:+;$QT_L
 export QT_LOGGING_RULES
 "$(dirname "$0")/qs-prune.sh" 2>/dev/null
 [ $# -gt 0 ] || (setsid "$(dirname "$0")/browser-link.sh" >/dev/null 2>&1 &)
+[ $# -gt 0 ] || (setsid "$(dirname "$0")/file-portal.sh" auto >/dev/null 2>&1 &)
 [ $# -gt 0 ] || set -- -n -c hoangducdt
 exec qs "$@"

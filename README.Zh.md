@@ -112,7 +112,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `pdf` | Sell 的 PDF 阅读器（poppler-glib、python-gobject、python-cairo），在沙箱中读取文件（bubblewrap） |
 | `torrent` | Sell 的下载器：种子和磁力链接（libtorrent-rasterbar） |
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
-| `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
+| `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、文件管理器菜单（go、fuse3） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
 | `ed2k` | Sell 下载器：eD2k 文件链接（aMule 在后台运行） |
 | `cliphist` | 旧式剪贴板历史：只在保留尚未迁移到 Sell 剪贴板存储的旧历史时需要 |
@@ -166,7 +166,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # 构建 + 安装（拉取依赖）
 hoangducdt-sell-setup       # 每个用户一次：链接 ~/.config/quickshell/hoangducdt、在 niri 中自动启动、服务
-hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 fuse3、nautilus-python；sell-drive 已随软件包提供
+hoangducdt-sell-setup --groups onedrive   # （可选）OneDrive：安装 fuse3；sell-drive 已随软件包提供
 ```
 
 `-bin` 软件包上架 AUR 之前：从 GitHub 发布页下载 `PKGBUILD-hoangducdt-sell-bin`，在空文件夹中保存为

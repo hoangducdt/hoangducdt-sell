@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: scripts/file-portal.sh on|off|status" >&2; exit 2; }
+usage() { echo "usage: scripts/file-portal.sh on|off|auto|remove|status" >&2; exit 2; }
 [ $# -eq 1 ] || usage
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 sys="${SELL_PORTAL_SYSROOT:-}"
@@ -12,6 +12,7 @@ base="$data/hoangducdt/portal"
 portal_dir="$base/xdg-desktop-portal"
 dropin="$cfg/systemd/user/xdg-desktop-portal.service.d/hoangducdt-sell.conf"
 service="$data/dbus-1/services/org.freedesktop.impl.portal.desktop.sell.service"
+kept_off="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/file-portal.off"
 chooser="org.freedesktop.impl.portal.FileChooser"
 
 desktops() {
@@ -61,6 +62,7 @@ conf_for() {
         { lines[++n] = $0 }
         END {
             pick = old != "" ? old : def != "" ? def : "*;"
+            if (old == "" && (";" pick ";") ~ /;gnome;/) { gsub(/(gtk|gnome);?/, "", pick); pick = "gtk;gnome;" pick }
             if (pick !~ /;$/) pick = pick ";"
             added = 0
             for (i = 1; i <= n; i++) {
@@ -71,24 +73,40 @@ conf_for() {
         }' "$src"
 }
 
+write_dropin() {
+    mkdir -p "$(dirname "$dropin")"
+    # shellcheck disable=SC2016
+    printf '[Service]\nExecStart=\nExecStart=/bin/sh -c '\''XDG_DATA_DIRS="$$1:$${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" exec %s'\'' sh %s\n' "$(portal_bin)" "$base" > "$dropin"
+}
+
+gtk_only() {
+    local d
+    [ ! -f "$dropin" ] || [ -f "$service" ] || return 0
+    rm -f -- "$service" "$portal_dir/portals/sell.portal"
+    mkdir -p "$portal_dir"
+    while read -r d; do
+        conf_for "$d" | sed "s/^\($chooser=\)sell;/\1gtk;/" > "$portal_dir/$d-portals.conf"
+    done < <(desktops)
+    write_dropin
+    restart
+}
+
 restart() {
     "$systemctl_cmd" --user daemon-reload
     "$systemctl_cmd" --user try-restart xdg-desktop-portal.service
 }
 
 turn_on() {
-    local why pb d
+    local why d
     why="$(blocked)"
     [ -z "$why" ] || { echo "blocked:$why"; exit 3; }
-    pb="$(portal_bin)"
-    mkdir -p "$portal_dir/portals" "$(dirname "$dropin")" "$(dirname "$service")"
+    mkdir -p "$portal_dir/portals" "$(dirname "$service")"
     printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.sell\nInterfaces=%s\n' "$chooser" > "$portal_dir/portals/sell.portal"
     while read -r d; do
         conf_for "$d" > "$portal_dir/$d-portals.conf"
     done < <(desktops)
     printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.sell\nExec=%s portal --app %s\n' "$bin" "$repo/scripts/app.sh" > "$service"
-    # shellcheck disable=SC2016
-    printf '[Service]\nExecStart=\nExecStart=/bin/sh -c '\''XDG_DATA_DIRS="$$1:$${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" exec %s'\'' sh %s\n' "$pb" "$base" > "$dropin"
+    write_dropin
     restart
     echo on
 }
@@ -101,8 +119,16 @@ turn_off() {
 }
 
 case "$1" in
-    on) turn_on ;;
-    off) turn_off ;;
+    on) rm -f -- "$kept_off"; turn_on ;;
+    off) mkdir -p "$(dirname "$kept_off")"; : > "$kept_off"; turn_off
+        if ! command -v "${SELL_PORTAL_NAUTILUS:-nautilus}" > /dev/null && [[ "$(blocked)" =~ ^(nobinary)?$ ]]; then gtk_only; fi ;;
+    auto)
+        if [ -e "$kept_off" ]; then echo off; exit 0; fi
+        [ -x "$bin" ] || bash "${SELL_FILES_BUILD:-$repo/scripts/files-build.sh}" > /dev/null 2>&1 || true
+        [ "$(blocked)" != nobinary ] || gtk_only
+        if installed && [ -z "$(blocked)" ] && grep -qxF "Exec=$bin portal --app $repo/scripts/app.sh" "$service"; then echo on
+        else turn_on; fi ;;
+    remove) turn_off ;;
     status)
         if installed; then echo on
         else
