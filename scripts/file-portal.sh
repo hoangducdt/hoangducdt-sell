@@ -129,11 +129,12 @@ retire_old() {
     [[ "$pid" =~ ^[0-9]+$ ]] || return 0
     exe="$(readlink "/proc/$pid/exe")" || return 0
     [ "$exe" = "$bin (deleted)" ] || return 0
-    kill "$pid" 2> /dev/null || return 0
     changed=1
+    kill "$pid" 2> /dev/null || true
     for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || return 0; sleep 0.05; done
-    [ "$(readlink "/proc/$pid/exe")" != "$exe" ] || kill -KILL "$pid" 2> /dev/null || return 0
+    [ "$(readlink "/proc/$pid/exe")" != "$exe" ] || kill -KILL "$pid" 2> /dev/null || true
     for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || return 0; sleep 0.05; done
+    [ "$(readlink "/proc/$pid/exe")" != "$exe" ]
 }
 
 turn_on() {
@@ -141,11 +142,11 @@ turn_on() {
     why="$(blocked)"
     [ -z "$why" ] || { echo "blocked:$why"; exit 3; }
     changed=0
+    retire_old || { echo "blocked:stuck"; exit 3; }
     put "$portal_dir/portals/sell.portal" "$(printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.sell\nInterfaces=%s' "$(interfaces)")"
     write_confs "$1"
     put "$service" "$(printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.sell\nExec=%s portal --app %s' "$bin" "$repo/scripts/app.sh")"
     write_dropin
-    retire_old
     [ "$changed" = 0 ] || restart
 }
 

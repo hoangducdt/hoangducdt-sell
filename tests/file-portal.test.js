@@ -27,7 +27,7 @@ function rig(opts = {}) {
     const read = (...a) => fs.readFileSync(p(...a), "utf8");
     const has = (...a) => fs.existsSync(p(...a));
     const calls = () => (has("calls") ? read("calls") : "");
-    return { root, p, run, read, has, calls, done: () => fs.rmSync(root, { recursive: true }) };
+    return { root, p, env, run, read, has, calls, done: () => fs.rmSync(root, { recursive: true }) };
 }
 
 const DROPIN = ["config", "systemd", "user", "xdg-desktop-portal.service.d", "hoangducdt-sell.conf"];
@@ -168,6 +168,26 @@ test("file-portal auto: an old helper that ignores the request to stop is ended 
         fs.renameSync(bin + ".new", bin);
         assert.equal(r.run("auto").stdout.trim(), "on");
         assert.equal(await Promise.race([gone, new Promise(done => setTimeout(done, 3000, "still there"))]), "SIGKILL");
+    } finally { old.kill("SIGKILL"); r.done(); }
+});
+
+test("file-portal auto: an old helper that cannot be ended is reported, nothing is written or restarted, and the next start tries again", () => {
+    const r = rig(), bin = r.p("bin", "sell-files"), { spawn } = require("node:child_process");
+    fs.copyFileSync("/usr/bin/sleep", bin);
+    const old = spawn(bin, ["60"]);
+    fs.writeFileSync(r.p("busctl"), `#!/bin/sh\necho "u ${old.pid}"\n`, { mode: 0o755 });
+    try {
+        fs.copyFileSync("/usr/bin/sleep", bin + ".new");
+        fs.renameSync(bin + ".new", bin);
+        r.env["BASH_FUNC_kill%%"] = "() { return 1; }";
+        const stuck = r.run("auto");
+        assert.equal(stuck.stdout.trim(), "blocked:stuck");
+        assert.equal(stuck.status, 3);
+        assert.equal(r.calls(), "");
+        assert.ok(!r.has(...SERVICE));
+        delete r.env["BASH_FUNC_kill%%"];
+        assert.equal(r.run("auto").stdout.trim(), "on");
+        assert.match(r.calls(), /try-restart/);
     } finally { old.kill("SIGKILL"); r.done(); }
 });
 
