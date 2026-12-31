@@ -13,7 +13,7 @@ Singleton {
     readonly property bool hidesBars: active && !!state.hideBars
 
     function apply(v: var): void {
-        if (v.dnd !== undefined && v.dnd !== Notifs.dnd) Config.set("notifications.dnd", v.dnd);
+        if (v.dnd !== undefined && v.dnd !== Notifs.dnd) Notifs.setDnd(v.dnd, "focus");
     }
     function adopt(s: var): void {
         state = s;

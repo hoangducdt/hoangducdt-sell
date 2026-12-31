@@ -60,28 +60,35 @@ Singleton {
         return "";
     }
 
-    function toggleDnd(): void {
+    readonly property string dndFrom: Nf.dndWay(Config.get("notifications.dndBy", ""))
+    readonly property real dndSince: Config.get("notifications.dndSince", 0)
+    function setDnd(on: bool, way: string): void {
+        if (on) { Config.set("notifications.dndBy", way); Config.set("notifications.dndSince", Date.now()); }
+        console.info("[sell] do not disturb:", on ? "on" : "off", way);
+        Config.set("notifications.dnd", on);
+    }
+    function toggleDnd(way: string): void {
         Config.set("notifications.dndUntil", 0);
-        Config.set("notifications.dnd", !dnd);
+        setDnd(!dnd, way);
     }
     onDndChanged: if (!dnd && dndUntil > 0) Qt.callLater(() => Config.set("notifications.dndUntil", 0))
     readonly property real dndUntil: Config.get("notifications.dndUntil", 0)
     property string dndChoice: ""
     property real clock: Date.now()
     readonly property int dndLeft: dnd && dndUntil > clock ? Math.ceil((dndUntil - clock) / 60000) : 0
-    function setDndFor(choice: var): void {
+    function setDndFor(choice: var, way: string): void {
         const until = Nf.dndUntil(choice, Date.now(), quietCfg.to);
         dndChoice = String(choice);
         clock = Date.now();
         Config.set("notifications.dndUntil", until);
-        Config.set("notifications.dnd", true);
+        setDnd(true, way);
     }
     Timer {
         running: root.dnd && root.dndUntil > 0
         interval: 30000; repeat: true; triggeredOnStart: true
         onTriggered: {
             root.clock = Date.now();
-            if (root.clock >= root.dndUntil) { Config.set("notifications.dndUntil", 0); Config.set("notifications.dnd", false); }
+            if (root.clock >= root.dndUntil) { Config.set("notifications.dndUntil", 0); root.setDnd(false, "timer"); }
         }
     }
     readonly property int maxToasts: Config.get("notifications.maxToasts", 5)

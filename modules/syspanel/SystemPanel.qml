@@ -428,11 +428,11 @@ DrawerWindow {
                             label: I18n.tr("Không làm phiền")
                             sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : ""
                             checked: Notifs.dnd
-                            onToggled: Notifs.toggleDnd()
+                            onToggled: Notifs.toggleDnd("panel")
                             hasDetails: true
                             detailsIcon: "timer"
                             detailsTooltip: I18n.tr("Không làm phiền trong một khoảng")
-                            onDetails: Notifs.setDndFor(Nf.dndNext(Notifs.dnd && Notifs.dndUntil > 0 ? (Notifs.dndChoice === "morning" ? "morning" : parseInt(Notifs.dndChoice)) : ""))
+                            onDetails: Notifs.setDndFor(Nf.dndNext(Notifs.dnd && Notifs.dndUntil > 0 ? (Notifs.dndChoice === "morning" ? "morning" : parseInt(Notifs.dndChoice)) : ""), "panel")
                         }
                     }
                     Component {

@@ -27,7 +27,7 @@ Singleton {
 
     function current(): var { return { dnd: Notifs.dnd, caffeine: Idle.caffeine, profile: PowerProfile.current }; }
     function apply(v: var): void {
-        if (v.dnd !== undefined && v.dnd !== Notifs.dnd) Config.set("notifications.dnd", v.dnd);
+        if (v.dnd !== undefined && v.dnd !== Notifs.dnd) Notifs.setDnd(v.dnd, "game");
         if (v.caffeine !== undefined) Idle.setCaffeine(v.caffeine, 0);
         if (v.profile && v.profile !== PowerProfile.current) PowerProfile.set(v.profile);
     }

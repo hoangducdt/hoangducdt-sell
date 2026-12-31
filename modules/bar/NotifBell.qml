@@ -11,7 +11,7 @@ BarChip {
     text: b.text
     active: Notifs.dnd
     onClicked: m => {
-        if (m.button === Qt.RightButton) Notifs.toggleDnd();
+        if (m.button === Qt.RightButton) Notifs.toggleDnd("bell");
         else ShellState.openSyspanel("notifs");
     }
     HoverHandler { id: hover }

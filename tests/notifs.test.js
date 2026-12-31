@@ -329,3 +329,23 @@ test("actionAt picks the Nth button action, 1-based, skipping the default one", 
     assert.deepEqual(N.buttonActions({}), []);
     assert.deepEqual(N.buttonActions("ab"), []);
 });
+
+test("who turned Do Not Disturb on is known, and the bell of an app shows its state now", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    assert.equal(N.dndWay("bell"), "Chuột phải vào chuông");
+    assert.equal(N.dndWay("key"), "Phím tắt hoặc lệnh");
+    assert.equal(N.dndWay("???"), "");
+    assert.equal(N.dndWay("constructor"), "");
+    const used = [["modules/bar/NotifBell.qml", "bell"], ["shell.qml", "key"], ["modules/syspanel/SystemPanel.qml", "panel"], ["modules/syspanel/NotificationHistory.qml", "list"], ["modules/launcher/Launcher.qml", "launcher"],
+        ["modules/settings/pages/NotifPowerPage.qml", "settings"], ["services/Ai.qml", "ai"], ["services/GameMode.qml", "game"], ["services/Focus.qml", "focus"]];
+    for (const [f, way] of used) {
+        const s = read(f);
+        assert.ok(s.includes('"' + way + '")'), f);
+        assert.doesNotMatch(s, /toggleDnd\(\);|toggleDnd\(\) \}|Config\.set\("notifications\.dnd"/, f);
+        assert.notEqual(N.dndWay(way), "", way);
+    }
+    assert.deepEqual(N.muteButton(false), { icon: "notifications", tip: "Tắt tiếng ứng dụng này 1 giờ" });
+    assert.deepEqual(N.muteButton(true), { icon: "notifications_off", tip: "Bật lại thông báo của ứng dụng này" });
+    assert.match(read("modules/syspanel/NotificationHistory.qml"), /visible: Notifs\.dnd\n[\s\S]*Không làm phiền đang bật[\s\S]*I18n\.tr\("Tắt"\)/);
+});

@@ -24,7 +24,9 @@ test("imChanged: only a real switch pops the OSD (not startup, not the tray goin
 test("toggleInfo: icon, label (Vietnamese, I18n.tr'd in QML), value, on", () => {
     assert.deepEqual(O.toggleInfo("touchpad", true), { icon: "touchpad_mouse", label: "Touchpad", value: "Tắt", on: false });
     assert.deepEqual(O.toggleInfo("touchpad", false), { icon: "touchpad_mouse", label: "Touchpad", value: "Bật", on: true });
-    assert.deepEqual(O.toggleInfo("dnd", true), { icon: "do_not_disturb_on", label: "Không làm phiền", value: "Bật", on: true });
+    assert.equal(O.toggleInfo("dnd", true, "Phím tắt hoặc lệnh").from, "Phím tắt hoặc lệnh");
+    assert.equal(O.toggleInfo("dnd", false, "Phím tắt hoặc lệnh").from, "");
+    assert.deepEqual(O.toggleInfo("dnd", true), { icon: "do_not_disturb_on", label: "Không làm phiền", value: "Bật", on: true, from: "" });
     assert.deepEqual(O.toggleInfo("caffeine", false), { icon: "coffee", label: "Giữ màn hình sáng", value: "Tắt", on: false });
     assert.deepEqual(O.toggleInfo("airplane", true), { icon: "airplanemode_active", label: "Chế độ máy bay", value: "Bật", on: true });
     assert.deepEqual(O.toggleInfo("airplane", false).icon, "airplanemode_inactive");

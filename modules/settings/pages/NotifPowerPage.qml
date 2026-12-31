@@ -21,7 +21,7 @@ ColumnLayout {
             SectionTitle { text: "Thông báo" }
             SettingRow {
                 icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
-                StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
+                StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd("settings") }
             }
             SettingRow {
                 icon: "visibility"; title: I18n.tr("Nhắc nghỉ mắt (20-20-20)"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")

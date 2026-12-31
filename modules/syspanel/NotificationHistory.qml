@@ -14,8 +14,31 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         StyledText { text: I18n.tr("Thông báo"); size: "larger"; font.weight: Font.DemiBold; Layout.fillWidth: true }
-        IconButton { icon: Notifs.dnd ? "notifications_off" : "notifications_active"; tooltip: I18n.tr("Không làm phiền"); toggled: Notifs.dnd; padding: 4; onClicked: Notifs.toggleDnd() }
+        IconButton { icon: Notifs.dnd ? "notifications_off" : "notifications_active"; tooltip: I18n.tr("Không làm phiền"); toggled: Notifs.dnd; padding: 4; onClicked: Notifs.toggleDnd("list") }
         IconButton { icon: "clear_all"; padding: 4; onClicked: Notifs.clear() }
+    }
+    StyledRect {
+        visible: Notifs.dnd
+        Layout.fillWidth: true
+        implicitHeight: dndRow.implicitHeight + Theme.padding.normal * 2
+        radius: Theme.rounding.normal
+        color: Theme.tint(Theme.colors.m3secondaryContainer)
+        RowLayout {
+            id: dndRow
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.padding.normal }
+            spacing: Theme.spacing.normal
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; color: Theme.colors.m3onSecondaryContainer; text: I18n.tr("Không làm phiền đang bật") }
+                StyledText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSecondaryContainer
+                    visible: Notifs.dndFrom !== "" && Notifs.dndSince > 0
+                    text: I18n.tr("Bật từ %1: %2").replace("%1", Qt.formatDateTime(new Date(Notifs.dndSince), "HH:mm dd/MM")).replace("%2", I18n.tr(Notifs.dndFrom))
+                }
+            }
+            Chip { selected: true; text: I18n.tr("Tắt"); onClicked: Notifs.toggleDnd("list") }
+        }
     }
     StyledText {
         visible: Notifs.history.length === 0
@@ -106,7 +129,8 @@ ColumnLayout {
                     size: "small"; color: Theme.colors.m3onSurfaceVariant
                 }
                 IconButton {
-                    icon: mute.idx >= 0 ? "notifications_paused" : "notifications_off"; tooltip: I18n.tr("Tắt tiếng ứng dụng này 1 giờ"); toggled: mute.idx >= 0; padding: 0
+                    readonly property var look: N.muteButton(mute.idx >= 0)
+                    icon: look.icon; tooltip: I18n.tr(look.tip); toggled: mute.idx >= 0; padding: 0
                     onClicked: Notifs.toggleMuteFor(grp.modelData.muteApp, 60)
                 }
                 IconButton { icon: "close"; padding: 0; onClicked: { for (const it of grp.modelData.items) Notifs.removeHistory(it.id); } }
