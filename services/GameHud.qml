@@ -51,6 +51,7 @@ Singleton {
     function ingest(line: string): void {
         const r = H.parseLine(line);
         if (!r) return;
+        if (!r.outside && layered.indexOf(r.pid) < 0) layered = layered.concat([r.pid]).slice(-40);
         if (H.doubled(sources, r)) return;
         H.feed(sources, r, Date.now());
         if (r.game) GameSessions.feed(r.exe, r.ft);
@@ -131,6 +132,15 @@ Singleton {
         command: Proc.guarded([Paths.dataHome + "/hoangducdt/fps-layer/sell-fps-x11"])
         onExited: if (root.readX11) x11Again.start()
     }
+    property var layered: []
+    readonly property string waylandAsk: H.waylandArgs({ ready: listen && listenerState === "ok" && layerState === "ok", window: Niri.focusedWindow, fullscreen: Niri.fullscreen, layered: layered }).join(" ")
+    onWaylandAskChanged: { waylandReader.running = false; waylandSoon.restart(); }
+    Timer { id: waylandSoon; interval: 700; onTriggered: if (root.waylandAsk && !waylandReader.running) waylandReader.running = true }
+    Process {
+        id: waylandReader
+        command: Proc.guarded([Paths.dataHome + "/hoangducdt/fps-layer/sell-fps-wayland"].concat(root.waylandAsk.split(" ")))
+        onExited: code => { if (code === 4 || code === 7) waylandSoon.restart(); }
+    }
     Timer { id: x11Again; interval: 5000; onTriggered: if (root.readX11) x11Reader.running = true }
 
     Timer {
@@ -182,8 +192,8 @@ Singleton {
     readonly property var layerFiles: H.layerFiles(baseCfg, GameProfiles.profiles, Apps.list)
     readonly property string excludeText: layerFiles.exclude
     readonly property string gamesText: layerFiles.games
-    onExcludeTextChanged: { excludeFile.setText(excludeText); x11Reader.running = false; }
-    onGamesTextChanged: { gamesFile.setText(gamesText); x11Reader.running = false; }
+    onExcludeTextChanged: { excludeFile.setText(excludeText); x11Reader.running = false; waylandReader.running = false; waylandSoon.restart(); }
+    onGamesTextChanged: { gamesFile.setText(gamesText); x11Reader.running = false; waylandReader.running = false; waylandSoon.restart(); }
     Component.onCompleted: { excludeFile.setText(excludeText); gamesFile.setText(gamesText); check.running = true; listener.running = listen; }
 
     readonly property string buildScript: Quickshell.shellDir + "/scripts/fps-layer-build.sh"

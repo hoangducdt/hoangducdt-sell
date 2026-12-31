@@ -19,7 +19,7 @@ done
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 case $manifests in /*) ;; *) manifests=$PWD/$manifests ;; esac
 cc=${CC:-cc}
-want=$(cat "$src" "$code/shared.h" "$code/sell_fps_x11.c" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
+want=$(cat "$src" "$code/shared.h" "$code/outside.h" "$code/sell_fps_x11.c" "$code/sell_fps_wayland.c" "$code"/protocols/*.xml "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 
 if [ "$check" = 1 ]; then
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
@@ -29,7 +29,7 @@ if [ "$check" = 1 ]; then
         a=${m##*/sell_fps.}; a=${a%.json}
         [ -f "$prefix/$a/libsell_fps.so" ] || { echo stale; exit 1; }
     done
-    if [ -x "$prefix/sell-fps-x11" ]; then echo ok; else echo partial; fi
+    if [ -x "$prefix/sell-fps-x11" ] && [ -x "$prefix/sell-fps-wayland" ]; then echo ok; else echo partial; fi
     exit 0
 fi
 
@@ -48,8 +48,21 @@ if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
 fi
 archs=(x86_64)
 if "$cc" -m32 "${flags[@]}" -o "$tmp/x86.so" "$src" 2>/dev/null; then archs+=(x86); fi
-outside=0
-if "$cc" -std=gnu11 -O2 -Wall -Wextra -o "$tmp/sell-fps-x11" "$code/sell_fps_x11.c" -lxcb -lxcb-present -lxcb-res 2>/dev/null; then outside=1; fi
+outside=(-std=gnu11 -O2 -Wall -Wextra)
+[ "${SELL_FPS_WERROR:-0}" = 1 ] && outside+=(-Werror)
+"$cc" "${outside[@]}" -o "$tmp/sell-fps-x11" "$code/sell_fps_x11.c" -lxcb -lxcb-present -lxcb-res 2>/dev/null || rm -f "$tmp/sell-fps-x11"
+wayland_reader() {
+    local x b glue=()
+    command -v wayland-scanner >/dev/null 2>&1 || return 1
+    mkdir "$tmp/glue"
+    for x in "$code"/protocols/*.xml; do
+        b=$tmp/glue/$(basename "$x" .xml)
+        wayland-scanner client-header "$x" "$b.h" && wayland-scanner private-code "$x" "$b.c" || return 1
+        glue+=("$b.c")
+    done
+    "$cc" "${outside[@]}" -I"$tmp/glue" -o "$tmp/sell-fps-wayland" "$code/sell_fps_wayland.c" "${glue[@]}" -lwayland-client -lgbm
+}
+wayland_reader 2>/dev/null || rm -f "$tmp/sell-fps-wayland"
 
 mkdir -p "$manifests"
 for a in "${archs[@]}"; do
@@ -86,10 +99,12 @@ for d in "$prefix"/*/; do
     a=$(basename "$d")
     case " ${archs[*]} " in *" $a "*) ;; *) [ -f "$d/libsell_fps.so" ] && rm -rf -- "${d:?}" ;; esac
 done
-if [ "$outside" = 1 ]; then
-    install -m 0755 "$tmp/sell-fps-x11" "$prefix/.sell-fps-x11.new" && mv -f "$prefix/.sell-fps-x11.new" "$prefix/sell-fps-x11"
-else
-    rm -f -- "$prefix/sell-fps-x11"
-fi
+for r in sell-fps-x11 sell-fps-wayland; do
+    if [ -f "$tmp/$r" ]; then
+        install -m 0755 "$tmp/$r" "$prefix/.$r.new" && mv -f "$prefix/.$r.new" "$prefix/$r"
+    else
+        rm -f -- "$prefix/$r"
+    fi
+done
 printf '%s\n' "$want" > "$prefix/.VERSION.new" && mv -f "$prefix/.VERSION.new" "$prefix/VERSION"
 echo "installed: ${archs[*]}"

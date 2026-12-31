@@ -217,7 +217,7 @@ ColumnLayout {
                 : GameHud.listenerState === "failed" ? I18n.tr("Bộ nhận số đo dừng sau nhiều lần lỗi (cần python3) — tắt rồi bật lại bảng thông số game")
                 : GameHud.building ? I18n.tr("Đang build…")
                 : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
-                : GameHud.layerState === "partial" ? I18n.tr("Chưa đo được game OpenGL: cần gói libxcb và gcc rồi build lại. Game Vulkan vẫn đo được")
+                : GameHud.layerState === "partial" ? I18n.tr("Chưa đo được mọi game OpenGL: cần các gói gcc, libxcb, wayland, mesa rồi build lại. Game Vulkan vẫn đo được")
                 : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
                 : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")
                 : GameHud.layerState === "nocompiler" ? I18n.tr("Thiếu trình biên dịch C (gói gcc) để build")

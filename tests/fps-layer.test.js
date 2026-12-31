@@ -10,6 +10,7 @@ const src = path.join(__dirname, "..", "native", "fps-layer", "sell_fps.c");
 const probe = spawnSync("sh", ["-c", "printf '#include <vulkan/vk_layer.h>\\n' | cc -E -x c - >/dev/null 2>&1"]);
 const noBuild = probe.status !== 0 && "no cc / vulkan-headers";
 const noX11 = spawnSync("sh", ["-c", "printf '#include <xcb/present.h>\\n#include <xcb/res.h>\\n' | cc -E -x c - >/dev/null 2>&1"]).status !== 0 && "no cc / libxcb";
+const noWayland = spawnSync("sh", ["-c", "command -v wayland-scanner && printf '#include <gbm.h>\\n#include <wayland-client.h>\\n' | cc -E -x c -"]).status !== 0 && "no wayland-scanner / wayland / gbm";
 const run = (cwd, args, env) => spawnSync("bash", [script].concat(args),
     { cwd, env: Object.assign({}, process.env, env || {}), encoding: "utf8" });
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "sell-fps-"));
@@ -220,6 +221,26 @@ test("build: the outside reader is installed next to the layer; without the xcb 
     const d = scratch();
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"]).status, 0);
     assert.ok(fs.statSync(path.join(d, "p", "sell-fps-x11")).mode & 0o100);
+    if (!noWayland) {
+        const reader = path.join(d, "p", "sell-fps-wayland"), conf = path.join(d, ".config", "hoangducdt");
+        fs.mkdirSync(conf, { recursive: true });
+        fs.writeFileSync(path.join(conf, "fps-layer.exclude"), "");
+        const tried = (args, env) => spawnSync(reader, args, { env: Object.assign({ HOME: d, WAYLAND_DISPLAY: "none", XDG_RUNTIME_DIR: d }, env || {}), encoding: "utf8" }).status;
+        assert.equal(tried([]), 64);
+        assert.equal(tried(["5", "99999999", "1"]), 3, "the program has ended");
+        assert.equal(tried(["5", "1", "1"]), 3, "an ordinary program is never captured, full screen or not");
+        const own = path.join(d, "MyGame"); fs.copyFileSync("/usr/bin/sleep", own); fs.chmodSync(own, 0o755);
+        const p = require("node:child_process").spawn(own, ["20"], { stdio: "ignore" });
+        for (let i = 0; i < 200 && fs.readlinkSync("/proc/" + p.pid + "/exe") !== fs.realpathSync(own); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        const env = { SteamGameId: "" };
+        assert.equal(tried(["5", String(p.pid), "0"], env), 3, "an unmarked program in a window");
+        assert.equal(tried(["5", String(p.pid), "1"], env), 4, "full screen: goes on to the compositor");
+        p.kill();
+        fs.writeFileSync(path.join(d, "wayland-scanner"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { PATH: d + ":" + process.env.PATH }).status, 0);
+        assert.ok(!fs.existsSync(reader) && fs.existsSync(path.join(d, "p", "sell-fps-x11")));
+        assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "partial");
+    }
     fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -lxcb ] && exit 1; done\nexec cc "$@"\n', { mode: 0o755 });
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") }).status, 0);
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "partial", "Settings says that OpenGL games are not measured");

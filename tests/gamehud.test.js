@@ -157,6 +157,14 @@ test("a program without any game sign is measured but does not bring the HUD up 
     assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/GameHud.qml"), "utf8"), /H\.followed\([^\n]*Niri\.fullscreen\)/);
 });
 
+test("the Wayland reader follows the focused window and leaves games of the Vulkan layer alone", () => {
+    const window = { id: 7, pid: 42 };
+    assert.deepEqual(H.waylandArgs({ ready: true, window, fullscreen: false, layered: [] }), ["7", "42", "0"]);
+    assert.deepEqual(H.waylandArgs({ ready: true, window, fullscreen: true, layered: [9] }), ["7", "42", "1"]);
+    for (const st of [{ ready: false, window }, { ready: true, window: null }, { ready: true, window: { id: 7, pid: 0 } }, { ready: true, window, layered: [42] }])
+        assert.deepEqual(H.waylandArgs(st), [], JSON.stringify(st));
+});
+
 test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead one of the same game (review M4)", () => {
     let src = H.feed({}, { pid: 9, ppid: 1, sc: 1, exe: "g", ft: Array(60).fill(16667) }, 1000);
     src = H.feed(src, { pid: 9, ppid: 1, sc: 2, exe: "g", ft: [16667] }, 1500);

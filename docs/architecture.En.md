@@ -159,6 +159,7 @@ flowchart TD
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"emblems: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
     GAME["Vulkan / Proton game + native/fps-layer"] -->|"frametimes over ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     GAMEX["OpenGL game (X11 window)"] -->|"the X server's Present events, sell-fps-x11, same fps.sock"| S
+    GAMEW["OpenGL game (Wayland window)"] -->|"niri reports new pictures of the focused window, sell-fps-wayland, same fps.sock"| S
     CPUW["packages/cpu-power: systemd service, not root"] -->|"whole watts every second over /run/hoangducdt-cpu-power.sock, services/CpuPower"| S
     U --> ST["services/ShellState: which panel is open, which tab"]
     S["services/*.qml singletons"] --> L["lib/*.js: pure logic, tested"]
