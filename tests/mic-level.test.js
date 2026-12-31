@@ -50,3 +50,7 @@ test("one meter for the bar and the Sound page: a quick mute and unmute starts i
     assert.match(m, /onExited: \{\s*cleared\(\);/);
     assert.match(m, /\+\+failures <= 5\) again\.restart\(\)/);
 });
+
+test("the tip says the bars show the computer's microphone, not what the app sends", () => {
+    assert.match(src("modules/bar/PrivacyIndicator.qml"), /BarInfo \{[\s\S]*Mức tiếng vào micro của máy/);
+});

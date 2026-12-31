@@ -22,4 +22,10 @@ BarChip {
         if (ShellState.openPanel === "castmenu") ShellState.close();
         else ShellState.showCastMenu(Theme.barVerticalFor(sn) ? p.y : p.x, sn);
     }
+    HoverHandler { id: hover }
+    BarInfo {
+        target: chip
+        hovered: hover.hovered && (chip.s?.kind === "mic")
+        text: chip.s?.icon === "mic_off" ? I18n.tr("Micro của máy đang tắt") : I18n.tr("Mức tiếng vào micro của máy")
+    }
 }
