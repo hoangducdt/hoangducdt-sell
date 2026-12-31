@@ -70,7 +70,13 @@ type Job struct {
 	copied  []copiedItem
 	crossed func(from, to string) error
 	landed  func(to string)
+	flush   func(fd int) error
+	fresh   []string
+	loose   func(dir string) bool
+	settle  func(*os.File) error
 }
+
+const settleFrom = 1 << 20
 
 type copiedItem struct {
 	path string
@@ -84,10 +90,23 @@ func (j *Job) begin(ctx context.Context) {
 	if j.crossed == nil {
 		j.crossed = renameNew
 	}
+	if j.flush == nil {
+		j.flush = unix.Syncfs
+	}
+	if j.loose == nil {
+		j.loose = looseOrder
+	}
+	if j.settle == nil {
+		j.settle = settle
+	}
 }
 
 func (j *Job) Copy(ctx context.Context, src []string, dir string) Result {
 	j.begin(ctx)
+	disk, unread := os.Open(dir)
+	if unread == nil {
+		defer disk.Close()
+	}
 	for _, s := range src {
 		j.scan(s)
 	}
@@ -96,13 +115,20 @@ func (j *Job) Copy(ctx context.Context, src []string, dir string) Result {
 			break
 		}
 	}
-	if !j.res.Cancelled {
-		if d, err := os.Open(dir); err == nil {
-			_ = unix.Syncfs(int(d.Fd()))
-			d.Close()
-		}
+	if !j.res.Cancelled && unread == nil {
+		j.reached(j.flush(int(disk.Fd())))
 	}
 	return j.res
+}
+
+func (j *Job) reached(err error) {
+	if err == nil || errors.Is(err, unix.ENOSYS) || errors.Is(err, unix.EOPNOTSUPP) || errors.Is(err, unix.EINVAL) {
+		return
+	}
+	for _, s := range j.fresh {
+		j.res.Failed = append(j.res.Failed, Failure{s, Code(err)})
+	}
+	j.res.Made = nil
 }
 
 func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
@@ -119,13 +145,16 @@ func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 }
 
 func (j *Job) each(src, dir string, do func(to string) error) bool {
-	err := inside(src, dir)
+	err, skipped := inside(src, dir), j.res.Skipped
 	if err == nil {
 		name := filepath.Base(src)
 		if n, ok := j.Names[src]; ok {
 			name = n
 		}
 		err = do(filepath.Join(dir, name))
+	}
+	if err == nil && j.res.Skipped == skipped {
+		j.fresh = append(j.fresh, src)
 	}
 	return j.note(src, err)
 }
@@ -492,8 +521,8 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 			return errChanged
 		}
 	}
-	if j.durable || over {
-		if err := settle(out); err != nil {
+	if j.durable || over || (fi.Size() >= settleFrom && j.loose(dir)) {
+		if err := j.settle(out); err != nil {
 			return err
 		}
 	}

@@ -152,3 +152,20 @@ func settleDir(dir string) error {
 	defer d.Close()
 	return settle(d)
 }
+
+const (
+	ntfs3Magic = 0x7366746e
+	ntfsMagic  = 0x5346544e
+)
+
+func looseOrder(dir string) bool {
+	var fs unix.Statfs_t
+	if unix.Statfs(dir, &fs) != nil {
+		return false
+	}
+	switch uint32(fs.Type) {
+	case unix.MSDOS_SUPER_MAGIC, unix.EXFAT_SUPER_MAGIC, ntfs3Magic, ntfsMagic:
+		return true
+	}
+	return false
+}

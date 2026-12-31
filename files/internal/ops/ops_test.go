@@ -882,6 +882,42 @@ func TestFullDisk(t *testing.T) {
 	}
 }
 
+func TestCopyIsNotDoneUntilTheDiskHasIt(t *testing.T) {
+	a, b := two(t)
+	one, clash, free := put(t, filepath.Join(a, "1"), "1"), put(t, filepath.Join(a, "2"), "2"), put(t, filepath.Join(a, "d", "3"), "3")
+	put(t, filepath.Join(b, "2"), "old")
+	var seen int
+	j := &Job{Ask: picks(Choice{Do: Skip}, &seen), flush: func(int) error { return unix.EIO }}
+	r := j.Copy(t.Context(), []string{one, clash, filepath.Dir(free)}, b)
+	if len(r.Made) != 0 || len(r.Failed) != 2 || r.Failed[0] != (Failure{one, "device"}) || r.Failed[1] != (Failure{filepath.Dir(free), "device"}) || r.Skipped != 1 {
+		t.Fatalf("a pulled drive was reported as copied: %+v", r)
+	}
+	for _, no := range []error{nil, unix.ENOSYS, unix.EOPNOTSUPP, unix.EINVAL} {
+		_, c := two(t)
+		if r := (&Job{flush: func(int) error { return no }}).Copy(t.Context(), []string{one}, c); len(r.Made) != 1 || len(r.Failed) != 0 {
+			t.Fatalf("%v: %+v", no, r)
+		}
+	}
+}
+
+func TestABigFileGetsItsNameOnAUSBDriveOnlyOnceItIsThere(t *testing.T) {
+	a, _ := two(t)
+	big := put(t, filepath.Join(a, "big"), strings.Repeat("b", settleFrom))
+	small := put(t, filepath.Join(a, "small"), "s")
+	for _, loose := range []bool{true, false} {
+		_, b := two(t)
+		j := &Job{loose: func(string) bool { return loose }, settle: func(*os.File) error { return unix.EIO }}
+		r := j.Copy(t.Context(), []string{small, big}, b)
+		if want := map[bool]int{true: 1, false: 2}[loose]; len(r.Made) != want || body(t, filepath.Join(b, "small")) != "s" {
+			t.Fatalf("loose %v: %+v", loose, r)
+		}
+		if loose {
+			gone(t, filepath.Join(b, "big"))
+		}
+		noParts(t, b)
+	}
+}
+
 func TestMoveCanGiveEachItemItsOwnName(t *testing.T) {
 	a, b := t.TempDir(), t.TempDir()
 	src := filepath.Join(a, "x (2).txt")
