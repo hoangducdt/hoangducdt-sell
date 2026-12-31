@@ -234,6 +234,23 @@ test("newFileArgv: makes an empty file without ever writing over one that exists
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("newFileArgv: says why it failed, a read-only folder is not reported as a name that exists", { skip: process.getuid && process.getuid() === 0 ? "root writes anywhere" : false }, () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+    const { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "fo-ro "));
+    const why = (dir, n) => { const a = O.newFileArgv(dir, n); return O.newFileError(spawnSync(a[0], a.slice(1)).status); };
+    try {
+        fs.writeFileSync(path.join(d, "keep.txt"), "data");
+        fs.symlinkSync("nowhere", path.join(d, "dangling"));
+        assert.equal(why(d, "keep.txt"), "exists");
+        assert.equal(why(d, "dangling"), "exists");
+        assert.equal(why(path.join(d, "gone"), "a.txt"), "missing");
+        fs.chmodSync(d, 0o500);
+        assert.equal(why(d, "a.txt"), "denied");
+        assert.equal(O.newFileError(1), "other");
+    } finally { fs.chmodSync(d, 0o700); fs.rmSync(d, { recursive: true }); }
+});
+
 test("freshName puts the number before the extension of a file name", () => {
     assert.equal(O.freshName("Tài liệu mới.txt", ["Tài liệu mới.txt"]), "Tài liệu mới (2).txt");
     assert.equal(O.freshName(".bashrc", [".bashrc"]), ".bashrc (2)");

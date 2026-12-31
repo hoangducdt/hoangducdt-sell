@@ -402,6 +402,49 @@ test("moreMenu: select all / none / invert, then terminal and copy folder path; 
     assert.ok(B.moreMenu(3, 0).find(i => i.key === "pick:none").dim);
 });
 
+const folderKeys = o => B.folderMenu(o).filter(i => i.key).map(i => i.key);
+test("folderMenu: right click on empty space offers create, paste, undo, order, view, reload and the folder commands", () => {
+    assert.deepEqual(folderKeys({ count: 3, picked: 1, undo: true }), ["new:folder", "new:file", "paste", "undo", "menu:sort", "menu:view", "reload", "pick:all", "pick:none", "pick:invert", "terminal", "copydir"]);
+    assert.deepEqual(folderKeys({ count: 0, picked: 0, undo: true }), ["new:folder", "new:file", "paste", "undo", "menu:sort", "menu:view", "reload", "terminal", "copydir"]);
+    const dim = (o, key) => !!B.folderMenu(o).find(i => i.key === key).dim;
+    assert.ok(dim({ count: 1, picked: 0, undo: false }, "undo"));
+    assert.ok(!dim({ count: 1, picked: 0, undo: true }, "undo"));
+    assert.ok(!dim({ count: 1, picked: 1, undo: true }, "pick:none"));
+});
+
+test("folderMenu: a folder that did not open offers nothing that writes or picks", () => {
+    assert.deepEqual(folderKeys({ bad: true, count: 3, picked: 1, undo: true }), ["menu:sort", "menu:view", "reload"]);
+});
+
+test("folderMenu: the window handles every key itself, none falls through to the view settings in silence", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
+    const from = src.indexOf("function picked(key"), body = src.slice(from, src.indexOf("function dropMenu(", from));
+    for (const key of folderKeys({ count: 3, picked: 1, undo: true })) assert.ok(body.includes(`"${key}"`), key);
+});
+
+test("placeMenu: unpin and eject only where they apply, a drive not mounted yet can only be opened", () => {
+    const keys = p => B.placeMenu(p).map(i => i.key.replace("place:", ""));
+    assert.deepEqual(keys({ path: "/home/a" }), ["open", "tab", "copy"]);
+    assert.deepEqual(keys({ path: "/home/a/x", pin: true }), ["open", "tab", "copy", "unpin"]);
+    assert.deepEqual(keys({ path: "/run/media/a/USB", disk: true, eject: "eject" }), ["open", "tab", "copy", "eject"]);
+    assert.deepEqual(keys({ path: "/mnt/D", disk: true, eject: "" }), ["open", "tab", "copy"]);
+    assert.deepEqual(keys({ path: "/home/a/x%FF", pin: true }), ["open", "tab", "unpin"], "no copy that would empty the clipboard");
+    assert.deepEqual(keys({ path: "volume:/dev/sdb1", dev: "/dev/sdb1" }), ["open", "tab"]);
+});
+
+test("the folder and sidebar menus are translated", () => {
+    const { DICT } = require("../lib/i18n.js");
+    const all = B.folderMenu({ count: 1, picked: 1, undo: true }).concat(B.placeMenu({ path: "/run/media/a/U", pin: true, eject: "eject" }));
+    for (const i of all) if (i.label) assert.ok(DICT[i.label], i.label);
+});
+
+test("menuPos: a menu stays inside the window, one taller than it starts at the top edge", () => {
+    assert.equal(B.menuPos(100, 200, 600, 8), 100);
+    assert.equal(B.menuPos(500, 200, 600, 8), 392);
+    assert.equal(B.menuPos(300, 578, 360, 8), 8);
+    assert.equal(B.menuPos(2, 100, 360, 8), 8);
+});
+
 test("joins: a picked row joins the picked rows right above and below it, so a run is drawn as one block", () => {
     const e = ["a", "b", "c", "d", "e"].map(n => ({ p: "/" + n }));
     const on = { "/b": true, "/c": true, "/d": true };
@@ -573,16 +616,19 @@ test("subdirsArgv / parseSubdirs: the folders right inside, links to folders too
     const os = require("node:os"), path = require("node:path"), fs = require("node:fs");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "fb-sub "));
     try {
-        for (const n of ["b10", "b9", ".hid", "a b"]) fs.mkdirSync(path.join(d, n));
+        for (const n of ["b10", "b9", ".hid", "a b", "c%20d", "e%"]) fs.mkdirSync(path.join(d, n));
         fs.writeFileSync(path.join(d, "file.txt"), "");
         fs.symlinkSync(path.join(d, "b9"), path.join(d, "link"));
-        const a = B.subdirsArgv(d);
+        const a = B.subdirsArgv(B.encode(d));
         assert.equal(a[0], "sh");
         const out = execFileSync(a[0], a.slice(1), { encoding: "utf8" });
-        assert.deepEqual(B.parseSubdirs(out, d, false).map(e => e.name), ["a b", "b9", "b10", "link"]);
-        assert.deepEqual(B.parseSubdirs(out, d, true).map(e => e.name), [".hid", "a b", "b9", "b10", "link"]);
-        assert.equal(B.parseSubdirs(out, d, false)[0].path, d + "/a b");
-        assert.deepEqual(B.parseSubdirs(out, "/", false).map(e => e.path)[0], "/a b");
+        assert.deepEqual(B.parseSubdirs(out, d, false).map(e => e.name), ["a b", "b9", "b10", "c%20d", "e%", "link"]);
+        assert.deepEqual(B.parseSubdirs(out, d, true).map(e => e.name), [".hid", "a b", "b9", "b10", "c%20d", "e%", "link"]);
+        const kids = B.parseSubdirs(out, B.encode(d), false);
+        for (const k of kids) assert.equal(B.realPath(k.path), d + "/" + k.name, "the path of a child opens and copies as itself");
+        assert.equal(B.realPath(B.parseSubdirs(out, "/", false)[0].path), "/a b");
+        const none = B.subdirsArgv("/x%FF");
+        assert.equal(execFileSync(none[0], none.slice(1), { encoding: "utf8", cwd: d }), "", "a path that is not valid text does not list the current folder");
         const gone = B.subdirsArgv(path.join(d, "nope"));
         assert.equal(execFileSync(gone[0], gone.slice(1), { encoding: "utf8" }), "");
     } finally { fs.rmSync(d, { recursive: true }); }

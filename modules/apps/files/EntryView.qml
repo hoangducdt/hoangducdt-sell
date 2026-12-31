@@ -32,6 +32,7 @@ Item {
     readonly property Item view: grid ? gridView : listView
     signal opened(var entry, bool newTab)
     signal menu(var entry, point at)
+    signal blankMenu(point at)
     property var pickState: FB.NO_PICK
     readonly property var pickedSet: pickState.sel.reduce((o, p) => { o[p] = true; return o; }, {})
     signal picking(int index, string how)
@@ -105,6 +106,11 @@ Item {
     EntryDrop {
         radius: Theme.rounding.normal
         onTook: urls => root.dropped(urls, "")
+    }
+    MouseArea {
+        anchors { fill: parent; topMargin: root.grid ? 0 : Theme.spacing.small + listView.headerItem.height }
+        acceptedButtons: Qt.RightButton
+        onClicked: m => root.blankMenu(mapToItem(null, m.x, m.y))
     }
     GridView {
         id: gridView
