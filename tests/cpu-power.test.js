@@ -132,7 +132,7 @@ test("the service has no rights: not root, no capability, no network; systemd ha
         "ExecStart=/usr/bin/python3 -I -B /usr/lib/hoangducdt/cpu-power", "OpenFile=/sys/class/powercap/intel-rapl\\x3a0/energy_uj:zone0:read-only,graceful"])
         assert.ok(s.split("\n").includes(l), l);
     assert.doesNotMatch(s, /PrivateUsers=yes/, "the caller's account would read as nobody");
-    assert.doesNotMatch(s, /^User=|\[Install\]/m);
+    assert.doesNotMatch(s, /^(?:User=|\[Install\])/m);
     const k = unit("socket");
     assert.match(k, /^ListenStream=\/run\/hoangducdt-cpu-power\.sock$/m);
     assert.match(k, /^WantedBy=sockets\.target$/m);
