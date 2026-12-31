@@ -36,7 +36,6 @@
 
 - [ ] `6.182` `HIGH` Đủ tính năng cho các app thay Ghost Downloader, VLC, pavucontrol, Ark, Meld, Mission Center → `docs/6.182-full-replacements.md`
 - [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đã sửa 77 / 77 phát hiện, 0 CRITICAL / HIGH mở, nhóm `gdrive` đã liệt kê trong bộ cài: [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
-- [ ] `6.169` `MEDIUM` Quản lý Docker trong Sell: thư mục dữ liệu, container / image / volume / mạng, bộ compose, tự động hoá (xong mã + test, còn kiểm trên máy thật) → `docs/6.169-docker-manager.md`
 - [ ] `6.155` `MEDIUM` Game Steam đen màn hình khi mở bằng `steam://rungameid` (từ shell lẫn terminal; chưa ra nguyên nhân) → `docs/6.155-steam-cold-black-screen.md`
 - [ ] `6.171` `MEDIUM` Trình quản lý tệp của Sell: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén (sau `6.170`) → `docs/6.171-file-manager.md`
 - [ ] `6.175` `MEDIUM` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` → `docs/6.175-drop-replaced-packages.md`

@@ -563,5 +563,6 @@
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`
+- [x] `6.169` 在 Sell 中管理 Docker：数据文件夹、容器 / 镜像 / 卷 / 网络、compose 项目、自动化（2026-12-31；测试 + 虚拟机中的真实 Docker 与 systemd） → `docs/6.169-docker-manager.Zh.md`
 - [x] `6.180` 在设置中添加和修改打印机：网络查找、免驱动添加、重命名、移除、纸张、双面（2026-12-29；测试 + 真实 CUPS 与虚拟打印机 + 嵌套 niri，未试真实打印机） → `docs/6.180-printer-setup.Zh.md`
 - [x] `6.181` 以 Sell 自己的 `sell-night` 取代 `wlsunset` 的夜间护眼：平滑过渡，更改色温无需重启（2026-12-29；测试 + 虚拟机中的真实 sway，未试 niri 和真实显卡） → `docs/6.181-own-night-light.Zh.md`
