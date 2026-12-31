@@ -8,6 +8,8 @@ const KINDS = ["codex", "agy", "claude", "external"];
 const EFFORTS = ["low", "medium", "high", "xhigh"];
 const TURNS_MAX = 60, TURNS_USUAL = 6;
 const turnsOk = n => Number.isInteger(n) && n >= 1 && n <= TURNS_MAX;
+const QUOTA_MAX = { "5h": 90, week: 95 };
+const quotaOk = q => q !== null && typeof q === "object" && !Array.isArray(q) && Object.entries(q).every(([kind, n]) => Object.hasOwn(QUOTA_MAX, kind) && Number.isInteger(n) && n >= 1 && n <= 100);
 const DECIDE = /^\*\*ĐANG CHỜ QUYẾT/;
 
 const box = dir => path.join(dir, "y-kien");
@@ -21,17 +23,29 @@ function config(dir) {
         if (!KINDS.includes(p.kind)) throw new Error(`${file}: ${who}.kind phải là ${KINDS.join(" | ")}`);
         p.effort ??= "medium";
         if (!EFFORTS.includes(p.effort)) throw new Error(`${file}: ${who}.effort phải là ${EFFORTS.join(" | ")}`);
+        if (p.quotaMax !== undefined && !quotaOk(p.quotaMax)) throw new Error(`${file}: ${who}.quotaMax chỉ nhận ${Object.keys(QUOTA_MAX).join(", ")}, số nguyên từ 1 đến 100`);
     }
     const cfg = { title: path.basename(dir), cwd: process.cwd(), maxTurnsPerHour: TURNS_USUAL, ...c };
     if (!turnsOk(cfg.maxTurnsPerHour)) throw new Error(`${file}: maxTurnsPerHour phải là số nguyên từ 1 đến ${TURNS_MAX}`);
     return cfg;
 }
 
-function setTurns(dir, count) {
-    if (!turnsOk(count)) throw Object.assign(new Error(`Số lượt phải là số nguyên từ 1 đến ${TURNS_MAX}`), { code: 400 });
+function setLimits(dir, { maxTurnsPerHour, quotaMax }) {
+    const refuse = text => { throw Object.assign(new Error(text), { code: 400 }); };
+    if (maxTurnsPerHour === undefined && quotaMax === undefined) refuse("Không có gì để lưu");
+    if (maxTurnsPerHour !== undefined && !turnsOk(maxTurnsPerHour)) refuse(`Số lượt phải là số nguyên từ 1 đến ${TURNS_MAX}`);
+    if (quotaMax !== undefined && (quotaMax === null || typeof quotaMax !== "object" || Array.isArray(quotaMax) || !Object.values(quotaMax).every(quotaOk))) refuse("Ngưỡng hạn mức phải là số nguyên từ 1 đến 100");
     const file = path.join(dir, "phong.json"), draft = path.join(dir, ".phong.json.tmp");
     locked(dir, () => {
-        fs.writeFileSync(draft, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), maxTurnsPerHour: count }, null, 2) + "\n");
+        const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+        if (maxTurnsPerHour !== undefined) cfg.maxTurnsPerHour = maxTurnsPerHour;
+        for (const [who, limits] of Object.entries(quotaMax ?? {})) {
+            const party = Object.hasOwn(cfg.parties, who) ? cfg.parties[who] : null;
+            if (!party || party.kind === "external") refuse(`Phòng không tự gọi bên ${who}`);
+            party.quotaMax = Object.fromEntries(Object.entries({ ...party.quotaMax, ...limits }).filter(([kind, n]) => n !== QUOTA_MAX[kind]));
+            if (!Object.keys(party.quotaMax).length) delete party.quotaMax;
+        }
+        fs.writeFileSync(draft, JSON.stringify(cfg, null, 2) + "\n");
         fs.renameSync(draft, file);
     });
 }
@@ -165,4 +179,4 @@ function setActivity(dir, who, text) {
     fs.renameSync(`${doing(dir, who)}.tmp`, doing(dir, who));
 }
 
-module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setTurns, TURNS_MAX, TURNS_USUAL };
+module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setLimits, QUOTA_MAX, TURNS_MAX, TURNS_USUAL };

@@ -1,7 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), http = require("node:http");
 const { spawnSync, spawn } = require("node:child_process");
-const R = require("../scripts/agent-room/room.js"), { Waker, CLI, prompt, blockedUntil, SKIP } = require("../scripts/agent-room/agents.js");
+const R = require("../scripts/agent-room/room.js"), { Waker, CLI, prompt, blockedBy, SKIP } = require("../scripts/agent-room/agents.js");
 const { createServer, key } = require("../scripts/agent-room/server.js"), { quotaOf, usageCache } = require("../scripts/agent-room/stats.js"), { create } = require("../scripts/agent-room/agent-room.js");
 
 const TOOL = path.join(__dirname, "..", "scripts", "agent-room", "agent-room.js");
@@ -53,6 +53,7 @@ function fakes(base, dir, reply) {
     }
     return { cfg, calls: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map(l => JSON.parse(l)) : [] };
 }
+const blockedUntil = (usage, party) => blockedBy(usage, party)?.until ?? 0;
 function waker(t, dir, cfg, options) { const w = new Waker(dir, cfg, () => {}, { quota: () => 0, settleMs: 1, ...options }); t.after(() => w.close()); return w; }
 
 test("đánh thức cả ba CLI, đăng nguyên văn câu trả lời, lượt sau nối đúng phiên cũ", async t => {
@@ -100,7 +101,7 @@ test("hai bên gọi nhau vòng vòng bị chặn ở số lượt mỗi giờ",
 test("hết hạn mức thì không gọi; lỗi thì giữ tin để thử lại; mất phiên thì mở phiên mới", async t => {
     const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, {});
     R.post(dir, "lam", "@codex xem");
-    const full = waker(t, dir, cfg, { quota: () => 1 });
+    const full = waker(t, dir, cfg, { quota: () => ({ until: 1, text: "đã dùng 96 %" }) });
     full.check();
     await until("tạm dừng", () => full.status.codex.state === "limit");
     assert.equal(calls().length, 0);
@@ -121,7 +122,7 @@ test("số hạn mức nhảy tạm thì kiểm lại sau retryMs, không đợi
     const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" });
     R.post(dir, "lam", "@codex xem");
     let reads = 0;
-    const w = waker(t, dir, cfg, { retryMs: 100, quota: () => reads++ ? 0 : Date.now() + 86400000 });
+    const w = waker(t, dir, cfg, { retryMs: 100, quota: () => reads++ ? null : { until: Date.now() + 86400000, text: "" } });
     w.check();
     await until("gọi lại sau lần đọc nhảy", () => calls().length === 1);
 });
@@ -137,6 +138,64 @@ test("ngưỡng hạn mức riêng của một bên thay ngưỡng mặc định
     assert.equal(blockedUntil(usage(98, 4), party), 5000);
     assert.equal(blockedUntil(usage(95.2, 91), party), 900);
     assert.equal(blockedUntil(null, party), 0);
+    assert.equal(blockedBy(usage(99, 4), party).text, "đã dùng 99 % hạn mức tuần, ngưỡng dừng gọi là 98 %");
+    assert.equal(blockedBy(usage(95.2, 91), party).text, "đã dùng 91 % hạn mức 5 giờ, ngưỡng dừng gọi là 90 %");
+});
+
+test("người dùng đổi ngưỡng hạn mức từ trang: chỉ ghi số khác mặc định, giữ số lượt, bên đang bị chặn được gọi ngay", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" }), file = path.join(dir, "phong.json");
+    const before = { ...cfg, maxTurnsPerHour: 7, ghiChu: "giữ" }, saved = () => JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify(before));
+    R.post(dir, "lam", "@codex xem");
+    const usage = { known: true, blocked: [{ kind: "week", group: "", used: 96, resetsAt: Date.now() + 9e6 }], windows: [{ kind: "week", group: "", used: 96, resetsAt: Date.now() + 9e6 }] };
+    const port = await start(t, { root: base, wake: true, waker: { quota: async p => blockedBy(usage, p), settleMs: 1 }, readUsage: async () => usage });
+    const set = (data, headers) => request(port, "POST", "/api/room/thu/settings", { data, headers });
+    const codex = async () => JSON.parse((await request(port, "GET", "/api/room/thu/stats")).text).parties.find(p => p.who === "codex");
+    for (let i = 0; i < 200 && (await codex()).state !== "limit"; i++) await new Promise(ok => setTimeout(ok, 10));
+    assert.match((await codex()).text, /đã dùng 96 % hạn mức tuần, ngưỡng dừng gọi là 95 %/);
+    assert.deepEqual((await codex()).limits, { "5h": 90, week: 95 });
+    const files = fs.readdirSync(path.join(dir, "y-kien"));
+    for (const bad of [{ codex: { week: 0 } }, { codex: { week: 101 } }, { codex: { week: 97.5 } }, { codex: { week: "97" } }, { codex: { thang: 50 } }, { codex: null }, { lam: { week: 97 } }, { la: { week: 97 } }, { constructor: { week: 97 } }, [], null])
+        assert.equal((await set({ quotaMax: bad })).code, 400, JSON.stringify(bad));
+    assert.equal((await set({})).code, 400);
+    assert.equal((await set({ maxTurnsPerHour: 99, quotaMax: { codex: { week: 97 } } })).code, 400, "một số sai thì không lưu gì");
+    assert.equal((await set({ quotaMax: { codex: { week: 97 } } }, { Origin: "http://evil.example" })).code, 403);
+    assert.deepEqual(saved(), before);
+    assert.equal(calls().length, 0);
+    assert.equal((await set({ quotaMax: { codex: { "5h": 90, week: 97 } } })).code, 200);
+    assert.deepEqual(saved().parties.codex, { ...before.parties.codex, quotaMax: { week: 97 } });
+    assert.deepEqual([saved().maxTurnsPerHour, saved().ghiChu], [7, "giữ"]);
+    await until("codex được gọi ngay sau khi nới", () => calls().length === 1);
+    assert.ok(files.length === 1, "chuyện hạn mức không thành tin trong phòng");
+    assert.equal((await set({ maxTurnsPerHour: 8, quotaMax: { codex: { "5h": 90, week: 95 } } })).code, 200);
+    assert.deepEqual(saved(), { ...before, maxTurnsPerHour: 8 }, "về mặc định thì bỏ hẳn quotaMax");
+});
+
+test("đổi ngưỡng đúng lúc đang hỏi hạn mức thì xét lại theo ngưỡng mới", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" });
+    R.post(dir, "lam", "@codex xem");
+    let free;
+    const w = waker(t, dir, cfg, { quota: p => p.quotaMax ? null : new Promise(ok => { free = () => ok({ until: Date.now() + 9e6, text: "" }); }) });
+    w.check();
+    await until("đang hỏi", () => free);
+    w.use({ ...cfg, parties: { ...cfg.parties, codex: { ...cfg.parties.codex, quotaMax: { week: 99 } } } });
+    w.check(); free();
+    await until("gọi theo ngưỡng mới", () => calls().length === 1);
+});
+
+test("ngưỡng hạn mức sai trong phong.json bị báo lỗi", t => {
+    const { dir } = room(t), file = path.join(dir, "phong.json"), cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    for (const bad of [{ week: 0 }, { week: "98" }, { "5h": 101 }, 98]) {
+        fs.writeFileSync(file, JSON.stringify({ ...cfg, parties: { codex: { kind: "codex", quotaMax: bad } } }));
+        assert.throws(() => R.config(dir), /codex\.quotaMax/, JSON.stringify(bad));
+    }
+});
+
+test("cài đặt phòng có ô ngưỡng hạn mức, và chỗ báo tạm dừng có nút mở cài đặt", async t => {
+    const { base } = room(t), port = await start(t, { root: base, wake: false }), page = (await request(port, "GET", "/")).text;
+    assert.match(page, /id="quotas"/);
+    assert.match(page, /Dừng gọi khi đã dùng/);
+    assert.match(page, /press\("", "Mở cài đặt"/);
 });
 
 test("người dùng đổi số lượt gọi tối đa từ trang: ghi vào phong.json, giữ phần còn lại, bên đang bị chặn được gọi ngay", async t => {
@@ -259,7 +318,7 @@ test("hạn mức được đọc lại ngay khi qua giờ đặt lại", async 
 });
 
 test("đổi tên phòng, đổi các bên, mở phòng mới lúc máy chủ đang chạy đều được theo kịp", async t => {
-    const { base, dir } = room(t), port = await start(t, { root: base, wake: true, pollMs: 40, waker: { quota: () => Date.now() + 9e5, settleMs: 1 }, readUsage: async () => null });
+    const { base, dir } = room(t), port = await start(t, { root: base, wake: true, pollMs: 40, waker: { quota: () => ({ until: Date.now() + 9e5, text: "" }), settleMs: 1 }, readUsage: async () => null });
     const get = async id => JSON.parse((await request(port, "GET", `/api/room/${id}/stats`)).text).parties, file = path.join(dir, "phong.json"), cfg = JSON.parse(fs.readFileSync(file, "utf8"));
     let seen = "";
     const q = http.get({ port, path: "/api/room/thu/events", headers: { Host: `localhost:${port}` } }, r => r.setEncoding("utf8").on("data", d => { seen += d; }));
@@ -476,7 +535,7 @@ test("the page opens a cut or silent connection again by itself, keeping the dra
 test("asking for the quota does not stop the server, and never starts a party twice", async t => {
     const { base, dir } = room(t), { cfg } = fakes(base, dir, { codex: "x" }); let asked = 0, free;
     R.post(dir, "lam", "@codex xem giúp");
-    const w = waker(t, dir, cfg, { quota: () => { asked++; return new Promise(ok => { free = () => ok(Date.now() + 9e5); }); } });
+    const w = waker(t, dir, cfg, { quota: () => { asked++; return new Promise(ok => { free = () => ok({ until: Date.now() + 9e5, text: "" }); }); } });
     w.check();
     await until("hỏi hạn mức", () => asked);
     for (let i = 0; i < 5; i++) { w.check(); await new Promise(ok => setTimeout(ok, 10)); }

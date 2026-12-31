@@ -1,7 +1,7 @@
 "use strict";
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
-const { USER, NAME, config, messages, post, openItems, box, media, hold, release, imageType, setTurns, TURNS_MAX, TURNS_USUAL } = require("./room.js");
-const { Waker } = require("./agents.js");
+const { USER, NAME, config, messages, post, openItems, box, media, hold, release, imageType, setLimits, QUOTA_MAX, TURNS_MAX, TURNS_USUAL } = require("./room.js");
+const { Waker, limitsOf } = require("./agents.js");
 const { stats, usageCache } = require("./stats.js");
 
 const MAX_BODY = 64000, MAX_IMAGE = 20 * 1024 * 1024, MAX_IMAGES = 10, UPLOAD = /^\/api\/room\/[^/]+\/media$/, LOCAL = ["127.0.0.1", "localhost", "[::1]"];
@@ -43,12 +43,13 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
 
     function reload(r) {
         let cfg;
-        try { cfg = config(r.dir); } catch { return; }
-        if (JSON.stringify(cfg) === JSON.stringify(r.cfg)) return;
+        try { cfg = config(r.dir); } catch { return false; }
+        if (JSON.stringify(cfg) === JSON.stringify(r.cfg)) return true;
         r.cfg = cfg; r.names = Object.keys(cfg.parties);
         r.waker.use(cfg);
         push(r, "room", {});
         if (wake) r.waker.check();
+        return true;
     }
 
     function push(r, event, data) { const text = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`; r.clients.forEach(c => c.write(text)); }
@@ -61,7 +62,8 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         if (wake) r.waker.check();
     }
 
-    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake, maxTurns: r.cfg.maxTurnsPerHour, defaultTurns: TURNS_USUAL, topTurns: TURNS_MAX });
+    const quotas = r => Object.fromEntries(r.waker.own.map(who => [who, limitsOf(r.cfg.parties[who])]));
+    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake, maxTurns: r.cfg.maxTurnsPerHour, defaultTurns: TURNS_USUAL, topTurns: TURNS_MAX, quotas: quotas(r), usualQuota: QUOTA_MAX });
 
     const json = (res, code, value) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(value)); };
 
@@ -119,11 +121,10 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
             return json(res, 200, { file });
         }
         if (req.method === "POST" && parts.length === 4 && parts[3] === "settings") {
-            const { maxTurnsPerHour } = await body(req);
-            setTurns(r.dir, maxTurnsPerHour);
-            reload(r);
-            if (r.cfg.maxTurnsPerHour !== maxTurnsPerHour) return json(res, 409, { error: "phong.json đang có lỗi ở chỗ khác, phòng vẫn dùng số cũ" });
-            return json(res, 200, { maxTurnsPerHour: r.cfg.maxTurnsPerHour });
+            const wanted = await body(req);
+            setLimits(r.dir, wanted ?? {});
+            if (!reload(r)) return json(res, 409, { error: "phong.json đang có lỗi ở chỗ khác, phòng vẫn dùng số cũ" });
+            return json(res, 200, { maxTurnsPerHour: r.cfg.maxTurnsPerHour, quotas: quotas(r) });
         }
         if (req.method === "POST" && parts.length === 4 && parts[3] === "media") {
             let data;

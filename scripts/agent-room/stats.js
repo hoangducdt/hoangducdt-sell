@@ -1,7 +1,7 @@
 "use strict";
 const path = require("node:path"), { execFile } = require("node:child_process");
 const { USER, messages, activity } = require("./room.js");
-const { usageGroup } = require("./agents.js");
+const { usageGroup, limitsOf } = require("./agents.js");
 
 const QUOTA = path.join(__dirname, "..", "ai-quota.js");
 const FRESH_MS = 300000, HOUR_MS = 3600000;
@@ -38,7 +38,7 @@ async function stats({ dir, cfg, waker, viewers = 0 }, usage) {
             who, outside, tool: tool ?? "", model: p.model ?? "", effort: outside ? "" : p.effort,
             state: s.state, text: s.text ?? "", at: s.at ?? 0,
             seenAt: outside ? Math.max(told?.at ?? 0, last?.at ?? 0) : 0,
-            turns: outside ? null : waker.state[who].calls.filter(t => now - t < HOUR_MS).length, maxTurns: cfg.maxTurnsPerHour,
+            turns: outside ? null : waker.state[who].calls.filter(t => now - t < HOUR_MS).length, maxTurns: cfg.maxTurnsPerHour, limits: outside ? null : limitsOf(p),
             count: own.length, last: last ? { n: last.n, at: last.at } : null,
             quota: tool ? quotaOf(await usage(tool), { ...p, kind: tool }) : [],
             shared: Boolean(tool) && tools.filter(([, , t]) => t === tool).length > 1,
