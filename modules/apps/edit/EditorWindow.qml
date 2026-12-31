@@ -54,6 +54,8 @@ FloatingWindow {
     readonly property var rightDoc: docOf(keys[1]) ?? leftDoc
     readonly property int current: docs.indexOf(doc)
     property bool loaded: false
+    property var waiting: []
+    readonly property var apps: DesktopEntries.applications.values
     property bool leaving: false
     property string note: ""
     property var toClose: null
@@ -243,6 +245,8 @@ FloatingWindow {
         }
         if (!docs.length) add();
         loaded = true;
+        for (const p of waiting) openFile(p);
+        waiting = [];
         keep();
         focusView();
     }
@@ -492,8 +496,9 @@ FloatingWindow {
         job.go(V.infoArgv(d.file), null, (code, out) => {
             const i = V.parseInfo(out), mime = i && M.validMime(i.mime) ? i.mime : "text/plain";
             job.go(FB.handlersArgv(M.HANDLERS_SH, mime), null, (c1, first) => job.go(FB.handlersArgv(M.HANDLERS_SH, "text/html"), null, (c2, web) => {
-                const seen = {}, list = M.parseHandlers(first).concat(M.parseHandlers(web)).filter(h => !seen[h.id] && (seen[h.id] = true));
-                picker.pick(I18n.tr("Mở bằng ứng dụng khác…"), list.map(h => ({ id: h.id, name: h.name || h.id })), c => { focusView(); const a = c && V.launchArgv(c.id, d.file); if (a) Quickshell.execDetached(a); });
+                const list = M.openers(apps, M.parseHandlers(first).concat(M.parseHandlers(web)), "dev.hoangducdt.sell.edit");
+                if (!list.length) { say(I18n.tr("Không có ứng dụng nào khác mở được loại này")); focusView(); return; }
+                picker.pick(I18n.tr("Mở bằng ứng dụng khác…"), list.map(h => ({ id: h.id, name: h.name })), c => { focusView(); const a = c && V.launchArgv(c.id, d.file, I18n.tr("Không mở được bằng ứng dụng này")); if (a) Quickshell.execDetached(a); });
             }));
         });
     }
@@ -658,8 +663,8 @@ FloatingWindow {
                 focusView();
                 if (!t) return;
                 option("command", t);
-                const line = E.commandLine(t, { file: d.file, dir: d.file ? E.dirOf(d.file) : Paths.home, name: nameOf(d), word: text ? v.chosen() : "", line: text ? v.main.h.l + 1 : 1 });
-                Quickshell.execDetached(La.terminalArgv(Config.terminal(), ["sh", "-c", 'cd -- "$1"; eval "$2"; exec "${SHELL:-sh}"', "sh", d.file ? E.dirOf(d.file) : Paths.home, line]));
+                const cmd = E.commandArgv(t, { file: d.file, dir: d.file ? E.dirOf(d.file) : Paths.home, name: nameOf(d), word: text ? v.chosen() : "", line: text ? v.main.h.l + 1 : 1 }, 'exec "${SHELL:-sh}"');
+                Quickshell.execDetached(La.terminalArgv(Config.terminal(), cmd));
             }); break;
         case "tabWidth": picker.pick(I18n.tr("Độ rộng tab…"), [2, 3, 4, 8].map(n => ({ name: String(n), n, check: options.tab === n })), c => { if (c) option("tab", c.n); focusView(); }); break;
         case "newAs": picker.pick(I18n.tr("Bảng mã và kiểu xuống dòng cho tệp mới…"), [].concat(...[["\n", "LF"], ["\r\n", "CRLF"], ["\r", "CR"]].map(e => [["UTF-8", false], ["UTF-8", true], ["UTF-16LE", true], ["WINDOWS-1258", false], ["WINDOWS-1252", false]].map(c => ({ name: E.encName(c[0], c[1]) + " · " + e[1], enc: c[0], bom: c[1], eol: e[0], check: options.newEnc === c[0] && options.newBom === c[1] && options.newEol === e[0] })))), c => { if (c) { options = E.options(Object.assign({}, options, { newEnc: c.enc, newBom: c.bom, newEol: c.eol })); keep(); } focusView(); }); break;
@@ -756,7 +761,7 @@ FloatingWindow {
     Timer { interval: 30000; running: win.leaving; onTriggered: { win.leaving = false; win.visible = true; win.say(win.reasons.failed); } }
     IpcHandler {
         target: "editor"
-        function openFile(path: string): string { if (win.leaving || !win.loaded || path[0] !== "/") return "no"; win.openFile(path); return "ok"; }
+        function openFile(path: string): string { if (win.leaving || path[0] !== "/") return "no"; if (win.loaded) win.openFile(path); else win.waiting = win.waiting.concat([path]); return "ok"; }
         function run(id: string): string { if (!C.COMMANDS.some(c => c.id === id)) return "no"; win.run(id); return "ok"; }
         function raise(): string { if (win.leaving) return "no"; raiser.running = true; return "ok"; }
         function state(): string {

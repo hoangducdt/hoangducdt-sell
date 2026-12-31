@@ -88,7 +88,8 @@ type Block struct {
 	IsPartition         bool     `json:"isPartition"`
 	PartNumber          uint32   `json:"partNumber"`
 	PartType            string   `json:"partType"`
-	PartFlags           uint64   `json:"partFlags"`
+	PartFlags           uint64   `json:"-"`
+	Bootable            bool     `json:"bootable"`
 	PartOffset          uint64   `json:"partOffset"`
 	PartSize            uint64   `json:"partSize"`
 	PartName            string   `json:"partName"`

@@ -13,7 +13,7 @@ Singleton {
     property var callback: null
 
     function pick(opts: var, cb: var): void {
-        if (proc.running) return;
+        if (proc.running) { Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Hộp chọn tệp đang mở"), I18n.tr("Chọn xong hoặc đóng hộp đó rồi thử lại"))); return; }
         const o = opts || {};
         callback = cb;
         proc.command = P.pickerArgv(Quickshell.shellDir, o, Quickshell.env("HOME"), FB.encode);

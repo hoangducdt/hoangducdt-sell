@@ -27,6 +27,7 @@ import (
 const (
 	usage    = "usage: sell-get talk | add URL… | serve | browser | pack DIR STATE"
 	idleFor  = 5 * time.Second
+	opened   = "SELL_GET_OPENED"
 	tickTime = 500 * time.Millisecond
 )
 
@@ -154,6 +155,7 @@ type hub struct {
 	q        *queue.Queue
 	conns    map[chan []byte]net.Conn
 	last     time.Time
+	home     bool
 	shutting bool
 }
 
@@ -184,6 +186,9 @@ func (h *hub) obey(o order) any {
 	var err error
 	switch o.Op {
 	case "list":
+		h.mu.Lock()
+		h.home = true
+		h.mu.Unlock()
 		return h.list()
 	case "add":
 		dir := ""
@@ -377,6 +382,12 @@ func (h *hub) shut() {
 	}
 }
 
+func (h *hub) atHome() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.home
+}
+
 func (h *hub) quiet() bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -457,7 +468,8 @@ func hold(self string) (renew bool, err error) {
 		return false, err
 	}
 	os.Chmod(path, 0o600)
-	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now()}
+	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now(), home: os.Getenv(opened) != ""}
+	os.Unsetenv(opened)
 	q.Changed = func() { h.send(h.list()) }
 	q.Ended = func(j queue.Job, w map[string]string) { go tell(j, w) }
 	q.Trash = trash
@@ -472,6 +484,9 @@ func hold(self string) (renew bool, err error) {
 			go h.serve(c)
 		}
 	}()
+	quit := make(chan bool, 1)
+	icon := &sign{h: h, quit: quit}
+	defer icon.away()
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	tick := time.NewTicker(tickTime)
@@ -483,9 +498,16 @@ func hold(self string) (renew bool, err error) {
 		select {
 		case <-stop:
 			return false, nil
+		case <-quit:
+			h.send(map[string]any{"ev": "bye"})
+			time.Sleep(200 * time.Millisecond)
+			return false, nil
 		case <-tick.C:
 		}
 		if replaced(self) {
+			if h.atHome() {
+				os.Setenv(opened, "1")
+			}
 			return true, nil
 		}
 		moving, waiting := q.Busy()
@@ -495,8 +517,11 @@ func hold(self string) (renew bool, err error) {
 		if n%10 == 0 && (moving || q.Unsaved()) {
 			q.Save()
 		}
+		if n%4 == 1 {
+			icon.keep(moving || h.atHome())
+		}
 		if !moving {
-			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() {
+			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() && !icon.held() {
 				return false, nil
 			}
 			continue

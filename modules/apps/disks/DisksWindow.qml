@@ -165,11 +165,12 @@ FloatingWindow {
                             Rectangle { width: parent.width * Math.max(0, bar.at); height: parent.height; radius: 2; color: Theme.colors.m3primary }
                         }
                     }
+                    IconButton { visible: tool.failure !== ""; icon: "refresh"; tooltip: I18n.tr("Thử lại"); onClicked: tool.restart() }
                     IconButton { visible: tool.failure === ""; icon: "close"; tooltip: win.busy ? I18n.tr("Huỷ việc đang chạy") : I18n.tr("Đóng"); onClicked: win.busy ? tool.ask("cancel", null, null) : win.note = "" }
                 }
             }
 
-            StyledText { visible: win.disk === null; Layout.fillWidth: true; Layout.fillHeight: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: Theme.colors.m3onSurfaceVariant; text: win.snap ? I18n.tr("Không thấy ổ nào") : I18n.tr("Đang đọc…") }
+            StyledText { visible: win.disk === null && tool.failure === ""; Layout.fillWidth: true; Layout.fillHeight: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: Theme.colors.m3onSurfaceVariant; text: win.snap ? I18n.tr("Không thấy ổ nào") : I18n.tr("Đang đọc…") }
 
             Flickable {
                 visible: win.disk !== null

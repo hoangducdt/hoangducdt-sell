@@ -801,6 +801,7 @@ func (t *Task) drain(ctx context.Context, i int, res *http.Response, back int64)
 				at += int64(n)
 				back -= int64(n)
 			} else {
+				watch.Stop()
 				if err := t.bucket.Wait(ctx, n); err != nil {
 					return progress, err
 				}

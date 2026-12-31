@@ -68,7 +68,6 @@ test("closed files and saved macros are kept; a new option falls back when it is
 test("paths written in a text, commands with a path, ranges of characters", () => {
     assert.deepEqual([E.pathIn(" \"../b c.txt\",", "/x/y", "/h"), E.pathIn("~/a", "/x", "/h"), E.pathIn("file:///a//b", "/x", "/h"), E.pathIn("a\nb", "/x", "/h")], ["/x/b c.txt", "/h/a", "/a/b", ""]);
     assert.deepEqual([E.pathBefore("open ~/do/fi", 12), E.pathBefore("see src/li", 10), E.pathBefore("word", 4)], ["~/do/fi", "src/li", ""]);
-    assert.equal(E.commandLine("cat {file}:{line} {x}", { file: "/a b's", line: 3 }), "cat '/a b'\\''s':'3' {x}");
     assert.deepEqual([E.codeRange("128-65535"), E.codeRange("65"), E.codeRange("9-1"), E.codeRange("x")], ["[\\u0080-\\uffff]", "[\\u0041-\\u0041]", "", ""]);
     assert.deepEqual(E.entries("f\tb\0d\tz\0f\ta\0d\t.git\0").map(e => e.name), ["z", "a", "b"]);
 });
@@ -100,4 +99,13 @@ test("every path that raises the outside warning fetches the newest stamp, so Ke
     assert.ok(!/d\.outside = true/.test(w), "EditorWindow raises the warning through warn()");
     const look = /function look\(\): void \{\n\s*if \(([^)]*)\) return;/.exec(d)[1];
     assert.ok(!/outside/.test(look), "look() keeps reading the stamp while the warning is up: " + look);
+});
+
+test("a command of the user gets the file name as data: nothing in the name runs, whatever quotes the command uses", () => {
+    const { spawnSync } = require("node:child_process");
+    const run = (text, v) => { const a = E.commandArgv(text, Object.assign({ file: "", dir: "/", name: "", word: "", line: 1 }, v), "true"); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }).stdout; };
+    const bad = "/tmp/a  b'\"$(echo HACK)`echo HACK`.txt";
+    for (const t of ["printf %s {file}", 'printf %s "{file}"', "printf %s '{file}'", 'printf %s "$(printf %s {file})"', "printf %s \"$(printf %s '{file}')\""]) assert.equal(run(t, { file: bad }), bad, t);
+    assert.equal(run("printf '%s|' {name}:{line} {x} \\{file}", { name: "a b", line: 3 }), "a b:3|{x}|{file}|");
+    assert.equal(run('printf "%s|" "{dir}/{word}"', { dir: "/", word: "* $HOME" }), "//* $HOME|");
 });

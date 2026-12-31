@@ -67,5 +67,41 @@
   },
   "get": {
     "message": "Download"
+  },
+  "quality": {
+    "message": "Quality"
+  },
+  "format": {
+    "message": "Format"
+  },
+  "best": {
+    "message": "Best"
+  },
+  "audioOnly": {
+    "message": "Audio only"
+  },
+  "asIs": {
+    "message": "Original"
+  },
+  "auto": {
+    "message": "Automatic"
+  },
+  "looking": {
+    "message": "Checking which qualities this video has…"
+  },
+  "lookFailed": {
+    "message": "Could not read the real qualities; the nearest one will be taken"
+  },
+  "why_nomedia": {
+    "message": "No video found on this page"
+  },
+  "why_locked": {
+    "message": "This video is protected and cannot be downloaded"
+  },
+  "why_denied": {
+    "message": "The site refused; you may need to sign in"
+  },
+  "why_engine": {
+    "message": "The yt-dlp package is needed for videos"
   }
 }

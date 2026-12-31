@@ -67,5 +67,41 @@
   },
   "get": {
     "message": "下载"
+  },
+  "quality": {
+    "message": "清晰度"
+  },
+  "format": {
+    "message": "格式"
+  },
+  "best": {
+    "message": "最佳"
+  },
+  "audioOnly": {
+    "message": "仅音频"
+  },
+  "asIs": {
+    "message": "原始"
+  },
+  "auto": {
+    "message": "自动"
+  },
+  "looking": {
+    "message": "正在查看可用清晰度…"
+  },
+  "lookFailed": {
+    "message": "无法读取实际清晰度，将使用最接近的版本"
+  },
+  "why_nomedia": {
+    "message": "此页面未找到视频"
+  },
+  "why_locked": {
+    "message": "此视频受版权保护，无法下载"
+  },
+  "why_denied": {
+    "message": "网站拒绝，可能需要登录"
+  },
+  "why_engine": {
+    "message": "下载视频需要 yt-dlp 包"
   }
 }

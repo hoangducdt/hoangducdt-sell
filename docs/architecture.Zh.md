@@ -80,9 +80,9 @@ mindmap
     files/
       sell-files – 文件管理器的 Go 后台程序，通过 stdin / stdout 逐行传 JSON · listing: 列出、自然排序文件名 · ops: 经临时文件复制、移动、重命名 · watch: 监视变化 · thumbs: 在 bwrap 中生成 freedesktop 缩略图 · cloud: 云盘状态、保留 / 释放、链接 · portal: 通过 D-Bus FileChooser 为所有应用提供文件选择框 · archive: 在 bwrap 中经 bsdtar / 7z 压缩、解压与管理压缩包，archive.Book · lan: 发现 DLNA / Chromecast，SSDP、mDNS并经本地 HTTP 投屏 · mpris: 播放器的 MPRIS 名称 · disks: 通过 UDisks2 管理磁盘
     get/
-      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · torrent: 通过一个 libtorrent 子进程 session.py 下载种子和磁力链接 · edonkey: 通过独立的 amuled 处理 eD2k 链接 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包
+      sell-get – 下载管理器：队列、多段下载、继续前核对 · fetch: 单个文件 · queue: 列表、重试、限制 · torrent: 通过一个 libtorrent 子进程 session.py 下载种子和磁力链接 · edonkey: 通过独立的 amuled 处理 eD2k 链接 · media: 经 yt-dlp 下载视频 / HLS / DASH · browser, pack: Native Messaging 桥接与 .crx / .xpi 扩展打包 · tray：通过 D-Bus 的系统托盘图标
     browser/
-      适用于 Edge、Brave、Firefox 的 Manifest V3 浏览器扩展：background.js、button.js、rules.js、popup – 携 cookie/referer 接管下载、检测 HLS/DASH 流、图片/视频悬浮下载按钮、右键菜单
+      适用于 Edge、Brave、Firefox 的 Manifest V3，Firefox 版本打包为 V2， 浏览器扩展：background.js、button.js、rules.js、popup – 携 cookie/referer 接管下载、检测 HLS/DASH 流、图片/视频悬浮下载按钮、右键菜单
     night/
       sell-night – 夜间护眼：wlr-gamma-control 协议 · way: Wayland · colour: 色温转颜色表 · plan: 时间表
     clip/

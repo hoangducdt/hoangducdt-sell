@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Manager
+Name[vi]=Quản lý ổ đĩa
+Name[zh_CN]=磁盘管理
+Comment=Format, partition and check drives
+Comment[vi]=Định dạng, chia và kiểm tra ổ đĩa
+Comment[zh_CN]=格式化、分区和检查磁盘
+Keywords=format;partition;drive;disk;usb;iso;SMART;
+Keywords[vi]=format;định dạng;phân vùng;ổ đĩa;ổ cứng;usb;iso;SMART;
+Keywords[zh_CN]=格式化;分区;磁盘;硬盘;usb;iso;SMART;
+Exec=@APP@ disks
+Icon=dev.hoangducdt.sell.disks
+Terminal=false
+Categories=System;Filesystem;
+StartupNotify=true
+X-Sell-App=true

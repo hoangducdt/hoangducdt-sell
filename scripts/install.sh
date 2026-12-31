@@ -67,10 +67,11 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 FOX_SRC="${XDG_DATA_HOME:-$HOME/.local/share}/hoangducdt/get/extension.xpi" FOX_APP="$SYSROOT/usr/lib/firefox/browser"
 FOX_XPI="$FOX_APP/extensions/sell-get@hoangducdt.github.io.xpi"
+FOX_PREF_SRC="$repo/packages/firefox/hoangducdt-sell.js" FOX_PREF="$FOX_APP/defaults/preferences/hoangducdt-sell.js"
 
 case "$MODE" in
 list)
-    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE"; echo "$FOX_XPI" ;; *) group_pkgs "$LIST" ;; esac
+    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE"; echo "$FOX_XPI"; echo "$FOX_PREF" ;; *) group_pkgs "$LIST" ;; esac
     exit 0 ;;
 esac
 
@@ -186,6 +187,7 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Gỡ tiện ích tải xuống khỏi Firefox — cần sudo")"
         run sudo rm -f -- "$FOX_XPI"
     fi
+    if [ -e "$FOX_PREF" ]; then run sudo rm -f -- "$FOX_PREF"; fi
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
@@ -385,6 +387,9 @@ if [ "$FOX_DO" = 1 ]; then
     progress "$(t "Tiện ích tải xuống cho Firefox")"
     if [ "$DRY" = 1 ] || { [ -f "$FOX_SRC" ] && ! cmp -s "$FOX_SRC" "$FOX_XPI"; }; then
         run sudo install -Dm644 "$FOX_SRC" "$FOX_XPI" || FOX_FAIL="$FOX_XPI"
+    fi
+    if [ "$DRY" = 1 ] || ! cmp -s "$FOX_PREF_SRC" "$FOX_PREF"; then
+        run sudo install -Dm644 "$FOX_PREF_SRC" "$FOX_PREF" || FOX_FAIL="$FOX_PREF"
     fi
 fi
 

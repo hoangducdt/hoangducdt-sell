@@ -24,7 +24,7 @@ type Request struct {
 	Label      *string `json:"label"`
 	Name       *string `json:"name"`
 	PartType   *string `json:"partType"`
-	Flags      *uint64 `json:"flags"`
+	Boot       *bool   `json:"boot"`
 	Offset     uint64  `json:"offset"`
 	Size       uint64  `json:"size"`
 	Erase      string  `json:"erase"`
@@ -273,7 +273,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 	case "deletePartition":
 		return nil, c.DeletePartition(r.Path, r.Guard)
 	case "editPartition":
-		return nil, c.EditPartition(r.Path, r.Name, r.PartType, r.Flags, r.Label, r.Guard)
+		return nil, c.EditPartition(r.Path, r.Name, r.PartType, r.Boot, r.Label, r.Guard)
 	case "resizePartition":
 		return nil, c.ResizePartition(r.Path, r.Size, r.Guard)
 	case "checkFS":

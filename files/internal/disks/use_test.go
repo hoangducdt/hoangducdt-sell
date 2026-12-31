@@ -155,3 +155,33 @@ func TestAResizeFollowsWhatTheFileSystemCanDo(t *testing.T) {
 		}
 	}
 }
+
+func TestAFailedCheckAfterTheResizeDoesNotSayNothingChanged(t *testing.T) {
+	if err := checkedAfter(nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []error{ErrDamaged, ErrInUse, errors.New("no ntfsfix")} {
+		if got := errCode(checkedAfter(e)); got != "unchecked" {
+			t.Fatalf("%v: %s", e, got)
+		}
+	}
+}
+
+func TestTheBootFlagOfEachTableIsSetAndTheOthersAreKept(t *testing.T) {
+	high := uint64(1)<<60 | 1<<63
+	for _, x := range []struct {
+		table     string
+		now, want uint64
+		boot, was bool
+	}{{"dos", 0, 128, true, false}, {"dos", 128, 0, false, true}, {"gpt", 1, 5, true, false}, {"gpt", high, high | 4, true, false}, {"gpt", high | 5, high | 1, false, true}, {"gpt", high | 4, high | 4, true, true}, {"dos", 4, 132, true, false}} {
+		if isBootable(x.table, x.now) != x.was {
+			t.Fatalf("%+v read wrong", x)
+		}
+		if got, err := bootFlags(x.table, x.now, x.boot); err != nil || got != x.want {
+			t.Fatalf("%+v: %d %v", x, got, err)
+		}
+	}
+	if _, err := bootFlags("", 0, true); err != ErrUnsupported {
+		t.Fatal(err)
+	}
+}

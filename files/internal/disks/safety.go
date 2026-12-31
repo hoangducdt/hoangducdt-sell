@@ -15,6 +15,7 @@ var (
 	ErrInvalid     = errors.New("invalid request")
 	ErrUnsupported = errors.New("not supported by this file system")
 	ErrDamaged     = errors.New("the file system has errors that could not be repaired")
+	ErrUnchecked   = errors.New("resized, but the file system still has errors afterwards")
 	ErrNoTool      = errors.New("the tool of this file system is not installed")
 )
 
@@ -136,6 +137,12 @@ func ReadSysSlaves() map[string][]string {
 		out["/dev/"+name] = list
 	}
 	return out
+}
+
+func markBootable(snap *Snapshot) {
+	for _, b := range snap.Blocks {
+		b.Bootable = b.IsPartition && isBootable(tableOf(snap, b), b.PartFlags)
+	}
 }
 
 func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[string][]string) {

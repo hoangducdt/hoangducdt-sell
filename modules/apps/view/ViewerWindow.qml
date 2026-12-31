@@ -171,9 +171,10 @@ FloatingWindow {
             visible: win.pickerOn
             anchors { horizontalCenter: parent.horizontalCenter; bottom: bar.top; bottomMargin: Theme.spacing.normal }
             handlers: win.handlers
+            self: "dev.hoangducdt.sell.view"
             onPicked: id => {
                 win.pickerOn = false;
-                const a = V.launchArgv(id, win.file);
+                const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này"));
                 if (a) Quickshell.execDetached(a);
             }
         }

@@ -40,7 +40,9 @@ test("drives: new disks between two listings (for the 'plugged in' notice)", () 
 });
 
 test("drives: udisksctl argv (device an argument, never a shell string; bad paths refused)", () => {
-    assert.deepEqual(D.mountArgv("/dev/sdc1"), ["udisksctl", "mount", "-b", "/dev/sdc1", "--no-user-interaction"]);
+    const m = D.mountArgv("/dev/sdc1");
+    assert.deepEqual([m[0], m.slice(3)], ["sh", ["sh", "/dev/sdc1"]]);
+    assert.ok(!/\/dev\/sd/.test(m[2]));
     assert.deepEqual(D.unmountArgv("/dev/sdc1"), ["udisksctl", "unmount", "-b", "/dev/sdc1", "--no-user-interaction"]);
     const e = D.ejectArgv("/dev/sdc", ["/dev/sdc1", "/dev/sdc2"]);
     assert.equal(e[0], "sh");
@@ -51,9 +53,10 @@ test("drives: udisksctl argv (device an argument, never a shell string; bad path
     assert.equal(D.ejectArgv("/etc/passwd", []), null);
 });
 
-test("drives: udisksctl output → mount point; errors → a short reason", () => {
-    assert.equal(D.mountedAt("Mounted /dev/sdc1 at /run/media/u/MY USB\n"), "/run/media/u/MY USB");
-    assert.equal(D.mountedAt("Mounted /dev/sdc1 at /run/media/u/X."), "/run/media/u/X");
+test("drives: the place a drive was mounted, dots and spaces in its name kept; errors → a short reason", () => {
+    for (const at of ["/run/media/u/MY USB", "/run/media/u/Backup.", "/run/media/u/Ổ của tôi"])
+        assert.equal(D.mountedAt(JSON.stringify({ blockdevices: [{ path: "/dev/sdc1", mountpoints: [null, at] }] })), at);
+    assert.equal(D.mountedAt('{"blockdevices":[{"path":"/dev/sdc1","mountpoints":[null]}]}'), "");
     assert.equal(D.mountedAt(""), "");
     assert.equal(D.errorKind("Error unmounting /dev/sdc1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting: target is busy"), "busy");
     assert.equal(D.errorKind("GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain: Not authorized"), "auth");

@@ -12,7 +12,7 @@ test("disk manager launchers import the Quickshell singleton used on click", () 
 
 const M = D.MIB;
 const disk = { path: "/b/sdy", device: "/dev/sdy", id: "by-id-sdy", size: 600 * M, idUUID: "u0", tableType: "gpt" };
-const part = { path: "/b/sdy1", device: "/dev/sdy1", id: "p1", size: 200 * M, idUUID: "u1", idType: "ext4", idLabel: "Mot", hasFilesystem: true, isPartition: true, partTable: "/b/sdy", partFlags: 4, partType: "x", partName: "" };
+const part = { path: "/b/sdy1", device: "/dev/sdy1", id: "p1", size: 200 * M, idUUID: "u1", idType: "ext4", idLabel: "Mot", hasFilesystem: true, isPartition: true, partTable: "/b/sdy", bootable: true, partType: "x", partName: "" };
 const view = { block: disk, segments: [{ kind: "part", blockPath: "/b/sdy1", offset: M, size: 200 * M, frac: 0.33 }, { kind: "free", offset: 201 * M, size: 398 * M, frac: 0.66 }] };
 
 test("what destroys data needs the exact device name", () => {
@@ -61,7 +61,8 @@ test("resize: up to the free space behind it, smaller only with a file system", 
 test("edit sends only what changed", () => {
     const same = { name: "", partType: "x", label: "Mot", boot: true };
     assert.equal(D.plan("editPart", part, same, view), null);
-    assert.deepEqual(D.changes(part, { ...same, boot: false }), { flags: 0 });
+    assert.deepEqual(D.changes(part, { ...same, boot: false }), { boot: false });
+    assert.deepEqual(D.changes({ ...part, bootable: false }, same), { boot: true });
     assert.deepEqual(D.changes(part, { ...same, label: "Hai" }), { label: "Hai" });
     assert.equal(D.partTypes(part, { "/b/sdy": { tableType: "dos" } }), D.DOS_TYPES);
 });

@@ -101,8 +101,9 @@ Item {
         x: Math.min(root.at.x, root.width - width - Theme.spacing.small)
         y: Math.max(Theme.spacing.small, Math.min(root.at.y, root.height - height - Theme.spacing.small))
         handlers: root.handlers
+        self: "dev.hoangducdt.sell.files"
         onPicked: id => {
-            const a = V.launchArgv(id, FB.realPath(root.entry.p));
+            const a = V.launchArgv(id, FB.realPath(root.entry.p), I18n.tr("Không mở được bằng ứng dụng này"));
             root.hide();
             if (a) Quickshell.execDetached(FB.unpicked(a));
         }

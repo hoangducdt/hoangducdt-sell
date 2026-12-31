@@ -143,6 +143,17 @@ test("desktop-entries.sh: each app's own icon is installed beside its entry, a f
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("every window app of Sell has a launcher entry and an icon", () => {
+    const apps = fs.readdirSync(root).map(f => /^app-(\w+)\.qml$/.exec(f)).filter(m => m && m[1] !== "greeter").map(m => m[1]);
+    assert.ok(apps.includes("disks"));
+    for (const a of apps) {
+        const id = "dev.hoangducdt.sell." + a;
+        assert.ok(fs.readFileSync(path.join(root, "app-" + a + ".qml"), "utf8").includes("AppId " + id + "\n"), a);
+        assert.match(fs.readFileSync(path.join(root, "assets/apps", id + ".desktop"), "utf8"), new RegExp("^Exec=@APP@ " + a + "\\b", "m"));
+        assert.match(fs.readFileSync(path.join(root, "assets/apps/icons", id + ".svg"), "utf8"), /^<svg /);
+    }
+});
+
 test("apps run beside the shell: they start none of its background services", () => {
     const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang", "EmacsKeys"]);
     const asked = new Set(["modules/apps/play/PlayerTools.qml: Firewall"]);
@@ -182,4 +193,85 @@ test("app names carry no brand suffix", () => {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".desktop")))
         for (const line of fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(x => /^Name(\[|=)/.test(x)))
             assert.doesNotMatch(line, /Sell/i, f);
+});
+
+test("open with: one row for each app that can open the file, with its id and name, without the app itself", () => {
+    const M = require("../lib/mimeapps.js");
+    const apps = [{ id: "org.b", name: "B" }, { id: "org.a", name: "A" }, { id: "org.hid", name: "H", noDisplay: true }, { id: "me", name: "Me" }, { id: "org.no", name: "N" }];
+    assert.deepEqual(M.openers(apps, ["org.a.desktop", "me.desktop", "org.hid.desktop"].concat(["org.b.desktop", "org.a.desktop"]), "me").map(a => [a.id, a.name]), [["org.a", "A"], ["org.b", "B"]]);
+});
+
+test("open with: an entry in a subfolder is found by its id; a failure is told", () => {
+    const d = sandbox();
+    try {
+        fs.mkdirSync(path.join(d, "data/applications/sub"), { recursive: true });
+        fs.writeFileSync(path.join(d, "data/applications/sub/x.desktop"), "");
+        fs.writeFileSync(path.join(d, "gio"), '#!/bin/sh\nprintf "%s|" "$@"\n[ -z "$BAD" ]\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "notify-send"), '#!/bin/sh\nprintf "NOTE:%s|" "$@"\n', { mode: 0o755 });
+        const env = { PATH: d + ":" + process.env.PATH, XDG_DATA_HOME: path.join(d, "data"), XDG_DATA_DIRS: "/none" };
+        const run = (id, more) => { const a = V.launchArgv(id, "/p/a", "không mở"); return spawnSync(a[0], a.slice(1), { encoding: "utf8", env: Object.assign({}, env, more) }).stdout; };
+        assert.equal(run("sub-x"), `launch|${d}/data/applications/sub/x.desktop|/p/a|`);
+        assert.match(run("sub-x", { BAD: "1" }), /NOTE:không mở\|$/);
+        assert.match(run("gone"), /^NOTE:.*NOTE:không mở\|$/);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("app.sh: two files opened at the same moment go to one editor, also while it is still starting", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash
+if [ "$1" = ipc ]; then
+    [ -e "${d}/ready" ] || exit 1
+    case "$*" in *" raise") echo ok ;; *" openFile "*) echo "\${@: -1}" >> "${d}/handed"; echo ok ;; esac
+    exit 0
+fi
+echo "$SELL_APP_ARG0" >> "${d}/started"
+sleep 1; touch "${d}/ready"; sleep 4
+`, { mode: 0o755 });
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d };
+        const go = f => new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "edit", f], { env, stdio: "ignore" }).on("exit", r));
+        await Promise.all([go("/a.txt"), go("/b.txt")]);
+        const lines = f => fs.readFileSync(path.join(d, f), "utf8").trim().split("\n");
+        assert.equal(lines("started").length, 1);
+        assert.deepEqual(lines("started").concat(lines("handed")).sort(), ["/a.txt", "/b.txt"]);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("app.sh: a link the window did not answer for is kept and handed over again; a refused one is not asked twice", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash
+if [ "$1" = ipc ]; then
+    case "$*" in
+        *" raise") echo ok ;;
+        *" add bad"*|*"/bad") echo asked >> "${d}/bad"; echo no ;;
+        *" add "*) if [ -e "${d}/fell" ]; then echo "\${@: -1}" >> "${d}/handed"; echo ok; else touch "${d}/fell"; exit 1; fi ;;
+    esac
+    exit 0
+fi
+echo "$SELL_APP_ARGC $SELL_APP_ARG0" >> "${d}/started"
+`, { mode: 0o755 });
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d };
+        await new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "get", "/bad", "https://x.example/a"], { env, stdio: "ignore" }).on("exit", r));
+        assert.equal(fs.readFileSync(path.join(d, "bad"), "utf8"), "asked\n");
+        assert.equal(fs.readFileSync(path.join(d, "started"), "utf8"), "1 https://x.example/a\n", "the window left: a new one takes the link");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("app.sh: an editor that runs but does not answer is not joined by a second one; the user is told", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    const stuck = spawn("bash", ["-c", 'exec -a "qs -p x/app-edit.qml" sleep 30']);
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash\n[ "$1" = ipc ] && exit 1\necho x >> "${d}/started"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "notify-send"), `#!/bin/bash\necho told >> "${d}/told"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "sell-edit.pid"), String(stuck.pid));
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d, SELL_APP_WAIT: "1" };
+        const code = await new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "edit", "/a.txt"], { env, stdio: "ignore" }).on("exit", r));
+        assert.equal(code, 1);
+        assert.ok(!fs.existsSync(path.join(d, "started")));
+        assert.equal(fs.readFileSync(path.join(d, "told"), "utf8"), "told\n");
+    } finally { stuck.kill(); fs.rmSync(d, { recursive: true }); }
 });

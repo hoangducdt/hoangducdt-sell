@@ -65,15 +65,35 @@ test("a video that plays in pieces: the list is taken, never one piece", () => {
     assert.equal(R.streamKind("https://x.example/7.ts", "video/mp2t"), "");
     assert.equal(R.streamKind("https://x.example/7.m4s", "video/mp4"), "");
     assert.equal(R.streamKind("https://x.example/film.mp4", "video/mp4"), "file");
+    assert.equal(R.streamKind("https://x.example/film.mp4", "video/mp4", true), "");
+    assert.equal(R.streamKind("https://r1.example/videoplayback?id=1", "video/mp4"), "");
     assert.equal(R.streamKind("https://x.example/a.json", "application/json"), "");
 });
 
 test("of several lists the first one wins (the one that names the qualities), and a frame's own before others", () => {
-    const seen = [{ url: "m", kind: "list", frame: 0 }, { url: "hi", kind: "list", frame: 0 }, { url: "ad", kind: "file", frame: 3 }];
+    const seen = [{ url: "m", kind: "list", frame: 0 }, { url: "hi", kind: "list", frame: 0 }, { url: "ad", kind: "file", frame: 3, film: true }];
     assert.equal(R.bestStream(seen, 0).url, "m");
     assert.equal(R.bestStream(seen, 3).url, "ad");
+    assert.equal(R.bestStream([{ url: "click.mp3", kind: "file", frame: 0 }], 0), null, "a sound of the page is not its video");
     assert.equal(R.bestStream([], 0), null);
     assert.deepEqual(R.videoWish("", null, "https://v.example/watch"), { url: "https://v.example/watch", media: {} });
     assert.deepEqual(R.videoWish("https://v.example/a.mp4", seen[0], "https://v.example/"), { url: "https://v.example/a.mp4" });
     assert.equal(R.remember(seen, { url: "x", kind: "list", frame: 0 }, 2).length, 2);
+});
+
+test("quality and format: only what Sell takes is asked for, the video's own heights come first", () => {
+    assert.deepEqual(R.mediaOf({ quality: 720, box: "mp4", sound: "mp3" }), { quality: 720, box: "mp4" });
+    assert.deepEqual(R.mediaOf({ quality: -1, box: "mp4", sound: "mp3" }), { quality: -1, sound: "mp3" });
+    assert.deepEqual(R.mediaOf({ quality: 0, box: "exe" }), {});
+    assert.deepEqual(R.heights({ heights: [360, 1080, 360, 720] }), [1080, 720, 360]);
+    assert.deepEqual(R.heights(null), R.usual);
+    const D = require("../lib/downloads.js");
+    assert.deepEqual([R.boxes, R.sounds], [D.BOXES, D.SOUNDS]);
+});
+
+test("a video taken by its page is named by its own title, a stream by the tab", () => {
+    const tab = { url: "https://v.example/watch", title: "(3) Phim - Trang" };
+    assert.equal(R.titleFor({ url: tab.url, media: {} }, tab), "");
+    assert.equal(R.titleFor({ url: "https://c.example/m.m3u8", media: {} }, tab), "(3) Phim - Trang");
+    assert.equal(R.titleFor({ url: "https://c.example/a.mp4" }, tab), "");
 });

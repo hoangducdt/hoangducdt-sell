@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 
 const root = path.join(__dirname, "..");
 const FILES = ["scripts/install.sh", "scripts/link.sh", "scripts/niri-include.sh"];
-const SRC = FILES.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
+const SRC = FILES.concat("scripts/app.sh").map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
 const TSV = path.join(root, "scripts/install-i18n.tsv");
 const VN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
@@ -38,6 +38,7 @@ test("install scripts: no Vietnamese text printed outside t \"…\" (--help and 
         const code = l.replace(/\s#\s.*$/, "").replace(/\bt "((?:[^"\\]|\\.)*)"/g, "");
         if (/^\s*printf '\/\/ /.test(code)) return;
         if (/awk .*\/\^# màu theo theme của shell\//.test(code)) return;
+        if (/^\s*notify-send -a "Hoàng Đức Sell" [^ạ-ỹ]*$/.test(code)) return;
         if (VN.test(code)) raw.push(`${i + 1}: ${l.trim()}`);
     });
     assert.deepEqual(raw, []);

@@ -410,6 +410,7 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
 test("install.sh: Firefox gets the download extension where it switches it on by itself; same file is left alone; --uninstall removes it", () => {
     const s = sandbox({ udevadm: "exit 0", install: 'exec /usr/bin/install "$@"' });
     const xpi = path.join(s.d, "sys/usr/lib/firefox/browser/extensions/sell-get@hoangducdt.github.io.xpi"), src = path.join(s.home, ".local/share/hoangducdt/get/extension.xpi");
+    const pref = path.join(s.d, "sys/usr/lib/firefox/browser/defaults/preferences/hoangducdt-sell.js");
     const wrote = () => s.calls().split("\n").filter(l => l.startsWith("install ") && l.includes(".xpi")).length;
     try {
         fs.mkdirSync(path.dirname(src), { recursive: true });
@@ -420,6 +421,7 @@ test("install.sh: Firefox gets the download extension where it switches it on by
         const r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(xpi, "utf8"), "one");
+        assert.match(fs.readFileSync(pref, "utf8"), /startupScanScopes", 4/, "a profile that is already there sees it at the first start");
         s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(wrote(), 1);
         fs.writeFileSync(src, "two");
@@ -428,6 +430,7 @@ test("install.sh: Firefox gets the download extension where it switches it on by
         assert.equal(fs.statSync(xpi).mode & 0o777, 0o644);
         assert.equal(s.run("--uninstall", "--yes").status, 0);
         assert.ok(!fs.existsSync(xpi));
+        assert.ok(!fs.existsSync(pref));
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 

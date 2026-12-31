@@ -67,5 +67,41 @@
   },
   "get": {
     "message": "Tải"
+  },
+  "quality": {
+    "message": "Chất lượng"
+  },
+  "format": {
+    "message": "Định dạng"
+  },
+  "best": {
+    "message": "Tốt nhất"
+  },
+  "audioOnly": {
+    "message": "Chỉ âm thanh"
+  },
+  "asIs": {
+    "message": "Gốc"
+  },
+  "auto": {
+    "message": "Tự chọn"
+  },
+  "looking": {
+    "message": "Đang xem video có những chất lượng nào…"
+  },
+  "lookFailed": {
+    "message": "Chưa đọc được chất lượng thật của video, sẽ lấy bản gần nhất"
+  },
+  "why_nomedia": {
+    "message": "Không thấy video nào ở trang này"
+  },
+  "why_locked": {
+    "message": "Video này được khoá bản quyền, không tải được"
+  },
+  "why_denied": {
+    "message": "Trang từ chối, có thể cần đăng nhập"
+  },
+  "why_engine": {
+    "message": "Cần gói yt-dlp để tải video"
   }
 }

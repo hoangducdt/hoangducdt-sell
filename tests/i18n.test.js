@@ -84,6 +84,8 @@ test("labels that lib/*.js hands to the UI are all translated", () => {
     St.names().forEach(n => s.push(St.label(n)));
     D.PRESETS.filter(p => !p.pattern).forEach(p => s.push(p.label));
     s.push("Hệ thống");
+    const Fa = require("../lib/filearchive.js");
+    s.push(...Fa.LEVELS.concat(Fa.SPLITS).map(x => x.label));
     const missing = [...new Set(s)].filter(x => x && VN.test(x) && !require("../lib/i18n.js").DICT[x]);
     assert.deepEqual(missing, []);
 });
