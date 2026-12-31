@@ -49,8 +49,8 @@ Trang web: <https://hoangducdt.github.io/hoangducdt-sell/vi/>
   hot corner + điểm giữa cạnh, chụp/quay màn hình + ghi lại liên tục (lưu đoạn vừa qua), polkit, agent
   Bluetooth; giờ yên lặng (tự Không làm phiền theo khung giờ); laptop: đèn nền bàn phím, giới hạn sạc pin.
 - **Game HUD** (`Mod+Shift+F12`): bảng FPS + GPU/VRAM/CPU/RAM khi chơi game, FPS đo bằng Vulkan layer
-  riêng. Mặc định chỉ đo game có launch option `SELL_FPS=1 %command%`; Cài đặt → Gaming → Game HUD → "Đo cho" →
-  "Mọi game" thì thêm `SELL_FPS=1` vào môi trường của niri (app mở sau đó; trừ danh sách loại trừ).
+  riêng, tự nhận game Steam lẫn không Steam, không cần launch option. Chương trình không muốn đo: thêm vào danh
+  sách ở Cài đặt → Gaming → Game HUD, hoặc đặt `SELL_FPS=0`. Chưa đo được game OpenGL.
 - **Âm thanh hiệu ứng**: 5 bộ tự tạo (Êm, Pha lê, Gỗ, Retro, Bong bóng) có nghe thử, hoặc tệp riêng cho
   từng sự kiện.
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím

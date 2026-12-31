@@ -24,8 +24,7 @@ Singleton {
         launchWait.restart();
     }
     function start(spec: var): void {
-        const fpsAll = GameHud.cfg.enabled && GameHud.cfg.layerMode === "all";
-        Quickshell.execDetached(Object.assign({}, spec, { environment: E.launchEnv(root.delta, fpsAll, Quickshell.env("SELL_FPS")) }));
+        Quickshell.execDetached(Object.assign({}, spec, { environment: root.delta }));
     }
     function flush(): void {
         launchWait.stop();

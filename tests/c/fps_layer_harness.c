@@ -26,6 +26,11 @@ int main(int argc, char **argv) {
         t += 5000000000ull;
         for (int i = 0; i < 60; i++) { tick_at(&info, VK_SUCCESS, t); t += step; }
     }
+    if (argc > 3 && !strcmp(argv[1], "wanted")) return wanted(argv[2], argv[3]) ? 0 : 10;
+    if (argc > 1 && !strcmp(argv[1], "negotiate")) {
+        VkNegotiateLayerInterface v = { .sType = LAYER_NEGOTIATE_INTERFACE_STRUCT, .loaderLayerInterfaceVersion = 2 };
+        return vkNegotiateLoaderLayerInterfaceVersion(&v) == VK_SUCCESS && v.pfnGetInstanceProcAddr ? 0 : 10;
+    }
     if (argc > 1 && !strcmp(argv[1], "tables")) {
         for (uintptr_t i = 1; i <= 100; i++) {
             struct inst *a = inst_slot(); if (!a) { puts("no instance slot"); return 1; } a->key = (void *)i;

@@ -13,7 +13,7 @@ const run = (cwd, args, env) => spawnSync("bash", [script].concat(args),
     { cwd, env: Object.assign({}, process.env, env || {}), encoding: "utf8" });
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "sell-fps-"));
 
-test("build: the layer and its manifest, enabled only by SELL_FPS=1", { skip: noBuild }, () => {
+test("build: the layer and its manifest, loaded with no variable set, turned off by SELL_FPS_DISABLE", { skip: noBuild }, () => {
     const d = scratch();
     const r = run(d, ["--prefix", "p", "--manifests", "m"], { SELL_FPS_WERROR: "1" });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -27,7 +27,8 @@ test("build: the layer and its manifest, enabled only by SELL_FPS=1", { skip: no
         assert.match(L32.library_path, /\/x86\/libsell_fps\.so$/);
     }
     assert.equal(L.type, "GLOBAL");
-    assert.deepEqual(L.enable_environment, { SELL_FPS: "1" });
+    assert.equal(L.enable_environment, undefined);
+    assert.equal(L.api_version, "1.4.0");
     assert.deepEqual(L.disable_environment, { SELL_FPS_DISABLE: "1" });
     assert.ok(path.isAbsolute(L.library_path) && fs.existsSync(L.library_path), L.library_path);
     const nm = spawnSync("nm", ["-D", "--defined-only", L.library_path], { encoding: "utf8" }).stdout;
@@ -78,6 +79,50 @@ test("frame clock: a pause starts the 2 s warmup again; the idle gap is never se
     const fts = got.trim().split("\n").filter(l => l).map(l => l.split(" ")[4].split(",").map(Number)).flat();
     assert.ok(fts.length > 0, "frames before the pause were sent: " + got.slice(0, 200));
     assert.ok(Math.max(...fts) < 50000, "the pause was sent as a frame: " + Math.max(...fts));
+    fs.rmSync(d, { recursive: true });
+});
+
+test("wanted: games are measured by themselves, other programs are never touched, the user's list wins", { skip: noBuild }, () => {
+    const d = scratch(), exe = path.join(d, "harness"), conf = path.join(d, ".config", "hoangducdt");
+    const cc = spawnSync("cc", ["-std=gnu11", "-O1", "-pthread", "-o", exe, path.join(__dirname, "c", "fps_layer_harness.c")], { encoding: "utf8" });
+    assert.equal(cc.status, 0, cc.stderr);
+    const want = (name, file, env) => {
+        const r = spawnSync(exe, ["wanted", name, file], { env: Object.assign({ HOME: d }, env || {}) });
+        assert.ok(r.status === 0 || r.status === 10, "harness status " + r.status);
+        return r.status === 0;
+    };
+    const lists = (exclude, games) => {
+        fs.mkdirSync(conf, { recursive: true });
+        fs.writeFileSync(path.join(conf, "fps-layer.exclude"), exclude.join("\n") + "\n");
+        fs.writeFileSync(path.join(conf, "fps-layer.games"), games.join("\n") + "\n");
+    };
+    lists(["firefox", "eldenring.exe"], ["vkquake"]);
+    for (const env of [{ SteamGameId: "1" }, { SteamAppId: "1" }, { WINEPREFIX: "/x" }, { WINELOADER: "/x" }, { LUTRIS_GAME_UUID: "u" }, { HEROIC_APP_NAME: "a" }])
+        assert.ok(want("Game.exe", "/usr/bin/wine64-preloader", env), JSON.stringify(env));
+    assert.ok(!want("Game.exe", "/usr/bin/x", { SteamGameId: "" }), "an empty mark is no mark");
+    assert.ok(want("vkquake", "/usr/bin/vkquake"), "an installed app of the Game group");
+    assert.ok(want("MyGame", d + "/games/MyGame"), "a program file in the home folder");
+    assert.ok(want("MyGame", "/srv/games/MyGame"));
+    for (const f of ["/usr/bin/mpv", "/usr/lib/x/y", "/opt/a/b", "/tmp/.mount_App/x", "/nix/store/x", "/app/bin/x", "/snap/x/y", ""])
+        assert.ok(!want("mpv", f), f || "no path");
+    assert.ok(!want("firefox", d + "/firefox/firefox"));
+    assert.ok(!want("EldenRing.exe", "/usr/bin/wine", { SteamGameId: "1" }), "the exclude list wins, whatever the case");
+    assert.ok(!want("Game.exe", "/x/y", { SteamGameId: "1", SELL_FPS: "0" }), "SELL_FPS=0 in a launch option");
+    lists(["*"], ["vkquake"]);
+    assert.ok(!want("vkquake", "/usr/bin/vkquake"), "the Game HUD is off");
+    assert.ok(!want("Game.exe", "/x/y", { SteamGameId: "1" }), "the Game HUD is off");
+    fs.rmSync(path.join(d, ".config"), { recursive: true });
+    assert.ok(!want("Game.exe", "/x/y", { SteamGameId: "1" }), "Sell never wrote its list: not our session");
+    fs.rmSync(d, { recursive: true });
+});
+
+test("a program that is not measured refuses the layer, so the Vulkan loader leaves it out", { skip: noBuild }, () => {
+    const d = scratch(), exe = path.join(d, "harness"), conf = path.join(d, ".config", "hoangducdt");
+    assert.equal(spawnSync("cc", ["-std=gnu11", "-O1", "-pthread", "-o", exe, path.join(__dirname, "c", "fps_layer_harness.c")]).status, 0);
+    fs.mkdirSync(conf, { recursive: true });
+    fs.writeFileSync(path.join(conf, "fps-layer.exclude"), "");
+    assert.equal(spawnSync(exe, ["negotiate"], { env: { HOME: d, SteamGameId: "1" } }).status, 0);
+    assert.equal(spawnSync(exe, ["negotiate"], { env: { HOME: d, SteamGameId: "1", SELL_FPS: "0" } }).status, 10);
     fs.rmSync(d, { recursive: true });
 });
 

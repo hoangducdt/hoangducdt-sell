@@ -61,11 +61,10 @@ for a in "${archs[@]}"; do
         "name": "VK_LAYER_SELL_fps_$a",
         "type": "GLOBAL",
         "library_path": "$lib",
-        "api_version": "1.3.0",
+        "api_version": "1.4.0",
         "implementation_version": "1",
         "description": "Hoang Duc Sell Game HUD frame clock (draws nothing)",
         "functions": { "vkNegotiateLoaderLayerInterfaceVersion": "vkNegotiateLoaderLayerInterfaceVersion" },
-        "enable_environment": { "SELL_FPS": "1" },
         "disable_environment": { "SELL_FPS_DISABLE": "1" }
     }
 }

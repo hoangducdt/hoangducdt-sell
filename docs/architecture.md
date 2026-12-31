@@ -157,7 +157,7 @@ flowchart TD
     FM["files/ sell-files: tiến trình nền Go"] -->|"ảnh thu nhỏ freedesktop, bộ tạo chạy trong bwrap"| TH["~/.cache/thumbnails/"]
     FM -->|"trạng thái từng mục: xattr user.sell.state / pinned (chỉ trên FUSE); giữ, giải phóng; liên kết qua onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM
-    GAME["Game Vulkan / Proton + native/fps-layer (SELL_FPS=1)"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
+    GAME["Game Vulkan / Proton + native/fps-layer"] -->|"frametime qua ~/.local/state/hoangducdt/fps.sock, scripts/fps-listen.py"| S
     U --> ST["services/ShellState: panel nào mở, tab nào"]
     S["services/*.qml singletons"] --> L["lib/*.js: logic thuần, có test"]
     L --> S

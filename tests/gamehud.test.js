@@ -208,10 +208,15 @@ test("outputFor: the saved monitor's port; not connected → the focused screen"
     assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
 });
 
-test("gameHud.layerMode defaults to per-game", () => {
-    assert.equal(H.DEFAULTS.layerMode, "per-game");
-    assert.equal(H.settings({}).layerMode, "per-game");
-    assert.equal(H.settings({ layerMode: "all" }).layerMode, "all");
+test("layerFiles: the exclude list, * when nothing wants the HUD, and the installed games", () => {
+    const apps = [{ command: ["/usr/bin/vkquake"], categories: ["Game", "X"] }, { command: ["env", "A=1", "SuperTuxKart"], categories: ["Game"] },
+                  { command: ["steam", "steam://rungameid/1"], categories: ["Game"] }, { command: ["mpv"], categories: ["Video"] }, { command: ["lutris"], categories: ["Game"] }, { command: ["steam"], categories: ["Game"] }];
+    const f = H.layerFiles({ enabled: true, exclude: ["firefox", "steam"] }, {}, apps);
+    assert.equal(f.exclude, "firefox\nsteam\n");
+    assert.equal(f.games, "supertuxkart\nvkquake\n");
+    assert.equal(H.layerFiles({ enabled: false, exclude: ["firefox"] }, {}, []).exclude, "*\nfirefox\n");
+    assert.equal(H.layerFiles({ enabled: false, exclude: [] }, { a: { gameHud: { enabled: false } }, b: { gameHud: { enabled: true } } }, []).exclude, "\n", "one game's profile turns it on");
+    assert.equal(H.layerFiles({ enabled: false, exclude: [] }, null, null).games, "\n");
 });
 
 test("expire keeps the same object when nothing expired; ticking only while there is something to follow", () => {

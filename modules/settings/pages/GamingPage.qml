@@ -225,16 +225,6 @@ ColumnLayout {
             Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
         }
         SettingRow {
-            icon: "public"; title: I18n.tr("Đo cho")
-            description: page.cfg.layerMode === "all"
-                ? I18n.tr("Mọi game mở sau khi bật (biến SELL_FPS=1 trong môi trường của niri; Steam mở trước đó cần mở lại)")
-                : I18n.tr("Chỉ game có launch option: SELL_FPS=1 %command%")
-            Segmented {
-                options: [{ value: "all", label: I18n.tr("Mọi game") }, { value: "per-game", label: I18n.tr("Từng game") }]
-                value: page.cfg.layerMode; onPicked: v => page.put("layerMode", v)
-            }
-        }
-        SettingRow {
             icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }

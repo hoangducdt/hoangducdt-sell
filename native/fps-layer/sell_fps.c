@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <time.h>
@@ -22,7 +23,6 @@
 #define SELL_EXPORT __attribute__((visibility("default")))
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static int excluded = -1;
 static int sock = -1;
 static unsigned long long last_try;
 static char comm[64];
@@ -68,26 +68,50 @@ static struct dev *dev_slot(void) {
     return &devs[ndev - 8];
 }
 
-static void read_identity(void) {
-    FILE *f = fopen("/proc/self/comm", "r");
-    if (f) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
-    for (char *c = comm; *c; c++) if (*c == '\n' || *c == '\r') *c = ' ';
-    excluded = 0;
-    char path[4096];
+static int conf_path(char *out, size_t n, const char *name) {
     const char *x = getenv("XDG_CONFIG_HOME"), *h = getenv("HOME");
-    if (x && *x) snprintf(path, sizeof path, "%s/hoangducdt/fps-layer.exclude", x);
-    else if (h && *h) snprintf(path, sizeof path, "%s/.config/hoangducdt/fps-layer.exclude", h);
-    else return;
-    f = fopen(path, "r");
-    if (!f) return;
-    char line[256];
-    while (fgets(line, sizeof line, f)) {
-        line[strcspn(line, "\r\n")] = 0;
+    if (x && *x) return snprintf(out, n, "%s/hoangducdt/%s", x, name) < (int)n;
+    return h && *h && snprintf(out, n, "%s/.config/hoangducdt/%s", h, name) < (int)n;
+}
+static int listed(const char *file, const char *name) {
+    char path[4096], line[256];
+    if (!conf_path(path, sizeof path, file)) return -1;
+    FILE *f = fopen(path, "re");
+    if (!f) return -1;
+    int found = 0;
+    while (!found && fgets(line, sizeof line, f)) {
         char *s = line; while (isspace((unsigned char)*s)) s++;
         size_t n = strlen(s); while (n && isspace((unsigned char)s[n - 1])) s[--n] = 0;
-        if (n && strcasecmp(s, comm) == 0) { excluded = 1; break; }
+        found = n && (!strcmp(s, "*") || !strcasecmp(s, name));
     }
     fclose(f);
+    return found;
+}
+static int marked(void) {
+    static const char *const marks[] = { "SteamGameId", "SteamAppId", "WINEPREFIX", "WINELOADER", "LUTRIS_GAME_UUID", "HEROIC_APP_NAME" };
+    for (size_t i = 0; i < sizeof marks / sizeof *marks; i++) { const char *v = getenv(marks[i]); if (v && *v) return 1; }
+    return 0;
+}
+static int installed(const char *file) {
+    static const char *const roots[] = { "/usr/", "/opt/", "/app/", "/nix/", "/snap/", "/var/lib/", "/tmp/.mount_" };
+    if (*file != '/') return 1;
+    for (size_t i = 0; i < sizeof roots / sizeof *roots; i++) if (!strncmp(file, roots[i], strlen(roots[i]))) return 1;
+    return 0;
+}
+static int wanted(const char *name, const char *file) {
+    const char *off = getenv("SELL_FPS");
+    if (off && !strcmp(off, "0")) return 0;
+    if (listed("fps-layer.exclude", name)) return 0;
+    return marked() || listed("fps-layer.games", name) == 1 || !installed(file);
+}
+static int measured(void) {
+    char file[4096];
+    ssize_t n = readlink("/proc/self/exe", file, sizeof file - 1);
+    file[n > 0 ? n : 0] = 0;
+    FILE *f = fopen("/proc/self/comm", "re");
+    if (f) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
+    for (char *c = comm; *c; c++) if (*c == '\r') *c = ' ';
+    return wanted(comm, file);
 }
 
 static void sock_open(unsigned long long now) {
@@ -144,8 +168,7 @@ static int shown(VkResult r) { return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR;
 static void tick_at(const VkPresentInfoKHR *info, VkResult all, unsigned long long now) {
     if (!info || !info->swapchainCount) return;
     pthread_mutex_lock(&lock);
-    if (excluded < 0) read_identity();
-    for (uint32_t i = 0; !excluded && i < info->swapchainCount; i++) {
+    for (uint32_t i = 0; i < info->swapchainCount; i++) {
         if (!shown(info->pResults ? info->pResults[i] : all)) continue;
         struct sc *s = sc_get(info->pSwapchains[i], now);
         if (s->last && now - s->last > PAUSE_NS) { s->first = s->flushed = now; s->n = 0; s->last = 0; }
@@ -282,6 +305,7 @@ SELL_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetDeviceProcAddr(VkDevic
 
 SELL_EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkNegotiateLoaderLayerInterfaceVersion(VkNegotiateLayerInterface *v) {
     if (!v || v->sType != LAYER_NEGOTIATE_INTERFACE_STRUCT) return VK_ERROR_INITIALIZATION_FAILED;
+    if (!measured()) return VK_ERROR_INITIALIZATION_FAILED;
     if (v->loaderLayerInterfaceVersion > 2) v->loaderLayerInterfaceVersion = 2;
     v->pfnGetInstanceProcAddr = vkGetInstanceProcAddr;
     v->pfnGetDeviceProcAddr = vkGetDeviceProcAddr;

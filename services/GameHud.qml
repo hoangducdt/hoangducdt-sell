@@ -11,6 +11,7 @@ import "../lib/netping.js" as N
 Singleton {
     id: root
 
+    readonly property var baseCfg: H.settings(Config.get("gameHud", ({})))
     readonly property var cfg: H.settings(GP.over(Config.get("gameHud", ({})), GameProfiles.gameHud))
     property var forced: null
     property var sources: ({})
@@ -22,6 +23,7 @@ Singleton {
     property string layerState: ""
     property string layerMessage: ""
     property bool building: false
+    property bool layerTried: false
 
     readonly property var hw: {
         const quick = SysInfo.fastMs > 0;
@@ -150,15 +152,29 @@ Singleton {
         atomicWrites: true
         printErrors: false
     }
-    readonly property string excludeText: cfg.exclude.join("\n") + "\n"
+    FileView {
+        id: gamesFile
+        path: Paths.configDir + "/fps-layer.games"
+        atomicWrites: true
+        printErrors: false
+    }
+    readonly property var layerFiles: H.layerFiles(baseCfg, GameProfiles.profiles, Apps.list)
+    readonly property string excludeText: layerFiles.exclude
+    readonly property string gamesText: layerFiles.games
     onExcludeTextChanged: excludeFile.setText(excludeText)
-    Component.onCompleted: { excludeFile.setText(excludeText); check.running = true; listener.running = listen; }
+    onGamesTextChanged: gamesFile.setText(gamesText)
+    Component.onCompleted: { excludeFile.setText(excludeText); gamesFile.setText(gamesText); check.running = true; listener.running = listen; }
 
     readonly property string buildScript: Quickshell.shellDir + "/scripts/fps-layer-build.sh"
     Process {
         id: check
         command: Proc.run([root.buildScript, "--check"])
-        stdout: StdioCollector { onStreamFinished: root.layerState = text.trim() }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.layerState = text.trim();
+                if (root.listen && !root.layerTried && (root.layerState === "stale" || root.layerState === "missing")) { root.layerTried = true; root.rebuildLayer(); }
+            }
+        }
     }
     function rebuildLayer(): void { if (!building) { building = true; build.running = true; } }
     Process {
