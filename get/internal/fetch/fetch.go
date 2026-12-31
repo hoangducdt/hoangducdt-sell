@@ -104,6 +104,7 @@ type Torrent struct {
 	Uploaded   int64         `json:"uploaded,omitempty"`
 	Seeded     int64         `json:"seeded,omitempty"`
 	Finished   bool          `json:"finished,omitempty"`
+	Begun      bool          `json:"begun,omitempty"`
 }
 
 var language = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$`)

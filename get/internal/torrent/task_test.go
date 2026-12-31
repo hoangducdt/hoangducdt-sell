@@ -435,7 +435,7 @@ func TestMarksFollowTheEngineUntilTheEndAndNotTheUser(t *testing.T) {
 	}
 	write("a", "part")
 	write("mine", "skipped")
-	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Files: []Entry{{Path: "a"}, {Path: "mine"}, {Path: "none"}}, Want: []bool{true, false, true}}}
+	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Begun: true, Files: []Entry{{Path: "a"}, {Path: "mine"}, {Path: "none"}}, Want: []bool{true, false, true}}}
 	mark(&f, growing)
 	if len(f.Made) != 1 || f.Made[0].Name != "a" {
 		t.Fatal(f.Made)
@@ -464,7 +464,7 @@ func TestAFileEditedInPlaceWhileSeedingKeepsItsOldMark(t *testing.T) {
 	if err := os.WriteFile(path, []byte("whole"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	f := fetch.File{Dir: dir, Size: 5, Torrent: &fetch.Torrent{Key: 1, Files: []Entry{{Path: "a"}}, Want: []bool{true}}}
+	f := fetch.File{Dir: dir, Size: 5, Torrent: &fetch.Torrent{Key: 1, Begun: true, Files: []Entry{{Path: "a"}}, Want: []bool{true}}}
 	task := NewTask(f, nil, Settings{}, nil)
 	task.send = func(map[string]any) error { return nil }
 	task.handle(Event{Ev: "finished"})
@@ -481,5 +481,55 @@ func TestAFileEditedInPlaceWhileSeedingKeepsItsOldMark(t *testing.T) {
 	st, err := os.Lstat(path)
 	if made := task.File().Made; err != nil || len(made) != 1 || made[0].Same(st) {
 		t.Error("the edit was taken for the work of the engine", made, err)
+	}
+}
+
+func TestAFilePutThereWhileChoosingIsNeverTakenOrOverwritten(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("personal"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	halt := func(task *Task) {
+		ready := make(chan struct{}, 1)
+		ready <- struct{}{}
+		task.unload(ready, func() []Event { return []Event{{Ev: "unloaded"}} })
+	}
+	var orders []map[string]any
+	begin := func(f fetch.File) *Task {
+		task := NewTask(f, nil, Settings{}, nil)
+		task.send = func(o map[string]any) error {
+			if o["op"] == "start" {
+				orders = append(orders, o)
+			}
+			return nil
+		}
+		if err, _ := task.meta(Meta{Name: "one.iso", Files: []Entry{{Path: "one.iso", Size: 8}}}); err != nil {
+			t.Fatal(err)
+		}
+		return task
+	}
+	task := begin(fetch.File{Dir: dir, Torrent: &fetch.Torrent{Key: 1, Pick: true}})
+	put("one.iso")
+	task.record(Stat{})
+	halt(task)
+	f := task.File()
+	if len(f.Made) != 0 || len(orders) != 0 {
+		t.Fatal("the file of the user was marked", f.Made, orders)
+	}
+	again := begin(f)
+	if err := again.Want([]bool{true}); err != nil {
+		t.Fatal(err)
+	}
+	f = again.File()
+	if f.Name != "one (1).iso" || f.Torrent.Files[0].Path != "one (1).iso" || len(orders) != 1 || orders[0]["rename"].(map[string]string)["0"] != "one (1).iso" {
+		t.Fatal("the download would go over the file of the user", f.Name, orders)
+	}
+	put("one (1).iso")
+	halt(again)
+	begin(again.File())
+	if name := again.File().Name; name != "one (1).iso" || orders[1]["rename"].(map[string]string)["0"] != name {
+		t.Error("a torrent already begun was moved to another name", orders[1])
 	}
 }

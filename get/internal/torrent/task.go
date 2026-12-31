@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -249,7 +250,7 @@ func (t *Task) Want(want []bool) error {
 			t.f.Size += e.Size
 		}
 	}
-	order := map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": t.renames}
+	order := t.begin(&t.f)
 	t.mu.Unlock()
 	if t.moved != nil {
 		t.moved()
@@ -345,6 +346,27 @@ func (t *Task) Run(ctx context.Context) error {
 	}
 }
 
+func (t *Task) begin(f *fetch.File) map[string]any {
+	tor := f.Torrent
+	if !tor.Begun && tor.Got == 0 && len(f.Made) == 0 {
+		name, taken := Place(f.Dir, tor.Files, map[int]string{})
+		renames := maps.Clone(t.renames)
+		if renames == nil {
+			renames = map[string]string{}
+		}
+		tor.Files = slices.Clone(tor.Files)
+		for i, p := range taken {
+			tor.Files[i].Path, renames[strconv.Itoa(i)] = p, p
+		}
+		if len(taken) > 0 {
+			f.Name = name
+		}
+		t.renames = renames
+	}
+	tor.Begun = true
+	return map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": t.renames}
+}
+
 type moment int
 
 const (
@@ -354,6 +376,9 @@ const (
 )
 
 func mark(f *fetch.File, at moment) {
+	if !f.Torrent.Begun {
+		return
+	}
 	old := map[string]fetch.Made{}
 	for _, m := range f.Made {
 		old[m.Name] = m
@@ -525,13 +550,14 @@ func (t *Task) meta(m Meta) (error, bool) {
 			named[strconv.Itoa(i)] = p
 		}
 		t.renames = named
-		order = map[string]any{"op": "start", "id": tor.Key, "want": tor.Want, "rename": named}
+		if !tor.Pick {
+			order = t.begin(f)
+		}
 	})
 	t.mu.Lock()
 	t.live.Meta = true
-	pick := t.f.Torrent.Pick
 	t.mu.Unlock()
-	if !pick {
+	if order != nil {
 		if err := t.send(order); err != nil {
 			return failure(err), true
 		}

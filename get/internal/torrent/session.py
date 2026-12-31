@@ -19,7 +19,7 @@ ALERTS = (
     | lt.alert.category_t.storage_notification
 )
 ALLOW_MISSING_PIECE_LAYER = 1
-LONGEST_FLUSH = 30
+FLUSH_AGAIN = 30
 SPARSE = lt.storage_mode_t.storage_mode_sparse
 ALLOCATE = lt.storage_mode_t.storage_mode_allocate
 
@@ -505,11 +505,9 @@ class Session:
                 if job.started and not job.finished:
                     if not self.complete(job):
                         job.flushing = None
-                    elif job.flushing is None:
+                    elif job.flushing is None or time.monotonic() - job.flushing > FLUSH_AGAIN:
                         job.flushing = time.monotonic()
                         job.handle.flush_cache()
-                    elif time.monotonic() - job.flushing > LONGEST_FLUSH:
-                        self.finish(job)
         if stats:
             say({"ev": "stats", "jobs": stats})
 

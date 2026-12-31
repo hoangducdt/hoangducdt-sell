@@ -386,7 +386,7 @@ func (q *Queue) leave(j *Job, trash []string) {
 func (q *Queue) trim() {
 	ended := 0
 	for i := len(q.jobs) - 1; i >= 0; i-- {
-		if q.jobs[i].State == Done {
+		if q.jobs[i].State == Done && !q.erasing[q.jobs[i].ID] {
 			if ended++; ended > keepEnded {
 				if q.jobs[i].Torrent != nil {
 					q.drop(q.jobs[i].File)
@@ -648,6 +648,9 @@ func (q *Queue) First(id int64) error {
 func (q *Queue) Clear() {
 	q.mu.Lock()
 	q.jobs = slices.DeleteFunc(q.jobs, func(j *Job) bool {
+		if q.erasing[j.ID] {
+			return false
+		}
 		if j.State == Done && j.Torrent != nil {
 			q.drop(j.File)
 		}

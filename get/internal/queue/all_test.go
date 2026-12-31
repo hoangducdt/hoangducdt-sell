@@ -176,6 +176,31 @@ func TestAFileNamedLikeASkippedOneOfTheTorrentIsLeftAlone(t *testing.T) {
 	}
 }
 
+func TestAFinishedRowStaysInTheListUntilTheTrashAnswers(t *testing.T) {
+	_, link, _, q := setup(t)
+	id, _ := q.Add(link+"/film", t.TempDir(), "film.mkv", "")
+	until(t, "an end", func() bool { return state(q, id) == Done })
+	asked, answer := make(chan bool), make(chan error)
+	q.Trash = func([]string) error { asked <- true; return <-answer }
+	over := make(chan error)
+	go func() { over <- q.Erase(id) }()
+	<-asked
+	q.Clear()
+	q.mu.Lock()
+	for i := range keepEnded + 1 {
+		q.jobs = append(q.jobs, &Job{ID: int64(5000 + i), State: Done})
+	}
+	q.trim()
+	q.mu.Unlock()
+	if state(q, id) != Done {
+		t.Error("the row went before its file")
+	}
+	answer <- ErrTrash
+	if <-over != ErrTrash || state(q, id) != Done {
+		t.Error("the row was lost with the file still there")
+	}
+}
+
 type seeding struct{ f fetch.File }
 
 func (s seeding) Run(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
