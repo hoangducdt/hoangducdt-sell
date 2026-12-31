@@ -392,6 +392,33 @@ test("trang phòng có nút đính kèm ảnh, chỉ chọn loại ảnh máy ch
     assert.match(text, /id="attach"[^>]*aria-label="Đính kèm ảnh"/);
 });
 
+test("phiếu cho mục media: nhận đúng dòng phiếu có tên tệp, bỏ qua trích dẫn, khối mã, dòng ảnh và phiếu chung", () => {
+    const page = fs.readFileSync(path.join(path.dirname(TOOL), "index.html"), "utf8"), line = n => page.match(new RegExp(`^const ${n} = .*$`, "m"))[0];
+    const votesIn = new Function(`${line("VOTE")}\n${line("votesIn")}\nreturn votesIn;`)(), one = (verdict, file, n = 0) => [{ verdict, file, n }];
+    assert.deepEqual(votesIn("**ĐỒNG Ý**: Ảnh (tin 5, `media/ab12.png`)"), one("ĐỒNG Ý", "ab12.png", 5));
+    assert.deepEqual(votesIn("Đã xem.\n- **KHÔNG ĐỒNG Ý**: nút lệch (media/a.png)"), one("KHÔNG ĐỒNG Ý", "a.png"));
+    assert.deepEqual(votesIn("**ĐỒNG Ý**: Nút Lưu, sửa theo góp ý (tin 52) (tin 61, media/ab.png)"), one("ĐỒNG Ý", "ab.png", 61));
+    assert.deepEqual(votesIn("**ĐỒNG Ý**: Ảnh thay media/cu.png (tin 61, `media/ab.png`)"), one("ĐỒNG Ý", "ab.png", 61));
+    assert.deepEqual(votesIn("CHƯA ĐỦ CĂN CỨ media/a-b.wav"), one("CHƯA ĐỦ CĂN CỨ", "a-b.wav"));
+    for (const none of ["> **ĐỒNG Ý**: media/a.png", "![ĐỒNG Ý](media/a.png)", "**ĐỒNG Ý** hướng này", "```\n**ĐỒNG Ý**: media/a.png\n```"]) assert.deepEqual(votesIn(none), [], none);
+});
+
+test("trạng thái từng bên ở một mục media: chưa trả lời, đã trả lời mà chưa bỏ phiếu, phiếu mới nhất; ảnh dùng lại ở tin khác không nhận nhầm phiếu", () => {
+    const page = fs.readFileSync(path.join(path.dirname(TOOL), "index.html"), "utf8");
+    const standing = new Function(`${page.match(/^function standing\([\s\S]*?^}/m)[0]}\nreturn standing;`)();
+    const msg = (n, who, ...votes) => ({ n, who, files: who === "lam" ? ["a.png"] : [], votes: votes.map(([verdict, file, at = 0]) => ({ verdict, file, n: at })) });
+    const old = msg(1, "lam"), again = msg(5, "lam"), ask = (all, m) => standing(all, m, ["a.png"], "codex");
+    assert.equal(ask([old], old), null);
+    assert.equal(ask([old, msg(2, "codex")], old).verdict, undefined);
+    assert.equal(ask([old, msg(2, "codex"), msg(3, "codex")], old).m.n, 2, "mở câu trả lời đầu tiên");
+    assert.equal(ask([old, msg(2, "codex", ["ĐỒNG Ý", "a.png", 1]), msg(3, "codex", ["KHÔNG ĐỒNG Ý", "a.png", 1]), msg(4, "codex")], old).verdict, "KHÔNG ĐỒNG Ý");
+    assert.equal(ask([old, msg(2, "codex", ["ĐỒNG Ý", "a.png", 1]), again], again), null, "phiếu cho tin 1 không tính cho tin 5");
+    assert.equal(ask([old, again, msg(6, "codex", ["ĐỒNG Ý", "a.png", 1])], again).verdict, undefined, "phiếu ghi rõ tin 1 dù đăng sau tin 5");
+    assert.equal(ask([old, again, msg(6, "codex", ["ĐỒNG Ý", "a.png"])], again).verdict, "ĐỒNG Ý");
+    assert.equal(ask([old, again, msg(6, "codex", ["ĐỒNG Ý", "a.png"])], old).verdict, undefined, "thiếu số tin thì chỉ tính cho tin gần nhất có ảnh");
+    assert.equal(ask([old, msg(2, "codex", ["ĐỒNG Ý", "b.png", 1])], old).verdict, undefined, "phiếu cho tệp khác");
+});
+
 test("mở ra ngoài máy thì phải có mã vào phòng; thử sai nhiều lần bị chặn", async t => {
     const { base } = room(t), token = "ma-thu-cua-test", port = await start(t, { root: base, token }), login = code => request(port, "POST", "/api/login", { data: { code } });
     assert.equal((await request(port, "GET", "/api/rooms")).code, 401);

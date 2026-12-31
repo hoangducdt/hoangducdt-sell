@@ -6,7 +6,7 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const FILE = /^(\d+)-([a-z0-9][a-z0-9-]*)\.md$/;
 const KINDS = ["codex", "agy", "claude", "external"];
 const EFFORTS = ["low", "medium", "high", "xhigh"];
-const TURNS_MAX = 60;
+const TURNS_MAX = 60, TURNS_USUAL = 6;
 const turnsOk = n => Number.isInteger(n) && n >= 1 && n <= TURNS_MAX;
 const DECIDE = /^\*\*ĐANG CHỜ QUYẾT/;
 
@@ -22,7 +22,7 @@ function config(dir) {
         p.effort ??= "medium";
         if (!EFFORTS.includes(p.effort)) throw new Error(`${file}: ${who}.effort phải là ${EFFORTS.join(" | ")}`);
     }
-    const cfg = { title: path.basename(dir), cwd: process.cwd(), maxTurnsPerHour: 6, ...c };
+    const cfg = { title: path.basename(dir), cwd: process.cwd(), maxTurnsPerHour: TURNS_USUAL, ...c };
     if (!turnsOk(cfg.maxTurnsPerHour)) throw new Error(`${file}: maxTurnsPerHour phải là số nguyên từ 1 đến ${TURNS_MAX}`);
     return cfg;
 }
@@ -165,4 +165,4 @@ function setActivity(dir, who, text) {
     fs.renameSync(`${doing(dir, who)}.tmp`, doing(dir, who));
 }
 
-module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setTurns };
+module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setTurns, TURNS_MAX, TURNS_USUAL };

@@ -1,6 +1,6 @@
 "use strict";
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
-const { USER, NAME, config, messages, post, openItems, box, media, hold, release, imageType, setTurns } = require("./room.js");
+const { USER, NAME, config, messages, post, openItems, box, media, hold, release, imageType, setTurns, TURNS_MAX, TURNS_USUAL } = require("./room.js");
 const { Waker } = require("./agents.js");
 const { stats, usageCache } = require("./stats.js");
 
@@ -61,7 +61,7 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         if (wake) r.waker.check();
     }
 
-    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake, maxTurns: r.cfg.maxTurnsPerHour });
+    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake, maxTurns: r.cfg.maxTurnsPerHour, defaultTurns: TURNS_USUAL, topTurns: TURNS_MAX });
 
     const json = (res, code, value) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(value)); };
 
