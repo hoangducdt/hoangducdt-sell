@@ -68,11 +68,7 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 	c.Export(h, "/StatusNotifierWatcher", watcher)
 	c.RequestName(watcher, dbus.NameFlagDoNotQueue)
 	name := next(t, h.came, "registered with a tray that came later")
-	for end := time.Now().Add(3 * time.Second); !tr.Held(); time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("not held")
-		}
-	}
+	until(t, tr, true, "not held")
 	icon, list := c.Object(name, itemPath), c.Object(name, menuPath)
 	var all map[string]dbus.Variant
 	if err := icon.Call(propIface+".GetAll", 0, itemIface).Store(&all); err != nil {
@@ -114,11 +110,7 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 		}
 	}
 	c.ReleaseName(watcher)
-	for end := time.Now().Add(3 * time.Second); tr.Held(); time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("still held after the tray left")
-		}
-	}
+	until(t, tr, false, "still held after the tray left")
 	if !tr.Expected() {
 		t.Fatal("a tray that starts again finds nobody")
 	}
@@ -126,11 +118,21 @@ func TestTheIconIsShownFollowsTheTrayAndItsMenuWorks(t *testing.T) {
 	if again := next(t, h.came, "registered with the tray that started again"); again != name {
 		t.Fatal(again)
 	}
+	until(t, tr, true, "not held by the tray that started again")
 	tr.mu.Lock()
 	tr.held, tr.lost = false, time.Now().Add(-comeBack)
 	tr.mu.Unlock()
 	if tr.Expected() {
 		t.Fatal("waits for ever")
+	}
+}
+
+func until(t *testing.T, tr *Tray, held bool, otherwise string) {
+	t.Helper()
+	for end := time.Now().Add(3 * time.Second); tr.Held() != held; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal(otherwise)
+		}
 	}
 }
 
