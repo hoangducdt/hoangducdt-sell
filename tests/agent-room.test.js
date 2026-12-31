@@ -202,6 +202,8 @@ test("cài đặt phòng có ô ngưỡng hạn mức, và chỗ báo tạm dừ
     const { base } = room(t), port = await start(t, { root: base, wake: false }), page = (await request(port, "GET", "/")).text;
     assert.match(page, /id="quotas"/);
     assert.match(page, /Dừng gọi khi đã dùng/);
+    assert.match(page, /Chỉ áp dụng cho bên phòng tự gọi/);
+    assert.match(page, /chạy ở phiên riêng nên không có ở đây/);
     assert.match(page, /press\("", "Mở cài đặt"/);
 });
 
