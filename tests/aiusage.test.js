@@ -179,3 +179,7 @@ test("ai-quota.js: a wrong tool is a usage error (1); a tool not installed is un
     assert.equal(r.status, 2);
     assert.deepEqual(JSON.parse(r.stdout), { tool: "codex", known: false, ok: null, usable: [], blocked: [], windows: [] });
 });
+
+test("the discussion room uses the same default quota thresholds as the delegation check", () => {
+    assert.deepEqual(require("../scripts/agent-room/agents.js").QUOTA_MAX, require("../lib/aiusage.js").DELEGATE_MAX);
+});

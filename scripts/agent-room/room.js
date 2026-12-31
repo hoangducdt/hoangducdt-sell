@@ -6,6 +6,8 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const FILE = /^(\d+)-([a-z0-9][a-z0-9-]*)\.md$/;
 const KINDS = ["codex", "agy", "claude", "external"];
 const EFFORTS = ["low", "medium", "high", "xhigh"];
+const TURNS_MAX = 60;
+const turnsOk = n => Number.isInteger(n) && n >= 1 && n <= TURNS_MAX;
 const DECIDE = /^\*\*ĐANG CHỜ QUYẾT/;
 
 const box = dir => path.join(dir, "y-kien");
@@ -20,7 +22,18 @@ function config(dir) {
         p.effort ??= "medium";
         if (!EFFORTS.includes(p.effort)) throw new Error(`${file}: ${who}.effort phải là ${EFFORTS.join(" | ")}`);
     }
-    return { title: path.basename(dir), cwd: process.cwd(), maxTurnsPerHour: 6, ...c };
+    const cfg = { title: path.basename(dir), cwd: process.cwd(), maxTurnsPerHour: 6, ...c };
+    if (!turnsOk(cfg.maxTurnsPerHour)) throw new Error(`${file}: maxTurnsPerHour phải là số nguyên từ 1 đến ${TURNS_MAX}`);
+    return cfg;
+}
+
+function setTurns(dir, count) {
+    if (!turnsOk(count)) throw Object.assign(new Error(`Số lượt phải là số nguyên từ 1 đến ${TURNS_MAX}`), { code: 400 });
+    const file = path.join(dir, "phong.json"), draft = path.join(dir, ".phong.json.tmp");
+    locked(dir, () => {
+        fs.writeFileSync(draft, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), maxTurnsPerHour: count }, null, 2) + "\n");
+        fs.renameSync(draft, file);
+    });
 }
 
 function messages(dir, after = 0) {
@@ -85,13 +98,46 @@ const MEDIA = {
 const MEDIA_DIRS = ["media", "am-thanh"];
 const MEDIA_NAME = new RegExp(`^[a-z0-9][\\w-]*\\.(${Object.keys(MEDIA).join("|")})$`, "i");
 
+function keep(dir, data, type, box = "media") {
+    const at = path.join(dir, box), name = `${crypto.createHash("sha256").update(data).digest("hex").slice(0, 16)}.${type}`, draft = path.join(at, `.${name}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`);
+    fs.mkdirSync(at, { recursive: true });
+    fs.writeFileSync(draft, data, { flag: "wx" });
+    fs.renameSync(draft, path.join(at, name));
+    return name;
+}
+
+const WAITING = "anh-cho", WAIT_MS = 864e5;
+
+function hold(dir, data, type) {
+    const at = path.join(dir, WAITING);
+    fs.mkdirSync(at, { recursive: true });
+    for (const name of fs.readdirSync(at)) {
+        const file = path.join(at, name);
+        if (Date.now() - fs.statSync(file).mtimeMs > WAIT_MS) fs.rmSync(file);
+    }
+    return keep(dir, data, type, WAITING);
+}
+
+function release(dir, names) {
+    const at = name => path.join(dir, "media", name), waiting = name => path.join(dir, WAITING, name);
+    if (!names.every(n => MEDIA_NAME.test(n) && (fs.existsSync(at(n)) || fs.existsSync(waiting(n))))) return false;
+    fs.mkdirSync(path.join(dir, "media"), { recursive: true });
+    for (const n of new Set(names)) if (fs.existsSync(waiting(n))) fs.renameSync(waiting(n), at(n));
+    return true;
+}
+
+function imageType(data) {
+    const head = data.subarray(0, 12).toString("latin1");
+    if (head.startsWith("\x89PNG\r\n\x1a\n")) return "png";
+    if (head.startsWith("\xff\xd8\xff")) return "jpg";
+    if (/^GIF8[79]a/.test(head)) return "gif";
+    return head.startsWith("RIFF") && head.slice(8) === "WEBP" ? "webp" : "";
+}
+
 function attach(dir, spec) {
     const cut = spec.indexOf("="), label = spec.slice(0, cut).replace(/[[\]\s]+/g, " ").trim(), file = spec.slice(cut + 1), type = path.extname(file).slice(1).toLowerCase();
     if (cut < 1 || !label || !MEDIA[type]) throw new Error(`--media cần dạng "Tên bản=tệp.${Object.keys(MEDIA).join("|")}": ${spec}`);
-    const data = fs.readFileSync(file), name = `${crypto.createHash("sha256").update(data).digest("hex").slice(0, 16)}.${type}`;
-    fs.mkdirSync(path.join(dir, "media"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "media", name), data);
-    return `![${label}](media/${name})`;
+    return `![${label}](media/${keep(dir, fs.readFileSync(file), type)})`;
 }
 
 function openMedia(dir, name) {
@@ -119,4 +165,4 @@ function setActivity(dir, who, text) {
     fs.renameSync(`${doing(dir, who)}.tmp`, doing(dir, who));
 }
 
-module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media };
+module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setTurns };

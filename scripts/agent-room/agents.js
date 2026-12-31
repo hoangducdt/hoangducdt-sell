@@ -3,6 +3,7 @@ const fs = require("node:fs"), path = require("node:path"), { spawn, spawnSync }
 const { messages, wakes, post } = require("./room.js");
 
 const SKIP = "KHÔNG CÓ MỤC CHỜ";
+const QUOTA_MAX = { "5h": 90, week: 95 };
 const QUOTA = path.join(__dirname, "..", "ai-quota.js");
 const TIMEOUT_MS = 45 * 60000, HOUR_MS = 3600000;
 
@@ -86,8 +87,9 @@ function stop(child) {
 const usageGroup = party => party.kind === "agy" ? /^(claude|gpt)/i.test(party.model ?? "") ? /claude|gpt/i : /gemini/i : /(?:)/;
 
 function blockedUntil(usage, party) {
-    const group = usageGroup(party);
-    return Math.max(0, ...(usage?.blocked ?? []).filter(b => group.test(b.group ?? "")).map(b => b.resetsAt || 1));
+    const group = usageGroup(party), limits = { ...QUOTA_MAX, ...party.quotaMax };
+    const blocked = party.quotaMax ? (usage?.windows ?? []).filter(w => w.used >= (limits[w.kind] ?? limits["5h"])) : usage?.blocked ?? [];
+    return Math.max(0, ...blocked.filter(b => group.test(b.group ?? "")).map(b => b.resetsAt || 1));
 }
 
 const quota = party => blockedUntil(parse(spawnSync(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }).stdout ?? ""), party);
@@ -145,12 +147,13 @@ class Waker {
         const now = Date.now();
         s.calls = s.calls.filter(t => now - t < HOUR_MS);
         if (s.calls.length >= this.cfg.maxTurnsPerHour) {
-            this.set(who, "limit", `phòng đã gọi ${this.cfg.maxTurnsPerHour} lần trong một giờ, gọi lại lúc ${clock(s.calls[0] + HOUR_MS)}`);
-            return this.arm(who, s.calls[0] + HOUR_MS - now + 1000);
+            const free = s.calls[s.calls.length - this.cfg.maxTurnsPerHour] + HOUR_MS;
+            this.set(who, "limit", `phòng đã gọi ${this.cfg.maxTurnsPerHour} lần trong một giờ, gọi lại lúc ${clock(free)}`);
+            return this.arm(who, free - now + 1000);
         }
         const until = this.quota(party);
         if (until) {
-            const ms = Math.min(HOUR_MS, until > now ? until - now + 30000 : this.retryMs);
+            const ms = until > now ? Math.min(this.retryMs, until - now + 30000) : this.retryMs;
             this.set(who, "limit", `hết hạn mức, gọi lại lúc ${clock(now + ms)}`);
             return this.arm(who, ms);
         }
@@ -178,4 +181,4 @@ class Waker {
     }
 }
 
-module.exports = { Waker, CLI, prompt, blockedUntil, usageGroup, SKIP };
+module.exports = { Waker, CLI, prompt, blockedUntil, usageGroup, SKIP, QUOTA_MAX };

@@ -117,6 +117,75 @@ test("hết hạn mức thì không gọi; lỗi thì giữ tin để thử lạ
     await until("tự thử lại", () => R.messages(dir).length === 2);
 });
 
+test("số hạn mức nhảy tạm thì kiểm lại sau retryMs, không đợi tới giờ đặt lại", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" });
+    R.post(dir, "lam", "@codex xem");
+    let reads = 0;
+    const w = waker(t, dir, cfg, { retryMs: 100, quota: () => reads++ ? 0 : Date.now() + 86400000 });
+    w.check();
+    await until("gọi lại sau lần đọc nhảy", () => calls().length === 1);
+});
+
+test("ngưỡng hạn mức riêng của một bên thay ngưỡng mặc định, chỉ ở loại hạn mức được ghi", () => {
+    const usage = (week, hours) => ({
+        blocked: [{ kind: "week", group: "Gemini Models", resetsAt: 5000 }],
+        windows: [{ kind: "week", group: "Gemini Models", used: week, resetsAt: 5000 }, { kind: "5h", group: "Gemini Models", used: hours, resetsAt: 900 }],
+    });
+    const party = { kind: "agy", quotaMax: { week: 98 } };
+    assert.equal(blockedUntil(usage(95.2, 4), { kind: "agy" }), 5000);
+    assert.equal(blockedUntil(usage(95.2, 4), party), 0);
+    assert.equal(blockedUntil(usage(98, 4), party), 5000);
+    assert.equal(blockedUntil(usage(95.2, 91), party), 900);
+    assert.equal(blockedUntil(null, party), 0);
+});
+
+test("người dùng đổi số lượt gọi tối đa từ trang: ghi vào phong.json, giữ phần còn lại, bên đang bị chặn được gọi ngay", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" }), file = path.join(dir, "phong.json");
+    assert.ok(cfg.parties.codex.command.startsWith(base), "chỉ gọi CLI giả");
+    const before = { ...cfg, maxTurnsPerHour: 1, ghiChu: "giữ" };
+    fs.writeFileSync(file, JSON.stringify(before));
+    fs.mkdirSync(path.join(dir, "phien"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "phien", "codex.json"), JSON.stringify({ seen: 0, session: "", calls: [Date.now()] }));
+    R.post(dir, "lam", "@codex xem");
+    const port = await start(t, { root: base, wake: true, waker: { quota: () => 0, settleMs: 1 }, readUsage: async () => null });
+    const set = (maxTurnsPerHour, headers) => request(port, "POST", "/api/room/thu/settings", { data: { maxTurnsPerHour }, headers });
+    const codex = async () => JSON.parse((await request(port, "GET", "/api/room/thu/stats")).text).parties.find(p => p.who === "codex");
+    for (let i = 0; i < 200 && (await codex()).state !== "limit"; i++) await new Promise(ok => setTimeout(ok, 10));
+    assert.equal((await codex()).state, "limit");
+    for (const bad of [0, -1, 1.5, 61, "9", null]) assert.equal((await set(bad)).code, 400, String(bad));
+    assert.equal((await set(5, { Origin: "http://evil.example" })).code, 403);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), before);
+    assert.equal((await set(3)).code, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { ...before, maxTurnsPerHour: 3 });
+    assert.equal((await codex()).maxTurns, 3);
+    await until("codex được gọi ngay sau khi nới", () => calls().length === 1);
+    fs.writeFileSync(file, JSON.stringify({ ...before, maxTurnsPerHour: 3, parties: { codex: { kind: "la" } } }));
+    assert.equal((await set(4)).code, 409, "cấu hình hỏng ở chỗ khác thì không báo đã lưu");
+});
+
+test("số lượt tối đa sai trong phong.json bị báo lỗi, không thành không giới hạn", t => {
+    const { dir } = room(t), file = path.join(dir, "phong.json"), cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    for (const bad of ["abc", "6", 0, 61, 2.5, null]) {
+        fs.writeFileSync(file, JSON.stringify({ ...cfg, maxTurnsPerHour: bad }));
+        assert.throws(() => R.config(dir), /maxTurnsPerHour/, String(bad));
+    }
+    delete cfg.maxTurnsPerHour; fs.writeFileSync(file, JSON.stringify(cfg));
+    assert.equal(R.config(dir).maxTurnsPerHour, 6);
+});
+
+test("giảm số lượt tối đa: gọi lại khi đủ lượt cũ hết hạn, giữ lịch sử lượt gọi", async t => {
+    const { base, dir } = room(t, "codex,lam:external"), { cfg, calls } = fakes(base, dir, { codex: "xong" }), HOUR = 3600000, now = Date.now();
+    const w = waker(t, dir, { ...cfg, maxTurnsPerHour: 2 });
+    w.state.codex.calls = [now - HOUR + 60000, now - HOUR + 120000, now - HOUR + 600000, now - HOUR + 900000];
+    R.post(dir, "lam", "@codex xem");
+    const waits = []; w.arm = (who, ms) => waits.push(ms);
+    await w.turn("codex");
+    assert.equal(w.status.codex.state, "limit");
+    assert.ok(Math.abs(waits[0] - 601000) < 5000, `chờ ${waits[0]} ms`);
+    assert.equal(w.state.codex.calls.length, 4);
+    assert.equal(calls().length, 0);
+});
+
 test("hạn mức agy xét đúng nhóm model đang dùng", () => {
     const usage = { blocked: [{ kind: "5h", group: "Gemini Models", resetsAt: 900 }, { kind: "week", group: "Gemini Models", resetsAt: 5000 }] };
     assert.equal(blockedUntil(usage, { kind: "agy" }), 5000);
@@ -140,9 +209,9 @@ test("mặc định mọi bên chỉ đọc; đề có tên bên và đường d
 function request(port, method, url, { data, headers = {} } = {}) {
     return new Promise((ok, fail) => {
         const q = http.request({ port, method, path: url, headers: { Host: `localhost:${port}`, Origin: `http://localhost:${port}`, "Content-Type": "application/json", ...headers } }, res => {
-            let text = ""; res.setEncoding("utf8").on("data", d => { text += d; }).on("end", () => ok({ code: res.statusCode, headers: res.headers, text }));
+            const got = []; res.on("data", d => got.push(d)).on("end", () => { const raw = Buffer.concat(got); ok({ code: res.statusCode, headers: res.headers, raw, text: raw.toString("utf8") }); });
         });
-        q.on("error", fail); q.end(data && JSON.stringify(data));
+        q.on("error", fail); q.end(Buffer.isBuffer(data) ? data : data && JSON.stringify(data));
     });
 }
 async function start(t, options) { const app = createServer({ wake: false, ...options }); await new Promise(ok => app.server.listen(0, "127.0.0.1", ok)); t.after(() => app.close()); return app.server.address().port; }
@@ -252,6 +321,75 @@ test("âm thanh, ảnh, video được chép vào phòng và mở lại được
     for (const bad of ["../phong.json", "../../a b.wav", "lien-ket.wav", "x.html", "x.svg", "khong-co.wav"]) assert.equal((await get(bad)).code, 404, bad);
     assert.equal(say("--media", `Ghi chú=${path.join(base, "topic.md")}`).status, 1);
     assert.equal(R.messages(dir).length, 1);
+});
+
+const PNG = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.from([0, 255, 128, 10, 13, 0])]);
+
+test("người dùng đăng ảnh từ trang: lưu đúng từng byte, đuôi theo nội dung, tin chỉ có ảnh vẫn gửi được", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base });
+    const send = (data, type = "image/png") => request(port, "POST", "/api/room/thu/media", { data, headers: { "Content-Type": type } });
+    const kinds = { png: PNG, jpg: Buffer.from("ffd8ffe000104a46", "hex"), gif: Buffer.from("GIF89a\u0001\u0000"), webp: Buffer.concat([Buffer.from("RIFF"), Buffer.from([4, 0, 0, 0]), Buffer.from("WEBPVP8 ")]) };
+    for (const [ext, data] of Object.entries(kinds)) {
+        const sent = await send(data);
+        assert.equal(sent.code, 200, ext);
+        const { file } = JSON.parse(sent.text);
+        assert.match(file, new RegExp(`^[0-9a-f]{16}\\.${ext}$`));
+        assert.equal((await request(port, "POST", "/api/room/thu", { data: { images: [file] } })).code, 200);
+        assert.deepEqual((await request(port, "GET", `/api/room/thu/media/${file}`)).raw, data, ext);
+    }
+    assert.deepEqual(fs.readdirSync(path.join(dir, "media")).filter(f => f.startsWith(".")), [], "không để lại tệp tạm");
+    const { file } = JSON.parse((await send(PNG)).text);
+    assert.equal((await request(port, "POST", "/api/room/thu", { data: { text: " Xem này ", images: [file, file] } })).code, 200);
+    assert.equal(R.messages(dir).at(-1).body, `Xem này\n\n![Ảnh 1](media/${file})\n![Ảnh 2](media/${file})\n`);
+});
+
+test("ảnh tải lên mà tin chưa gửi thì nằm ở chỗ chờ, quá một ngày mới bị xoá; gửi lại được, ảnh đã gửi còn nguyên", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base }), waiting = path.join(dir, "anh-cho"), kept = path.join(dir, "media");
+    const send = async data => JSON.parse((await request(port, "POST", "/api/room/thu/media", { data, headers: { "Content-Type": "image/png" } })).text).file;
+    const say = (...images) => request(port, "POST", "/api/room/thu", { data: { text: "", images } }), more = n => Buffer.concat([PNG, Buffer.from([n])]);
+    const first = await send(PNG);
+    assert.deepEqual([fs.readdirSync(waiting), fs.existsSync(kept)], [[first], false]);
+    assert.equal(await send(PNG), first, "gửi lại cùng ảnh không sinh bản thứ hai");
+    assert.equal((await say(first, first)).code, 200);
+    assert.deepEqual([fs.readdirSync(waiting), fs.readdirSync(kept)], [[], [first]]);
+    const old = await send(more(1)), young = await send(more(2)), day = Date.now() / 1000 - 90000;
+    fs.utimesSync(path.join(waiting, old), day, day); fs.utimesSync(path.join(kept, first), day, day);
+    const last = await send(more(3));
+    assert.deepEqual(fs.readdirSync(waiting).sort(), [young, last].sort());
+    assert.deepEqual(fs.readdirSync(kept), [first], "ảnh đã nằm trong tin không bao giờ bị dọn");
+    assert.equal((await say(old)).code, 409, "ảnh đã mất thì báo, không đăng tin thiếu ảnh");
+    assert.equal((await say(...Array(11).fill(young))).code, 400);
+    for (const bad of ["../phong.json", "x.svg", 5, null]) assert.equal((await say(bad)).code, 409, String(bad));
+    assert.equal((await request(port, "POST", "/api/room/thu", { data: { text: "x", images: "a.png" } })).code, 400);
+    assert.equal(R.messages(dir).length, 1);
+    const quoted = "Trích phòng khác:\n![Ảnh 1](media/khong-co-o-day.png)";
+    assert.equal((await request(port, "POST", "/api/room/thu", { data: { text: quoted } })).code, 200);
+    assert.equal(R.messages(dir).at(-1).body, `${quoted}\n`);
+});
+
+test("ảnh đăng từ trang: từ chối tệp giả ảnh, SVG, quá cỡ, trang khác gửi tới, phòng lạ, chưa có mã", async t => {
+    const { base, dir } = room(t), port = await start(t, { root: base, maxImage: 1000 });
+    const send = (data, headers = {}, url = "/api/room/thu/media") => request(port, "POST", url, { data, headers: { "Content-Type": "image/png", ...headers } });
+    assert.equal((await send(Buffer.from("chữ thường"))).code, 415);
+    assert.equal((await send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"))).code, 415);
+    assert.equal((await send(Buffer.alloc(0))).code, 415);
+    for (const type of ["image/svg+xml", "text/html", "application/json", "text/plain"]) assert.equal((await send(PNG, { "Content-Type": type })).code, 403, type);
+    assert.equal((await send(PNG, { Origin: "http://evil.example" })).code, 403);
+    assert.equal((await send(PNG, {}, "/api/room/khong-co/media")).code, 404);
+    assert.equal((await send(PNG, {}, "/api/room/thu")).code, 403, "đường gửi chữ vẫn chỉ nhận JSON");
+    const big = Buffer.concat([PNG, Buffer.alloc(1000)]);
+    assert.equal((await send(big, { "Content-Length": big.length })).code, 413);
+    assert.equal((await send(big, { "Transfer-Encoding": "chunked" })).code, 413);
+    const locked = await start(t, { root: base, token: "ma-thu" });
+    assert.equal((await request(locked, "POST", "/api/room/thu/media", { data: PNG, headers: { "Content-Type": "image/png" } })).code, 401);
+    assert.ok(!fs.existsSync(path.join(dir, "media")), "không ảnh nào bị từ chối mà vẫn được lưu");
+    assert.ok(!fs.existsSync(path.join(dir, "anh-cho")));
+});
+
+test("trang phòng có nút đính kèm ảnh, chỉ chọn loại ảnh máy chủ nhận", async t => {
+    const port = await start(t, { root: room(t).base }), { text } = await request(port, "GET", "/");
+    assert.match(text, /<input id="file" type="file" accept="image\/png,image\/jpeg,image\/webp,image\/gif" multiple hidden>/);
+    assert.match(text, /id="attach"[^>]*aria-label="Đính kèm ảnh"/);
 });
 
 test("mở ra ngoài máy thì phải có mã vào phòng; thử sai nhiều lần bị chặn", async t => {

@@ -1,10 +1,10 @@
 "use strict";
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");
-const { USER, NAME, config, messages, post, openItems, box, media } = require("./room.js");
+const { USER, NAME, config, messages, post, openItems, box, media, hold, release, imageType, setTurns } = require("./room.js");
 const { Waker } = require("./agents.js");
 const { stats, usageCache } = require("./stats.js");
 
-const MAX_BODY = 64000, LOCAL = ["127.0.0.1", "localhost", "[::1]"];
+const MAX_BODY = 64000, MAX_IMAGE = 20 * 1024 * 1024, MAX_IMAGES = 10, UPLOAD = /^\/api\/room\/[^/]+\/media$/, LOCAL = ["127.0.0.1", "localhost", "[::1]"];
 
 function topic(dir) {
     try { return fs.readFileSync(path.join(dir, "CHU_DE.md"), "utf8"); } catch (e) { if (e.code === "ENOENT") return ""; throw e; }
@@ -23,7 +23,7 @@ function key(root) {
     return fs.readFileSync(file, "utf8").trim();
 }
 
-function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}, readUsage }) {
+function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}, readUsage, maxImage = MAX_IMAGE }) {
     const open = new Map(), sockets = new Set(), usage = usageCache(readUsage);
     let failures = [];
 
@@ -61,7 +61,7 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         if (wake) r.waker.check();
     }
 
-    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake });
+    const snapshot = r => ({ id: r.id, title: r.cfg.title, topic: topic(r.dir), user: USER, parties: r.names, messages: messages(r.dir), open: openItems(messages(r.dir), r.names), status: r.waker.status, wake, maxTurns: r.cfg.maxTurnsPerHour });
 
     const json = (res, code, value) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(value)); };
 
@@ -71,10 +71,19 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Yêu cầu hỏng"), { code: 400 }); }
     }
 
+    async function image(req) {
+        const big = Object.assign(new Error(`Ảnh lớn hơn ${Math.floor(maxImage / 1048576)} MB`), { code: 413 }), got = [];
+        if (Number(req.headers["content-length"]) > maxImage) throw big;
+        let size = 0;
+        for await (const c of req.iterator({ destroyOnReturn: false })) { size += c.length; if (size > maxImage) throw big; got.push(c); }
+        return Buffer.concat(got);
+    }
+
     function trusted(req) {
         const host = req.headers.host ?? "";
         if (!token && !LOCAL.includes(host.replace(/:\d+$/, ""))) return false;
-        return req.method === "GET" || (req.headers.origin === `http://${host}` || req.headers.origin === `https://${host}`) && /^application\/json\b/.test(req.headers["content-type"] ?? "");
+        const wanted = UPLOAD.test(new URL(req.url, "http://localhost").pathname) ? /^image\/(png|jpeg|webp|gif)$/ : /^application\/json\b/;
+        return req.method === "GET" || (req.headers.origin === `http://${host}` || req.headers.origin === `https://${host}`) && wanted.test(req.headers["content-type"] ?? "");
     }
 
     const signedIn = req => !token || same((req.headers.cookie ?? "").match(/(?:^|;\s*)phong=([\w-]+)/)?.[1] ?? "", token);
@@ -100,11 +109,27 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         if (parts[1] !== "room" || !rooms(root).includes(parts[2])) return json(res, 404, { error: "Không có phòng này" });
         const r = room(parts[2]);
         if (req.method === "POST" && parts.length === 3) {
-            const { text } = await body(req);
-            if (typeof text !== "string" || !text.trim()) return json(res, 400, { error: "Tin trống" });
-            const file = post(r.dir, USER, text);
+            const { text = "", images = [] } = await body(req);
+            if (typeof text !== "string" || !Array.isArray(images)) return json(res, 400, { error: "Yêu cầu hỏng" });
+            if (!text.trim() && !images.length) return json(res, 400, { error: "Tin trống" });
+            if (images.length > MAX_IMAGES) return json(res, 400, { error: `Mỗi tin tối đa ${MAX_IMAGES} ảnh` });
+            if (images.length && !release(r.dir, images)) return json(res, 409, { error: "Ảnh không còn trên máy chủ, gửi lại" });
+            const file = post(r.dir, USER, [text.trim(), images.map((f, n) => `![Ảnh ${n + 1}](media/${f})`).join("\n")].filter(Boolean).join("\n\n"));
             scan(r);
             return json(res, 200, { file });
+        }
+        if (req.method === "POST" && parts.length === 4 && parts[3] === "settings") {
+            const { maxTurnsPerHour } = await body(req);
+            setTurns(r.dir, maxTurnsPerHour);
+            reload(r);
+            if (r.cfg.maxTurnsPerHour !== maxTurnsPerHour) return json(res, 409, { error: "phong.json đang có lỗi ở chỗ khác, phòng vẫn dùng số cũ" });
+            return json(res, 200, { maxTurnsPerHour: r.cfg.maxTurnsPerHour });
+        }
+        if (req.method === "POST" && parts.length === 4 && parts[3] === "media") {
+            let data;
+            try { data = await image(req); } catch (e) { if (e.code === 413) res.setHeader("Connection", "close"); throw e; }
+            const type = imageType(data);
+            return type ? json(res, 200, { file: hold(r.dir, data, type) }) : json(res, 415, { error: "Chỉ nhận ảnh PNG, JPEG, WebP, GIF" });
         }
         if (req.method === "GET" && parts.length === 4 && parts[3] === "stats") return json(res, 200, await stats({ ...r, viewers: r.clients.size }, usage));
         if (req.method === "GET" && parts.length === 5 && parts[3] === "media") {

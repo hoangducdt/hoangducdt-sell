@@ -10,7 +10,7 @@ Desktop shell Quickshell 0.3.2 (QML thuần, **không** plugin C++; `quickshell-
 
 ## Công cụ (Claude Code · Codex · Antigravity)
 
-Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`). Mỗi repo tự giữ rule và công cụ phát triển của mình (git-guard, test, bảng kiểm audit…), sửa repo này không bắt sửa repo kia.
+Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`). Mỗi repo tự giữ rule và công cụ của mình (git-guard, test, bảng kiểm audit…); trừ `agent-room`: mọi repo phải tương đương.
 
 | Việc | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- |
