@@ -571,4 +571,5 @@
 - [x] `6.180` 在设置中添加和修改打印机：网络查找、免驱动添加、重命名、移除、纸张、双面（2026-12-29；测试 + 真实 CUPS 与虚拟打印机 + 嵌套 niri，未试真实打印机） → `docs/6.180-printer-setup.Zh.md`
 - [x] `6.181` 以 Sell 自己的 `sell-night` 取代 `wlsunset` 的夜间护眼：平滑过渡，更改色温无需重启（2026-12-29；测试 + 虚拟机中的真实 sway，未试 niri 和真实显卡） → `docs/6.181-own-night-light.Zh.md`
 - [x] `6.155` 从 Sell 打开的 Steam 游戏不再黑屏：先在 Steam 中打开该游戏的页面，再启动游戏（2027-01-01；真机，从启动器：Steam 未启动时 5/5，运行中 10/10；属于规避办法，根源在 Steam 叠加层） → `docs/6.155-steam-cold-black-screen.Zh.md`
+- [x] `6.171` `MEDIUM` Sell 的文件管理器取代 Nautilus：浏览文件、云盘、文件选择框、压缩包、屏幕共享门户（2027-01-01；测试 + 虚拟机 + 干净安装）→ `docs/6.171-file-manager.Zh.md`
 - [x] `6.183` Game HUD：Steam 与非 Steam 游戏自动显示 FPS（Vulkan、Proton、X11 和 Wayland 上的 OpenGL）、CPU 功耗、配置中的游戏名称（2027-01-01；真机，四款游戏） → `docs/6.183-hud-every-game.Zh.md`
