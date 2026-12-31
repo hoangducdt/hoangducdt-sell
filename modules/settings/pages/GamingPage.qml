@@ -225,7 +225,7 @@ ColumnLayout {
             Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
         }
         SettingRow {
-            icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
+            icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Trình duyệt, trình soạn thảo… Game chống gian lận khó tính thì thêm launch option SELL_FPS_DISABLE=1 %command% để lớp đo không vào game chút nào")
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
 

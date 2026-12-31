@@ -229,3 +229,10 @@ test("expire keeps the same object when nothing expired; ticking only while ther
     assert.equal(H.ticking({ enabled: true, live: false, visible: true, forced: null }), true);
     assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: false }), true);
 });
+
+test("the Game HUD leaves the power cell out when the machine does not give the number", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/HudContent.qml"), "utf8");
+    const power = src.split("\n").filter(l => /value: root\.n\(root\.hw\.(cpu|gpu)Power\)/.test(l));
+    assert.equal(power.length, 4);
+    for (const l of power) assert.match(l, /visible: [^;]*root\.hw\.(cpu|gpu)Power >= 0;/, l.trim().slice(0, 90));
+});
