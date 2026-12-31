@@ -16,6 +16,7 @@ FocusScope {
     property var options: ({})
     property var query: null
     property var diff: null
+    property var inline: null
     property var carets: [T.caret(0, 0)]
     property int topLine: 0
     property int topRow: 0
@@ -121,6 +122,7 @@ FocusScope {
     }
     function hitsOf(line: string): var { return F.hits(query, line); }
     function kindOf(l: int): string { return diff ? diff(l) : ""; }
+    function spansOf(l: int): var { return inline ? inline(l) : []; }
     function place(p: var): var {
         const r = layout.findIndex(x => x.l === p.l && p.c >= x.c && (p.c < x.e || !x.more));
         if (r < 0) return { x: -200, y: -200 };

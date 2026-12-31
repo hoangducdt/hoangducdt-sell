@@ -113,7 +113,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         IconButton { icon: app.modelData.muted ? "volume_off" : "volume_up"; onClicked: { if (app.modelData.node.audio) app.modelData.node.audio.muted = !app.modelData.muted; } }
                         StyledText { text: app.modelData.info.name; Layout.preferredWidth: 110; elide: Text.ElideRight }
-                        ValueSlider { Layout.fillWidth: true; from: 0; to: 100; suffix: "%"; value: (app.modelData.node.audio?.volume ?? 0) * 100; onMoved: v => { if (app.modelData.node.audio) app.modelData.node.audio.volume = v / 100; } }
+                        ValueSlider { Layout.fillWidth: true; from: 0; to: 100; suffix: "%"; value: Audio.level(app.modelData.node) * 100; onMoved: v => Audio.put(app.modelData.node, v / 100) }
                     }
                 }
                 Item { Layout.fillHeight: true }

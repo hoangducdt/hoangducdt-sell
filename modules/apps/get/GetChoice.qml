@@ -7,6 +7,7 @@ Column {
     property string title: ""
     property var choices: []
     property var value
+    property var several: null
     property var nameOf: v => String(v)
     signal chosen(var v)
     width: parent ? parent.width : 0
@@ -20,7 +21,7 @@ Column {
             Chip {
                 required property var modelData
                 text: root.nameOf(modelData)
-                selected: root.value === modelData
+                selected: root.several ? root.several.indexOf(modelData) >= 0 : root.value === modelData
                 onClicked: root.chosen(modelData)
             }
         }

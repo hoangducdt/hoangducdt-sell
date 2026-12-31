@@ -20,6 +20,11 @@ depends=(
     'grim'
     'cava'
     'ffmpeg'
+    'yt-dlp'
+    'python-secretstorage'
+    'python-pycryptodomex'
+    'mpv'
+    'gvfs-smb'
     'libqalculate'
     'networkmanager'
     'iw'
@@ -54,6 +59,9 @@ depends=(
     'socat'
     'tela-circle-icon-theme-standard'
     'tela-circle-icon-theme-dracula'
+    'udisks2'
+    'dosfstools'
+    'exfatprogs'
 )
 optdepends=(
     'mpvpaper: video wallpapers (CachyOS repo, or the AUR on Arch)'
@@ -87,6 +95,7 @@ optdepends=(
     'libjpeg-turbo: file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran)'
     'bubblewrap: file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip); the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)'
     '7zip: file manager: pack, unpack in a sandbox (bubblewrap), open password-protected 7z / rar (7zip)'
+    'libtorrent-rasterbar: torrents and magnet links in the Sell download manager (libtorrent)'
     'poppler-glib: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)'
     'python-gobject: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap); unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)'
     'python-cairo: the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)'
@@ -94,6 +103,12 @@ optdepends=(
     'fuse3: OneDrive: files download on open, keep on this device, free up space, Nautilus menu'
     'nautilus-python: OneDrive: files download on open, keep on this device, free up space, Nautilus menu'
     'cliphist: the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store'
+    'ntfs-3g: format drives as NTFS, btrfs, XFS and F2FS'
+    'ntfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
+    'btrfs-progs: format drives as NTFS, btrfs, XFS and F2FS'
+    'xfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
+    'f2fs-tools: format drives as NTFS, btrfs, XFS and F2FS'
+    'amule: eD2k file links in the Sell download window (aMule in the background)'
 )
 makedepends=('git' 'go')
 provides=('hoangducdt-sell')

@@ -79,3 +79,10 @@ test("drives: the 'plugged in' notice — name in the text, one 'open' action, n
 test("drives: notify setting defaults to on", () => {
     assert.equal(require("../lib/defaults.js").DEFAULTS.drives.notify, true);
 });
+
+test("drives: a plugged-in drive nobody mounted is offered in the file manager", () => {
+    const v = D.parse(JSON.stringify({ blockdevices: [{ path: "/dev/sdc", type: "disk", rm: true, tran: "usb", children: [
+        { path: "/dev/sdc1", label: "Ventoy", fstype: "exfat", mountpoints: [null] }, { path: "/dev/sdc2", label: "X", fstype: "vfat", mountpoints: ["/run/media/u/X"] }] }] }));
+    assert.deepEqual(D.unmounted(v).map(x => [x.path, x.name]), [["/dev/sdc1", "Ventoy"]]);
+    assert.deepEqual(D.unmounted(null), []);
+});

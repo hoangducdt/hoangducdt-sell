@@ -13,6 +13,11 @@ wl-clipboard
 grim
 cava                      # sóng nhạc
 ffmpeg
+yt-dlp
+python-secretstorage      # yt-dlp đọc đăng nhập của Edge, Brave (Tải xuống)
+python-pycryptodomex      # yt-dlp giải mã video HLS AES-128
+mpv                       # lõi phát của trình phát
+gvfs-smb                  # mở thư mục chia sẻ smb:// trong trình phát
 mpvpaper                  # hình nền video
 libqalculate              # máy tính trong launcher
 networkmanager
@@ -49,3 +54,6 @@ socat
 tela-circle-icon-theme-standard   # bộ icon mặc định (Tela-circle-dark; lib/syslook.js DEFAULT_ICONS)
 tela-circle-icon-theme-dracula    # bộ icon phụ mặc định (Tela-circle-dracula)
 go
+udisks2                   # quản lý ổ đĩa (app-disks.qml)
+dosfstools                # định dạng FAT32
+exfatprogs                # định dạng exFAT

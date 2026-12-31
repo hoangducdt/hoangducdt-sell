@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -46,6 +47,11 @@ type Trouble struct {
 
 func (t *Trouble) Error() string { return t.Code + ": " + t.Detail }
 
+func Fault(code, detail string) error { return fault(code, detail) }
+func Passing(detail string) error     { return passing(detail) }
+func WriteFault(err error) error      { return writeFault(err) }
+func Inode(st os.FileInfo) uint64     { return inode(st) }
+
 func fault(code, detail string) *Trouble { return &Trouble{Code: code, Detail: detail} }
 func passing(detail string) *Trouble     { return &Trouble{Code: Network, Detail: detail, again: true} }
 
@@ -58,22 +64,141 @@ type Part struct {
 	Seal   string `json:"seal,omitempty"`
 }
 
+type Media struct {
+	Quality int      `json:"quality,omitempty"`
+	Subs    []string `json:"subs,omitempty"`
+	Loose   bool     `json:"loose,omitempty"`
+	Sound   string   `json:"sound,omitempty"`
+	Box     string   `json:"box,omitempty"`
+	Login   string   `json:"login,omitempty"`
+}
+
+var (
+	Sounds = []string{"", "mp3", "m4a", "opus", "flac", "wav"}
+	Boxes  = []string{"", "mp4", "mkv", "webm"}
+	Logins = []string{"", "edge", "brave", "firefox", "chrome", "chromium", "vivaldi"}
+)
+
+type TorrentFile struct {
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+	Pad  bool   `json:"pad,omitempty"`
+	Link bool   `json:"link,omitempty"`
+}
+
+type Torrent struct {
+	Key        int64         `json:"key"`
+	Files      []TorrentFile `json:"files,omitempty"`
+	Want       []bool        `json:"want,omitempty"`
+	V1         string        `json:"v1,omitempty"`
+	V2         string        `json:"v2,omitempty"`
+	Comment    string        `json:"comment,omitempty"`
+	Creator    string        `json:"creator,omitempty"`
+	Created    int64         `json:"created,omitempty"`
+	Private    bool          `json:"private,omitempty"`
+	Pieces     int           `json:"pieces,omitempty"`
+	Piece      int64         `json:"piece,omitempty"`
+	Sequential bool          `json:"sequential,omitempty"`
+	Pick       bool          `json:"pick,omitempty"`
+	Got        int64         `json:"got,omitempty"`
+	Uploaded   int64         `json:"uploaded,omitempty"`
+	Seeded     int64         `json:"seeded,omitempty"`
+	Finished   bool          `json:"finished,omitempty"`
+	Begun      bool          `json:"begun,omitempty"`
+}
+
+var language = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$`)
+
+func (m *Media) Valid() bool {
+	if m == nil {
+		return true
+	}
+	for _, s := range m.Subs {
+		if !language.MatchString(s) {
+			return false
+		}
+	}
+	return slices.Contains(Sounds, m.Sound) && slices.Contains(Boxes, m.Box) && slices.Contains(Logins, m.Login) && len(m.Subs) <= 40 && m.Quality >= -1 && m.Quality <= 20000
+}
+
+type Visit struct {
+	Page   string `json:"page,omitempty"`
+	Agent  string `json:"agent,omitempty"`
+	Cookie string `json:"cookie,omitempty"`
+	More   string `json:"more,omitempty"`
+}
+
+func (v Visit) Valid() bool {
+	for _, s := range []string{v.Page, v.Agent, v.Cookie} {
+		if len(s) > 64<<10 || strings.ContainsFunc(s, control) {
+			return false
+		}
+	}
+	return validHeaders(v.More) && (v.Page == "" || ValidLink(v.Page))
+}
+
+func SameSite(a, b string) bool {
+	x, errX := url.Parse(a)
+	y, errY := url.Parse(b)
+	return errX == nil && errY == nil && x.Scheme == y.Scheme && strings.EqualFold(x.Host, y.Host)
+}
+
+type Donkey struct {
+	Hash string `json:"hash"`
+	Got  int64  `json:"got"`
+}
+
 type File struct {
-	URL      string `json:"url"`
-	Dir      string `json:"dir"`
-	Wanted   string `json:"wanted,omitempty"`
+	SortRoot string   `json:"sortRoot,omitempty"`
+	Source   string   `json:"source,omitempty"`
+	Proxy    string   `json:"-"`
+	URL      string   `json:"url"`
+	Dir      string   `json:"dir"`
+	Wanted   string   `json:"wanted,omitempty"`
+	Name     string   `json:"name"`
+	Temp     string   `json:"temp,omitempty"`
+	Inode    uint64   `json:"inode,omitempty"`
+	Size     int64    `json:"size"`
+	Ranged   bool     `json:"ranged,omitempty"`
+	ETag     string   `json:"etag,omitempty"`
+	Modified string   `json:"modified,omitempty"`
+	Hash     string   `json:"hash,omitempty"`
+	Visit    Visit    `json:"visit,omitzero"`
+	Media    *Media   `json:"media,omitempty"`
+	Missed   []string `json:"missed,omitempty"`
+	Torrent  *Torrent `json:"torrent,omitempty"`
+	Donkey   *Donkey  `json:"donkey,omitempty"`
+	Parts    []Part   `json:"parts,omitempty"`
+	Made     []Made   `json:"made,omitempty"`
+}
+
+type Made struct {
 	Name     string `json:"name"`
-	Temp     string `json:"temp,omitempty"`
-	Inode    uint64 `json:"inode,omitempty"`
+	Inode    uint64 `json:"inode"`
+	Modified int64  `json:"modified"`
 	Size     int64  `json:"size"`
-	Ranged   bool   `json:"ranged,omitempty"`
-	ETag     string `json:"etag,omitempty"`
-	Modified string `json:"modified,omitempty"`
-	Hash     string `json:"hash,omitempty"`
-	Parts    []Part `json:"parts,omitempty"`
+	Whole    bool   `json:"whole,omitempty"`
+}
+
+func Mark(dir, name string) Made {
+	m := Made{Name: name}
+	if st, err := os.Lstat(filepath.Join(dir, name)); err == nil && st.Mode().IsRegular() {
+		m.Inode, m.Modified, m.Size = inode(st), st.ModTime().UnixNano(), st.Size()
+	}
+	return m
+}
+
+func (m Made) Same(st os.FileInfo) bool {
+	return m.Inode != 0 && st.Mode().IsRegular() && inode(st) == m.Inode && st.ModTime().UnixNano() == m.Modified && st.Size() == m.Size
 }
 
 func (f File) Got() int64 {
+	if f.Torrent != nil {
+		return f.Torrent.Got
+	}
+	if f.Donkey != nil {
+		return f.Donkey.Got
+	}
 	var n int64
 	for _, p := range f.Parts {
 		n += p.At - p.From
@@ -222,8 +347,13 @@ func (f File) Drop() {
 	}
 }
 
-func NewClient() *http.Client {
+func NewClient() *http.Client { return ProxyClient("") }
+func ProxyClient(proxy string) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
+	if proxy != "" {
+		u, _ := url.Parse(proxy)
+		tr.Proxy = http.ProxyURL(u)
+	}
 	tr.DisableCompression = true
 	tr.ResponseHeaderTimeout = 45 * time.Second
 	tr.MaxIdleConnsPerHost = 8
@@ -234,6 +364,7 @@ func NewClient() *http.Client {
 		if !webScheme(r.URL) || via[len(via)-1].URL.Scheme == "https" && r.URL.Scheme != "https" {
 			return errUnsafe
 		}
+		keepHeadersHome(r, via[0])
 		return nil
 	}}
 }
@@ -249,11 +380,28 @@ func ValidLink(link string) bool {
 
 func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Response, error) {
 	f := t.File()
-	r, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
+	link := f.URL
+	if f.Source != "" {
+		link = f.Source
+	}
+	if FTP(link) {
+		return ftpResponse(ctx, link, f.Proxy, from, to)
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return nil, fault(Status, "bad address")
 	}
 	r.Header.Set("User-Agent", "sell-get/1")
+	if f.Visit.Agent != "" {
+		r.Header.Set("User-Agent", f.Visit.Agent)
+	}
+	if f.Visit.Page != "" {
+		r.Header.Set("Referer", f.Visit.Page)
+	}
+	if f.Visit.Cookie != "" {
+		r.Header.Set("Cookie", f.Visit.Cookie)
+	}
+	r = withHeaders(r, f.Visit.More)
 	r.Header.Set("Accept-Encoding", "identity")
 	if from >= 0 {
 		span := fmt.Sprintf("bytes=%d-", from)
@@ -422,13 +570,25 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 		}
 		size, ranged = total, total >= 0
 	}
-	if err := roomFor(f.Dir, size); err != nil {
-		res.Body.Close()
-		return nil, err
-	}
 	name := CleanName(f.Wanted)
 	if name == "" {
 		name = NameFor(res.Header.Get("Content-Disposition"), res.Request.URL.String())
+	}
+	if f.SortRoot != "" {
+		f.Dir = filepath.Join(f.SortRoot, Category(name))
+		if err := os.Mkdir(f.Dir, 0755); err != nil && !errors.Is(err, fs.ErrExist) {
+			res.Body.Close()
+			return nil, writeFault(err)
+		}
+		st, err := os.Lstat(f.Dir)
+		if err != nil || !st.IsDir() {
+			res.Body.Close()
+			return nil, fault(Write, "invalid category directory")
+		}
+	}
+	if err := roomFor(f.Dir, size); err != nil {
+		res.Body.Close()
+		return nil, err
 	}
 	out, err := reserve(f.Dir, name+".sellpart")
 	if err != nil {
@@ -441,10 +601,11 @@ func (t *Task) begin(ctx context.Context) (*http.Response, error) {
 	}
 	t.mu.Lock()
 	t.out = out
+	t.f.Dir = f.Dir
 	t.f.Inode = own
 	t.f.Name, t.f.Temp, t.f.Size, t.f.Ranged = name, filepath.Base(out.Name()), size, ranged
 	t.f.ETag, t.f.Modified = res.Header.Get("ETag"), res.Header.Get("Last-Modified")
-	t.f.Parts = split(size, ranged && proven(t.f), t.tune)
+	t.f.Parts = split(size, ranged && proven(t.f) && !FTP(t.f.URL), t.tune)
 	t.mu.Unlock()
 	t.moved()
 	return res, nil
@@ -736,6 +897,7 @@ func (t *Task) finish(ctx context.Context) error {
 	}
 	t.mu.Lock()
 	t.f.Name, t.f.Temp, t.f.Inode, t.f.Parts = name, "", 0, nil
+	t.f.Made = append(t.f.Made, Mark(f.Dir, name))
 	t.mu.Unlock()
 	return nil
 }

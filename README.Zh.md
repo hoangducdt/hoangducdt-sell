@@ -99,6 +99,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | `record` | 录屏、录制区域（slurp）、用外部工具编辑截图（wf-recorder、gpu-screen-recorder、swappy） |
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
+| `disks` | 将磁盘格式化为 NTFS、btrfs、XFS、F2FS |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
 | `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
 | `loginmanager` | Sell 自己的登录管理器（实验性，在本机编译：go、gcc、jq） |
@@ -109,9 +110,11 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `photos` | 文件管理器：照片拍摄日期和无损旋转 JPEG（exiv2、jpegtran） |
 | `archives` | 文件管理器：在沙箱中压缩、解压（bubblewrap），打开加密的 7z / rar（7zip） |
 | `pdf` | Sell 的 PDF 阅读器（poppler-glib、python-gobject、python-cairo），在沙箱中读取文件（bubblewrap） |
+| `torrent` | Sell 的下载器：种子和磁力链接（libtorrent-rasterbar） |
 | `fingerprint` | 用指纹解锁屏幕，在设置中录入 / 删除手指（fprintd、python-gobject） |
 | `onedrive` | OneDrive：文件打开时才下载、始终保留在此设备上、释放空间、托盘图标、Nautilus 菜单（go、fuse3、nautilus-python） |
 | `gdrive` | Google Drive：与 OneDrive 相同（同一程序和软件包）；Docs / Sheets / Slides 在浏览器中打开；在设置中登录 |
+| `ed2k` | Sell 下载器：eD2k 文件链接（aMule 在后台运行） |
 | `cliphist` | 旧式剪贴板历史：只在保留尚未迁移到 Sell 剪贴板存储的旧历史时需要 |
 
 `scripts/install.sh` 的选项：

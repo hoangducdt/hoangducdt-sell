@@ -118,6 +118,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | --- | --- |
 | `record` | screen recording, recording a region (slurp), editing screenshots with an outside tool (wf-recorder, gpu-screen-recorder, swappy) |
 | `mirror` | mirror one screen onto another (wl-mirror) |
+| `disks` | Format drives as NTFS, btrfs, XFS, F2FS |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
 | `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
 | `loginmanager` | Sell's own login manager (experimental, built on the computer: go, gcc, jq) |
@@ -128,9 +129,11 @@ Optional groups (`scripts/install.sh --list groups`):
 | `photos` | file manager: photo dates and lossless JPEG rotation (exiv2, jpegtran) |
 | `archives` | file manager: create and extract archives in a sandbox (bubblewrap), open locked 7z / rar (7zip) |
 | `pdf` | Sell's PDF viewer (poppler-glib, python-gobject, python-cairo), files are read in a sandbox (bubblewrap) |
+| `torrent` | Sell's download manager: torrents and magnet links (libtorrent-rasterbar) |
 | `fingerprint` | unlock the screen with a fingerprint, enrol / delete fingers in Settings (fprintd, python-gobject) |
 | `onedrive` | OneDrive: files downloaded only when opened, always keep on this device, free up space, a tray icon, a Nautilus menu (go, fuse3, nautilus-python) |
 | `gdrive` | Google Drive: the same as OneDrive (same program and packages); Docs / Sheets / Slides open in the browser; sign in from Settings |
+| `ed2k` | Sell downloads: eD2k file links (aMule runs in the background) |
 | `cliphist` | the old clipboard history: only needed to keep an old history not yet moved to the Sell clipboard store |
 
 Options of `scripts/install.sh`:

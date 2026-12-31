@@ -19,6 +19,9 @@ if [ "${1:-}" = --remove ]; then
     done
     exit 0
 fi
+if [[ "$run" =~ [[:cntrl:]] ]]; then
+    exit 1
+fi
 mkdir -p "$dir" "$icons"
 for src in "$repo"/assets/apps/icons/*.svg; do
     out="$icons/$(basename "$src")"
@@ -29,12 +32,16 @@ for src in "$repo"/assets/apps/icons/*.svg; do
     mv -f -- "$tmp" "$out"
 done
 touch "$theme"
-quoted="$(printf '%s' "$run" | sed -e 's/[\\"`$]/\\\\&/g' -e 's/%/%%/g')"
+if [[ "$run" =~ ^[A-Za-z0-9/._+@-]+$ ]]; then
+    command="$run"
+else
+    command="\"$(printf '%s' "$run" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')\""
+fi
 for src in "$repo"/assets/apps/*.desktop; do
     out="$dir/$(basename "$src")"
     [ ! -e "$out" ] || own_entry "$out" || continue
     tmp="$(mktemp "$dir/.sell-XXXXXX")"
-    RUN="$quoted" awk '{ i = index($0, "@APP@"); if (i) $0 = substr($0, 1, i - 1) "\"" ENVIRON["RUN"] "\"" substr($0, i + 5); print }' "$src" > "$tmp"
+    RUN="$command" awk '{ i = index($0, "@APP@"); if (i) $0 = substr($0, 1, i - 1) ENVIRON["RUN"] substr($0, i + 5); print }' "$src" > "$tmp"
     chmod 644 "$tmp"
     mv -f -- "$tmp" "$out"
 done

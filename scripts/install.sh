@@ -65,10 +65,12 @@ HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
     "scripts/login-ctl.sh:$SYSROOT/usr/lib/hoangducdt/login-ctl:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
+FOX_SRC="${XDG_DATA_HOME:-$HOME/.local/share}/hoangducdt/get/extension.xpi" FOX_APP="$SYSROOT/usr/lib/firefox/browser"
+FOX_XPI="$FOX_APP/extensions/sell-get@hoangducdt.github.io.xpi"
 
 case "$MODE" in
 list)
-    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE" ;; *) group_pkgs "$LIST" ;; esac
+    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE"; echo "$FOX_XPI" ;; *) group_pkgs "$LIST" ;; esac
     exit 0 ;;
 esac
 
@@ -123,6 +125,7 @@ if [ "$MODE" = uninstall ]; then
     say "$(t "Bỏ symlink ~/.config/quickshell/hoangducdt")"
     [ -L "$cfg/quickshell/hoangducdt" ] && run rm -f "$cfg/quickshell/hoangducdt"
     run bash "$repo/scripts/desktop-entries.sh" --remove || true
+    run bash "$repo/scripts/browser-link.sh" --remove || true
     for f in "$cfg/niri/config.kdl" "$cfg/niri"/cfg/*.kdl; do
         [ -f "$f" ] || continue
         drop="$(LC_ALL=C awk -f "$repo/scripts/niri-nodes.awk" -- "$f" | awk -F'\t' '$1 == "include" && $4 ~ /(^|\/)sell-[a-z]*\.kdl$/ { print $2 }' | tr '\n' ' ')"
@@ -179,6 +182,10 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
         run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
     fi
+    if [ -e "$FOX_XPI" ]; then
+        say "$(t "Gỡ tiện ích tải xuống khỏi Firefox — cần sudo")"
+        run sudo rm -f -- "$FOX_XPI"
+    fi
     for h in "${helpers[@]}"; do
         [ -e "$h" ] || continue
         say "$(t "Gỡ trợ giúp hệ thống của shell (/usr/lib/hoangducdt, polkit) — cần sudo")"
@@ -215,6 +222,8 @@ helpers_stale() {
 }
 LED_DO=0
 if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
+FOX_DO=0
+if [ -d "$FOX_APP" ]; then FOX_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* || " ${chosen[*]} " == *" loginmanager "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
 OD_DO=0 OD_ON=()
@@ -371,6 +380,14 @@ fi
 progress "$(t "Liên kết cấu hình (qs -c hoangducdt)")"
 run bash "$repo/scripts/link.sh" || exit 1
 
+FOX_FAIL=""
+if [ "$FOX_DO" = 1 ]; then
+    progress "$(t "Tiện ích tải xuống cho Firefox")"
+    if [ "$DRY" = 1 ] || { [ -f "$FOX_SRC" ] && ! cmp -s "$FOX_SRC" "$FOX_XPI"; }; then
+        run sudo install -Dm644 "$FOX_SRC" "$FOX_XPI" || FOX_FAIL="$FOX_XPI"
+    fi
+fi
+
 progress "$(t "Cho niri tự chạy shell")"
 if [ "$DRY" = 1 ]; then echo "[dry-run] $(t "ghi %1 + include" "$cfg/niri/sell-autostart.kdl")"
 else
@@ -407,6 +424,7 @@ if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
+if [ -n "$FOX_FAIL" ]; then echo; echo "!! $(t "Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại install.sh" "$FOX_FAIL")" >&2; rc=1; fi
 if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "%1: %2" "$od_names" "$OD_WARN")" >&2; rc=1; fi
 [ $rc = 0 ] && say "$(t "Xong. Đăng nhập niri (hoặc chạy: %1)." "$cfg/quickshell/hoangducdt/scripts/run.sh")"
 [ ${#OD_ON[@]} -gt 0 ] && [ -z "$OD_WARN" ] && say "$(t "%1: đăng nhập trong shell, Cài đặt › Ổ mạng & đám mây" "$od_names")"

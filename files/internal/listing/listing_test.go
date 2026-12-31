@@ -101,7 +101,7 @@ func TestZeroSortsBeforeOtherNumbersFollowedByText(t *testing.T) {
 	}
 }
 
-func TestCloudStateOnlyWhenAsked(t *testing.T) {
+func TestCloudMarksComeApartFromTheList(t *testing.T) {
 	d := t.TempDir()
 	f := filepath.Join(d, "a.txt")
 	_ = os.WriteFile(f, []byte("x"), 0o600)
@@ -110,13 +110,13 @@ func TestCloudStateOnlyWhenAsked(t *testing.T) {
 		t.Skip("no user xattrs here: ", err)
 	}
 	_ = unix.Setxattr(f, cloud.Pinned, []byte("1"), 0)
-	plain, _ := ReadWith(d, LoadTypes(nil), false)
+	plain, _ := Read(d, LoadTypes(nil))
 	if plain[0].Cloud != "" || plain[0].Kept {
 		t.Fatal("xattrs read off a cloud drive", plain[0])
 	}
-	list, _ := ReadWith(d, LoadTypes(nil), true)
-	if list[0].Cloud != "pinned" || !list[0].Kept || list[1].Cloud != "" {
-		t.Fatal(list)
+	marks := Marks(plain)
+	if len(marks) != 1 || marks[0] != (Mark{plain[0].Path, "pinned", true}) {
+		t.Fatal(marks)
 	}
 }
 
@@ -162,13 +162,13 @@ func TestAFolderReadOnlyInPartIsSaidToBeIncomplete(t *testing.T) {
 		all, _ := f.ReadDir(-1)
 		return all[:2], cut
 	}
-	list, err := ReadWith(d, LoadTypes(nil), false)
+	list, err := Read(d, LoadTypes(nil))
 	var p *Partial
 	if len(list) != 2 || !errors.As(err, &p) || !errors.Is(err, cut) {
 		t.Fatalf("got %d entries, error %v: a cut-short read must say so", len(list), err)
 	}
 	readDir = func(*os.File) ([]os.DirEntry, error) { return nil, cut }
-	if list, err := ReadWith(d, LoadTypes(nil), false); list != nil || err != cut {
+	if list, err := Read(d, LoadTypes(nil)); list != nil || err != cut {
 		t.Fatal(list, err)
 	}
 }

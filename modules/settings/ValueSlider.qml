@@ -12,11 +12,13 @@ RowLayout {
     property real value: 0
     property string suffix: ""
     property int decimals: 0
+    readonly property bool dragging: slider.pressed
     signal moved(real value)
 
     spacing: Theme.spacing.small
     opacity: enabled ? 1 : 0.38
     StyledSlider {
+        id: slider
         Layout.preferredWidth: 220
         implicitHeight: 22
         from: root.from

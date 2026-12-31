@@ -22,7 +22,9 @@ FloatingWindow {
     id: win
 
     readonly property string home: FB.encode(Paths.home) || "/"
-    readonly property var given: V.args(k => Quickshell.env(k)).map(p => FB.encode(p)).filter(p => p !== "")
+    readonly property var asked: V.args(k => Quickshell.env(k))
+    readonly property string askedArchive: pick ? "" : asked.find(p => A.isArchive({ n: p })) || ""
+    readonly property var given: asked.map(p => FB.encode(p === askedArchive ? p.slice(0, p.lastIndexOf("/")) || "/" : p)).filter(p => p !== "")
     readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
     readonly property bool pickFolders: pick !== null && (pick.directory || pick.mode === "saveFiles")
     property bool freshDir: true
@@ -118,6 +120,7 @@ FloatingWindow {
         else if (key === "share") share(list);
         else if (key === "keep" || key === "unkeep" || key === "free") fileJobs.cloud(key, list);
         else if (key === "linkView" || key === "linkEdit" || key === "web") fileJobs.link(key, list[0]);
+        else if (key === "browseArchive") archiveDialog.openArchive(list[0], here);
         else if (key === "extractHere") fileJobs.extract(list, here, "");
         else if (key === "extractTo") extractTo(list);
         else if (key === "pack") packDialog.pack(list);
@@ -130,7 +133,7 @@ FloatingWindow {
         if (!p || job.running) return;
         if (key === "wallpaper") { job.ok = I18n.tr("Đã đặt làm hình nền"); job.command = V.shellArgv(Quickshell.shellDir, ["wallpaper", "set", p]); job.running = true; }
     }
-    readonly property bool modal: shareDialog.visible || packDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
+    readonly property bool modal: shareDialog.visible || packDialog.visible || archiveDialog.visible || fileJobs.locked !== null || nameDialog.visible || fileJobs.clash !== null
     readonly property bool grouping: group !== "none" && viewMode === "details"
     readonly property var shown: {
         const list = FB.visible(pick ? entries.filter(e => P.shows(e, pick.filters[pickBar.filter] || null, pick)) : entries, nav.query, hidden, Fz.fold, sort);
@@ -186,6 +189,7 @@ FloatingWindow {
     function opened(e: var, newTab: bool): void {
         if (e.d) go(e.p, newTab);
         else if (pick) { pickState = { sel: [e.p], anchor: -1 }; Qt.callLater(pick.mode === "save" ? pickBar.focusName : pickBar.accept); }
+        else if (A.isArchive(e)) archiveDialog.openArchive(e.p, here);
         else if (!e.b) Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(e.p)]));
     }
     onHereChanged: { entries = []; pickState = FB.NO_PICK; freshDir = true; }
@@ -200,6 +204,7 @@ FloatingWindow {
         preview = st.preview;
         sort = st.sort;
         group = st.group;
+        if (askedArchive) Qt.callLater(() => archiveDialog.openArchive(FB.encode(askedArchive), here));
         pins = st.pins;
         restored = true;
         load();
@@ -262,10 +267,11 @@ FloatingWindow {
 
     FilesHelper {
         id: helper
+        onArchiveEvent: m => archiveDialog.hear(m)
         onCloudState: m => { if (win.cloudDrive) win.cloudSync = ODS.tray(ODS.fromStatus(m.status || {}), win.cloudDrive.account); }
         onListed: (id, dir, list, partial) => {
             if (id !== win.waiting) return;
-            win.entries = list;
+            win.entries = FB.keepMarks(list, win.entries);
             win.shownDir = dir;
             if (partial) win.say(I18n.tr("Không đọc hết được thư mục này: danh sách có thể thiếu mục"));
             if (win.wantPick) {
@@ -275,6 +281,7 @@ FloatingWindow {
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
             win.freshDir = false;
         }
+        onMarked: (id, marks) => { if (id === win.waiting) win.entries = FB.withMarks(win.entries, marks); }
         onFailed: (id, code) => {
             if (id === win.waiting) win.problem = code;
             if (id === win.lookId) { win.lookId = -1; pickBar.looked(win.lookPaths, []); }
@@ -587,8 +594,15 @@ FloatingWindow {
             const chosen = win.shown.filter(e => paths.indexOf(e.p) >= 0).map(e => ({ name: e.n, d: e.d }));
             ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
         }
-        onAccepted: (name, ext, secret) => fileJobs.pack(list, dir, name, ext, secret)
+        onAccepted: (name, ext, secret, opts) => fileJobs.pack(list, dir, name, ext, secret, opts)
         onClosed: view.focusView()
+    }
+    ArchiveDialog {
+        id: archiveDialog
+        backend: helper
+        onClosed: view.focusView()
+        onOpenAsked: path => Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(path)]))
+        onFolderAsked: path => win.go(path, false)
     }
     SecretDialog {
         locked: fileJobs.locked

@@ -2,14 +2,18 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 app="${1:-}"
-[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit|play|pdf|get [FILE|URL…]" >&2; exit 2; }
+[[ "$app" =~ ^[a-z]+$ ]] && [ -f "$repo/app-$app.qml" ] || { echo "app.sh: view|files|edit|play|pdf|get|disks [FILE|URL…]" >&2; exit 2; }
 shift
 n=0
 for a in "$@"; do
     case "$a" in
         file://*) a="${a#file://}"; a="/${a#*/}"; a="${a//\\/\\\\}"; printf -v a '%b' "${a//%/\\x}" ;;
         /*) ;;
-        http://*|https://*) [ "$app" = get ] || a="$PWD/$a" ;;
+        ftp://*|ftps://*) case "$app" in get|play) ;; *) a="$PWD/$a" ;; esac ;;
+        http://*|https://*) [ "$app" = get ] || [ "$app" = play ] || a="$PWD/$a" ;;
+        magnet:*) [ "$app" = get ] || a="$PWD/$a" ;;
+        ed2k://*) [ "$app" = get ] || a="$PWD/$a" ;;
+        rtsp://*|rtsps://*|rtmp://*|rtmps://*|mms://*|mmsh://*|srt://*|rtp://*|udp://*|smb://*|sftp://*|dvd://*|bd://*|cdda://*) [ "$app" = play ] || a="$PWD/$a" ;;
         *) a="$PWD/$a" ;;
     esac
     export "SELL_APP_ARG$n=$a"

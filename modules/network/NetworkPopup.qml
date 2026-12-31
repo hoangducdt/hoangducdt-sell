@@ -517,7 +517,7 @@ DrawerWindow {
                     icon: "graphic_eq"
                     image: app.image
                     label: app.name
-                    sub: Math.round((modelData.node.audio?.volume ?? 0) * 100) + "%"
+                    sub: Math.round((Audio.level(modelData.node)) * 100) + "%"
                     selected: win.sel === modelData.node
                     connected: Audio.isPlaying(modelData.node)
                     connectedColor: Theme.colors.m3secondary
@@ -536,7 +536,7 @@ DrawerWindow {
                     anchors.centerIn: parent
                     width: parent.width + 34; height: width
                     radius: parent.width / 2 + 7
-                    amplitude: aCore.muted ? 1.5 : 2 + 4 * (win.sel?.audio?.volume ?? 0)
+                    amplitude: aCore.muted ? 1.5 : 2 + 4 * (Audio.level(win.sel))
                     color: aCore.muted ? Theme.colors.m3outline : Theme.colors.m3primary
                     running: win.open && win.lively && win.audio
                 }
@@ -564,7 +564,7 @@ DrawerWindow {
                     }
                     StyledText {
                         Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
-                        text: aCore.muted ? I18n.tr("Tắt tiếng") : Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"
+                        text: aCore.muted ? I18n.tr("Tắt tiếng") : Math.round((Audio.level(win.sel)) * 100) + "%"
                         size: "small"; color: Theme.colors.m3onSurfaceVariant
                     }
                 }
@@ -646,14 +646,14 @@ DrawerWindow {
                 Layout.fillWidth: true
                 implicitHeight: 22
                 from: 0; to: 1
-                value: win.sel?.audio?.volume ?? 0
+                value: Audio.level(win.sel)
                 onMoved: {
                     if (!win.sel?.audio) return;
-                    win.sel.audio.muted = false; win.sel.audio.volume = value;
+                    win.sel.audio.muted = false; Audio.put(win.sel, value);
                     ShellState.osdLevel(win.selIsApp ? "graphic_eq" : win.devIcon(win.sel), win.selApp?.image ?? "", win.selIsApp ? (win.selApp?.name ?? "") : win.devLabel(win.sel), value);
                 }
             }
-            StyledText { text: Math.round((win.sel?.audio?.volume ?? 0) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+            StyledText { text: Math.round((Audio.level(win.sel)) * 100) + "%"; size: "small"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
         }
 
         Flow {

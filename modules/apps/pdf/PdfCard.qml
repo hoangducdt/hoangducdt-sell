@@ -32,7 +32,15 @@ Item {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.large }
             spacing: Theme.spacing.normal
             StyledText { width: parent.width; text: root.title; size: "larger"; font.weight: Font.Medium }
-            Column { id: slot; width: parent.width; spacing: Theme.spacing.normal }
+            Flickable {
+                width: parent.width
+                height: Math.min(slot.implicitHeight, Math.max(80, root.height - 180))
+                contentHeight: slot.implicitHeight
+                interactive: contentHeight > height
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+                Column { id: slot; width: parent.width; spacing: Theme.spacing.normal }
+            }
             Row {
                 anchors.right: parent.right
                 spacing: Theme.spacing.small

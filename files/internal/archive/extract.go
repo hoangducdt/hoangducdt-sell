@@ -32,6 +32,11 @@ type Task struct {
 
 	now ops.Progress
 	res ops.Result
+
+	level    int
+	levelled bool
+	into     string
+	lead     func(*tar.Writer) error
 }
 
 type link struct {
@@ -54,6 +59,7 @@ type unpack struct {
 	links   []link
 	dirs    []stamped
 	unspent int64
+	want    func(name string) bool
 }
 
 var singles = map[string]bool{".gz": true, ".xz": true, ".zst": true, ".bz2": true, ".lz4": true, ".lzma": true, ".lz": true}
@@ -392,7 +398,7 @@ func (u *unpack) entry(h *tar.Header, r io.Reader, in *os.File) error {
 	if err != nil {
 		return err
 	}
-	if name == "." {
+	if name == "." || u.want != nil && !u.want(name) {
 		return nil
 	}
 	if name == "" || strings.HasPrefix(name, "/") {

@@ -14,6 +14,7 @@ fi
 ln -sfn "$repo" "$dest"
 echo "OK: $dest -> $repo"
 "$repo/scripts/desktop-entries.sh" || echo "$(t "Cảnh báo: không tạo được mục ứng dụng của shell")" >&2
+"$repo/scripts/browser-link.sh" || echo "$(t "Cảnh báo: chưa nối được trình tải xuống với trình duyệt")" >&2
 for base in "$cfg" "${XDG_STATE_HOME:-$HOME/.local/state}" "${XDG_CACHE_HOME:-$HOME/.cache}"; do
   old="$base/sell"; new="$base/$name"
   [ -d "$old" ] && [ ! -L "$old" ] || continue

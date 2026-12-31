@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"golang.org/x/sys/unix"
 
@@ -17,17 +18,21 @@ import (
 )
 
 type format struct {
-	argv []string
-	lock bool
-	room bool
+	argv  []string
+	lock  bool
+	room  bool
+	many  string
+	level string
+	least int
 }
 
 var formats = map[string]format{
-	".zip":     {argv: []string{"--format", "zip"}, lock: true},
+	".zip":     {argv: []string{"--format", "zip"}, lock: true, level: "zip:compression-level="},
 	".7z":      {argv: []string{"--format", "7zip"}, room: true},
-	".tar.gz":  {argv: []string{"--format", "pax", "--gzip"}},
-	".tar.xz":  {argv: []string{"--format", "pax", "--xz", "--options", "xz:threads=0"}},
-	".tar.zst": {argv: []string{"--format", "pax", "--zstd", "--options", "zstd:threads=0"}},
+	".tar.gz":  {argv: []string{"--format", "pax", "--gzip"}, level: "gzip:compression-level="},
+	".tar.xz":  {argv: []string{"--format", "pax", "--xz"}, many: "xz:threads=0", level: "xz:compression-level="},
+	".tar.zst": {argv: []string{"--format", "pax", "--zstd"}, many: "zstd:threads=0", level: "zstd:compression-level=", least: 1},
+	".tar.bz2": {argv: []string{"--format", "pax", "--bzip2"}},
 	".tar":     {argv: []string{"--format", "pax"}},
 }
 
@@ -61,8 +66,22 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 	run, stop := context.WithCancel(ctx)
 	defer stop()
 	argv := append([]string{"bsdtar", "-c", "-f", "/dev/fd/1"}, kind.argv...)
+	var tuned []string
+	if kind.many != "" {
+		tuned = append(tuned, kind.many)
+	}
 	if password != "" {
-		argv = append(argv, "--options", "zip:encryption=aes256")
+		tuned = append(tuned, "zip:encryption=aes256")
+	}
+	if t.levelled && kind.level != "" {
+		level := max(t.level, kind.least)
+		if ext == ".tar.zst" && level == 9 {
+			level = 19
+		}
+		tuned = append(tuned, kind.level+strconv.Itoa(level))
+	}
+	if len(tuned) > 0 {
+		argv = append(argv, "--options", strings.Join(tuned, ","))
 	}
 	argv = append(argv, "@/dev/fd/3")
 	var binds []string
@@ -143,7 +162,11 @@ func (t *Task) create(ctx context.Context, src []string, dir, name, ext, passwor
 		return err
 	}
 	placed = true
-	t.res.Made = append(t.res.Made, ops.Pair{From: src[0], To: to})
+	from := dir
+	if len(src) > 0 {
+		from = src[0]
+	}
+	t.res.Made = append(t.res.Made, ops.Pair{From: from, To: to})
 	return nil
 }
 
@@ -166,8 +189,13 @@ func (t *Task) measure(ctx context.Context, p string) {
 func (t *Task) pack(ctx context.Context, w *tar.Writer, src []string, part *os.File) error {
 	unspent := int64(0)
 	used := map[string]bool{}
+	if t.lead != nil {
+		if err := t.lead(w); err != nil {
+			return err
+		}
+	}
 	for _, s := range src {
-		top := fresh(used, filepath.Base(s))
+		top := filepath.Join(t.into, fresh(used, filepath.Base(s)))
 		open, done := opener(s)
 		err := filepath.WalkDir(s, func(p string, d fs.DirEntry, err error) error {
 			if e := ctx.Err(); e != nil {

@@ -28,7 +28,7 @@ Singleton {
                 root.callback = null;
                 const bad = P.pickerError(text);
                 if (bad) Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Chưa dựng tiến trình nền của app Tệp (scripts/files-build.sh)"), bad));
-                if (cb) cb(P.pickerPath(text));
+                if (cb) cb(P.pickerPath(text), P.pickerPaths(text));
             }
         }
     }

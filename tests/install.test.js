@@ -407,6 +407,30 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+test("install.sh: Firefox gets the download extension where it switches it on by itself; same file is left alone; --uninstall removes it", () => {
+    const s = sandbox({ udevadm: "exit 0", install: 'exec /usr/bin/install "$@"' });
+    const xpi = path.join(s.d, "sys/usr/lib/firefox/browser/extensions/sell-get@hoangducdt.github.io.xpi"), src = path.join(s.home, ".local/share/hoangducdt/get/extension.xpi");
+    const wrote = () => s.calls().split("\n").filter(l => l.startsWith("install ") && l.includes(".xpi")).length;
+    try {
+        fs.mkdirSync(path.dirname(src), { recursive: true });
+        fs.writeFileSync(src, "one");
+        assert.equal(s.run("--yes", "--groups", "none", "--no-services").status, 0);
+        assert.ok(!fs.existsSync(xpi), "no Firefox: nothing written");
+        fs.mkdirSync(path.join(s.d, "sys/usr/lib/firefox/browser"), { recursive: true });
+        const r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(xpi, "utf8"), "one");
+        s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(wrote(), 1);
+        fs.writeFileSync(src, "two");
+        s.run("--yes", "--link-only", "--no-services");
+        assert.equal(fs.readFileSync(xpi, "utf8"), "two");
+        assert.equal(fs.statSync(xpi).mode & 0o777, 0o644);
+        assert.equal(s.run("--uninstall", "--yes").status, 0);
+        assert.ok(!fs.existsSync(xpi));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
 test("install.sh --groups gdrive: a failed build leaves the chosen drive marked install-pending, only it", () => {
     const pend = (s, a) => path.join(s.home, ".local/state/hoangducdt", a, "install-pending");
     const s = odSandbox("missing", 5);

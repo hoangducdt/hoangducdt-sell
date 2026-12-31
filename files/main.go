@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"sell-files/internal/cloud"
+	"sell-files/internal/disks"
+	"sell-files/internal/lan"
 	"sell-files/internal/listing"
 	"sell-files/internal/mpris"
 	"sell-files/internal/ops"
@@ -33,19 +35,28 @@ import (
 )
 
 type request struct {
-	ID     int      `json:"id"`
-	Op     string   `json:"op"`
-	Dir    string   `json:"dir"`
-	Dirs   []string `json:"dirs"`
-	Src    []string `json:"src"`
-	Names  []string `json:"names"`
-	Mimes  []string `json:"mimes"`
-	Path   string   `json:"path"`
-	Name   string   `json:"name"`
-	Do     string   `json:"do"`
-	All    bool     `json:"all"`
-	Ext    string   `json:"ext"`
-	Secret string   `json:"secret"`
+	ID           int      `json:"id"`
+	Op           string   `json:"op"`
+	Dir          string   `json:"dir"`
+	Dirs         []string `json:"dirs"`
+	Src          []string `json:"src"`
+	Names        []string `json:"names"`
+	Mimes        []string `json:"mimes"`
+	Path         string   `json:"path"`
+	Name         string   `json:"name"`
+	Do           string   `json:"do"`
+	All          bool     `json:"all"`
+	Ext          string   `json:"ext"`
+	Secret       string   `json:"secret"`
+	Level        *int     `json:"level,omitempty"`
+	EncryptNames bool     `json:"encryptNames,omitempty"`
+	SplitMB      int      `json:"splitMB,omitempty"`
+	Entries      []string `json:"entries,omitempty"`
+	Entry        string   `json:"entry,omitempty"`
+	NewName      string   `json:"newName,omitempty"`
+	Note         string   `json:"note,omitempty"`
+	Conflict     string   `json:"conflict,omitempty"`
+	Into         string   `json:"into,omitempty"`
 }
 
 type reply map[string]any
@@ -214,6 +225,9 @@ func (s *server) handle(r request) {
 				return
 			}
 			s.send(reply{"ev": "list", "id": r.ID, "dir": paths.Encode(dir), "entries": list, "partial": part != nil})
+			if cloud.OnFuse(dir) {
+				s.send(reply{"ev": "marks", "id": r.ID, "dir": paths.Encode(dir), "marks": listing.Marks(list)})
+			}
 		}()
 	case "watch":
 		if s.watch != nil {
@@ -263,6 +277,8 @@ func (s *server) handle(r request) {
 		} else {
 			s.start(r, unpack(r, src, dir), bad)
 		}
+	case "archiveOpen", "archiveList", "archivePreview", "archiveExtractSelected", "archiveTest", "archiveAdd", "archiveDelete", "archiveRename", "archiveNote":
+		s.archiveManage(r, path, dir, src, bad)
 	case "lstat":
 		go func() { s.send(reply{"ev": "lstat", "id": r.ID, "kinds": kinds(src)}) }()
 	case "stamps":
@@ -523,6 +539,26 @@ func mprisMain(args []string, in io.Reader, out, errs io.Writer) int {
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "portal" {
 		os.Exit(portalMain(os.Args[2:], os.Stderr))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "disks" {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+		defer stop()
+		go func() { <-ctx.Done(); os.Stdin.Close() }()
+		if err := disks.Serve(ctx, os.Stdin, os.Stdout); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(os.Stderr, "sell-files disks:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "lan" {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+		defer stop()
+		go func() { <-ctx.Done(); os.Stdin.Close() }()
+		if err := lan.Serve(ctx, os.Stdin, os.Stdout); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(os.Stderr, "sell-files lan:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "mpris" {
 		os.Exit(mprisMain(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))

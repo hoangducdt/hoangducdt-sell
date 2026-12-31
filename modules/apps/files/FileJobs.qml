@@ -113,7 +113,7 @@ Item {
         else if (plan.foreign) said(I18n.tr("Chỉ thả được tệp, thư mục trên máy này"));
     }
     function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
-    function pack(paths: var, dir: string, name: string, ext: string, secret: string): void { _start("pack", A.packLine(backend.nextId++, paths, dir, name, ext, secret), { undo: true, select: true }); }
+    function pack(paths: var, dir: string, name: string, ext: string, secret: string, opts: var): void { _start("pack", A.packLine(backend.nextId++, paths, dir, name, ext, secret, opts), { undo: true, select: true }); }
     function extract(paths: var, dir: string, secret: string): void { _start("extract", A.extractLine(backend.nextId++, paths, dir, secret), { undo: true, select: true, dir, tried: secret !== "" }); }
     function unlock(secret: string): void {
         const l = locked;

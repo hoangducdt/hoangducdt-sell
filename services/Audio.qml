@@ -40,26 +40,32 @@ Singleton {
     }
     readonly property PwNode source: MicClean.hardware ?? Pipewire.defaultAudioSource
     readonly property bool ready: !!sink?.audio
-    readonly property real volume: sink?.audio?.volume ?? 0
+    readonly property real volume: level(sink)
     readonly property bool muted: sink?.audio?.muted ?? false
-    readonly property real micVolume: source?.audio?.volume ?? 0
+    readonly property real micVolume: level(source)
     readonly property bool micMuted: source?.audio?.muted ?? false
     readonly property var prefs: VP.audio(Config.get("audio", ({})))
     readonly property real step: prefs.step
     readonly property real maxVolume: prefs.max
     readonly property string label: VP.label(volume, muted, prefs)
 
+    function level(node: var): real { return node?.audio ? AS.loudest(node.audio.volumes, node.audio.volume) : 0; }
+    function put(node: var, v: real): void {
+        if (!node?.audio) return;
+        const l = AS.scaled(node.audio.volumes, v);
+        if (l.length) node.audio.volumes = l; else node.audio.volume = v;
+    }
     function setVolume(v: real): void {
         if (sink?.audio) {
             sink.audio.muted = false;
-            sink.audio.volume = Math.max(0, Math.min(maxVolume, v));
+            put(sink, Math.max(0, Math.min(maxVolume, v)));
         }
     }
     function stepBy(dir: int, wheel: bool): void {
         if (!sink?.audio) return;
         const v = VP.stepTo(volume, dir, prefs, wheel);
         if (v > volume) sink.audio.muted = false;
-        sink.audio.volume = v;
+        put(sink, v);
     }
     function up(): void { stepBy(1, false); }
     function down(): void { stepBy(-1, false); }
@@ -74,7 +80,7 @@ Singleton {
     }
     function setMicVolume(v: real): void {
         if (source?.audio)
-            source.audio.volume = Math.max(0, Math.min(1, v));
+            put(source, Math.max(0, Math.min(1.5, v)));
     }
 
     function icon(): string {

@@ -1,0 +1,71 @@
+{
+  "name": {
+    "message": "Download with Sell"
+  },
+  "description": {
+    "message": "Hands the browser's downloads, images and video to Sell's download manager."
+  },
+  "button": {
+    "message": "Download this media"
+  },
+  "hideHere": {
+    "message": "Hide the button on this site"
+  },
+  "sent": {
+    "message": "Sent to Sell"
+  },
+  "menuLink": {
+    "message": "Download link with Sell"
+  },
+  "menuMedia": {
+    "message": "Download this media with Sell"
+  },
+  "optCatch": {
+    "message": "Send downloads to Sell"
+  },
+  "optButton": {
+    "message": "Show the button on images and video"
+  },
+  "unhide": {
+    "message": "Show the button again on hidden sites"
+  },
+  "ready": {
+    "message": "Connected to Sell"
+  },
+  "why_host": {
+    "message": "Not connected to Sell"
+  },
+  "why_service": {
+    "message": "Sell's downloader does not answer"
+  },
+  "why_link": {
+    "message": "This link cannot be downloaded"
+  },
+  "why_twice": {
+    "message": "Already in the download list"
+  },
+  "why_dir": {
+    "message": "The download folder cannot be written to"
+  },
+  "why_visit": {
+    "message": "The page's details are not valid"
+  },
+  "menuPage": {
+    "message": "Download this page's video with Sell"
+  },
+  "optSmallest": {
+    "message": "Only files of at least"
+  },
+  "anySize": {
+    "message": "Any size"
+  },
+  "optSite": {
+    "message": "Also from $1"
+  },
+  "streams": {
+    "message": "Video found on this page"
+  },
+  "get": {
+    "message": "Download"
+  }
+}

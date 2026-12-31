@@ -62,6 +62,7 @@ Vẫn còn hiệu lực: /%1	Still in effect: /%1	仍然生效：/%1
 Tắt Docker tự động (sao lưu, tự cập nhật, theo dõi container)	Turn off the automatic Docker jobs (backups, updates, watching containers)	关闭 Docker 自动任务（备份、自动更新、监视容器）
 Dữ liệu Docker vẫn ở %1, gắn bằng /etc/systemd/system/var-lib-docker.mount: giữ nguyên để Docker chạy tiếp	Docker's data stays in %1, mounted by /etc/systemd/system/var-lib-docker.mount: left as it is so that Docker keeps working	Docker 数据仍在 %1，由 /etc/systemd/system/var-lib-docker.mount 挂载：保持不变，以便 Docker 继续运行
 Cảnh báo: không tạo được mục ứng dụng của shell	Warning: could not create the shell's app entries	警告：无法创建外壳的应用条目
+Cảnh báo: chưa nối được trình tải xuống với trình duyệt	Warning: could not connect the download manager to the browsers	警告：无法将下载管理器连接到浏览器
 Gỡ chương trình nền của trình quản lý tệp	Removing the file manager's helper	移除文件管理器的后台程序
 Trả hộp chọn tệp về của hệ thống	Giving the file chooser back to the system	文件选择框改回系统自带
 Trình quản lý tệp: build lại chương trình nền	File manager: rebuilding its helper	文件管理器：重新构建后台程序
@@ -76,3 +77,6 @@ Cảnh báo: chưa build lại được trình tải xuống — %1	Warning: the
 Gỡ chương trình ánh sáng đêm	Removing the night light program	移除夜间护眼程序
 Ánh sáng đêm: build lại	Night light: rebuilding	夜间护眼：重新构建
 Cảnh báo: chưa build lại được chương trình ánh sáng đêm — %1	Warning: the night light program could not be rebuilt — %1	警告：夜间护眼程序未能重新构建 — %1
+Tiện ích tải xuống cho Firefox	Download extension for Firefox	Firefox 下载扩展
+Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại install.sh	Could not install the download extension for Firefox: %1 — run install.sh again	未能安装 Firefox 下载扩展：%1——请重新运行 install.sh
+Gỡ tiện ích tải xuống khỏi Firefox — cần sudo	Removing the download extension from Firefox — needs sudo	从 Firefox 移除下载扩展——需要 sudo

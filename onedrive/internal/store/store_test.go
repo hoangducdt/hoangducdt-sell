@@ -192,7 +192,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	if err := s.Update(ctx, func(tx *Tx) error { return tx.Put(&Item{DriveID: "d", ID: "f", Name: "f", Scope: "me", Size: 5 << 20}) }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.Exec(`DROP TABLE bin; DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote;
+	if _, err := s.db.Exec(`DROP TABLE bin; DROP TABLE cache_files; DROP INDEX items_parent_name; DROP INDEX items_remote; DROP INDEX items_changing;
 		CREATE INDEX items_parent ON items (parent_drive, parent_id);
 		ALTER TABLE items DROP COLUMN local_deleted; ALTER TABLE items DROP COLUMN local_meta;
 		ALTER TABLE items DROP COLUMN read_only;
@@ -209,7 +209,7 @@ func TestMigratesV1AndCacheRecords(t *testing.T) {
 	defer s2.Close()
 	var v int
 	_ = s2.db.QueryRow("PRAGMA user_version").Scan(&v)
-	if v != schemaVersion || v != 8 {
+	if v != schemaVersion || v != 9 {
 		t.Fatalf("version %d", v)
 	}
 	_ = s2.Update(ctx, func(tx *Tx) error {
@@ -332,7 +332,7 @@ func TestMigrationHidesTokensInOldErrors(t *testing.T) {
 	if _, err := s.db.Exec(`INSERT INTO transfers (drive_id, item_id, kind, attempts, last_error, created) VALUES
 		('d', 'a', 'download', 2, ?, 1), ('d', 'b', 'upload', 1, ?, 1), ('d', 'c', 'download', 1, 'plain error?', 1);
 		ALTER TABLE items DROP COLUMN read_only;
-		PRAGMA user_version = 6`, tok, noQuote); err != nil {
+		DROP INDEX items_changing; PRAGMA user_version = 6`, tok, noQuote); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,12 +17,15 @@ import (
 	"syscall"
 	"time"
 
+	"sell-get/internal/edonkey"
 	"sell-get/internal/fetch"
+	"sell-get/internal/media"
 	"sell-get/internal/queue"
+	"sell-get/internal/torrent"
 )
 
 const (
-	usage    = "usage: sell-get talk | add URL… | serve"
+	usage    = "usage: sell-get talk | add URL… | serve | browser | pack DIR STATE"
 	idleFor  = 5 * time.Second
 	tickTime = 500 * time.Millisecond
 )
@@ -52,23 +56,105 @@ func downloads() string {
 }
 
 type order struct {
-	Op     string            `json:"op"`
-	ID     int64             `json:"id"`
-	URL    string            `json:"url"`
-	Dir    *string           `json:"dir"`
-	Name   string            `json:"name"`
-	Hash   string            `json:"hash"`
-	Active *int              `json:"active"`
-	Parts  *int              `json:"parts"`
-	Limit  *int64            `json:"limit"`
-	Words  map[string]string `json:"words"`
+	Proxy    *string           `json:"proxy"`
+	GitHub   *string           `json:"github"`
+	Hugging  *string           `json:"hugging"`
+	Classify *bool             `json:"classify"`
+	Op       string            `json:"op"`
+	ID       int64             `json:"id"`
+	URL      string            `json:"url"`
+	Dir      *string           `json:"dir"`
+	Name     string            `json:"name"`
+	Hash     string            `json:"hash"`
+	Visit    fetch.Visit       `json:"visit"`
+	Media    *fetch.Media      `json:"media"`
+	Whole    bool              `json:"whole"`
+	Login    string            `json:"login"`
+	Watch    *bool             `json:"watch"`
+	Active   *int              `json:"active"`
+	Parts    *int              `json:"parts"`
+	Limit    *int64            `json:"limit"`
+	Words    map[string]string `json:"words"`
+	Pick     bool              `json:"pick"`
+	Want     []bool            `json:"want"`
+	On       bool              `json:"on"`
+	Torrent  *torrentSettings  `json:"torrent"`
+}
+
+type torrentSettings struct {
+	SeedRatio   *int     `json:"seedRatio"`
+	SeedMinutes *int     `json:"seedMinutes"`
+	MetaTimeout *int     `json:"metaTimeout"`
+	Allocate    *bool    `json:"allocate"`
+	KeepTorrent *bool    `json:"keepTorrent"`
+	Trackers    []string `json:"trackers"`
+	NoDHT       *bool    `json:"noDHT"`
+	NoLSD       *bool    `json:"noLSD"`
+	NoUTP       *bool    `json:"noUTP"`
+	NoUPnP      *bool    `json:"noUPnP"`
+	Encryption  string   `json:"encryption"`
+	Port        *int     `json:"port"`
+	Connections *int     `json:"connections"`
+	Up          *int64   `json:"up"`
+	NoWeb       *bool    `json:"noWebTrackers"`
+	WebSources  []string `json:"webSources"`
+}
+
+func keep[T any](to *T, from *T) {
+	if from != nil {
+		*to = *from
+	}
+}
+
+func (c *torrentSettings) apply(s *torrent.Settings) {
+	keep(&s.SeedRatio, c.SeedRatio)
+	keep(&s.SeedMinutes, c.SeedMinutes)
+	keep(&s.MetaTimeout, c.MetaTimeout)
+	keep(&s.Allocate, c.Allocate)
+	keep(&s.KeepTorrent, c.KeepTorrent)
+	keep(&s.NoDHT, c.NoDHT)
+	keep(&s.NoLSD, c.NoLSD)
+	keep(&s.NoUTP, c.NoUTP)
+	keep(&s.NoUPnP, c.NoUPnP)
+	keep(&s.Port, c.Port)
+	keep(&s.Connections, c.Connections)
+	keep(&s.Up, c.Up)
+	keep(&s.NoWeb, c.NoWeb)
+	if c.WebSources != nil {
+		s.WebSources = c.WebSources
+	}
+	if c.Trackers != nil {
+		s.Trackers = c.Trackers
+	}
+	if c.Encryption != "" {
+		s.Encryption = c.Encryption
+	}
+}
+
+func sources(links []string) []string {
+	out := make([]string, len(links))
+	for i, link := range links {
+		out[i] = link
+		if !strings.Contains(link, ":") && torrent.IsFile(absolute(link)) {
+			out[i] = absolute(link)
+		}
+	}
+	return out
+}
+
+func absolute(path string) string {
+	if p, err := filepath.Abs(path); err == nil {
+		return p
+	}
+	return path
 }
 
 type hub struct {
-	mu    sync.Mutex
-	q     *queue.Queue
-	conns map[chan []byte]net.Conn
-	last  time.Time
+	mu       sync.Mutex
+	q        *queue.Queue
+	conns    map[chan []byte]net.Conn
+	last     time.Time
+	shutting bool
 }
 
 func (h *hub) send(x any) {
@@ -90,7 +176,8 @@ func (h *hub) send(x any) {
 
 func (h *hub) list() map[string]any {
 	jobs, s := h.q.List()
-	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s, "unsaved": h.q.Unsaved()}
+	after, leaving := h.q.Leaving()
+	return map[string]any{"ev": "jobs", "jobs": jobs, "settings": s, "unsaved": h.q.Unsaved(), "after": after, "leaving": leaving}
 }
 
 func (h *hub) obey(o order) any {
@@ -104,9 +191,51 @@ func (h *hub) obey(o order) any {
 			dir = *o.Dir
 		}
 		var id int64
-		if id, err = h.q.Add(o.URL, dir, o.Name, o.Hash); err == nil {
+		if torrent.IsMagnet(o.URL) || torrent.IsFile(o.URL) || torrent.IsRemote(o.URL) {
+			id, err = h.q.AddTorrent(o.URL, dir, o.Pick)
+		} else if edonkey.Is(o.URL) {
+			if o.Hash != "" {
+				err = errors.New("edoptions")
+				break
+			}
+			id, err = h.q.AddDonkey(o.URL, dir, o.Name)
+		} else {
+			if o.Login != "" && o.Media == nil {
+				if o.Visit.Cookie, err = media.LoginCookie(context.Background(), o.Login, o.URL); err != nil {
+					break
+				}
+			}
+			id, err = h.q.AddMedia(o.URL, dir, o.Name, o.Hash, o.Visit, o.Media)
+		}
+		if err == nil {
 			return map[string]any{"ev": "added", "id": id}
 		}
+	case "files":
+		var f queue.Files
+		if f, err = h.q.Files(o.ID); err == nil {
+			return map[string]any{"ev": "files", "id": o.ID, "files": f.Files, "want": f.Want, "got": f.Got, "pick": f.Pick, "sequential": f.Seq, "info": f.Info}
+		}
+	case "want":
+		err = h.q.Want(o.ID, o.Want)
+	case "sequential":
+		err = h.q.Sequential(o.ID, o.On)
+	case "detail":
+		r, bad := h.q.Detail(o.ID)
+		if err = bad; err == nil {
+			return map[string]any{"ev": "detail", "id": o.ID, "trackers": r.Trackers, "peers": r.Peers, "health": r.Health}
+		}
+	case "look":
+		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() || !o.Media.Valid() {
+			err = queue.ErrLink
+			break
+		}
+		_, settings := h.q.List()
+		found, bad := media.Look(context.Background(), fetch.File{URL: o.URL, Visit: o.Visit, Media: o.Media, Proxy: settings.Proxy}, o.Whole)
+		var tr *fetch.Trouble
+		if errors.As(bad, &tr) {
+			return map[string]any{"ev": "looked", "url": o.URL, "ask": o.ID, "trouble": tr.Code, "detail": tr.Detail}
+		}
+		return map[string]any{"ev": "looked", "url": o.URL, "ask": o.ID, "found": found}
 	case "pause":
 		err = h.q.Pause(o.ID)
 	case "resume":
@@ -117,18 +246,45 @@ func (h *hub) obey(o order) any {
 		err = h.q.Relink(o.ID, o.URL)
 	case "remove":
 		err = h.q.Remove(o.ID)
+	case "erase":
+		err = h.q.Erase(o.ID)
+	case "pauseAll":
+		h.q.PauseAll()
+	case "resumeAll":
+		h.q.ResumeAll()
+	case "after":
+		err = h.q.After(o.Name)
 	case "first":
 		err = h.q.First(o.ID)
 	case "clear":
 		h.q.Clear()
 	case "set":
+		if o.Proxy != nil && !fetch.Endpoint(*o.Proxy, true) || o.GitHub != nil && !fetch.Endpoint(*o.GitHub, false) || o.Hugging != nil && !fetch.Endpoint(*o.Hugging, false) {
+			err = queue.ErrLink
+			break
+		}
 		if o.Dir != nil && !queue.Usable(*o.Dir) {
 			err = queue.ErrDir
 			break
 		}
 		h.q.Set(func(s *queue.Settings) {
+			if o.Proxy != nil {
+				s.Proxy = *o.Proxy
+			}
+			if o.GitHub != nil {
+				s.GitHub = *o.GitHub
+			}
+			if o.Hugging != nil {
+				s.Hugging = *o.Hugging
+			}
+			if o.Classify != nil {
+				s.Classify = *o.Classify
+			}
 			if o.Dir != nil {
 				s.Dir = *o.Dir
+			}
+			if o.Watch != nil {
+				s.Watch = *o.Watch
 			}
 			if o.Active != nil {
 				s.Active = *o.Active
@@ -141,6 +297,9 @@ func (h *hub) obey(o order) any {
 			}
 			if o.Words != nil {
 				s.Words = o.Words
+			}
+			if o.Torrent != nil {
+				o.Torrent.apply(&s.Torrent)
 			}
 		})
 	default:
@@ -155,6 +314,11 @@ func (h *hub) obey(o order) any {
 func (h *hub) serve(c net.Conn) {
 	ch := make(chan []byte, 256)
 	h.mu.Lock()
+	if h.shutting {
+		h.mu.Unlock()
+		c.Close()
+		return
+	}
 	h.conns[ch] = c
 	h.mu.Unlock()
 	over := make(chan struct{})
@@ -178,6 +342,16 @@ func (h *hub) serve(c net.Conn) {
 		var o order
 		var answer any = map[string]any{"ev": "refused", "why": "line"}
 		if json.Unmarshal(in.Bytes(), &o) == nil {
+			if o.Op == "look" {
+				go func() {
+					raw, _ := json.Marshal(h.obey(o))
+					select {
+					case ch <- append(raw, '\n'):
+					case <-over:
+					}
+				}()
+				continue
+			}
 			answer = h.obey(o)
 		}
 		raw, _ := json.Marshal(answer)
@@ -192,6 +366,15 @@ func (h *hub) serve(c net.Conn) {
 	h.last = time.Now()
 	h.mu.Unlock()
 	close(over)
+}
+
+func (h *hub) shut() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.shutting = true
+	for _, c := range h.conns {
+		c.Close()
+	}
 }
 
 func (h *hub) quiet() bool {
@@ -215,37 +398,70 @@ func tell(j queue.Job, words map[string]string) {
 	exec.Command("notify-send", "-a", "Hoàng Đức Sell", "-i", icon, "--", title, escape(j.Name)).Run()
 }
 
+func trash(paths []string) error {
+	return exec.Command("gio", append([]string{"trash", "--"}, paths...)...).Run()
+}
+
+func leave(how string) {
+	verb := map[string]string{"sleep": "suspend", "off": "poweroff"}[how]
+	if verb != "" {
+		exec.Command("systemctl", verb).Run()
+	}
+}
+
+func replaced(self string) bool {
+	running, err := os.Stat("/proc/self/exe")
+	if err != nil {
+		return false
+	}
+	now, err := os.Stat(self)
+	return err == nil && now.Mode()&0o111 != 0 && !os.SameFile(running, now)
+}
+
 func serve() error {
-	path, err := socketPath()
+	self, err := os.Executable()
 	if err != nil {
 		return err
+	}
+	renew, err := hold(self)
+	if err != nil || !renew {
+		return err
+	}
+	return syscall.Exec(self, []string{self, "serve"}, os.Environ())
+}
+
+func hold(self string) (renew bool, err error) {
+	path, err := socketPath()
+	if err != nil {
+		return false, err
 	}
 	dir := stateDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+		return false, err
 	}
 	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return errors.New("already running")
+		return false, errors.New("already running")
 	}
 	q, err := queue.Open(filepath.Join(dir, "jobs.json"), downloads(), fetch.Tuning{})
 	if err != nil {
-		return err
+		return false, err
 	}
 	os.Remove(path)
 	l, err := net.Listen("unix", path)
 	if err != nil {
-		return err
+		return false, err
 	}
-	defer l.Close()
 	os.Chmod(path, 0o600)
 	h := &hub{q: q, conns: map[chan []byte]net.Conn{}, last: time.Now()}
 	q.Changed = func() { h.send(h.list()) }
 	q.Ended = func(j queue.Job, w map[string]string) { go tell(j, w) }
+	q.Trash = trash
+	q.Leave = leave
 	q.Start()
 	go func() {
 		for {
@@ -261,19 +477,27 @@ func serve() error {
 	tick := time.NewTicker(tickTime)
 	defer tick.Stop()
 	defer q.Close()
+	defer h.shut()
+	defer l.Close()
 	for n := 1; ; n++ {
 		select {
 		case <-stop:
-			return nil
+			return false, nil
 		case <-tick.C:
 		}
+		if replaced(self) {
+			return true, nil
+		}
 		moving, waiting := q.Busy()
+		if q.Go() {
+			h.send(h.list())
+		}
 		if n%10 == 0 && (moving || q.Unsaved()) {
 			q.Save()
 		}
 		if !moving {
-			if !waiting && !q.Unsaved() && h.quiet() {
-				return nil
+			if _, leaving := q.Leaving(); !waiting && leaving == 0 && !q.Unsaved() && h.quiet() {
+				return false, nil
 			}
 			continue
 		}
@@ -362,8 +586,15 @@ func main() {
 		err = serve()
 	case len(args) == 1 && args[0] == "talk":
 		err = talk(os.Stdin, os.Stdout)
+	case len(args) == 3 && args[0] == "pack":
+		var id, version string
+		if id, version, err = pack(args[1], args[2]); err == nil {
+			fmt.Println(id, version)
+		}
+	case len(args) > 0 && args[0] == "browser":
+		err = browser(os.Stdin, os.Stdout)
 	case len(args) > 1 && args[0] == "add":
-		err = add(args[1:])
+		err = add(sources(args[1:]))
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sell-get:", err)

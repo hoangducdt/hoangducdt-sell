@@ -12,6 +12,7 @@ Item {
     readonly property bool alive: proc.running
 
     signal listed(int id, string dir, var entries, bool partial)
+    signal marked(int id, var marks)
     signal failed(int id, string code)
     signal thumbMade(string path, string file)
     signal dirChanged(string dir)
@@ -22,6 +23,7 @@ Item {
     signal cloudState(var m)
     signal statted(int id, var kinds)
     signal stamped(int id, var stamps)
+    signal archiveEvent(var m)
 
     property var queue: []
     property var pending: []
@@ -45,6 +47,7 @@ Item {
         if (!m) return;
         pending = FB.settled(pending, m);
         if (m.ev === "list") listed(m.id, m.dir, m.entries || [], m.partial === true);
+        else if (m.ev === "marks") marked(m.id, m.marks || []);
         else if (m.ev === "error") failed(m.id ?? 0, String(m.code || ""));
         else if (m.ev === "thumb") thumbMade(m.path, m.file || "");
         else if (m.ev === "changed") dirChanged(m.dir);
@@ -55,6 +58,7 @@ Item {
         else if (m.ev === "cloudstate") cloudState(m);
         else if (m.ev === "lstat") statted(m.id, m.kinds || []);
         else if (m.ev === "stamps") stamped(m.id, m.stamps || []);
+        else if (m.ev === "archiveList" || m.ev === "archivePreview" || m.ev === "archiveOpened" || m.ev === "archiveOk" || m.ev === "archiveError") archiveEvent(m);
     }
 
     Process {

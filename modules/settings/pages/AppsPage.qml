@@ -104,6 +104,10 @@ ColumnLayout {
         title: I18n.tr("Ảnh")
     }
     DefaultAppRow {
+        icon: "folder_zip"; apps: page.apps; cat: M.kind("archive").cat; mimes: M.kind("archive").mimes
+        title: I18n.tr("Tệp nén")
+    }
+    DefaultAppRow {
         icon: "picture_as_pdf"; apps: page.apps; cat: M.kind("pdf").cat; mimes: M.kind("pdf").mimes
         title: I18n.tr("PDF")
     }

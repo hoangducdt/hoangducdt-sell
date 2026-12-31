@@ -1,14 +1,15 @@
 [Desktop Entry]
 Type=Application
-Name=Downloads (Sell)
-Name[vi]=Tải xuống (Sell)
-Name[zh_CN]=下载 (Sell)
+Name=Downloads
+Name[vi]=Tải xuống
+Name[zh_CN]=下载
 Comment=Download files from links
 Comment[vi]=Tải tệp từ liên kết
 Comment[zh_CN]=通过链接下载文件
 Exec=@APP@ get %U
 Icon=dev.hoangducdt.sell.get
 Terminal=false
-Categories=Network;FileTransfer;
+Categories=Network;FileTransfer;P2P;
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;
 StartupNotify=true
 X-Sell-App=true

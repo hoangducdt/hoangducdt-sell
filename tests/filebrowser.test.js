@@ -779,7 +779,7 @@ test("the name-clash box takes the keyboard while it is up: Esc stops, Enter ski
     const c = fs.readFileSync(path.join(__dirname, "../modules/apps/files/ClashDialog.qml"), "utf8");
     assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\("skip", all\);/);
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
-    assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
+    assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| archiveDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
     assert.match(c, /onClashChanged: if \(clash\) \{ all = false; forceActiveFocus\(\); \} else done\(\)/);
@@ -844,4 +844,12 @@ test("a folder read only in part shows what was read and says the list may be mi
     assert.match(win, /onListed: \(id, dir, list, partial\) => \{/);
     assert.match(win, /if \(partial\) win\.say\(I18n\.tr\("Không đọc hết được thư mục này: danh sách có thể thiếu mục"\)\);/);
     assert.match(fs.readFileSync(path.join(__dirname, "../files/main.go"), "utf8"), /"partial": part != nil/);
+});
+
+test("a folder shown again keeps its cloud marks until the new ones arrive", () => {
+    const old = [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }];
+    const now = B.keepMarks([{ p: "/a" }, { p: "/b" }, { p: "/new" }], old);
+    assert.deepEqual(now.map(e => e.c), ["online", "pinned", undefined]);
+    assert.equal(B.withMarks(now, [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }]), now, "nothing changed: the same list, so the view is not rebuilt");
+    assert.deepEqual(B.withMarks(now, [{ p: "/a", c: "available" }]).map(e => [e.c, !!e.k]), [["available", false], [undefined, false], [undefined, false]]);
 });

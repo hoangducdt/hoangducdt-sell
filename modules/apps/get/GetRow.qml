@@ -24,13 +24,18 @@ StyledRect {
 
     function status(): string {
         const j = root.job, size = j.size >= 0 ? Sys.formatBytes(j.size) : "", amount = Sys.formatBytes(j.got) + (size ? " / " + size : "");
-        if (j.state === "done") return size;
+        const ph = D.phase(j), peers = (j.torrent || j.donkey) && j.state === "running" ? "  ·  " + I18n.tr("%1 người").arg((j.peers || 0) + (j.seeds || 0)) : "";
+        if (ph === "seeding") return I18n.tr("Đang chia sẻ") + "  ·  ↑ " + Sys.formatBytes(j.up || 0) + "/s  ·  " + I18n.tr("đã gửi %1").arg(Sys.formatBytes(j.sent || 0)) + peers;
+        if (ph === "search") return I18n.tr("Đang tìm người chia sẻ") + "  ·  " + amount;
+        if (ph === "pick") return I18n.tr("Chọn tệp để tải");
+        if (ph === "meta") return I18n.tr("Đang lấy thông tin torrent…") + peers;
+        if (j.state === "done") return size + (j.missed?.length ? "  ·  " + I18n.tr("Trang không cho tải phụ đề: %1").arg(j.missed.join(", ")) : "");
         if (j.state === "queued") return I18n.tr("Đang chờ tới lượt") + (j.got > 0 ? "  ·  " + amount : "");
         if (j.state === "paused") return I18n.tr("Đã tạm dừng") + "  ·  " + amount;
         if (j.state === "waiting") return I18n.tr("Mất kết nối, tự thử lại sau ít phút") + "  ·  " + amount;
         if (j.state === "failed") return I18n.tr(D.troubleText(j.trouble));
         const left = D.clock(D.secondsLeft(j));
-        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "");
+        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "") + peers;
     }
 
     MouseArea { anchors.fill: parent; onClicked: root.picked(); onDoubleClicked: if (root.done) root.asked("open") }
@@ -42,7 +47,7 @@ StyledRect {
             Layout.fillWidth: true
             spacing: Theme.spacing.normal
             MaterialIcon {
-                icon: root.done ? "download_done" : root.bad ? "error" : root.job.state === "paused" ? "pause_circle" : root.live ? "downloading" : "schedule"
+                icon: root.job.seeding ? "upload" : root.done ? "download_done" : root.bad ? "error" : root.job.state === "paused" ? "pause_circle" : root.live ? "downloading" : "schedule"
                 color: root.bad ? Theme.colors.m3error : root.done ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
             }
             ColumnLayout {
@@ -55,9 +60,10 @@ StyledRect {
                 model: D.actions(root.job)
                 IconButton {
                     required property string modelData
-                    icon: ({ pause: "pause", resume: "play_arrow", restart: "restart_alt", relink: "link", remove: "close", open: "open_in_new", folder: "folder_open" })[modelData]
-                    tooltip: ({ pause: I18n.tr("Tạm dừng"), resume: I18n.tr("Tải tiếp"), restart: I18n.tr("Tải lại từ đầu"), relink: I18n.tr("Thay liên kết"), open: I18n.tr("Mở tệp"), folder: I18n.tr("Mở thư mục chứa"),
-                                 remove: root.done ? I18n.tr("Bỏ khỏi danh sách, giữ tệp") : I18n.tr("Bỏ và xoá phần đã tải") })[modelData]
+                    icon: ({ files: "list", pause: "pause", resume: "play_arrow", restart: "restart_alt", relink: "link", remove: "close", erase: "delete", open: "open_in_new", folder: "folder_open" })[modelData]
+                    tooltip: ({ files: I18n.tr("Tệp, tracker và người chia sẻ"), pause: root.job.seeding ? I18n.tr("Dừng chia sẻ") : I18n.tr("Tạm dừng"), resume: I18n.tr("Tải tiếp"), restart: I18n.tr("Tải lại từ đầu"), relink: I18n.tr("Thay liên kết"), open: I18n.tr("Mở tệp"), folder: I18n.tr("Mở thư mục chứa"),
+                                 erase: I18n.tr("Bỏ khỏi danh sách và đưa tệp vào thùng rác"),
+                                 remove: root.done ? I18n.tr("Bỏ khỏi danh sách, giữ tệp") : root.job.torrent ? I18n.tr("Bỏ khỏi danh sách, giữ phần đã tải") : I18n.tr("Bỏ và xoá phần đã tải") })[modelData]
                     onClicked: root.asked(modelData)
                 }
             }

@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -41,11 +42,35 @@ type Partial struct{ Err error }
 func (p *Partial) Error() string { return "partial: " + p.Err.Error() }
 func (p *Partial) Unwrap() error { return p.Err }
 
-func Read(dir string, types *Types) ([]Entry, error) {
-	return ReadWith(dir, types, cloud.OnFuse(dir))
+type Mark struct {
+	Path  string `json:"p"`
+	Cloud string `json:"c"`
+	Kept  bool   `json:"k,omitempty"`
 }
 
-func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
+func Marks(list []Entry) []Mark {
+	all := make([]Mark, len(list))
+	var wg sync.WaitGroup
+	next := make(chan int)
+	for range min(statters, len(list)) {
+		wg.Go(func() {
+			for i := range next {
+				if p, err := paths.Decode(list[i].Path); err == nil {
+					all[i].Path = list[i].Path
+					all[i].Cloud, all[i].Kept = cloud.Read(p)
+				}
+			}
+		})
+	}
+	for i := range list {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	return slices.DeleteFunc(all, func(m Mark) bool { return m.Cloud == "" })
+}
+
+func Read(dir string, types *Types) ([]Entry, error) {
 	f, err := os.Open(dir)
 	if err != nil {
 		return nil, err
@@ -64,9 +89,6 @@ func ReadWith(dir string, types *Types, withCloud bool) ([]Entry, error) {
 		wg.Go(func() {
 			for i := range next {
 				all[i], keep[i] = one(dir, names[i], types, hidden)
-				if keep[i] && withCloud {
-					all[i].Cloud, all[i].Kept = cloud.Read(filepath.Join(dir, names[i].Name()))
-				}
 			}
 		})
 	}

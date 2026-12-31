@@ -216,3 +216,31 @@ test("pickerArgv: the shell's own file dialogs ask the Sell chooser, a folder st
     const req = fs.readFileSync(path.join(__dirname, "../packages/required.txt"), "utf8");
     assert.ok(!/^zenity$/m.test(req), "zenity is not a required package");
 });
+
+test("every caller of FilePicker.pick uses options the picker knows", () => {
+    const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "..");
+    const known = new Set(["title", "folder", "save", "start", "filters", "multiple"]), bad = [];
+    let seen = 0;
+    for (const f of fs.readdirSync(path.join(root, "modules"), { recursive: true }).filter(f => f.endsWith(".qml"))) {
+        const text = fs.readFileSync(path.join(root, "modules", f), "utf8");
+        for (const m of text.matchAll(/FilePicker\.pick\(\{([^}]*)\}/g)) {
+            seen++;
+            const bare = m[1].replace(/"[^"]*"/g, '""').replace(/\[[^\]]*\]/g, "[]").replace(/\([^()]*\)/g, "()");
+            for (const part of bare.split(",")) {
+                const key = part.split(":")[0].trim();
+                if (key && !known.has(key)) bad.push(f + ": " + key);
+            }
+        }
+    }
+    assert.ok(seen > 5);
+    assert.deepEqual(bad, []);
+});
+
+test("picker: several files can be picked at once and all of them come back", () => {
+    const argv = P.pickerArgv("/s", { multiple: true, start: "/home/u" }, "/home/u", s => s);
+    assert.equal(JSON.parse(argv[argv.length - 1]).multiple, true);
+    const one = P.pickerArgv("/s", { multiple: true, save: true }, "/home/u", s => s);
+    assert.ok(!JSON.parse(one[one.length - 1]).multiple);
+    assert.deepEqual(P.pickerPaths(JSON.stringify({ uris: ["file:///a/t%E1%BB%87p.txt", "file:///b", "http://x"] })), ["/a/tệp.txt", "/b"]);
+    assert.deepEqual(P.pickerPaths("không phải json"), []);
+});

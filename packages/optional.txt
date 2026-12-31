@@ -40,6 +40,8 @@ libjpeg-turbo
 ## archives | Trình quản lý tệp: nén, giải nén trong hộp cát (bubblewrap), mở 7z / rar có mật khẩu (7zip)
 bubblewrap
 7zip
+## torrent | Trình tải của Sell: torrent và magnet (libtorrent)
+libtorrent-rasterbar
 ## pdf | Trình xem PDF của Sell (poppler-glib), đọc tệp trong hộp cát (bubblewrap)
 poppler-glib
 python-gobject
@@ -57,3 +59,12 @@ xdg-user-dirs
 ## gdrive | Google Drive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, menu trong Nautilus; Docs / Sheets / Slides mở trong trình duyệt
 ## cliphist | Lịch sử clipboard kiểu cũ (cliphist): chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho của Sell
 cliphist
+## disks | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS
+ntfs-3g
+ntfsprogs
+btrfs-progs
+xfsprogs
+f2fs-tools
+
+## ed2k | Trình tải của Sell: liên kết tệp eD2k (aMule chạy ngầm)
+amule

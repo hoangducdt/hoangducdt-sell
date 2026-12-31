@@ -31,6 +31,10 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 	if _, err := in.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
+	return u.sevenInto([]string{"--bind-fd", "4", "/out"}, []*os.File{in, u.lock}, password, "7z", "x", "-y", "-bso0", "-bsp0", "-o/out", "/dev/fd/3")
+}
+
+func (u *unpack) sevenInto(binds []string, held []*os.File, password string, argv ...string) error {
 	free, err := room(u.lock, u.Reserve)
 	if err != nil {
 		return err
@@ -38,7 +42,7 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 	spare := sevenSpareFor(free, u.Reserve)
 	run, stop := context.WithCancel(u.ctx)
 	defer stop()
-	c, err := boxed(run, []string{"--bind-fd", "4", "/out"}, "7z", "x", "-y", "-bso0", "-bsp0", "-o/out", "/dev/fd/3")
+	c, err := boxed(run, binds, argv...)
 	if err == ErrTool {
 		return ErrLocked
 	}
@@ -46,28 +50,12 @@ func (u *unpack) sevenZip(in *os.File, password string) error {
 		return err
 	}
 	said := &notes{stop: stop, most: 1 << 30}
-	c.Stdin, c.Stderr, c.ExtraFiles = secret(password), said, []*os.File{in, u.lock}
+	c.Stdin, c.Stderr, c.ExtraFiles = secret(password), said, held
 	if err := c.Start(); err != nil {
 		return ErrTool
 	}
 	full := make(chan error, 1)
-	go func() {
-		tick := time.NewTicker(sevenTick)
-		defer tick.Stop()
-		for {
-			select {
-			case <-run.Done():
-				full <- nil
-				return
-			case <-tick.C:
-				if err := space(u.lock, u.Reserve+spare); err != nil {
-					full <- err
-					stop()
-					return
-				}
-			}
-		}
-	}()
+	go func() { full <- guard(run, stop, u.lock, u.Reserve+spare) }()
 	waitErr := c.Wait()
 	stop()
 	if err := <-full; err != nil {

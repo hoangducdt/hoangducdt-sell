@@ -278,3 +278,22 @@ test("printers.sh: CUPS ignoring the first delete is asked again until the queue
         assert.deepEqual(s.list().map(p => p.name), ["A"], "the queue that did not answer stayed after the clean-up");
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
+
+test("printers.sh: a printer that never finishes answering is given up and CUPS starts afresh", () => {
+    const s = sandbox();
+    try {
+        const { spawnSync } = require("node:child_process");
+        const bin = path.join(s.d, "bin"), log = path.join(s.d, "restarts");
+        fs.mkdirSync(bin);
+        fs.symlinkSync(path.join(root, "dev/fake-cups/lpstat"), path.join(bin, "lpstat"));
+        fs.writeFileSync(path.join(bin, "lpadmin"), `#!/bin/sh\ncase "$1" in -x) exec ${path.join(root, "dev/fake-cups/lpadmin")} "$@" ;; esac\nexec sleep 5\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "$*" >> "${log}"\n`, { mode: 0o755 });
+        const add = () => spawnSync("bash", [path.join(root, "scripts/printers.sh"), "add", "A", "ipp://slow/ipp/print", "A"], { env: { ...s.env, PRINTERS_BIN: bin, PRINTERS_WAIT: "0.3" }, encoding: "utf8" });
+        const r = add();
+        assert.equal(r.status, 1, r.stderr);
+        assert.equal(fs.readFileSync(log, "utf8"), "try-restart cups.service\n");
+        fs.writeFileSync(path.join(bin, "lpadmin"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        assert.equal(add().status, 1);
+        assert.equal(fs.readFileSync(log, "utf8"), "try-restart cups.service\n");
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});

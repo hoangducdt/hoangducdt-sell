@@ -55,7 +55,7 @@ jobs:
       options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
     steps:
       - name: Tools
-        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs dbus
+        run: pacman -Syu --noconfirm --needed go gcc git fuse3 python xdg-user-dirs dbus libtorrent-rasterbar bubblewrap 7zip
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: gofmt
         working-directory: ${{ matrix.module }}
@@ -68,6 +68,8 @@ jobs:
         run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
       - name: go test
         working-directory: ${{ matrix.module }}
+        env:
+          SELL_NEED_LIBTORRENT: "1"
         run: go test -race ./...
       - name: mount tests ran (not skipped for want of FUSE)
         if: matrix.module == 'onedrive'
