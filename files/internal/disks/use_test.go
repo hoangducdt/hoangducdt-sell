@@ -155,3 +155,14 @@ func TestAResizeFollowsWhatTheFileSystemCanDo(t *testing.T) {
 		}
 	}
 }
+
+func TestAFailedCheckAfterTheResizeDoesNotSayNothingChanged(t *testing.T) {
+	if err := checkedAfter(nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []error{ErrDamaged, ErrInUse, errors.New("no ntfsfix")} {
+		if got := errCode(checkedAfter(e)); got != "unchecked" {
+			t.Fatalf("%v: %s", e, got)
+		}
+	}
+}

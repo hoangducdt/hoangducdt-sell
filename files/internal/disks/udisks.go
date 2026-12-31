@@ -2,6 +2,7 @@ package disks
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -367,7 +368,7 @@ func (c *Client) ResizePartition(objPath string, newSize uint64, g Guard) error 
 		resizeFS := func(size uint64) error {
 			err := c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, size, emptyOpts()).Err
 			if err == nil && b.IdType == "ntfs" {
-				err = repair()
+				err = checkedAfter(repair())
 			}
 			return err
 		}
@@ -397,6 +398,13 @@ func (c *Client) ResizePartition(objPath string, newSize uint64, g Guard) error 
 		return errors.Join(work(), c.Unmount(objPath))
 	}
 	return work()
+}
+
+func checkedAfter(repaired error) error {
+	if repaired == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %v", ErrUnchecked, repaired)
 }
 
 type resizeMethod int

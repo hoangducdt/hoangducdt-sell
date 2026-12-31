@@ -26,7 +26,7 @@ func errCode(err error) string {
 		err  error
 		code string
 	}{{ErrProtected, "protected"}, {ErrNotAllowed, "blocked"}, {ErrMismatch, "mismatch"}, {ErrNotFound, "notfound"}, {ErrInvalid, "invalid"},
-		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}, {ErrExists, "exists"}, {ErrNoRoot, "noroot"}, {ErrUnsupported, "unsupported"}, {ErrNoTool, "notool"}, {ErrDamaged, "damaged"}} {
+		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}, {ErrExists, "exists"}, {ErrNoRoot, "noroot"}, {ErrUnsupported, "unsupported"}, {ErrNoTool, "notool"}, {ErrDamaged, "damaged"}, {ErrUnchecked, "unchecked"}} {
 		if errors.Is(err, k.err) {
 			return k.code
 		}

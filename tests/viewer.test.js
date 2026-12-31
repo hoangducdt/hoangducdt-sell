@@ -143,6 +143,17 @@ test("desktop-entries.sh: each app's own icon is installed beside its entry, a f
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("every window app of Sell has a launcher entry and an icon", () => {
+    const apps = fs.readdirSync(root).map(f => /^app-(\w+)\.qml$/.exec(f)).filter(m => m && m[1] !== "greeter").map(m => m[1]);
+    assert.ok(apps.includes("disks"));
+    for (const a of apps) {
+        const id = "dev.hoangducdt.sell." + a;
+        assert.ok(fs.readFileSync(path.join(root, "app-" + a + ".qml"), "utf8").includes("AppId " + id + "\n"), a);
+        assert.match(fs.readFileSync(path.join(root, "assets/apps", id + ".desktop"), "utf8"), new RegExp("^Exec=@APP@ " + a + "\\b", "m"));
+        assert.match(fs.readFileSync(path.join(root, "assets/apps/icons", id + ".svg"), "utf8"), /^<svg /);
+    }
+});
+
 test("apps run beside the shell: they start none of its background services", () => {
     const ok = new Set(["I18n", "Paths", "Sounds", "FilePicker", "Battery", "EditLang", "EmacsKeys"]);
     const asked = new Set(["modules/apps/play/PlayerTools.qml: Firewall"]);
