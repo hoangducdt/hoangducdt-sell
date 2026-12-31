@@ -11,14 +11,15 @@ test("bar: a crossed bell only when the user turned Do Not Disturb on, the toolt
     assert.match(b, /icon: Notifs\.dnd \? "notifications_off" : "tune"/);
     assert.match(b, /Notifs\.quietWhy/);
     assert.match(src("modules/syspanel/NotificationHistory.qml"), /visible: Notifs\.silenced[\s\S]*Notifs\.showAnyway\(\)/);
+    assert.match(src("services/Notifs.qml"), /onReasonKeyChanged: \{\n\s*skips = Nf\.keepSkips\(skips, reasonKey\.split\(" "\)\);/, "reasons still holds the previous value while this runs");
     assert.match(src("shell.qml"), /function state\(\): string \{ return JSON\.stringify\(Notifs\.state\(\)\); \}/);
 });
 
 test("every reason for going quiet by itself is named, and is gone when it ends", () => {
     assert.deepEqual(N.autoReasons({}, {}), []);
-    assert.deepEqual(N.autoReasons({ recording: true, sharing: true, mirror: true, fullscreen: true, quiet: true }, {}), ["recording", "sharing", "mirror", "quiet"]);
-    assert.deepEqual(N.autoReasons({ sharing: true, mirror: true, fullscreen: true }, { dndWhileRecording: false, dndFullscreen: true }), ["fullscreen"]);
-    assert.equal(N.reasonText("sharing", ["Discord"]).text, "Tạm im vì %1 đang chia sẻ màn hình");
+    assert.deepEqual(N.autoReasons({ recording: true, sharing: [4, 9], mirror: true, fullscreen: true, quiet: true }, {}), ["recording", "sharing#4", "sharing#9", "mirror", "quiet"]);
+    assert.deepEqual(N.autoReasons({ sharing: [4], mirror: true, fullscreen: true }, { dndWhileRecording: false, dndFullscreen: true }), ["fullscreen"]);
+    assert.equal(N.reasonText("sharing#4", ["Discord"]).text, "Tạm im vì %1 đang chia sẻ màn hình");
     assert.equal(N.reasonText("sharing", ["Discord", "OBS"]).arg, "Discord, OBS");
     assert.equal(N.reasonText("sharing", []).text, "Tạm im vì có ứng dụng đang chia sẻ màn hình");
     for (const r of ["recording", "mirror", "fullscreen", "quiet"]) assert.match(N.reasonText(r, []).text, /^Tạm im vì /, r);
@@ -31,6 +32,7 @@ test("showing notifications anyway lasts only until that recording or sharing en
     assert.deepEqual(N.withoutSkipped(["sharing", "quiet"], skip), ["quiet"], "a new reason still counts");
     skip = N.keepSkips(skip, []);
     assert.deepEqual(N.withoutSkipped(["sharing"], skip), ["sharing"], "the next sharing is quiet again");
+    assert.deepEqual(N.withoutSkipped(["sharing#4", "sharing#9"], ["sharing#4"]), ["sharing#9"], "a second app that starts sharing is quiet");
 });
 
 test("the app that receives the screen is named and is not taken for a camera user", () => {

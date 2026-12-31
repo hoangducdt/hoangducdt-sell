@@ -30,12 +30,12 @@ Singleton {
     onQuietCfgKeyChanged: updateQuiet()
     Component.onCompleted: updateQuiet()
     Timer { id: quietTimer; onTriggered: root.updateQuiet() }
-    readonly property string reasonKey: Nf.autoReasons({ recording: Recorder.recording, sharing: (Privacy.usage?.screen?.length ?? 0) > 0, mirror: ScreenMirror.running, fullscreen: Niri.fullscreen, quiet: root.quiet },
+    readonly property string reasonKey: Nf.autoReasons({ recording: Recorder.recording, sharing: (Privacy.usage?.screen ?? []).map(c => c.id), mirror: ScreenMirror.running, fullscreen: Niri.fullscreen, quiet: root.quiet },
                                                        { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }).join(" ")
     readonly property var reasons: reasonKey ? reasonKey.split(" ") : []
     property var skips: []
     onReasonKeyChanged: {
-        skips = Nf.keepSkips(skips, reasons);
+        skips = Nf.keepSkips(skips, reasonKey.split(" "));
         console.info("[sell] quiet by itself:", reasonKey || "no");
     }
     function showAnyway(): void { skips = reasons.slice(); }
