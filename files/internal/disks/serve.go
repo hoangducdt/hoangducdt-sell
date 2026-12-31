@@ -284,7 +284,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 		ok, err := c.RepairFS(r.Path, r.Guard)
 		return at("clean", ok, err)
 	case "takeOwnership":
-		return nil, c.TakeOwnership(r.Path, r.Recursive)
+		return nil, c.TakeOwnership(r.Path, r.Recursive, r.Guard)
 	case "unlock":
 		p, err := c.Unlock(r.Path, r.Passphrase)
 		return at("path", p, err)

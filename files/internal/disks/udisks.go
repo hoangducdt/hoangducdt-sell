@@ -492,8 +492,8 @@ func (c *Client) RepairFS(objPath string, g Guard) (bool, error) {
 	return ok, err
 }
 
-func (c *Client) TakeOwnership(objPath string, inside bool) error {
-	if _, _, err := c.writableBlock(objPath); err != nil {
+func (c *Client) TakeOwnership(objPath string, inside bool, g Guard) error {
+	if _, _, err := c.guardedBlock(objPath, g); err != nil {
 		return err
 	}
 	opts := emptyOpts()

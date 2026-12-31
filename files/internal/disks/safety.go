@@ -19,18 +19,7 @@ var (
 	ErrNoTool      = errors.New("the tool of this file system is not installed")
 )
 
-var protectedMounts = map[string]bool{
-	"/":         true,
-	"/boot":     true,
-	"/boot/efi": true,
-	"/efi":      true,
-	"/home":     true,
-	"/usr":      true,
-	"/var":      true,
-	"/opt":      true,
-	"/root":     true,
-	"/nix":      true,
-}
+var protectedTrees = []string{"/boot", "/efi", "/nix", "/opt", "/root", "/usr", "/var"}
 
 func CheckOnlyEnv(onlyEnv, devPath string) error {
 	only := strings.TrimSpace(onlyEnv)
@@ -73,7 +62,15 @@ func isDigits(s string) bool {
 }
 
 func isProtectedMount(mp string) bool {
-	return protectedMounts[mp]
+	if mp == "/" || mp == "/home" {
+		return true
+	}
+	for _, tree := range protectedTrees {
+		if mp == tree || strings.HasPrefix(mp, tree+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 type systemMounts struct {
@@ -185,8 +182,10 @@ func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[stri
 		if mp, ok := sys.pools[b.IdLabel]; ok && b.IdType == "zfs_member" && b.IdLabel != "" {
 			inUse(b, mp)
 		}
-		if b.Fstab != nil && isProtectedMount(b.Fstab.Dir) {
-			mark(b, b.Fstab.Dir)
+		for _, dir := range b.fstabDirs {
+			if isProtectedMount(dir) {
+				mark(b, dir)
+			}
 		}
 		if b.SwapActive || ps[b.Device] {
 			mark(b, "swap")

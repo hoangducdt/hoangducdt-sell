@@ -107,11 +107,12 @@ type Block struct {
 	IsContainer         bool     `json:"isContainer"`
 	IsContained         bool     `json:"isContained"`
 	Fstab               *Fstab   `json:"fstab,omitempty"`
-	HasFstab            bool     `json:"hasFstab"`
-	HasCrypttab         bool     `json:"hasCrypttab"`
-	Names               []Name   `json:"names,omitempty"`
-	Protected           bool     `json:"protected"`
-	ProtectReason       string   `json:"protectReason,omitempty"`
+	fstabDirs           []string
+	HasFstab            bool   `json:"hasFstab"`
+	HasCrypttab         bool   `json:"hasCrypttab"`
+	Names               []Name `json:"names,omitempty"`
+	Protected           bool   `json:"protected"`
+	ProtectReason       string `json:"protectReason,omitempty"`
 }
 
 type Fstab struct {
@@ -280,17 +281,33 @@ func hasConfigKind(v dbus.Variant, want string) bool {
 	return false
 }
 
-func fstabOf(v dbus.Variant) *Fstab {
+func fstabLines(v dbus.Variant) []Fstab {
 	list, _ := v.Value().([][]any)
+	var out []Fstab
 	for _, item := range list {
 		if len(item) != 2 || item[0] != "fstab" {
 			continue
 		}
 		if m, ok := item[1].(map[string]dbus.Variant); ok {
-			return &Fstab{Source: cstr(m["fsname"]), Dir: cstr(m["dir"]), Options: cstr(m["opts"])}
+			out = append(out, Fstab{Source: cstr(m["fsname"]), Dir: cstr(m["dir"]), Options: cstr(m["opts"])})
 		}
 	}
+	return out
+}
+
+func fstabOf(v dbus.Variant) *Fstab {
+	if lines := fstabLines(v); len(lines) > 0 {
+		return &lines[0]
+	}
 	return nil
+}
+
+func fstabDirs(v dbus.Variant) []string {
+	var out []string
+	for _, l := range fstabLines(v) {
+		out = append(out, l.Dir)
+	}
+	return out
 }
 
 func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant) *Snapshot {
@@ -407,7 +424,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				HasFstab:            hasConfigKind(bm["Configuration"], "fstab"),
 				HasCrypttab:         hasConfigKind(bm["Configuration"], "crypttab"),
 			}
-			b.Fstab = fstabOf(bm["Configuration"])
+			b.Fstab, b.fstabDirs = fstabOf(bm["Configuration"]), fstabDirs(bm["Configuration"])
 			if pt, ok := ifaces["org.freedesktop.UDisks2.PartitionTable"]; ok {
 				b.HasTable = true
 				b.TableType = strVal(pt, "Type")

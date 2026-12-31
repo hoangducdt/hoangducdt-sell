@@ -49,7 +49,7 @@ PdfCard {
     readonly property list<LabeledField> fields: [sizeField, labelField, nameField, oldField, passField, againField, dirField, optionsField, typedField]
 
     title: I18n.tr(D.TITLES[mode] || "")
-    accept: mode === "smart" ? I18n.tr("Đóng") : typed && mode !== "benchWrite" ? I18n.tr("Xoá và tiếp tục") : I18n.tr("Thực hiện")
+    accept: mode === "smart" ? I18n.tr("Đóng") : typed && mode !== "benchWrite" && mode !== "ownAll" ? I18n.tr("Xoá và tiếp tục") : I18n.tr("Thực hiện")
     instant: mode === "smart"
     ready: mode === "smart" || wanted !== null && !(makes && can && !can.available)
     onClosed: quit()

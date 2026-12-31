@@ -289,7 +289,7 @@ Item {
                 spacing: Theme.spacing.small
                 Chip { icon: "unarchive"; text: I18n.tr("Giải nén đã chọn"); selected: true; enabled: !root.waiting; onClicked: root.extractPicked("") }
                 Chip { visible: root.canEdit && root.selectedPaths.length === 1; icon: "drive_file_rename_outline"; text: I18n.tr("Đổi tên"); enabled: !root.waiting; onClicked: root.startRename(root.selectedPaths[0]) }
-                ConfirmChip { visible: root.canEdit; idleIcon: "delete"; label: I18n.tr("Xoá"); confirmLabel: I18n.tr("Bấm lần nữa để xoá khỏi gói nén"); enabled: !root.waiting; onConfirmed: root.deletePicked() }
+                ConfirmChip { subject: root.selectedPaths.join("\n"); visible: root.canEdit; idleIcon: "delete"; label: I18n.tr("Xoá"); confirmLabel: I18n.tr("Bấm lần nữa để xoá khỏi gói nén"); enabled: !root.waiting; onConfirmed: root.deletePicked() }
                 Item { Layout.fillWidth: true }
                 Chip { text: I18n.tr("Bỏ chọn"); onClicked: root.picked = ({}) }
             }
