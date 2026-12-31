@@ -157,6 +157,20 @@ test("file-portal auto: after an update the old helper that still answers is sto
     } finally { old.kill(); r.done(); }
 });
 
+test("file-portal auto: an old helper that ignores the request to stop is ended before the portal starts again", async () => {
+    const r = rig(), bin = r.p("bin", "sell-files"), { spawn } = require("node:child_process");
+    fs.copyFileSync("/usr/bin/sleep", bin);
+    const old = spawn("sh", ["-c", 'trap "" TERM; exec "$0" 60', bin]), gone = new Promise(done => old.on("exit", (_, signal) => done(signal)));
+    while (fs.readlinkSync(`/proc/${old.pid}/exe`) !== bin) await new Promise(done => setTimeout(done, 20));
+    fs.writeFileSync(r.p("busctl"), `#!/bin/sh\necho "u ${old.pid}"\n`, { mode: 0o755 });
+    try {
+        fs.copyFileSync("/usr/bin/sleep", bin + ".new");
+        fs.renameSync(bin + ".new", bin);
+        assert.equal(r.run("auto").stdout.trim(), "on");
+        assert.equal(await Promise.race([gone, new Promise(done => setTimeout(done, 3000, "still there"))]), "SIGKILL");
+    } finally { old.kill("SIGKILL"); r.done(); }
+});
+
 test("no app that Sell replaced is installed by Sell", () => {
     for (const f of ["required.txt", "optional.txt"]) {
         const names = fs.readFileSync(path.join(__dirname, "..", "packages", f), "utf8").split("\n").map(l => l.replace(/#.*/, "").trim().split(/\s+/)[0]);

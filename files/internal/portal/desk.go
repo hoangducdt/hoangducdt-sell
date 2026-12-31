@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -75,7 +76,10 @@ func (d *Desk) pictures(ctx context.Context) string {
 	return filepath.Join(dir, "Screenshots")
 }
 
-func (d shots) Screenshot(handle dbus.ObjectPath, app, parent string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+func (d shots) Screenshot(sender dbus.Sender, handle dbus.ObjectPath, app, parent string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	ctx, done := d.svc.open(handle)
 	defer done()
 	argv := []string{"grim"}
@@ -124,7 +128,10 @@ func (d shots) Screenshot(handle dbus.ObjectPath, app, parent string, opts map[s
 	return 0, map[string]dbus.Variant{"uri": dbus.MakeVariant((&url.URL{Scheme: "file", Path: at}).String())}, nil
 }
 
-func (d shots) PickColor(handle dbus.ObjectPath, app, parent string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+func (d shots) PickColor(sender dbus.Sender, handle dbus.ObjectPath, app, parent string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	ctx, done := d.svc.open(handle)
 	defer done()
 	var res map[string]dbus.Variant
@@ -180,7 +187,10 @@ func (d *Desk) keepImage(uri string) (string, error) {
 	return out.Name(), nil
 }
 
-func (d papers) SetWallpaperURI(handle dbus.ObjectPath, app, parent, uri string, opts map[string]dbus.Variant) (uint32, *dbus.Error) {
+func (d papers) SetWallpaperURI(sender dbus.Sender, handle dbus.ObjectPath, app, parent, uri string, opts map[string]dbus.Variant) (uint32, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return 2, err
+	}
 	ctx, done := d.svc.open(handle)
 	defer done()
 	at, err := d.keepImage(uri)
@@ -201,7 +211,10 @@ func (d papers) SetWallpaperURI(handle dbus.ObjectPath, app, parent, uri string,
 	return 0, nil
 }
 
-func (d backs) GetAppState() (map[string]dbus.Variant, *dbus.Error) {
+func (d backs) GetAppState(sender dbus.Sender) (map[string]dbus.Variant, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return nil, err
+	}
 	d.svc.enter()
 	defer d.svc.leave()
 	ctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
@@ -219,7 +232,10 @@ func (d backs) GetAppState() (map[string]dbus.Variant, *dbus.Error) {
 	return out, nil
 }
 
-func (d backs) NotifyBackground(handle dbus.ObjectPath, app, name string) (uint32, map[string]dbus.Variant, *dbus.Error) {
+func (d backs) NotifyBackground(sender dbus.Sender, handle dbus.ObjectPath, app, name string) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	return 0, map[string]dbus.Variant{"result": dbus.MakeVariant(uint32(2))}, nil
 }
 
@@ -239,7 +255,28 @@ func quoteExec(argv []string) (string, bool) {
 	return strings.Join(out, " "), len(out) > 0
 }
 
-func (d backs) EnableAutostart(app string, enable bool, argv []string, flags uint32) (bool, *dbus.Error) {
+func replace(at, text string) error {
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(at), ".sell-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(text)
+	if err = errors.Join(err, f.Chmod(0o644), f.Close()); err == nil {
+		err = os.Rename(f.Name(), at)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
+}
+
+func (d backs) EnableAutostart(sender dbus.Sender, app string, enable bool, argv []string, flags uint32) (bool, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return false, err
+	}
 	if !appID.MatchString(app) {
 		return false, nil
 	}
@@ -249,7 +286,7 @@ func (d backs) EnableAutostart(app string, enable bool, argv []string, flags uin
 	}
 	at := filepath.Join(conf, "autostart", app+".desktop")
 	const mark = "X-Sell-Portal=true"
-	if old, err := os.ReadFile(at); err == nil && !strings.Contains(string(old), mark) {
+	if old, err := os.ReadFile(at); err != nil && !errors.Is(err, os.ErrNotExist) || err == nil && !strings.Contains(string(old), mark) {
 		return false, nil
 	}
 	if !enable {
@@ -264,8 +301,5 @@ func (d backs) EnableAutostart(app string, enable bool, argv []string, flags uin
 	if flags&1 != 0 {
 		text += "DBusActivatable=true\n"
 	}
-	if os.MkdirAll(filepath.Dir(at), 0o755) != nil || os.WriteFile(at+".new", []byte(text), 0o644) != nil || os.Rename(at+".new", at) != nil {
-		return false, nil
-	}
-	return true, nil
+	return replace(at, text) == nil, nil
 }

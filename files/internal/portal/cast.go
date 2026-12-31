@@ -27,6 +27,7 @@ const (
 	kindWindow       = uint32(2)
 	castVersion      = uint32(5)
 	vendor           = "hoangducdt-sell"
+	portalName       = "org.freedesktop.portal.Desktop"
 	streamWait       = 10 * time.Second
 )
 
@@ -189,7 +190,10 @@ type closer struct {
 	s *session
 }
 
-func (x closer) Close() *dbus.Error {
+func (x closer) Close(sender dbus.Sender) *dbus.Error {
+	if x.s.owner != string(sender) {
+		return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"not your session"})
+	}
 	x.c.drop(x.s, true)
 	return nil
 }
@@ -207,6 +211,9 @@ func (c *Cast) find(handle dbus.ObjectPath, sender dbus.Sender) *session {
 func none() map[string]dbus.Variant { return map[string]dbus.Variant{} }
 
 func (c *Cast) CreateSession(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, app string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := c.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	if !sessionHandle.IsValid() || sessionHandle == ObjectPath {
 		return 2, none(), nil
 	}
@@ -227,6 +234,9 @@ func (c *Cast) CreateSession(sender dbus.Sender, handle, sessionHandle dbus.Obje
 }
 
 func (c *Cast) SelectSources(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, app string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := c.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	s := c.find(sessionHandle, sender)
 	types, asked := option[uint32](opts, "types")
 	if !asked || types == 0 {
@@ -330,6 +340,9 @@ func chosen(now []Source, keys []string, multiple bool) []Source {
 }
 
 func (c *Cast) Start(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, app, parent string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := c.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	s := c.find(sessionHandle, sender)
 	if s == nil {
 		return 2, none(), nil

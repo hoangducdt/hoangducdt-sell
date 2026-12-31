@@ -333,6 +333,16 @@ func (s *Service) leave() {
 	s.mu.Unlock()
 }
 
+func (s *Service) stranger(sender dbus.Sender) *dbus.Error {
+	ctx, stop := context.WithTimeout(s.conn.Context(), 5*time.Second)
+	defer stop()
+	var owner string
+	if err := s.conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.GetNameOwner", 0, portalName).Store(&owner); err != nil || owner == "" || owner != string(sender) {
+		return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"only " + portalName + " may ask"})
+	}
+	return nil
+}
+
 func (s *Service) open(handle dbus.ObjectPath) (context.Context, func()) {
 	s.enter()
 	ctx, cancel := context.WithCancel(s.conn.Context())

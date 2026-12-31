@@ -12,7 +12,7 @@ except (ImportError, ValueError):
     print("python-gobject is not installed", file=sys.stderr)
     sys.exit(3)
 
-USAGE = "usage: dev/screen-cast-call.py BUS-NAME screen|window|both PICTURE.png  (asks a ScreenCast backend directly, saves one frame of the first stream; BUS-NAME is org.freedesktop.portal.Desktop or org.freedesktop.impl.portal.desktop.sell)"
+USAGE = "usage: dev/screen-cast-call.py screen|window|both PICTURE.png  (asks the desktop portal like an app would, saves one frame of the first stream)"
 OBJECT = "/org/freedesktop/portal/desktop"
 
 
@@ -44,28 +44,14 @@ def through_portal(bus, types):
     return code, res
 
 
-def straight(bus, name, types):
-    request, session = OBJECT + "/request/try/a", OBJECT + "/session/try/a"
-
-    def ask(method, sig, *args):
-        return bus.call_sync(name, OBJECT, "org.freedesktop.impl.portal.ScreenCast", method, GLib.Variant(sig, args), GLib.VariantType("(ua{sv})"), Gio.DBusCallFlags.NONE, 300000, None).unpack()
-
-    code, res = ask("CreateSession", "(oosa{sv})", request, session, "", {})
-    if code == 0:
-        code, res = ask("SelectSources", "(oosa{sv})", request, session, "", {"types": GLib.Variant("u", types), "cursor_mode": GLib.Variant("u", 2)})
-    if code == 0:
-        code, res = ask("Start", "(oossa{sv})", request, session, "", "", {})
-    return code, res
-
-
 def main():
     kinds = {"screen": 1, "window": 2, "both": 3}
-    if len(sys.argv) != 4 or sys.argv[2] not in kinds:
+    if len(sys.argv) != 3 or sys.argv[1] not in kinds:
         print(USAGE, file=sys.stderr)
         return 2
-    name, types, picture = sys.argv[1], kinds[sys.argv[2]], sys.argv[3]
+    types, picture = kinds[sys.argv[1]], sys.argv[2]
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    code, res = through_portal(bus, types) if name == "org.freedesktop.portal.Desktop" else straight(bus, name, types)
+    code, res = through_portal(bus, types)
     print("response", code, res)
     if code != 0:
         return 1

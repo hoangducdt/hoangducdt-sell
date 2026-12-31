@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -130,6 +131,8 @@ func heard(t *testing.T, n niri, want string) {
 	}
 }
 
+const frontend = "org.freedesktop.portal.Desktop"
+
 type client struct {
 	t *testing.T
 	c *dbus.Conn
@@ -168,7 +171,11 @@ func setup(t *testing.T, share *fakeShare) (client, niri, *Service, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(svc.Stop)
-	return client{t, dial(t, addr)}, n, svc, addr
+	x := client{t, dial(t, addr)}
+	if _, err := x.c.RequestName(frontend, dbus.NameFlagDoNotQueue); err != nil {
+		t.Fatal(err)
+	}
+	return x, n, svc, addr
 }
 
 func over(t *testing.T, svc *Service) {
@@ -251,8 +258,14 @@ func TestSharingStopsWhenTheAskerLeavesAndOnlyTheAskerControlsIt(t *testing.T) {
 	}
 	heard(t, n, "monitor DP-3 @u 0")
 	other := client{t, dial(t, addr)}
-	if code, _ := other.call(castInterface+".Start", req, sess, "app", "", none()); code != 2 {
+	if err := other.c.Object(BusName, ObjectPath).Call(castInterface+".Start", 0, req, sess, "app", "", none()).Err; err == nil {
 		t.Fatal("another program started somebody else's session")
+	}
+	if err := other.c.Object(BusName, sess).Call(sessionInterface+".Close", 0).Err; err == nil {
+		t.Fatal("another program closed somebody else's session")
+	}
+	if len(n.calls) != 0 {
+		t.Fatal("niri was told to stop")
 	}
 	_ = x.c.Close()
 	heard(t, n, "stop")
@@ -297,6 +310,39 @@ func TestNiriEndingTheCastTellsTheApp(t *testing.T) {
 	}
 }
 
+func TestOnlyThePortalServiceIsAnswered(t *testing.T) {
+	share := &fakeShare{keys: []string{"mDP-1", "a"}}
+	x, n, _, addr := setup(t, share)
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	other := client{t, dial(t, addr)}
+	again := map[string]dbus.Variant{"restore_data": dbus.MakeVariant(kept{vendor, 1, dbus.MakeVariant(`[{"key":"mDP-1","kind":1,"app":"DP-1","title":"LG"}]`)})}
+	for _, c := range []struct {
+		method string
+		args   []any
+	}{
+		{castInterface + ".CreateSession", []any{req, sess, "app", none()}},
+		{castInterface + ".SelectSources", []any{req, sess, "app", again}},
+		{castInterface + ".Start", []any{req, sess, "app", "", none()}},
+		{shotInterface + ".Screenshot", []any{req, "app", "", none()}},
+		{shotInterface + ".PickColor", []any{req, "app", "", none()}},
+		{paperInterface + ".SetWallpaperURI", []any{req, "app", "", "file:///x.png", none()}},
+		{backInterface + ".EnableAutostart", []any{"org.x.App", true, []string{"x"}, uint32(0)}},
+		{backInterface + ".GetAppState", nil},
+		{usbInterface + ".AcquireDevices", []any{req, "", "app", []usbDevice{{"a", none(), none()}}, none()}},
+	} {
+		if err := other.c.Object(BusName, ObjectPath).Call(c.method, 0, c.args...).Err; err == nil {
+			t.Error(c.method, "answered a program that is not the portal service")
+		}
+	}
+	if left, _ := os.ReadDir(home); len(left) != 0 || share.asked() != 0 || len(n.calls) != 0 {
+		t.Fatal(left, share.asked(), len(n.calls))
+	}
+	if code, _ := x.cast(again); code != 0 {
+		t.Fatal(code)
+	}
+}
+
 func TestRecallNeedsTheSameSingleMatch(t *testing.T) {
 	now := []Source{{Key: "w1", Kind: 2, App: "kitty", Title: "sh"}, {Key: "w2", Kind: 2, App: "kitty", Title: "sh"}, {Key: "w3", Kind: 2, App: "ff", Title: "a"}, {Key: "mA", Kind: 1, App: "A"}}
 	got := func(multiple bool, old ...Source) string {
@@ -319,12 +365,19 @@ func TestMonitorsComeFromNiriAndOffOnesAreLeftOut(t *testing.T) {
 	}
 }
 
+var us dbus.Sender
+
 func desk(t *testing.T, share *fakeShare) (*Desk, *[][]string) {
 	t.Helper()
-	svc, err := Start(dial(t, privateBus(t)), &fakePicker{}, nil, share, time.Hour)
+	conn := dial(t, privateBus(t))
+	svc, err := Start(conn, &fakePicker{}, nil, share, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := conn.RequestName(frontend, dbus.NameFlagDoNotQueue); err != nil {
+		t.Fatal(err)
+	}
+	us = dbus.Sender(conn.Names()[0])
 	t.Cleanup(svc.Stop)
 	home := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "conf"))
@@ -336,13 +389,13 @@ func desk(t *testing.T, share *fakeShare) (*Desk, *[][]string) {
 func TestScreenshotsTakeTheChosenScreen(t *testing.T) {
 	share := &fakeShare{keys: []string{"mDP-3"}}
 	d, ran := desk(t, share)
-	code, res, _ := shots{d}.Screenshot(req, "app", "", map[string]dbus.Variant{"interactive": dbus.MakeVariant(true)})
+	code, res, _ := shots{d}.Screenshot(us, req, "app", "", map[string]dbus.Variant{"interactive": dbus.MakeVariant(true)})
 	uri, _ := res["uri"].Value().(string)
 	if code != 0 || !strings.HasPrefix(uri, "file:///") || strings.Contains(uri, " ") || (*ran)[0][1] != "-o" || (*ran)[0][2] != "DP-3" {
 		t.Fatal(code, res, *ran)
 	}
 	share.keys = nil
-	if code, _, _ := (shots{d}).Screenshot(req, "app", "", map[string]dbus.Variant{"interactive": dbus.MakeVariant(true)}); code != 1 || len(*ran) != 1 {
+	if code, _, _ := (shots{d}).Screenshot(us, req, "app", "", map[string]dbus.Variant{"interactive": dbus.MakeVariant(true)}); code != 1 || len(*ran) != 1 {
 		t.Fatal("a refused picture was taken")
 	}
 }
@@ -354,7 +407,7 @@ func TestWallpaperIsAskedForCopiedAndSet(t *testing.T) {
 	if err := os.WriteFile(src, []byte("\x89PNG\r\n\x1a\nrest"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := (papers{d}).SetWallpaperURI(req, "app", "", "file://"+src, none()); code != 0 {
+	if code, _ := (papers{d}).SetWallpaperURI(us, req, "app", "", "file://"+src, none()); code != 0 {
 		t.Fatal(code)
 	}
 	at := (*ran)[0][len((*ran)[0])-1]
@@ -362,7 +415,7 @@ func TestWallpaperIsAskedForCopiedAndSet(t *testing.T) {
 		t.Fatal(at, err)
 	}
 	share.keys = nil
-	if code, _ := (papers{d}).SetWallpaperURI(req, "app", "", "file://"+src, none()); code != 1 {
+	if code, _ := (papers{d}).SetWallpaperURI(us, req, "app", "", "file://"+src, none()); code != 1 {
 		t.Fatal(code)
 	}
 	if left, _ := os.ReadDir(filepath.Dir(at)); len(left) != 1 {
@@ -371,7 +424,7 @@ func TestWallpaperIsAskedForCopiedAndSet(t *testing.T) {
 	if err := os.WriteFile(src, []byte("#!/bin/sh"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := (papers{d}).SetWallpaperURI(req, "app", "", "file://"+src, none()); code != 2 {
+	if code, _ := (papers{d}).SetWallpaperURI(us, req, "app", "", "file://"+src, none()); code != 2 {
 		t.Fatal("not a picture, yet taken")
 	}
 }
@@ -379,14 +432,14 @@ func TestWallpaperIsAskedForCopiedAndSet(t *testing.T) {
 func TestAutostartWritesOnlyItsOwnFile(t *testing.T) {
 	d, _ := desk(t, &fakeShare{})
 	at := filepath.Join(d.home, "conf/autostart/org.x.App.desktop")
-	if ok, _ := (backs{d}).EnableAutostart("org.x.App", true, []string{"flatpak", "run", "a b", "100%$x"}, 0); !ok {
+	if ok, _ := (backs{d}).EnableAutostart(us, "org.x.App", true, []string{"flatpak", "run", "a b", "100%$x"}, 0); !ok {
 		t.Fatal("refused")
 	}
 	b, _ := os.ReadFile(at)
 	if !strings.Contains(string(b), "\nExec=\"flatpak\" \"run\" \"a b\" \"100%%\\\\$x\"\n") {
 		t.Fatalf("%s", b)
 	}
-	if ok, _ := (backs{d}).EnableAutostart("org.x.App", false, nil, 0); ok {
+	if ok, _ := (backs{d}).EnableAutostart(us, "org.x.App", false, nil, 0); ok {
 		t.Fatal("still on")
 	}
 	if _, err := os.Stat(at); err == nil {
@@ -396,15 +449,28 @@ func TestAutostartWritesOnlyItsOwnFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"org.x.App", "../../x", "", "a/b"} {
-		if ok, _ := (backs{d}).EnableAutostart(id, true, []string{"x"}, 0); ok {
+		if ok, _ := (backs{d}).EnableAutostart(us, id, true, []string{"x"}, 0); ok {
 			t.Fatal(id)
 		}
 	}
-	if ok, _ := (backs{d}).EnableAutostart("org.x.B", true, []string{"a\nb"}, 0); ok {
+	if ok, _ := (backs{d}).EnableAutostart(us, "org.x.B", true, []string{"a\nb"}, 0); ok {
 		t.Fatal("a line break was accepted")
 	}
 	if b, _ := os.ReadFile(at); string(b) != "mine" {
 		t.Fatal("the user's own file was changed")
+	}
+	dir, victim := filepath.Dir(at), filepath.Join(d.home, "victim")
+	if err := errors.Join(os.WriteFile(victim, []byte("keep"), 0o600), os.Symlink(victim, filepath.Join(dir, "org.x.C.desktop.new")), os.WriteFile(filepath.Join(dir, "org.x.D.desktop"), []byte("unreadable"), 0o000)); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := (backs{d}).EnableAutostart(us, "org.x.C", true, []string{"x"}, 0); !ok {
+		t.Fatal("refused")
+	}
+	if b, _ := os.ReadFile(victim); string(b) != "keep" {
+		t.Fatal("wrote through a planted link")
+	}
+	if ok, _ := (backs{d}).EnableAutostart(us, "org.x.D", true, []string{"x"}, 0); ok {
+		t.Fatal("replaced a file it could not read")
 	}
 }
 

@@ -131,7 +131,9 @@ retire_old() {
     [ "$exe" = "$bin (deleted)" ] || return 0
     kill "$pid" 2> /dev/null || return 0
     changed=1
-    for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || break; sleep 0.05; done
+    for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || return 0; sleep 0.05; done
+    [ "$(readlink "/proc/$pid/exe")" != "$exe" ] || kill -KILL "$pid" 2> /dev/null || return 0
+    for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || return 0; sleep 0.05; done
 }
 
 turn_on() {

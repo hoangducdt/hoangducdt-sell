@@ -47,7 +47,10 @@ func usbSource(d usbDevice) Source {
 	return Source{Key: d.ID, Kind: kindUsb, App: node, Title: title}
 }
 
-func (d usbs) AcquireDevices(handle dbus.ObjectPath, parent, app string, devices []usbDevice, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+func (d usbs) AcquireDevices(sender dbus.Sender, handle dbus.ObjectPath, parent, app string, devices []usbDevice, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	if err := d.svc.stranger(sender); err != nil {
+		return 2, none(), err
+	}
 	ctx, done := d.svc.open(handle)
 	defer done()
 	ask := ShareAsk{Mode: "usb", App: app}
