@@ -521,6 +521,11 @@ func TestFallbackKeepsTheTypesOfFiltersAndChoices(t *testing.T) {
 }
 
 func TestTheServiceLeavesWithNiriEvenWhileAppearanceIsFollowed(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "gsettings"), []byte("#!/bin/sh\n[ \"$1\" = monitor ] && exec sleep 50\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 	x, n, svc, _ := setup(t, &fakeShare{})
 	if err := x.c.Object(BusName, ObjectPath).Call(setInterface+".ReadAll", 0, []string{}).Err; err != nil {
 		t.Fatal(err)
@@ -585,7 +590,8 @@ func TestNoChildOutlivesTheService(t *testing.T) {
 	for name, pid := range pids {
 		alive := true
 		for i := 0; i < 40 && alive; i++ {
-			alive = syscall.Kill(pid, 0) == nil
+			stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+			alive = err == nil && !strings.Contains(string(stat), ") Z ")
 			time.Sleep(50 * time.Millisecond)
 		}
 		if alive {
