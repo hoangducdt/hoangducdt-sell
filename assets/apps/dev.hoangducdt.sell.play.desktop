@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Player (Sell)
-Name[vi]=Trình phát (Sell)
-Name[zh_CN]=播放器 (Sell)
+Name=Player
+Name[vi]=Trình phát
+Name[zh_CN]=播放器
 Comment=Play videos and music
 Comment[vi]=Phát video và nhạc
 Comment[zh_CN]=播放视频和音乐

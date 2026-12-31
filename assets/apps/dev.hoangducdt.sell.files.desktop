@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Files (Sell)
-Name[vi]=Quản lý tệp (Sell)
-Name[zh_CN]=文件 (Sell)
+Name=Files
+Name[vi]=Quản lý tệp
+Name[zh_CN]=文件
 Comment=Browse folders and files in tabs
 Comment[vi]=Duyệt thư mục và tệp theo tab
 Comment[zh_CN]=以标签页浏览文件夹和文件

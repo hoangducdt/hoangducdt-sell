@@ -101,7 +101,7 @@ test("desktop-entries.sh: writes valid entries, keeps a file the user made, --re
         const M = require("../lib/mimeapps.js");
         const found = spawnSync("sh", ["-c", M.HANDLERS_SH, "sh", "inode/directory"], { encoding: "utf8", env: { ...env, XDG_DATA_DIRS: path.join(d, "none") } });
         assert.deepEqual(M.parseHandlers(found.stdout), ["dev.hoangducdt.sell.files.desktop"]);
-        assert.deepEqual(M.candidates([{ id: "dev.hoangducdt.sell.files", name: "Files (Sell)", categories: ["System", "FileTools", "FileManager"] }], M.kind("files").cat, []).map(x => x.id), ["dev.hoangducdt.sell.files"]);
+        assert.deepEqual(M.candidates([{ id: "dev.hoangducdt.sell.files", name: "Files", categories: ["System", "FileTools", "FileManager"] }], M.kind("files").cat, []).map(x => x.id), ["dev.hoangducdt.sell.files"]);
         if (spawnSync("sh", ["-c", "command -v desktop-file-validate"]).status === 0) {
             for (const g of [f, files]) {
                 const v = spawnSync("desktop-file-validate", [g], { encoding: "utf8" });
@@ -175,4 +175,11 @@ test("afterTrash: the viewer moves on from a trashed picture only if it is still
     assert.equal(V.afterTrash("/a.png", "/a.png", ""), "");
     const w = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/apps/view/ViewerWindow.qml"), "utf8");
     assert.match(w, /win\.file = V\.afterTrash\(win\.file, target, next\);/);
+});
+
+test("app names carry no brand suffix", () => {
+    const dir = path.join(__dirname, "../assets/apps");
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".desktop")))
+        for (const line of fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(x => /^Name(\[|=)/.test(x)))
+            assert.doesNotMatch(line, /Sell/i, f);
 });

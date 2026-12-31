@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Text editor (Sell)
-Name[vi]=Trình soạn thảo (Sell)
-Name[zh_CN]=文本编辑器 (Sell)
+Name=Text editor
+Name[vi]=Trình soạn thảo
+Name[zh_CN]=文本编辑器
 Comment=Edit text files
 Comment[vi]=Sửa tệp văn bản
 Comment[zh_CN]=编辑文本文件

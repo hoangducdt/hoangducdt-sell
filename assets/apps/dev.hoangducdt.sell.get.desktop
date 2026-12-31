@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Downloads (Sell)
-Name[vi]=Tải xuống (Sell)
-Name[zh_CN]=下载 (Sell)
+Name=Downloads
+Name[vi]=Tải xuống
+Name[zh_CN]=下载
 Comment=Download files from links
 Comment[vi]=Tải tệp từ liên kết
 Comment[zh_CN]=通过链接下载文件
