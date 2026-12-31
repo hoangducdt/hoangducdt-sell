@@ -60,7 +60,10 @@ test("Sell waits between tries when the service turns it away, and never runs a 
     const src = fs.readFileSync(path.join(root, "services/CpuPower.qml"), "utf8"), i = src.indexOf("onTriggered: link.connected = true"), timer = src.slice(src.lastIndexOf("Timer {", i), i);
     assert.match(timer, /interval: 3000/);
     assert.doesNotMatch(timer, /triggeredOnStart/);
-    assert.doesNotMatch(src, /pkexec/);
+    assert.match(src, /packaged: script\.startsWith\("\/usr\/"\)/);
+    assert.match(src, /if \(!fixable \|\| setup\.running\) return;/, "root only runs what root owns: systemctl, or the packaged script");
+    assert.match(src, /fixable: state === "broken" \|\| packaged && /);
+    assert.equal(src.match(/pkexec/g).length, 1);
     assert.doesNotMatch(src, /\["sudo"|inTerminal/);
     assert.match(src, /Clipboard\.copyText\(root\.command\)/, "the person runs it");
 });

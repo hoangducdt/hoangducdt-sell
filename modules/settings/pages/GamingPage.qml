@@ -231,11 +231,12 @@ ColumnLayout {
             description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
                 : (CpuPower.state === "missing" ? I18n.tr("Cần cài một dịch vụ đo nhỏ.")
                 : CpuPower.state === "broken" ? I18n.tr("Dịch vụ đo đã cài nhưng không chạy.")
-                : I18n.tr("Dịch vụ đo cần cập nhật.")) + " " + I18n.tr("Chép lệnh dưới đây vào terminal rồi chạy:") + "\n" + CpuPower.command
+                : I18n.tr("Dịch vụ đo cần cập nhật.")) + (CpuPower.fixable ? "" : " " + I18n.tr("Chép lệnh dưới đây vào terminal rồi chạy:") + "\n" + CpuPower.command)
             Chip {
                 visible: CpuPower.state !== "ok"
-                text: I18n.tr("Chép lệnh"); icon: "content_copy"
-                onClicked: CpuPower.copyCommand()
+                text: CpuPower.state === "broken" ? I18n.tr("Bật dịch vụ") : !CpuPower.fixable ? I18n.tr("Chép lệnh") : CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài")
+                icon: CpuPower.fixable ? "download" : "content_copy"
+                onClicked: CpuPower.fixable ? CpuPower.install() : CpuPower.copyCommand()
             }
         }
         SettingRow {

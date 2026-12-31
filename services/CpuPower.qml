@@ -9,7 +9,9 @@ Singleton {
     id: root
 
     readonly property string script: Quickshell.shellDir + "/scripts/cpu-power.sh"
-    readonly property string command: "sudo bash " + Proc.quoted(script) + " install"
+    readonly property bool packaged: script.startsWith("/usr/")
+    readonly property bool fixable: state === "broken" || packaged && (state === "missing" || state === "old")
+    readonly property string command: Proc.quoted(Quickshell.shellDir + "/scripts/install.sh") + " --groups none --no-services"
     property string state: ""
     property string version: ""
     property real watts: -1
@@ -21,6 +23,11 @@ Singleton {
     onWantedChanged: if (wanted && !usable) check()
     onListeningChanged: { link.connected = listening; if (!listening) watts = -1; }
     function check(): void { if (!probe.running) probe.running = true; }
+    function install(): void {
+        if (!fixable || setup.running) return;
+        setup.command = ["pkexec"].concat(state === "broken" ? ["/usr/bin/systemctl", "enable", "--now", "hoangducdt-cpu-power.socket"] : ["/usr/bin/bash", script, "install"]);
+        setup.running = true;
+    }
     function copyCommand(): void {
         Clipboard.copyText(root.command);
         watchInstall.tries = 100;
@@ -30,6 +37,10 @@ Singleton {
     onOfferChanged: if (offer) askLater.restart()
     Component.onCompleted: check()
 
+    Process {
+        id: setup
+        onExited: root.check()
+    }
     Process {
         id: probe
         command: ["bash", "-c", 'bash "$0" version; bash "$0" status', root.script]
