@@ -112,7 +112,7 @@ Singleton {
     }
     Timer { id: retry; onTriggered: if (root.cfg.enabled) listener.running = true }
     readonly property bool listen: cfg.enabled
-    onListenChanged: { retry.stop(); failures = 0; listener.running = listen; }
+    onListenChanged: { retry.stop(); failures = 0; listener.running = listen; if (listen) check.running = true; }
 
     readonly property string windowPids: Niri.windows.map(w => w.pid).filter((p, i, a) => p > 0 && a.indexOf(p) === i).sort().join(" ")
     property bool x11: false
@@ -125,7 +125,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.x11 = text.trim() !== "" }
         onExited: if (root.askedPids !== root.windowPids) Qt.callLater(root.lookX11)
     }
-    readonly property bool readX11: listen && x11 && listenerState === "ok" && layerState === "ok"
+    readonly property bool readX11: listen && x11 && listenerState === "ok" && readers.indexOf("x11") >= 0
     onReadX11Changed: { x11Again.stop(); x11Reader.running = readX11; }
     Process {
         id: x11Reader
@@ -133,13 +133,22 @@ Singleton {
         onExited: if (root.readX11) x11Again.start()
     }
     property var layered: []
-    readonly property string waylandAsk: H.waylandArgs({ ready: listen && listenerState === "ok" && layerState === "ok", window: Niri.focusedWindow, fullscreen: Niri.fullscreen, layered: layered }).join(" ")
-    onWaylandAskChanged: { waylandReader.running = false; waylandSoon.restart(); }
+    readonly property string waylandAsk: H.waylandArgs({ ready: listen && listenerState === "ok" && readers.indexOf("wayland") >= 0, window: Niri.focusedWindow, fullscreen: Niri.fullscreen, layered: layered }).join(" ")
+    property int waylandFails: 0
+    property real waylandSince: 0
+    onWaylandAskChanged: { waylandFails = 0; waylandReader.running = false; waylandSoon.interval = 700; waylandSoon.restart(); }
     Timer { id: waylandSoon; interval: 700; onTriggered: if (root.waylandAsk && !waylandReader.running) waylandReader.running = true }
     Process {
         id: waylandReader
         command: Proc.guarded([Paths.dataHome + "/hoangducdt/fps-layer/sell-fps-wayland"].concat(root.waylandAsk.split(" ")))
-        onExited: code => { if (code === 4 || code === 7) waylandSoon.restart(); }
+        onRunningChanged: if (running) root.waylandSince = Date.now()
+        onExited: code => {
+            if (code !== 4 && code !== 7) return;
+            const r = Proc.restartPlan({ fails: root.waylandFails, since: root.waylandSince }, Date.now(), { base: 700, cap: 30000 });
+            root.waylandFails = r.fails;
+            waylandSoon.interval = r.delay;
+            waylandSoon.restart();
+        }
     }
     Timer { id: x11Again; interval: 5000; onTriggered: if (root.readX11) x11Reader.running = true }
 
@@ -202,11 +211,15 @@ Singleton {
         command: Proc.run([root.buildScript, "--check"])
         stdout: StdioCollector {
             onStreamFinished: {
-                root.layerState = text.trim();
-                if (root.listen && !root.layerTried && (root.layerState === "stale" || root.layerState === "missing" || root.layerState === "partial")) { root.layerTried = true; root.rebuildLayer(); }
+                const c = H.layerCheck(text);
+                root.readers = c.readers;
+                root.layerState = c.state === "missing" && root.noHeaders ? "noheaders" : c.state;
+                if (H.shouldBuild({ listen: root.listen, state: root.layerState, tried: root.layerTried })) { root.layerTried = true; root.rebuildLayer(); }
             }
         }
     }
+    property var readers: []
+    property bool noHeaders: false
     function rebuildLayer(): void { if (!building) { building = true; build.running = true; } }
     Process {
         id: build
@@ -215,8 +228,8 @@ Singleton {
         onExited: code => {
             root.building = false;
             root.layerMessage = code === 5 ? buildOut.text.trim().replace(/^build failed: /, "") : "";
-            if (code === 3) root.layerState = "noheaders";
-            else if (code === 4) root.layerState = "nocompiler";
+            root.noHeaders = code === 3;
+            if (code === 4) root.layerState = "nocompiler";
             else if (code === 5) root.layerState = "failed";
             else check.running = true;
         }

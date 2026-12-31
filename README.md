@@ -50,7 +50,7 @@ Trang web: <https://hoangducdt.github.io/hoangducdt-sell/vi/>
   Bluetooth; giờ yên lặng (tự Không làm phiền theo khung giờ); laptop: đèn nền bàn phím, giới hạn sạc pin.
 - **Game HUD** (`Mod+Shift+F12`): bảng FPS + GPU/VRAM/CPU/RAM khi chơi game, FPS đo bằng Vulkan layer
   riêng, tự nhận game Steam lẫn không Steam, không cần launch option. Chương trình không muốn đo: thêm vào danh
-  sách ở Cài đặt → Gaming → Game HUD, hoặc đặt `SELL_FPS=0`. Chưa đo được game OpenGL.
+  sách ở Cài đặt → Gaming → Game HUD, hoặc đặt `SELL_FPS=0`. Game OpenGL cũng đo được.
 - **Âm thanh hiệu ứng**: 5 bộ tự tạo (Êm, Pha lê, Gỗ, Retro, Bong bóng) có nghe thử, hoặc tệp riêng cho
   từng sự kiện.
 - **Bớt cho gọn**: Cài đặt → Chung → Tính năng tắt nguyên Trợ lý AI, Bảng điều khiển, Công cụ nhanh, Bảng phím
@@ -100,6 +100,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
 | Trợ giúp hệ thống | chỉ với nhóm `login` hoặc `loginmanager`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn), `docker-dir` (thư mục dữ liệu Docker), `printers` (thêm, đổi tên, bỏ máy in) và `login-ctl` (cài, bật, tắt trình đăng nhập của Sell) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Dịch vụ đo công suất CPU | máy có bộ đếm RAPL: chép `/usr/lib/hoangducdt/cpu-power` và `hoangducdt-cpu-power.service`, `.socket` (systemd); chỉ chạy khi Game HUD đang đọc, bằng tài khoản tạm không có quyền; `--uninstall` gỡ cả ba |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
 | Dịch vụ | hỏi trước rồi bật NetworkManager, bluetooth, power-profiles-daemon (bỏ qua NetworkManager khi máy dùng iwd / systemd-networkd, bỏ qua power-profiles-daemon khi có tlp / auto-cpufreq) |

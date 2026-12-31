@@ -115,7 +115,7 @@ function skipsHooks(args) {
     }
     return false;
 }
-const WRAP = /^(env|sudo|doas|command|exec|eval|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic|flock)$/;
+const WRAP = /^(env|sudo|doas|command|exec|eval|nohup|time|nice|ionice|xargs|stdbuf|timeout|setsid|chronic|flock|watch|parallel|systemd-run|busybox|unshare|strace|ltrace|taskset|chrt|uwsm|app|dbus-run-session|setpriv|firejail|proot)$/;
 const SHELL_WORD = /^(if|then|else|elif|while|until|do|coproc|!|\{)$/;
 const FLOCK_ARG = /^(-w|-E|--timeout|--wait|--conflict-exit-code)$/;
 const WRAP_ARG = /^(-u|-g|-n|-C|-c|-p|-s|-E|-I|-L|-d|--chdir|--user|--group|--adjustment|-k|--kill-after|--signal)$/;
@@ -130,9 +130,10 @@ function unwrap(seg) {
         while (w.length && w[0].startsWith("-")) {
             const o = w.shift();
             if (name === "env" && o.startsWith("--chdir=")) cd = o.slice(8);
-            else if ((name === "flock" ? FLOCK_ARG : WRAP_ARG).test(o) && w.length) { const v = w.shift(); if (name === "env" && (o === "-C" || o === "--chdir")) cd = v; }
+            else if ((name === "flock" ? FLOCK_ARG : WRAP_ARG).test(o) && !(name === "systemd-run" && o === "--user") && w.length) { const v = w.shift(); if (name === "env" && (o === "-C" || o === "--chdir")) cd = v; }
         }
         if (name === "timeout" && w.length && /^[0-9.]+[smhd]?$/.test(w[0])) w.shift();
+        if ((name === "taskset" || name === "chrt") && w.length && /^[0-9a-fx,-]+$/i.test(w[0])) w.shift();
         if (name === "flock") w.shift();
     }
 }

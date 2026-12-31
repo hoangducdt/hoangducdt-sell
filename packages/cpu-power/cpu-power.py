@@ -103,10 +103,19 @@ def tell(clients, line, people):
     return kept
 
 
+def turn_away(listener, idle):
+    while select.select([listener], [], [], idle)[0]:
+        try:
+            listener.accept()[0].close()
+        except OSError:
+            continue
+
+
 def serve(listener, zones, allowed, tick=1.0, idle=10.0):
-    if not zones:
-        return
     listener.setblocking(False)
+    if not zones:
+        turn_away(listener, idle)
+        return
     limits = [z.limit for z in zones]
     clients, before = [], None
     quiet = clock()

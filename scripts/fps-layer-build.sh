@@ -7,21 +7,35 @@ src=${SELL_FPS_SRC:-$code/sell_fps.c}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 prefix=$data/hoangducdt/fps-layer
 manifests=$data/vulkan/implicit_layer.d
-check=0
+check=0 remove=0
 while [ $# -gt 0 ]; do
     case $1 in
         --prefix) prefix=$2; shift 2 ;;
         --manifests) manifests=$2; shift 2 ;;
         --check) check=1; shift ;;
+        --uninstall) remove=1; shift ;;
         *) echo "unknown argument: $1" >&2; exit 64 ;;
     esac
 done
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 case $manifests in /*) ;; *) manifests=$PWD/$manifests ;; esac
+if [ "$remove" = 1 ]; then
+    rm -f -- "$manifests"/sell_fps.*.json "$manifests"/.sell_fps.*.json.new
+    rm -rf -- "${prefix:?}"
+    exit 0
+fi
 cc=${CC:-cc}
 want=$(cat "$src" "$code/shared.h" "$code/outside.h" "$code/sell_fps_x11.c" "$code/sell_fps_wayland.c" "$code"/protocols/*.xml "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)
 
+readers() {
+    local r found=()
+    [ "$(cat "$prefix/VERSION" 2>/dev/null)" = "$want" ] || return 0
+    for r in x11 wayland; do [ -x "$prefix/sell-fps-$r" ] && found+=("$r"); done
+    [ ${#found[@]} = 0 ] || echo "${found[*]}"
+}
+
 if [ "$check" = 1 ]; then
+    trap readers EXIT
     if [ ! -f "$prefix/x86_64/libsell_fps.so" ] || [ ! -f "$manifests/sell_fps.x86_64.json" ]; then echo missing; exit 2; fi
     if [ "$(cat "$prefix/VERSION" 2>/dev/null)" != "$want" ]; then echo stale; exit 1; fi
     for m in "$manifests"/sell_fps.*.json; do
@@ -34,23 +48,25 @@ if [ "$check" = 1 ]; then
 fi
 
 if ! command -v "$cc" >/dev/null 2>&1; then echo "missing compiler"; exit 4; fi
-if ! "$cc" -E -x c - <<< '#include <vulkan/vk_layer.h>' >/dev/null 2>&1; then
-    echo "missing vulkan-headers"; exit 3
-fi
+headers=1
+"$cc" -E -x c - <<< '#include <vulkan/vk_layer.h>' >/dev/null 2>&1 || headers=0
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # shellcheck disable=SC2054
 flags=(-std=gnu11 -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra -pthread -Wl,--no-undefined -Wl,-z,defs)
 [ "${SELL_FPS_WERROR:-0}" = 1 ] && flags+=(-Werror)
-if ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
+archs=()
+if [ "$headers" = 1 ] && ! "$cc" "${flags[@]}" -o "$tmp/x86_64.so" "$src" 2>"$tmp/err"; then
     echo "build failed: $(tail -n 5 "$tmp/err" | tr '\n' ' ')"; exit 5
 fi
-archs=(x86_64)
-if "$cc" -m32 "${flags[@]}" -o "$tmp/x86.so" "$src" 2>/dev/null; then archs+=(x86); fi
+if [ "$headers" = 1 ]; then
+    archs=(x86_64)
+    if "$cc" -m32 "${flags[@]}" -o "$tmp/x86.so" "$src" 2>/dev/null; then archs+=(x86); fi
+fi
 outside=(-std=gnu11 -O2 -Wall -Wextra)
 [ "${SELL_FPS_WERROR:-0}" = 1 ] && outside+=(-Werror)
-"$cc" "${outside[@]}" -o "$tmp/sell-fps-x11" "$code/sell_fps_x11.c" -lxcb -lxcb-present -lxcb-res 2>/dev/null || rm -f "$tmp/sell-fps-x11"
+"$cc" "${outside[@]}" -o "$tmp/sell-fps-x11" "$code/sell_fps_x11.c" -lxcb -lxcb-present -lxcb-res 2>"$tmp/x11.err" || rm -f "$tmp/sell-fps-x11"
 wayland_reader() {
     local x b glue=()
     command -v wayland-scanner >/dev/null 2>&1 || return 1
@@ -62,9 +78,10 @@ wayland_reader() {
     done
     "$cc" "${outside[@]}" -I"$tmp/glue" -o "$tmp/sell-fps-wayland" "$code/sell_fps_wayland.c" "${glue[@]}" -lwayland-client -lgbm
 }
-wayland_reader 2>/dev/null || rm -f "$tmp/sell-fps-wayland"
+wayland_reader 2>"$tmp/wayland.err" || rm -f "$tmp/sell-fps-wayland"
+if [ "${SELL_FPS_WERROR:-0}" = 1 ] && grep -h 'error:' "$tmp/x11.err" "$tmp/wayland.err" >&2; then echo "build failed: a reader"; exit 5; fi
 
-mkdir -p "$manifests"
+mkdir -p "$manifests" "$prefix"
 for a in "${archs[@]}"; do
     mkdir -p "$prefix/$a"
     install -m 0755 "$tmp/$a.so" "$prefix/$a/.libsell_fps.so.new"
@@ -107,4 +124,5 @@ for r in sell-fps-x11 sell-fps-wayland; do
     fi
 done
 printf '%s\n' "$want" > "$prefix/.VERSION.new" && mv -f "$prefix/.VERSION.new" "$prefix/VERSION"
+if [ "$headers" = 0 ]; then echo "missing vulkan-headers"; exit 3; fi
 echo "installed: ${archs[*]}"

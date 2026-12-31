@@ -23,7 +23,7 @@ function key(root) {
     return fs.readFileSync(file, "utf8").trim();
 }
 
-function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}, readUsage, maxImage = MAX_IMAGE }) {
+function createServer({ root, wake = true, pollMs = 5000, token = "", local = !token, waker = {}, readUsage, maxImage = MAX_IMAGE }) {
     const open = new Map(), sockets = new Set(), usage = usageCache(readUsage);
     let failures = [];
 
@@ -83,7 +83,7 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
 
     function trusted(req) {
         const host = req.headers.host ?? "";
-        if (!token && !LOCAL.includes(host.replace(/:\d+$/, ""))) return false;
+        if (local && !LOCAL.includes(host.replace(/:\d+$/, ""))) return false;
         const wanted = UPLOAD.test(new URL(req.url, "http://localhost").pathname) ? /^image\/(png|jpeg|webp|gif)$/ : /^application\/json\b/;
         return req.method === "GET" || (req.headers.origin === `http://${host}` || req.headers.origin === `https://${host}`) && wanted.test(req.headers["content-type"] ?? "");
     }

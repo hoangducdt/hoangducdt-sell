@@ -245,18 +245,43 @@ func (c *Client) open(objPath, method string, opts map[string]dbus.Variant) (*os
 }
 
 func (c *Client) openToWrite(objPath, method string, opts map[string]dbus.Variant, g Guard) (*os.File, error) {
+	_, b, err := c.guardedBlock(objPath, g)
+	if err != nil {
+		return nil, err
+	}
+	was := plugged(inSys(b.Device))
 	f, err := c.open(objPath, method, opts)
 	if err != nil {
 		return nil, err
 	}
-	_, b, err := c.guardedBlock(objPath, g)
+	_, b, err = c.guardedBlock(objPath, g)
 	if err == nil {
 		err = sameDevice(f, b)
+	}
+	if err == nil && plugged(inSys(b.Device)) != was {
+		err = ErrMismatch
 	}
 	if err != nil {
 		return nil, errors.Join(err, f.Close())
 	}
 	return f, nil
+}
+
+func inSys(device string) string {
+	at, err := filepath.EvalSymlinks(filepath.Join("/sys/class/block", filepath.Base(device)))
+	if err != nil {
+		return ""
+	}
+	return at
+}
+
+func plugged(at string) string {
+	for _, dir := range []string{at, filepath.Dir(at)} {
+		if seq, err := os.ReadFile(filepath.Join(dir, "diskseq")); err == nil {
+			return strings.TrimSpace(string(seq))
+		}
+	}
+	return ""
 }
 
 func sameDevice(f *os.File, b *Block) error {

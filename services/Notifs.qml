@@ -75,16 +75,24 @@ Singleton {
 
     readonly property string dndFrom: Nf.dndWay(Config.get("notifications.dndBy", ""))
     readonly property real dndSince: Config.get("notifications.dndSince", 0)
+    property bool ownDnd: false
+    property bool ready: false
+    readonly property Timer settle: Timer { running: true; interval: 3000; onTriggered: root.ready = true }
     function setDnd(on: bool, way: string): void {
+        ownDnd = true;
         if (on) { Config.set("notifications.dndBy", way); Config.set("notifications.dndSince", Date.now()); }
         console.info("[sell] do not disturb:", on ? "on" : "off", way);
         Config.set("notifications.dnd", on);
+        ownDnd = false;
     }
     function toggleDnd(way: string): void {
         Config.set("notifications.dndUntil", 0);
         setDnd(!dnd, way);
     }
-    onDndChanged: if (!dnd && dndUntil > 0) Qt.callLater(() => Config.set("notifications.dndUntil", 0))
+    onDndChanged: {
+        if (!dnd && dndUntil > 0) Qt.callLater(() => Config.set("notifications.dndUntil", 0));
+        if (dnd && !ownDnd && ready) Qt.callLater(() => { Config.set("notifications.dndBy", ""); Config.set("notifications.dndSince", Date.now()); });
+    }
     readonly property real dndUntil: Config.get("notifications.dndUntil", 0)
     property string dndChoice: ""
     property real clock: Date.now()

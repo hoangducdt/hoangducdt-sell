@@ -503,6 +503,22 @@ test("mở ra ngoài máy thì phải có mã vào phòng; thử sai nhiều l�
     assert.equal((await login(token)).code, 429);
 });
 
+test("serve ở 127.0.0.1 cũng đòi mã: không có mã thì không đọc, không đăng được; địa chỉ in ra vào được phòng", async t => {
+    const { base, dir } = room(t), p = require("node:child_process").spawn(process.execPath, [TOOL, "serve", "--no-wake", "--port", "0", "--root", base]);
+    t.after(() => p.kill());
+    let out = "";
+    p.stdout.setEncoding("utf8").on("data", d => { out += d; });
+    await until("địa chỉ", () => out.includes("\n"));
+    const [, port, code] = /^http:\/\/127\.0\.0\.1:(\d+)\/#ma=([\w-]+)$/m.exec(out), before = R.messages(dir).length;
+    assert.equal((await request(port, "GET", "/api/room/thu/events")).code, 401);
+    assert.equal((await request(port, "POST", "/api/room/thu", { data: { text: "tin lạ" } })).code, 401);
+    assert.equal(R.messages(dir).length, before);
+    const cookie = (await request(port, "POST", "/api/login", { data: { code } })).headers["set-cookie"][0].split(";")[0];
+    assert.equal((await request(port, "GET", "/api/rooms", { headers: { Cookie: cookie } })).text, '["thu"]');
+    assert.equal((await request(port, "GET", "/api/rooms", { headers: { Cookie: cookie, Host: "evil.example" } })).code, 403);
+    assert.match(fs.readFileSync(path.join(path.dirname(TOOL), "index.html"), "utf8"), /history\.replaceState\(null, "", location\.pathname\); await api\("\/api\/login", \{ code \}\)/);
+});
+
 test("lệnh: wait in tin cần bên đó, status nêu còn chờ ai, sai tên thì báo", t => {
     const { base, dir } = room(t), run = (...a) => spawnSync(process.execPath, [TOOL, ...a, "--root", base], { encoding: "utf8", input: "x" });
     assert.equal(run("wait", "thu", "lam", "--timeout", "0").status, 3);
@@ -552,4 +568,35 @@ test("asking for the quota does not stop the server, and never starts a party tw
     free();
     await until("báo hết hạn mức", () => w.status.codex.state === "limit");
     assert.doesNotMatch(fs.readFileSync(path.join(path.dirname(TOOL), "agents.js"), "utf8"), /spawnSync/);
+});
+
+test("một bên không nghe lệnh dừng thì bị dừng hẳn", async t => {
+    const { base, dir } = room(t), stubborn = path.join(base, "li"), cfg = JSON.parse(fs.readFileSync(path.join(dir, "phong.json"), "utf8"));
+    fs.writeFileSync(stubborn, "#!/bin/sh\ntrap '' TERM\necho $$ > \"$0.pid\"\nwhile :; do sleep 0.2; done\n", { mode: 0o755 });
+    cfg.cwd = base; cfg.parties = { codex: { kind: "codex", command: stubborn, timeoutMs: 400 } };
+    const w = waker(t, dir, cfg, { retryMs: 9e5 });
+    R.post(dir, R.USER, "@codex làm đi");
+    w.check();
+    await until("đang chạy", () => fs.existsSync(stubborn + ".pid") && fs.readFileSync(stubborn + ".pid", "utf8").trim());
+    t.after(() => spawnSync("pkill", ["-KILL", "-f", stubborn]));
+    const pid = Number(fs.readFileSync(stubborn + ".pid", "utf8"));
+    await until("bị dừng hẳn", () => { try { process.kill(pid, 0); return false; } catch { return true; } });
+    await until("báo lỗi", () => w.running.size === 0);
+});
+
+test("đăng câu trả lời lỗi thì chưa coi là đã đọc: lần sau vẫn có câu trả lời", async t => {
+    const { base, dir } = room(t), cli = path.join(base, "tra-loi"), cfg = JSON.parse(fs.readFileSync(path.join(dir, "phong.json"), "utf8")), box = path.join(dir, "y-kien");
+    fs.writeFileSync(cli, `#!/usr/bin/env node
+const fs = require("node:fs"), box = ${JSON.stringify(box)};
+fs.readFileSync(0);
+if (!fs.existsSync(__filename + ".1")) { fs.writeFileSync(__filename + ".1", ""); fs.chmodSync(box, 0o500); }
+for (const e of [{ type: "thread.started", thread_id: "x" }, { type: "item.completed", item: { type: "agent_message", text: "câu trả lời" } }, { type: "turn.completed" }]) console.log(JSON.stringify(e));
+`, { mode: 0o755 });
+    cfg.cwd = base; cfg.parties = { codex: { kind: "codex", command: cli } };
+    const w = waker(t, dir, cfg, { retryMs: 100 });
+    R.post(dir, R.USER, "@codex làm đi");
+    w.check();
+    await until("đăng lỗi", () => fs.existsSync(cli + ".1") && w.running.size === 0);
+    fs.chmodSync(box, 0o700);
+    await until("câu trả lời", () => R.messages(dir).some(m => m.who === "codex" && m.body.includes("câu trả lời")));
 });

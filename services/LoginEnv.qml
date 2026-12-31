@@ -11,7 +11,7 @@ Singleton {
     property var delta: ({})
     property real readAt: 0
     property var waiting: []
-    property var opening: null
+    property var opening: ({})
 
     function refresh(): void {
         if (probe.running || Date.now() - readAt < E.MAX_AGE) return;
@@ -23,7 +23,7 @@ Singleton {
         if (game) {
             ShellState.osdText("sports_esports", I18n.tr("Đang mở game"), "Steam");
             if (E.stillOpening(root.opening, game, Date.now(), Niri.windows)) return;
-            root.opening = { id: game, at: Date.now() };
+            root.opening = E.openingWith(root.opening, game, Date.now(), Niri.windows);
         }
         if (E.launchNow(readAt, Date.now(), probe.running)) { start(spec); return; }
         waiting = waiting.concat([spec]);
@@ -44,7 +44,7 @@ Singleton {
 
     Connections {
         target: Niri
-        function onWindowsChanged() { if (root.opening) root.opening = E.openingAfter(root.opening, Niri.windows); }
+        function onWindowsChanged() { if (Object.keys(root.opening).length) root.opening = E.openingAfter(root.opening, Niri.windows); }
     }
 
     Process {

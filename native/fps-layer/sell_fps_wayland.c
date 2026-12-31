@@ -35,7 +35,7 @@ static struct gbm_device *card;
 static struct gbm_bo *bo;
 static struct wl_buffer *buffer;
 
-static void named(void *d, toplevel *t, const char *id) { (void)d; if (!strcmp(id, wanted)) window = t; }
+static void named(void *d, toplevel *t, const char *id) { (void)d; if (!strcmp(id, wanted)) window = t; else ext_foreign_toplevel_handle_v1_destroy(t); }
 static void closed(void *d, toplevel *t) { (void)d; if (t == window) over = 1; }
 static void nothing(void *d, toplevel *t) { (void)d; (void)t; }
 static void text(void *d, toplevel *t, const char *s) { (void)d; (void)t; (void)s; }
@@ -81,7 +81,8 @@ static void failed(void *d, copy *f, uint32_t why) { (void)d; (void)f; (void)why
 static const struct ext_image_copy_capture_frame_v1_listener on_copy = { .transform = turned, .damage = damaged, .presentation_time = when, .ready = ready, .failed = failed };
 
 static int make_buffer(void) {
-    if (buffer && asked.w == given.w && asked.h == given.h && asked.format == given.format && asked.card == given.card) return 1;
+    if (buffer && asked.w == given.w && asked.h == given.h && asked.format == given.format && asked.card == given.card
+        && asked.n == given.n && !memcmp(asked.mods, given.mods, asked.n * sizeof *asked.mods)) return 1;
     if (buffer) wl_buffer_destroy(buffer);
     if (bo) gbm_bo_destroy(bo);
     buffer = NULL;
@@ -91,7 +92,9 @@ static int make_buffer(void) {
         char path[64];
         snprintf(path, sizeof path, "/dev/dri/renderD%u", minor(asked.card) < 128 ? minor(asked.card) + 128 : minor(asked.card));
         int fd = open(path, O_RDWR | O_CLOEXEC);
-        if (fd < 0 || !(card = gbm_create_device(fd))) return 0;
+        if (card) { int old = gbm_device_get_fd(card); gbm_device_destroy(card); close(old); card = NULL; }
+        if (fd < 0) return 0;
+        if (!(card = gbm_create_device(fd))) { close(fd); return 0; }
     }
     given = asked;
     bo = gbm_bo_create_with_modifiers2(card, asked.w, asked.h, asked.format, asked.mods, asked.n, GBM_BO_USE_RENDERING);

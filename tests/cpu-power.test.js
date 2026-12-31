@@ -56,12 +56,13 @@ test("watts: a counter that went back to zero while the machine slept is not a w
     assert.match(fs.readFileSync(daemon, "utf8"), /clock_gettime\(time\.CLOCK_BOOTTIME\)/, "the clock counts the time asleep");
 });
 
-test("Sell waits between tries when the service turns it away, and installs in a terminal that shows the command", () => {
+test("Sell waits between tries when the service turns it away, and never runs a script of the home folder as root by itself", () => {
     const src = fs.readFileSync(path.join(root, "services/CpuPower.qml"), "utf8"), i = src.indexOf("onTriggered: link.connected = true"), timer = src.slice(src.lastIndexOf("Timer {", i), i);
     assert.match(timer, /interval: 3000/);
     assert.doesNotMatch(timer, /triggeredOnStart/);
     assert.doesNotMatch(src, /pkexec/);
-    assert.match(src, /Mt\.inTerminal\([^\n]*\["sudo", "bash", root\.script, "install"\]/);
+    assert.doesNotMatch(src, /\["sudo"|inTerminal/);
+    assert.match(src, /Clipboard\.copyText\(root\.command\)/, "the person runs it");
 });
 
 test("only whole CPU packages are counted, not their cores nor the platform", () => {
@@ -82,7 +83,9 @@ test("the person at the machine gets whole watts every beat; every listener gets
     const a = await h.connect(), b = await h.connect();
     await sleep(900);
     assert.match(a.text, /^(\d+\n){3,}$/, JSON.stringify(a.text));
-    assert.ok(a.text.endsWith(b.text) || b.text.endsWith(a.text), a.text + " / " + b.text);
+    const [x, y] = [a, b].map(l => l.text.trim().split("\n")), last = Math.min(x.length, y.length) - 1;
+    const same = d => x.slice(d, d + last).join() === y.slice(0, last).join() || y.slice(d, d + last).join() === x.slice(0, last).join();
+    assert.ok(last >= 2 && (same(0) || same(1)), a.text + " / " + b.text);
 });
 
 test("another account is turned away; switching user ends an open connection", async t => {
@@ -113,9 +116,10 @@ test("nobody left: it stops by itself; what a listener writes changes nothing", 
 test("a machine without a counter: the connection is closed at once and the service ends", async t => {
     const h = harness(t, { none: true });
     const a = await h.connect();
-    assert.equal(await Promise.race([h.done, sleep(2000).then(() => "still running")]), 0);
+    assert.equal(await Promise.race([h.done, sleep(3000).then(() => "still running")]), 0);
     await sleep(50);
     assert.equal(a.text, "");
+    assert.equal(a.closed, true);
 });
 
 test("one account cannot take every place", async t => {
@@ -147,22 +151,33 @@ test("the service has no rights: not root, no capability, no network; systemd ha
 test("cpu-power.sh: status, install, update and removal", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-cpw-")), sys = path.join(d, "sys"), log = path.join(d, "log");
     fs.mkdirSync(path.join(d, "bin"));
-    fs.writeFileSync(path.join(d, "bin/systemctl"), '#!/bin/sh\necho "$*" >> "' + log + '"\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(d, "bin/systemctl"), '#!/bin/sh\necho "$*" >> "' + log + '"\n[ ! -e "' + d + '/broken-$1" ]\n', { mode: 0o755 });
     const run = v => spawnSync("bash", [path.join(root, "scripts/cpu-power.sh"), v], { encoding: "utf8", env: { PATH: path.join(d, "bin") + ":" + process.env.PATH, SELL_SYSROOT: sys } });
     assert.equal(run("status").stdout.trim(), "none");
     const zone = path.join(sys, "sys/class/powercap/intel-rapl:0");
     fs.mkdirSync(zone, { recursive: true });
     fs.writeFileSync(path.join(zone, "energy_uj"), "1\n", { mode: 0o400 });
+    fs.writeFileSync(path.join(zone, "name"), "psys\n");
+    assert.equal(run("status").stdout.trim(), "none", "no zone of a whole CPU");
+    fs.writeFileSync(path.join(zone, "name"), "package-0\n");
     assert.equal(run("status").stdout.trim(), "missing");
     assert.equal(run("install").status, 0);
     assert.equal(run("status").stdout.trim(), "ok");
     assert.match(fs.readFileSync(log, "utf8"), /daemon-reload[\s\S]*enable --now hoangducdt-cpu-power\.socket/);
     assert.equal(fs.statSync(path.join(zone, "energy_uj")).mode & 0o777, 0o400, "the counter keeps its permission");
+    for (const what of ["is-enabled", "is-active"]) {
+        fs.writeFileSync(path.join(d, "broken-" + what), "");
+        assert.equal(run("status").stdout.trim(), "broken", what);
+        fs.rmSync(path.join(d, "broken-" + what));
+    }
+    const version = run("version").stdout.trim();
+    assert.match(version, /^[0-9a-f]{16}$/);
     const files = run("list").stdout.trim().split("\n");
     assert.equal(files.length, 3);
     fs.appendFileSync(files[0], "\n");
     assert.equal(run("status").stdout.trim(), "old");
     assert.equal(run("remove").status, 0);
     assert.ok(files.every(f => !fs.existsSync(f)));
+    assert.ok(!fs.existsSync(path.join(sys, "usr/lib/hoangducdt")), "no empty folder left");
     fs.rmSync(d, { recursive: true });
 });

@@ -79,8 +79,11 @@ function run(cli, party, session, text, dir, cwd, onDoing) {
     return { child, finished };
 }
 
+const KILL_AFTER_MS = 5000;
 function stop(child) {
-    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+    const send = signal => { try { process.kill(-child.pid, signal); } catch { child.kill(signal); } };
+    send("SIGTERM");
+    if (child.exitCode === null && child.signalCode === null) child.once("exit", clearTimeout.bind(null, setTimeout(send, KILL_AFTER_MS, "SIGKILL")));
 }
 
 const usageGroup = party => party.kind === "agy" ? /^(claude|gpt)/i.test(party.model ?? "") ? /claude|gpt/i : /gemini/i : /(?:)/;
@@ -175,9 +178,9 @@ class Waker {
         if (r.session) s.session = r.session;
         if (!r.done && LOST.test(r.error)) s.session = "";
         if (!r.done) { this.save(who); this.set(who, "error", r.error); return this.arm(who, this.retryMs); }
+        if (!r.text.trim().toLocaleUpperCase("vi").startsWith(SKIP)) post(this.dir, who, r.text);
         s.seen = fresh.at(-1).n;
         this.save(who);
-        if (!r.text.trim().toLocaleUpperCase("vi").startsWith(SKIP)) post(this.dir, who, r.text);
         this.set(who, "idle");
         this.arm(who, this.settleMs);
     }

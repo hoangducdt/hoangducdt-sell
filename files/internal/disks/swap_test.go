@@ -110,7 +110,9 @@ func TestAnImageIsNotWrittenOnADiskSwappedWhileThePasswordIsAsked(t *testing.T) 
 	if !errors.Is(err, ErrMismatch) {
 		t.Error("expected ErrMismatch, got", err)
 	}
+	f.mu.Lock()
 	f.id, f.size, f.uuid = "MY-STICK-0001", 2<<20, "mine"
+	f.mu.Unlock()
 	if _, err = c.Benchmark(context.Background(), p, true, 1, 1<<20, g, func(a, b uint64) {}); !errors.Is(err, ErrMismatch) {
 		t.Error("the speed test wrote on another disk:", err)
 	}
@@ -132,5 +134,28 @@ func TestADeviceIsComparedByItsNumber(t *testing.T) {
 	open, _ := h.Stat()
 	if !sameNode(open, null) || sameNode(open, zero) {
 		t.Fatal("device numbers not compared")
+	}
+}
+
+func TestPluggingADiskInAgainIsNoticed(t *testing.T) {
+	block := t.TempDir()
+	put := func(seq string) {
+		if err := os.WriteFile(filepath.Join(block, "sdz", "diskseq"), []byte(seq+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(block, "sdz", "sdz1"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	put("41")
+	if got := plugged(filepath.Join(block, "sdz")); got != "41" {
+		t.Fatal(got)
+	}
+	if got := plugged(filepath.Join(block, "sdz", "sdz1")); got != "41" {
+		t.Fatal("a partition follows its disk", got)
+	}
+	put("42")
+	if plugged(filepath.Join(block, "sdz", "sdz1")) == "41" {
+		t.Fatal("the same number after plugging in again")
 	}
 }

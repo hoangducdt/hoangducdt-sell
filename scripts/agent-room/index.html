@@ -714,6 +714,8 @@ function choices(list) {
     s.replaceChildren(...list.map(r => new Option(`Phòng ${r}`, r))); s.hidden = list.length < 2; if (now) s.value = now;
 }
 async function start() {
+    const code = /^#ma=([\w-]+)$/.exec(location.hash)?.[1];
+    if (code) { history.replaceState(null, "", location.pathname); await api("/api/login", { code }).catch(x => { $("#bad").textContent = x.message; }); }
     let list;
     try { list = await api("/api/rooms"); } catch (x) { if (x.status !== 401) throw x; $("#login").hidden = false; $("#code").focus(); return; }
     $("header").hidden = false;

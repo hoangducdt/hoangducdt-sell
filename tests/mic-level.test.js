@@ -48,7 +48,7 @@ test("one meter for the bar and the Sound page: a quick mute and unmute starts i
     const m = src("components/LevelMeter.qml");
     assert.match(m, /following !== wanted\) \{ following = ""; running = false; \}/);
     assert.match(m, /onExited: \{\s*cleared\(\);/);
-    assert.match(m, /\+\+failures <= 5\) again\.restart\(\)/);
+    assert.match(m, /Proc\.restartPlan\(\{ fails: failures, since \}, Date\.now\(\), \{[^}]*max: 6 \}\)/, "a long good run counts as a fresh start");
 });
 
 test("the tip says the bars show the computer's microphone, not what the app sends", () => {

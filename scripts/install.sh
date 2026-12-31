@@ -119,6 +119,8 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Gỡ chương trình ánh sáng đêm")"
         run bash "$nbuild" --uninstall || true
     fi
+    say "$(t "Gỡ bộ đo FPS")"
+    run bash "$repo/scripts/fps-layer-build.sh" --uninstall || true
     if [ "$(bash "$cbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ kho clipboard (giữ lịch sử)")"
         run bash "$cbuild" --uninstall || true
@@ -229,7 +231,7 @@ helpers_stale() {
 LED_DO=0
 if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
 POWER_DO=0
-if [ "$LINK_ONLY" = 0 ]; then case "$(bash "$repo/scripts/cpu-power.sh" status 2>/dev/null)" in missing | old) POWER_DO=1; total=$((total + 1)) ;; esac; fi
+if [ "$LINK_ONLY" = 0 ]; then case "$(bash "$repo/scripts/cpu-power.sh" status 2>/dev/null)" in missing | old | broken) POWER_DO=1; total=$((total + 1)) ;; esac; fi
 FOX_DO=0
 if [ -d "$FOX_APP" ]; then FOX_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0

@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/proc.js" as Proc
-import "../lib/maintenance.js" as Mt
-import "../lib/launcher.js" as L
 
 Singleton {
     id: root
 
     readonly property string script: Quickshell.shellDir + "/scripts/cpu-power.sh"
+    readonly property string command: "sudo bash " + Proc.quoted(script) + " install"
     property string state: ""
+    property string version: ""
     property real watts: -1
     readonly property bool counter: state !== "" && state !== "none"
     readonly property bool wanted: SysInfo.needPower && !Idle.screensOff
@@ -21,19 +21,19 @@ Singleton {
     onWantedChanged: if (wanted && !usable) check()
     onListeningChanged: { link.connected = listening; if (!listening) watts = -1; }
     function check(): void { if (!probe.running) probe.running = true; }
-    function install(): void {
-        Quickshell.execDetached(Mt.inTerminal(Config.terminal(), I18n.tr("Xong — Enter để đóng cửa sổ này."), ["sudo", "bash", root.script, "install"], L.terminalArgv));
+    function copyCommand(): void {
+        Clipboard.copyText(root.command);
         watchInstall.tries = 100;
     }
 
-    readonly property bool offer: GameHud.cfg.enabled && GameHud.cfg.blocks.indexOf("cpu") >= 0 && (state === "missing" || state === "old")
+    readonly property bool offer: GameHud.cfg.enabled && GameHud.cfg.blocks.indexOf("cpu") >= 0 && !GameMode.active && version !== "" && Config.get("gameHud.powerAsked", "") !== version && (state === "missing" || state === "old" || state === "broken")
     onOfferChanged: if (offer) askLater.restart()
     Component.onCompleted: check()
 
     Process {
         id: probe
-        command: ["bash", root.script, "status"]
-        stdout: StdioCollector { onStreamFinished: root.state = text.trim() }
+        command: ["bash", "-c", 'bash "$0" version; bash "$0" status', root.script]
+        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.version = l[0] ?? ""; root.state = l[1] ?? ""; } }
     }
     Timer {
         id: watchInstall
@@ -59,12 +59,12 @@ Singleton {
     Timer {
         id: askLater
         interval: 20000
-        onTriggered: if (root.offer && !GameMode.active && !asked.running && Config.get("gameHud.powerAsked", false) !== true) asked.running = true
+        onTriggered: if (root.offer && !asked.running) asked.running = true
     }
     Process {
         id: asked
-        command: Proc.notifyArgv(I18n.tr("Game HUD: hiện công suất CPU"), I18n.tr("Cần cài một dịch vụ đo nhỏ, hỏi mật khẩu một lần."), { icon: "input-gaming", actions: ["install=" + I18n.tr("Cài")] })
-        stdout: StdioCollector { onStreamFinished: { if (text.trim() === "install") root.install(); } }
-        onExited: Config.set("gameHud.powerAsked", true)
+        command: Proc.notifyArgv(I18n.tr("Game HUD: hiện công suất CPU"), root.state === "missing" ? I18n.tr("Cần cài một dịch vụ đo nhỏ.") : I18n.tr("Dịch vụ đo cần cập nhật."), { icon: "input-gaming", actions: ["open=" + I18n.tr("Xem cách làm")] })
+        stdout: StdioCollector { onStreamFinished: { if (text.trim() === "open") { ShellState.settingsPage = "Gaming"; ShellState.settingsOpen = true; } } }
+        onExited: code => { if (code === 0) Config.set("gameHud.powerAsked", root.version); }
     }
 }

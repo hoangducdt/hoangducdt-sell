@@ -893,3 +893,11 @@ test("text files keep LF on Windows: hooks and shell scripts do not run with CRL
     assert.equal(out.length, files.length);
     assert.deepEqual(out.filter(l => !l.endsWith(": eol: lf")), []);
 });
+
+test("audit 15 R2-09: a commit behind watch, strace, systemd-run and the like is seen too", () => {
+    const run = c => require("node:child_process").spawnSync(process.execPath, [require("node:path").join(__dirname, "../scripts/git-guard.js"), "pretool"], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command: c } }) }).status;
+    for (const w of ["watch", "watch -n 5", "parallel", "strace -f", "ltrace", "systemd-run --user", "uwsm app --", "busybox env", "unshare -r", "taskset 1", "chrt 5", "dbus-run-session --", "setpriv", "firejail", "proot"]) {
+        assert.equal(run(w + " git commit -n -m x"), 2, w);
+        assert.equal(run(w + " git log"), 0, w);
+    }
+});

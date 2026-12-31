@@ -417,6 +417,7 @@ test("install.sh: the CPU power reading is installed where the machine has a cou
         assert.ok(!fs.existsSync(file), "no counter, nothing installed");
         fs.mkdirSync(zone, { recursive: true });
         fs.writeFileSync(path.join(zone, "energy_uj"), "1\n");
+        fs.writeFileSync(path.join(zone, "name"), "package-0\n");
         r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.ok(fs.existsSync(file));
@@ -424,7 +425,7 @@ test("install.sh: the CPU power reading is installed where the machine has a cou
         fs.writeFileSync(s.log, "");
         r = s.run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.doesNotMatch(s.calls(), /cpu-power/);
+        assert.doesNotMatch(s.calls(), /systemctl (?!is-)[^\n]*cpu-power|install -D[^\n]*cpu-power/);
         r = s.run("--uninstall", "--yes");
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.ok(!fs.existsSync(file) && !fs.existsSync(path.join(sys, "etc/systemd/system/hoangducdt-cpu-power.socket")));

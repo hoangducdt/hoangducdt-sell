@@ -118,7 +118,7 @@ DrawerWindow {
                 Layout.fillWidth: true
                 text: (win.locked > 0 ? I18n.tr("Mật khẩu đang bị khoá tạm vì sai nhiều lần. Thử lại sau %1 phút.").replace("%1", win.locked)
                                       : I18n.tr("Mật khẩu đang bị khoá tạm vì sai nhiều lần. Thử lại sau ít phút."))
-                      + " " + I18n.tr("Bấm Huỷ cũng bị hệ thống tính là một lần sai.")
+                      + " " + I18n.tr("Bấm Đóng cũng bị hệ thống tính là một lần sai.")
                 color: Theme.colors.m3error
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone

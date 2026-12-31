@@ -75,23 +75,31 @@ test("a Steam game's link is opened the way the Play button does; Steam's own sh
 });
 
 test("a second click while Steam is still opening the game does not open it twice (6.155)", () => {
-    const own = ["steam", "steam://rungameid/42"], opening = { id: "42", at: 1000 };
+    const own = ["steam", "steam://rungameid/42"], steam = { id: 1, app_id: "steam" };
+    const opening = E.openingWith({}, "42", 1000, []), warm = E.openingWith({}, "42", 1000, [steam]);
     assert.equal(E.steamGame(own), "42");
     assert.equal(E.steamGame(["xdg-open", "steam://launch/42/dialog"]), "42");
     assert.equal(E.steamGame(["steam", "steam://rungameid/13835058055282163712"]), "");
     assert.equal(E.steamGame(["kitty"]), "");
-    assert.equal(E.stillOpening(opening, "42", 1000 + E.OPENING_MAX - 1, []), true);
+    assert.equal(E.stillOpening(opening, "42", 1000 + E.OPENING_MAX - 1, [steam]), true);
     assert.equal(E.stillOpening(opening, "42", 1000 + E.OPENING_MAX, []), false, "gave up waiting: a new click works again");
     assert.equal(E.stillOpening(opening, "7", 1001, []), false, "another game");
-    assert.equal(E.stillOpening(null, "42", 1001, []), false);
-    assert.equal(E.stillOpening(opening, "42", 1001, [{ app_id: "steam_app_42" }]), false, "the game's window is there");
+    assert.equal(E.stillOpening({}, "42", 1001, []), false);
+    assert.equal(E.stillOpening(warm, "42", 1000 + E.OPENING_WARM - 1, [steam]), true);
+    assert.equal(E.stillOpening(warm, "42", 1000 + E.OPENING_WARM, [steam]), false, "Steam was running: its dialog was dismissed, a new click works soon");
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/LoginEnv.qml"), "utf8");
     assert.match(src, /if \(E\.stillOpening\(root\.opening, game, Date\.now\(\), Niri\.windows\)\) return;/);
     assert.match(src, /ShellState\.osdText\(/);
-    const shown = E.openingAfter(E.openingAfter(opening, []), [{ app_id: "steam_app_42" }]);
-    assert.equal(E.openingAfter(opening, [{ app_id: "steam" }]), opening);
-    assert.equal(E.stillOpening(shown, "42", 1000 + 35000, []), false, "opened, quit early, opened again: not held back");
-    assert.match(src, /function onWindowsChanged\(\) \{ if \(root\.opening\) root\.opening = E\.openingAfter\(root\.opening, Niri\.windows\); \}/);
+    for (const app_id of ["steam_app_42", "hl2_linux"]) {
+        assert.equal(E.stillOpening(opening, "42", 1001, [{ id: 9, app_id }]), false, "the game's window is there");
+        const shown = E.openingAfter(E.openingAfter(opening, []), [{ id: 9, app_id }]);
+        assert.equal(E.stillOpening(shown, "42", 1000 + 35000, []), false, "opened, quit early, opened again: not held back");
+    }
+    const beside = E.openingWith({}, "42", 1000, [{ id: 3, app_id: "kitty" }]);
+    assert.equal(E.stillOpening(beside, "42", 1001, [{ id: 3, app_id: "kitty" }, steam]), true, "windows that were there before and Steam's own say nothing");
+    const two = E.openingWith(opening, "7", 2000, []);
+    assert.deepEqual(["42", "7"].map(id => E.stillOpening(two, id, 3000, [])), [true, true], "one game, another, the first again: held back");
+    assert.match(src, /function onWindowsChanged\(\) \{ if \(Object\.keys\(root\.opening\)\.length\) root\.opening = E\.openingAfter\(root\.opening, Niri\.windows\); \}/);
 });
 
 test("every program Sell starts goes through launchCommand", () => {

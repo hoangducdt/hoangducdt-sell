@@ -47,7 +47,7 @@
   蓝牙代理；安静时段（按时间段自动勿扰）；笔记本：键盘背光、电池充电上限。
 - **Game HUD**（`Mod+Shift+F12`）：玩游戏时显示 FPS + GPU/VRAM/CPU/RAM 面板，FPS 由自带的 Vulkan layer 测量，
   自动识别 Steam 与非 Steam 游戏，无需启动选项。不想测量的程序：加入 设置 → 游戏 → Game HUD 的列表，
-  或设置 `SELL_FPS=0`。暂不能测量 OpenGL 游戏。
+  或设置 `SELL_FPS=0`。OpenGL 游戏同样可以测量。
 - **音效**：5 套内置音效（柔和、水晶、木质、复古、泡泡），可试听，也可为每个事件指定自己的文件。
 - **精简**：设置 → 通用 → 功能 可整体关闭 AI 助手、仪表板、快捷工具、快捷键一览（关闭的部分不会被创建，
   不占内存）；bar 模块、小组件、dock、OSD…本来就可以逐项开关。
@@ -89,6 +89,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
 | 系统辅助程序 | 仅在选择 `login` 或 `loginmanager` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）、`docker-dir`（Docker 数据文件夹）、`printers`（添加、重命名、移除打印机）和 `login-ctl`（安装、开启、关闭 Sell 登录管理器）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| CPU 功耗测量服务 | 有 RAPL 计数器的电脑：复制 `/usr/lib/hoangducdt/cpu-power` 以及 `hoangducdt-cpu-power.service`、`.socket`（systemd）；仅在 Game HUD 读取时以无权限的临时账户运行；`--uninstall` 会移除全部三个文件 |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
 | 服务 | 先询问，再启用 NetworkManager、bluetooth、power-profiles-daemon（机器使用 iwd / systemd-networkd 时跳过 NetworkManager，装有 tlp / auto-cpufreq 时跳过 power-profiles-daemon） |

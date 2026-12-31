@@ -37,7 +37,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
         StyledText {
             Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-            text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime từ Vulkan layer của shell; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
+            text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
         }
 
         StyledRect {
@@ -58,11 +58,11 @@ ColumnLayout {
 
         SectionTitle { text: "Hiển thị" }
         SettingRow {
-            icon: "sports_esports"; title: I18n.tr("Bật bảng thông số game"); description: I18n.tr("Tắt: không nghe Vulkan layer, không bao giờ hiện")
+            icon: "sports_esports"; title: I18n.tr("Bật bảng thông số game"); description: I18n.tr("Tắt: không đo, không bao giờ hiện")
             CfgSwitch { key: "gameHud.enabled"; def: true }
         }
         SettingRow {
-            icon: "auto_awesome"; title: I18n.tr("Tự hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc cửa sổ đang dùng gửi khung hình qua layer; Mod+Shift+F12 vẫn bật/tắt tay")
+            icon: "auto_awesome"; title: I18n.tr("Tự hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc cửa sổ đang dùng là game; Mod+Shift+F12 vẫn bật/tắt tay")
             CfgSwitch { key: "gameHud.auto"; def: true }
         }
         SettingRow {
@@ -209,17 +209,17 @@ ColumnLayout {
             ValueSlider { from: 250; to: 2000; stepSize: 250; suffix: " ms"; value: page.cfg.periodMs; onMoved: v => page.put("periodMs", Math.round(v)) }
         }
 
-        SectionTitle { text: "Đo FPS (Vulkan layer)" }
+        SectionTitle { text: "Đo FPS" }
         SettingRow {
             icon: GameHud.layerState === "ok" && (GameHud.listenerState === "ok" || GameHud.listenerState === "") ? "check_circle" : "error"
-            title: I18n.tr("Layer đo FPS")
+            title: I18n.tr("Bộ đo FPS")
             description: GameHud.listenerState === "busy" ? I18n.tr("Một shell khác đang nhận số đo — tắt bớt một shell")
                 : GameHud.listenerState === "failed" ? I18n.tr("Bộ nhận số đo dừng sau nhiều lần lỗi (cần python3) — tắt rồi bật lại bảng thông số game")
                 : GameHud.building ? I18n.tr("Đang build…")
                 : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
                 : GameHud.layerState === "partial" ? I18n.tr("Chưa đo được mọi game OpenGL: cần các gói gcc, libxcb, wayland, mesa rồi build lại. Game Vulkan vẫn đo được")
                 : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
-                : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")
+                : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers nên chưa đo được game Vulkan: cài gói đó rồi build lại. Game OpenGL vẫn đo được")
                 : GameHud.layerState === "nocompiler" ? I18n.tr("Thiếu trình biên dịch C (gói gcc) để build")
                 : GameHud.layerState === "failed" ? I18n.tr("Build hỏng: %1").arg(GameHud.layerMessage)
                 : GameHud.layerState === "missing" ? I18n.tr("Chưa cài") : I18n.tr("Đang kiểm tra…")
@@ -229,12 +229,13 @@ ColumnLayout {
             visible: CpuPower.counter
             icon: "bolt"; title: I18n.tr("Công suất CPU")
             description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
-                : CpuPower.state === "old" ? I18n.tr("Dịch vụ đo có bản mới, cập nhật cần mật khẩu")
-                : I18n.tr("Cần cài một dịch vụ đo nhỏ, hỏi mật khẩu một lần.")
+                : (CpuPower.state === "missing" ? I18n.tr("Cần cài một dịch vụ đo nhỏ.")
+                : CpuPower.state === "broken" ? I18n.tr("Dịch vụ đo đã cài nhưng không chạy.")
+                : I18n.tr("Dịch vụ đo cần cập nhật.")) + " " + I18n.tr("Chép lệnh dưới đây vào terminal rồi chạy:") + "\n" + CpuPower.command
             Chip {
                 visible: CpuPower.state !== "ok"
-                text: CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài"); icon: "download"
-                onClicked: CpuPower.install()
+                text: I18n.tr("Chép lệnh"); icon: "content_copy"
+                onClicked: CpuPower.copyCommand()
             }
         }
         SettingRow {

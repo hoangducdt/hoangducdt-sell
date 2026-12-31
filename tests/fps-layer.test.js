@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
+const H = require("../lib/gamehud.js");
 const script = path.join(__dirname, "..", "scripts", "fps-layer-build.sh");
 const src = path.join(__dirname, "..", "native", "fps-layer", "sell_fps.c");
 const probe = spawnSync("sh", ["-c", "printf '#include <vulkan/vk_layer.h>\\n' | cc -E -x c - >/dev/null 2>&1"]);
@@ -42,10 +43,10 @@ test("build: the layer and its manifest, loaded with no variable set, turned off
 
 test("--check: ok after a build, stale when the source changed, missing when never built", { skip: noBuild }, () => {
     const d = scratch();
-    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "missing");
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.split("\n")[0].trim(), "missing");
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"]).status, 0);
     const c = run(d, ["--prefix", "p", "--manifests", "m", "--check"]);
-    assert.equal(c.stdout.trim(), "ok");
+    assert.equal(c.stdout.split("\n")[0], "ok");
     assert.equal(c.status, 0);
     fs.writeFileSync(path.join(d, "changed.c"), fs.readFileSync(src, "utf8") + "\n/* changed */\n");
     const s = run(d, ["--prefix", "p", "--manifests", "m", "--check"], { SELL_FPS_SRC: path.join(d, "changed.c") });
@@ -54,14 +55,50 @@ test("--check: ok after a build, stale when the source changed, missing when nev
     fs.rmSync(d, { recursive: true });
 });
 
-test("no vulkan-headers: says so, exit 3, installs nothing", () => {
+test("no vulkan-headers: says so, exit 3; the readers for OpenGL games are still built", () => {
     const d = scratch();
-    fs.writeFileSync(path.join(d, "cc"), "#!/bin/sh\necho 'fatal error: vulkan/vk_layer.h: No such file' >&2\nexit 1\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -E ] && exit 1; done\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\necho so > "$out"\n', { mode: 0o755 });
     const r = run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") });
     assert.equal(r.status, 3, r.stdout + r.stderr);
     assert.match(r.stdout, /missing vulkan-headers/);
-    assert.ok(!fs.existsSync(path.join(d, "p")) && !fs.existsSync(path.join(d, "m")));
+    assert.ok(fs.existsSync(path.join(d, "p", "sell-fps-x11")) && !fs.existsSync(path.join(d, "p", "x86_64")));
+    assert.deepEqual(fs.readdirSync(path.join(d, "m")), []);
+    const c = H.layerCheck(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout);
+    assert.equal(c.state, "missing");
+    assert.ok(c.readers.includes("x11"));
     fs.rmSync(d, { recursive: true });
+});
+
+test("--uninstall takes the layer, its manifests and the readers away, and nothing of another layer", () => {
+    const d = scratch();
+    fs.mkdirSync(path.join(d, "p/x86_64"), { recursive: true }); fs.mkdirSync(path.join(d, "m"));
+    for (const f of ["p/x86_64/libsell_fps.so", "p/VERSION", "m/sell_fps.x86_64.json", "m/sell_fps.x86.json", "m/steamoverlay_x86_64.json"]) fs.writeFileSync(path.join(d, f), "x");
+    for (let i = 0; i < 2; i++) assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--uninstall"]).status, 0);
+    assert.ok(!fs.existsSync(path.join(d, "p")));
+    assert.deepEqual(fs.readdirSync(path.join(d, "m")), ["steamoverlay_x86_64.json"]);
+    assert.match(fs.readFileSync(path.join(__dirname, "../scripts/install.sh"), "utf8"), /fps-layer-build\.sh" --uninstall/);
+    fs.rmSync(d, { recursive: true });
+});
+
+test("with SELL_FPS_WERROR a reader that does not compile fails the build", () => {
+    const d = scratch();
+    fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -E ] && exit 0; [ "$a" = -lxcb ] && { echo "x.c:1: error: unused" >&2; exit 1; }; done\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\necho so > "$out"\n', { mode: 0o755 });
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc"), SELL_FPS_WERROR: "1" }).status, 5);
+    fs.rmSync(d, { recursive: true });
+});
+
+test("the measuring parts are built again whenever the Game HUD is on and they are not whole; each reader runs by itself", () => {
+    for (const state of ["stale", "missing", "partial"]) {
+        assert.equal(H.shouldBuild({ listen: true, state, tried: false }), true, state);
+        assert.equal(H.shouldBuild({ listen: false, state, tried: false }), false);
+        assert.equal(H.shouldBuild({ listen: true, state, tried: true }), false);
+    }
+    assert.equal(H.shouldBuild({ listen: true, state: "ok", tried: false }), false);
+    assert.deepEqual(H.layerCheck("partial\nx11\n"), { state: "partial", readers: ["x11"] });
+    assert.deepEqual(H.layerCheck("ok\nx11 wayland\n").readers, ["x11", "wayland"]);
+    assert.deepEqual(H.layerCheck("missing\n").readers, []);
+    const hud = fs.readFileSync(path.join(__dirname, "../services/GameHud.qml"), "utf8");
+    assert.match(hud, /onListenChanged: \{[^\n]*if \(listen\) check\.running = true; \}/);
 });
 
 test("frame clock: a pause starts the 2 s warmup again; the idle gap is never sent as a frametime", { skip: noBuild }, async () => {
@@ -165,7 +202,7 @@ test("build: no 32-bit this time → the old 32-bit layer and manifest go; --che
     assert.match(r.stdout, /installed: x86_64$/m);
     assert.ok(!fs.existsSync(path.join(d, "m/sell_fps.x86.json")), "old 32-bit manifest removed");
     assert.ok(!fs.existsSync(path.join(d, "p/x86")), "old 32-bit layer removed");
-    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"], { CC: path.join(d, "cc") }).stdout.trim(), "ok");
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"], { CC: path.join(d, "cc") }).stdout.split("\n")[0].trim(), "ok");
     fs.writeFileSync(path.join(d, "m/sell_fps.x86.json"), "{}");
     r = run(d, ["--prefix", "p", "--manifests", "m", "--check"], { CC: path.join(d, "cc") });
     assert.notEqual(r.status, 0); assert.match(r.stdout, /missing|stale/);
@@ -239,11 +276,11 @@ test("build: the outside reader is installed next to the layer; without the xcb 
         fs.writeFileSync(path.join(d, "wayland-scanner"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
         assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { PATH: d + ":" + process.env.PATH }).status, 0);
         assert.ok(!fs.existsSync(reader) && fs.existsSync(path.join(d, "p", "sell-fps-x11")));
-        assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "partial");
+        assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.split("\n")[0].trim(), "partial");
     }
     fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -lxcb ] && exit 1; done\nexec cc "$@"\n', { mode: 0o755 });
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") }).status, 0);
-    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "partial", "Settings says that OpenGL games are not measured");
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.split("\n")[0].trim(), "partial", "Settings says that OpenGL games are not measured");
     assert.ok(!fs.existsSync(path.join(d, "p", "sell-fps-x11")) && fs.existsSync(path.join(d, "p/x86_64/libsell_fps.so")));
     fs.rmSync(d, { recursive: true });
 });
