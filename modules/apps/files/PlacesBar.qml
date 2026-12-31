@@ -6,6 +6,8 @@ import qs.services
 import qs.components
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/localsend.js" as LS
+import "../../../lib/drives.js" as D
+import "../../../lib/proc.js" as P
 
 Item {
     id: root
@@ -15,6 +17,7 @@ Item {
     property var places: []
     property var pins: []
     property var drives: []
+    property var volumes: []
     property var space: ({})
     property bool hidden: false
     property var open: ({})
@@ -57,6 +60,19 @@ Item {
         ejector.running = true;
     }
 
+    function look(): void {
+        if (!mounts.running) mounts.running = true;
+        plugged.rerun();
+    }
+    function mount(place: var, newTab: bool): void {
+        const a = D.mountArgv(place.dev);
+        if (!a || mounter.running) return;
+        mounter.place = place;
+        mounter.newTab = newTab;
+        mounter.command = a;
+        mounter.running = true;
+    }
+
     readonly property var names: ({ DESKTOP: I18n.tr("Màn hình nền"), DOCUMENTS: I18n.tr("Tài liệu"), DOWNLOAD: I18n.tr("Tải về"), PICTURES: I18n.tr("Ảnh"), MUSIC: I18n.tr("Nhạc"), VIDEOS: I18n.tr("Video") })
     readonly property var icons: ({ DESKTOP: "desktop_windows", DOCUMENTS: "description", DOWNLOAD: "download", PICTURES: "image", MUSIC: "music_note", VIDEOS: "movie" })
     readonly property var kindIcons: ({ drive: [["drive-harddisk"], "hard_drive"], removable: [["drive-removable-media", "drive-harddisk"], "usb"], cloud: [["folder-cloud", "folder-remote"], "cloud"], network: [["folder-remote", "network-workgroup"], "lan"] })
@@ -72,6 +88,7 @@ Item {
             .concat(pins.map(p => dir(p, FB.pinName(p), "folder", { pin: true })));
         out.push({ head: I18n.tr("Máy tính") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
         for (const d of drives) if (d.kind === "drive") out.push(kind(d));
+        for (const v of D.unmounted(volumes)) out.push({ path: "volume:" + v.path, dev: v.path, name: v.name, names: kindIcons.removable[0], fallback: kindIcons.removable[1] });
         const cloud = drives.filter(d => d.kind === "cloud"), net = drives.filter(d => d.kind === "network");
         if (cloud.length) out.push({ head: I18n.tr("Đám mây") });
         for (const d of cloud) out.push(kind(d));
@@ -87,12 +104,37 @@ Item {
         command: FB.mountsArgv()
         stdout: StdioCollector { onStreamFinished: { const next = FB.drives(text); if (JSON.stringify(next) !== JSON.stringify(root.drives)) root.drives = next; } }
     }
+    RerunProcess {
+        id: plugged
+        command: P.run(D.LIST_ARGV)
+        stdout: StdioCollector { onStreamFinished: { const next = D.parse(text); if (JSON.stringify(next) !== JSON.stringify(root.volumes)) root.volumes = next; } }
+    }
+    Process {
+        id: watcher
+        running: true
+        command: P.guarded(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.UDisks2"])
+        stdout: SplitParser { onRead: line => { if (D.isChange(line)) settle.restart(); } }
+    }
+    Timer { id: settle; interval: 400; onTriggered: root.look() }
+    Process {
+        id: mounter
+        property var place: null
+        property bool newTab: false
+        stdout: StdioCollector { id: mountOut }
+        stderr: StdioCollector { id: mountErr }
+        onExited: code => {
+            const at = code === 0 ? D.mountedAt(mountOut.text) : "";
+            root.look();
+            if (at) root.going(at, mounter.newTab);
+            else root.said(I18n.tr("Chưa gắn được %1: %2").arg(mounter.place.name).arg(D.errorKind(mountErr.text) === "auth" ? I18n.tr("Không có quyền") : mountErr.text.trim().split("\n").pop() || I18n.tr("Lỗi không rõ")));
+        }
+    }
     Process {
         id: ejector
         property var place: null
         onExited: code => {
             const p = ejector.place;
-            if (code === 0) { root.ejected(p.path, p.name); if (!mounts.running) mounts.running = true; }
+            if (code === 0) { root.ejected(p.path, p.name); root.look(); }
             else root.said(I18n.tr("Chưa tháo được %1: còn ứng dụng đang dùng hoặc cần quyền quản trị").arg(p.name));
         }
     }
@@ -123,7 +165,7 @@ Item {
         repeat: true
         running: root.visible
         triggeredOnStart: true
-        onTriggered: if (!mounts.running) mounts.running = true
+        onTriggered: { if (!mounts.running) mounts.running = true; if (!watcher.running || !root.volumes.length) plugged.rerun(); }
     }
 
     Flickable {
@@ -164,6 +206,7 @@ Item {
                             readonly property real indent: (place.depth || 0) * 14
                             MaterialIcon {
                                 id: chevron
+                                visible: !row.place.dev
                                 x: 2 + row.indent
                                 y: row.share ? 10 : (row.height - height) / 2
                                 icon: row.place.loading ? "progress_activity" : row.place.open ? "expand_more" : "chevron_right"
@@ -189,13 +232,14 @@ Item {
                             StateLayer {
                                 onActivated: m => {
                                     if (m.button === Qt.RightButton) { if (row.place.pin) root.unpinning(row.place.path); return; }
+                                    if (row.place.dev) { root.mount(row.place, m.button === Qt.MiddleButton); return; }
                                     root.going(row.place.path, m.button === Qt.MiddleButton);
                                 }
                             }
                             EntryDrop { enabled: row.place.path.charAt(0) === "/"; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
                             IconButton {
                                 anchors { right: parent.right; rightMargin: 2; top: parent.top; topMargin: row.share ? 4 : (row.height - height) / 2 }
-                                visible: !!row.place.eject
+                                visible: !!row.place.eject && !row.place.dev
                                 icon: ejector.running && ejector.place && ejector.place.path === row.place.path ? "progress_activity" : "eject"
                                 tooltip: I18n.tr("Tháo ổ")
                                 onClicked: root.eject(row.place)
