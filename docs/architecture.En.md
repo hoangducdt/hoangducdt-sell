@@ -82,7 +82,7 @@ mindmap
     get/
       sell-get – download manager: queue, several parts, checked resuming · fetch: one file · queue: the list, retries, limits · torrent: torrents and magnets through one libtorrent child process, session.py · edonkey: eD2k links through its own amuled · media: video / HLS / DASH downloads via yt-dlp · browser, pack: Native Messaging bridge and .crx / .xpi extension packer · tray: system tray icon over D-Bus
     browser/
-      Manifest V3 (the Firefox build is packed as V2) browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
+      Manifest V3, the Firefox build packed as V2, browser extension for Edge, Brave, Firefox: background.js, button.js, rules.js, popup – hands off downloads with cookies/referer, detects HLS/DASH streams, floating media download button, context menus
     night/
       sell-night – night light over the wlr-gamma-control protocol · way: Wayland · colour: temperature to colour table · plan: the schedule
     clip/

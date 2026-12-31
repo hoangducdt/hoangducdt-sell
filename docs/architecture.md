@@ -82,7 +82,7 @@ mindmap
     get/
       sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · torrent: torrent và magnet qua một tiến trình con libtorrent, session.py · edonkey: liên kết eD2k qua một amuled riêng · media: tải video / HLS / DASH qua yt-dlp · browser, pack: cầu Native Messaging và đóng gói tiện ích .crx / .xpi · tray: biểu tượng khay hệ thống qua D-Bus
     browser/
-      tiện ích trình duyệt Manifest V3 (bản Firefox đóng gói theo V2) cho Edge, Brave, Firefox: background.js, button.js, rules.js, popup – chuyển lượt tải kèm cookie/referer, phát hiện luồng HLS/DASH, nút tải trên ảnh/video, menu chuột phải
+      tiện ích trình duyệt Manifest V3, bản Firefox đóng gói theo V2, cho Edge, Brave, Firefox: background.js, button.js, rules.js, popup – chuyển lượt tải kèm cookie/referer, phát hiện luồng HLS/DASH, nút tải trên ảnh/video, menu chuột phải
     night/
       sell-night – ánh sáng đêm: nói giao thức wlr-gamma-control · way: Wayland · colour: nhiệt độ thành bảng màu · plan: lịch
     clip/
