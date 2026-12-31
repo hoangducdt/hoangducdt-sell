@@ -2,6 +2,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../lib/disks.js");
 
+test("disk manager launchers import the Quickshell singleton used on click", () => {
+    for (const file of ["apps/files/PlacesBar.qml", "dashboard/StorageView.qml"]) {
+        const qml = require("node:fs").readFileSync(require.resolve("../modules/" + file), "utf8");
+        assert.match(qml, /^import Quickshell$/m, file);
+        assert.match(qml, /Quickshell\.execDetached\(\[Quickshell\.shellPath\("scripts\/app\.sh"\), "disks"\]\)/, file);
+    }
+});
+
 const M = D.MIB;
 const disk = { path: "/b/sdy", device: "/dev/sdy", id: "by-id-sdy", size: 600 * M, idUUID: "u0", tableType: "gpt" };
 const part = { path: "/b/sdy1", device: "/dev/sdy1", id: "p1", size: 200 * M, idUUID: "u1", idType: "ext4", idLabel: "Mot", hasFilesystem: true, isPartition: true, partTable: "/b/sdy", partFlags: 4, partType: "x", partName: "" };
