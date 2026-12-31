@@ -144,6 +144,15 @@ func TestMagnetResumesAfterTheEngineIsKilledAndEndsWithTheSeedsBytes(t *testing.
 		t.Fatalf("seeding stopped with %v", err)
 	}
 	sameFiles(t, dir, s.Files)
+	made := again.File().Made
+	if len(made) != 3 {
+		t.Error("not every file is marked", made)
+	}
+	for _, m := range made {
+		if st, err := os.Lstat(filepath.Join(dir, m.Name)); err != nil || !m.Same(st) {
+			t.Error("the mark does not fit the finished file", m, err)
+		}
+	}
 	if _, err := os.Stat(filepath.Join(dir, "gói.torrent")); err != nil {
 		t.Fatal("magnet torrent not kept")
 	}
@@ -415,4 +424,35 @@ func TestPeersAreReachedThroughTheProxy(t *testing.T) {
 	}
 	stop()
 	<-done
+}
+
+func TestMarksFollowTheEngineUntilTheEndAndNotTheUserAfterIt(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name+".new"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(filepath.Join(dir, name+".new"), filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("a", "part")
+	put("mine", "skipped")
+	f := fetch.File{Dir: dir, Torrent: &fetch.Torrent{Files: []Entry{{Path: "a"}, {Path: "mine"}, {Path: "none"}}, Want: []bool{true, false, true}}}
+	mark(&f)
+	if len(f.Made) != 1 || f.Made[0].Name != "a" {
+		t.Fatal(f.Made)
+	}
+	put("a", "whole")
+	mark(&f)
+	f.Torrent.Finished = true
+	whole := f.Made[0]
+	if whole != fetch.Mark(dir, "a") {
+		t.Fatal("an unfinished file was not marked again")
+	}
+	put("a", "personal")
+	mark(&f)
+	if len(f.Made) != 1 || f.Made[0] != whole {
+		t.Error("the file of the user was marked as downloaded", f.Made)
+	}
 }

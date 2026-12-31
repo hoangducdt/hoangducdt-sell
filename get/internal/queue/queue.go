@@ -311,7 +311,9 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 	}
 	delete(q.live, id)
 	j := q.find(id)
-	var told *Job
+	var told, leaving *Job
+	erasing := q.erasing[id]
+	delete(q.erasing, id)
 	if j != nil {
 		link := j.URL
 		j.File = task.File()
@@ -333,17 +335,20 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 		case j.State == Running && !q.closing:
 			j.State = Queued
 		}
-		if j.State == Done || j.State == Failed {
+		if erasing {
+			var kept bool
+			if trash, kept = products(j.File); kept {
+				j.State, j.Trouble, j.Detail, j.Ended = Failed, ErrKept.Error(), "", time.Now().UnixMilli()
+			} else {
+				leaving = j
+				q.jobs = slices.DeleteFunc(q.jobs, func(o *Job) bool { return o == j })
+			}
+		} else if j.State == Done || j.State == Failed {
 			c := *j
 			told = &c
 		}
 	} else {
-		f := task.File()
-		q.drop(f)
-		if q.erasing[id] {
-			delete(q.erasing, id)
-			trash, _ = products(f)
-		}
+		q.drop(task.File())
 	}
 	words := q.settings.Words
 	q.trim()
@@ -353,12 +358,28 @@ func (q *Queue) run(ctx context.Context, id int64, task worker) {
 	}
 	q.mu.Unlock()
 	q.touched()
-	if len(trash) > 0 {
-		_ = q.Trash(trash)
+	if leaving != nil {
+		q.leave(leaving, trash)
 	}
 	if told != nil {
 		q.Ended(*told, words)
 	}
+}
+
+func (q *Queue) leave(j *Job, trash []string) {
+	var err error
+	if len(trash) > 0 {
+		err = q.Trash(trash)
+	}
+	q.mu.Lock()
+	if err == nil {
+		q.drop(j.File)
+	} else {
+		j.State, j.Trouble, j.Detail, j.Ended = Failed, ErrTrash.Error(), "", time.Now().UnixMilli()
+		q.jobs = append(q.jobs, j)
+	}
+	q.mu.Unlock()
+	q.touched()
 }
 
 func (q *Queue) trim() {
@@ -562,8 +583,15 @@ func (q *Queue) remove(id int64, files bool) error {
 	}
 	j := q.jobs[i]
 	files = files && (j.State == Done || j.Torrent != nil)
+	if files && q.live[id] != nil {
+		j.State, q.erasing[id] = Paused, true
+		q.halt(j)
+		q.mu.Unlock()
+		q.touched()
+		return nil
+	}
 	var trash []string
-	if files && q.live[id] == nil {
+	if files {
 		var kept bool
 		if trash, kept = products(j.File); kept {
 			q.mu.Unlock()
@@ -583,9 +611,6 @@ func (q *Queue) remove(id int64, files bool) error {
 	}
 	q.jobs = slices.Delete(q.jobs, i, i+1)
 	if q.live[id] != nil {
-		if files {
-			q.erasing[id] = true
-		}
 		q.halt(j)
 	} else {
 		q.drop(j.File)

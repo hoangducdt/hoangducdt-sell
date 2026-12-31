@@ -60,7 +60,7 @@ func products(f fetch.File) ([]string, bool) {
 	}
 	dir := filepath.Clean(f.Dir)
 	if f.Torrent != nil {
-		return torrentProducts(dir, f.Torrent.Files), false
+		return torrentProducts(f)
 	}
 	if len(f.Made) == 0 {
 		name := filepath.Base(f.Name)
@@ -87,68 +87,57 @@ func products(f fetch.File) ([]string, bool) {
 	return out, kept
 }
 
-func torrentProducts(dir string, files []fetch.TorrentFile) []string {
-	own := map[string]map[string]bool{}
+func torrentProducts(f fetch.File) ([]string, bool) {
+	dir := filepath.Clean(f.Dir)
+	made, wanted := map[string]fetch.Made{}, map[string]bool{}
+	for _, m := range f.Made {
+		made[m.Name] = m
+	}
 	var roots []string
-	for _, file := range files {
+	for i, file := range f.Torrent.Files {
 		if file.Pad {
 			continue
 		}
-		rel := filepath.Clean(filepath.FromSlash(file.Path))
-		if rel == "." || filepath.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil
+		if !filepath.IsLocal(file.Path) || filepath.Clean(file.Path) != file.Path {
+			return nil, false
 		}
-		root, _, _ := strings.Cut(rel, string(filepath.Separator))
-		if own[root] == nil {
-			own[root] = map[string]bool{}
+		wanted[file.Path] = i < len(f.Torrent.Want) && f.Torrent.Want[i]
+		if root, _, _ := strings.Cut(file.Path, "/"); !slices.Contains(roots, root) {
 			roots = append(roots, root)
 		}
-		own[root][rel] = true
 	}
 	var out []string
+	kept := false
 	for _, root := range roots {
-		out = append(out, rootProducts(dir, root, own[root])...)
-	}
-	return out
-}
-
-func rootProducts(dir, root string, own map[string]bool) []string {
-	top := filepath.Join(dir, root)
-	st, err := os.Lstat(top)
-	if err != nil {
-		return nil
-	}
-	if st.Mode().IsRegular() {
-		if own[root] {
-			return []string{top}
-		}
-		return nil
-	}
-	if !st.IsDir() {
-		return nil
-	}
-	var mine []string
-	stranger := false
-	filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
+		top := filepath.Join(dir, root)
+		var mine []string
+		stranger := false
+		_ = filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				stranger = true
+				return nil
+			}
+			if d.IsDir() {
+				return nil
+			}
+			rel, _ := filepath.Rel(dir, path)
+			mark, known := made[rel]
+			st, err := d.Info()
+			if known && err == nil && mark.Same(st) {
+				mine = append(mine, path)
+				return nil
+			}
 			stranger = true
+			kept = kept || known || wanted[rel]
 			return nil
-		}
-		if d.IsDir() {
-			return nil
-		}
-		rel, _ := filepath.Rel(dir, path)
-		if own[rel] && d.Type().IsRegular() {
-			mine = append(mine, path)
+		})
+		if stranger || len(mine) == 0 {
+			out = append(out, mine...)
 		} else {
-			stranger = true
+			out = append(out, top)
 		}
-		return nil
-	})
-	if !stranger {
-		return []string{top}
 	}
-	return mine
+	return out, kept
 }
 
 func (q *Queue) After(how string) error {

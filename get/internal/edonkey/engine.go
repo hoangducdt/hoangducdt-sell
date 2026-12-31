@@ -221,9 +221,6 @@ func (e *Engine) Acquire(ctx context.Context, client *http.Client) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !e.reachable() {
-		return ErrProxy
-	}
 	e.shed()
 	if !e.running() {
 		if err := e.start(ctx); err != nil {
@@ -249,6 +246,10 @@ func (e *Engine) reachable() bool {
 func (e *Engine) start(ctx context.Context) error {
 	e.mu.Lock()
 	settings := e.settings
+	if !proxyFits(settings.Proxy) {
+		e.mu.Unlock()
+		return ErrProxy
+	}
 	e.applied, e.alive = settings, true
 	e.mu.Unlock()
 	c, over, err := e.launch(ctx, settings)

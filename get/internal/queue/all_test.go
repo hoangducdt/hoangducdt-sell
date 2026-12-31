@@ -1,6 +1,7 @@
 package queue
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -122,7 +123,8 @@ func TestATorrentFolderWithFilesOfTheUserLosesOnlyItsOwnFiles(t *testing.T) {
 		os.WriteFile(filepath.Join(root, n), nil, 0o600)
 	}
 	files := []fetch.TorrentFile{{Path: "Album/cd1/a.flac"}, {Path: "Album/b.flac"}, {Path: "Album/pad", Pad: true}}
-	f := fetch.File{Dir: dir, Name: "Album", Torrent: &fetch.Torrent{Files: files}}
+	f := fetch.File{Dir: dir, Name: "Album", Torrent: &fetch.Torrent{Files: files, Want: []bool{true, true, false}}}
+	f.Made = []fetch.Made{fetch.Mark(dir, "Album/cd1/a.flac"), fetch.Mark(dir, "Album/b.flac")}
 	if got, kept := products(f); kept || !slices.Equal(got, []string{filepath.Join(root, "b.flac"), filepath.Join(root, "cd1", "a.flac")}) {
 		t.Error(got, kept)
 	}
@@ -135,10 +137,93 @@ func TestATorrentFolderWithFilesOfTheUserLosesOnlyItsOwnFiles(t *testing.T) {
 	if got, _ := products(f); got != nil {
 		t.Error("a linked folder was taken:", got)
 	}
-	single := fetch.File{Dir: dir, Name: "one.iso", Torrent: &fetch.Torrent{Files: []fetch.TorrentFile{{Path: "one.iso"}}}}
-	os.WriteFile(filepath.Join(dir, "one.iso"), nil, 0o600)
-	if got, _ := products(single); !slices.Equal(got, []string{filepath.Join(dir, "one.iso")}) {
+}
+
+func TestATorrentFileTheUserReplacedIsKept(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "one.iso")
+	os.WriteFile(path, []byte("downloaded"), 0o600)
+	f := fetch.File{Dir: dir, Name: "one.iso", Torrent: &fetch.Torrent{Files: []fetch.TorrentFile{{Path: "one.iso"}}, Want: []bool{true}}}
+	if got, kept := products(f); got != nil || !kept {
+		t.Error("a file never marked was taken:", got, kept)
+	}
+	f.Made = []fetch.Made{fetch.Mark(dir, "one.iso")}
+	if got, kept := products(f); kept || !slices.Equal(got, []string{path}) {
+		t.Error(got, kept)
+	}
+	os.WriteFile(path+".new", []byte("personal"), 0o600)
+	os.Rename(path+".new", path)
+	if got, kept := products(f); got != nil || !kept {
+		t.Error("the file of the user was taken:", got, kept)
+	}
+}
+
+func TestAFileNamedLikeASkippedOneOfTheTorrentIsLeftAlone(t *testing.T) {
+	dir := t.TempDir()
+	os.Mkdir(filepath.Join(dir, "Album"), 0o700)
+	for _, n := range []string{"a.flac", "notes.txt"} {
+		os.WriteFile(filepath.Join(dir, "Album", n), []byte(n), 0o600)
+	}
+	f := fetch.File{Dir: dir, Name: "Album", Made: []fetch.Made{fetch.Mark(dir, "Album/a.flac")},
+		Torrent: &fetch.Torrent{Files: []fetch.TorrentFile{{Path: "Album/a.flac"}, {Path: "Album/notes.txt"}}, Want: []bool{true, false}}}
+	if got, kept := products(f); kept || !slices.Equal(got, []string{filepath.Join(dir, "Album", "a.flac")}) {
+		t.Error(got, kept)
+	}
+	f.Torrent.Files[1].Path = "../notes.txt"
+	if got, _ := products(f); got != nil {
+		t.Error("a path outside the folder was followed:", got)
+	}
+}
+
+type seeding struct{ f fetch.File }
+
+func (s seeding) Run(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
+func (s seeding) File() fetch.File              { return s.f }
+func (s seeding) Durable() fetch.File           { return s.f }
+
+func TestErasingARunningTorrentKeepsTheRowWhenItsFilesStay(t *testing.T) {
+	_, _, _, q := setup(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "one.iso")
+	os.WriteFile(path, []byte("downloaded"), 0o600)
+	f := fetch.File{Dir: dir, Name: "one.iso", Made: []fetch.Made{fetch.Mark(dir, "one.iso")},
+		Torrent: &fetch.Torrent{Files: []fetch.TorrentFile{{Path: "one.iso"}}, Want: []bool{true}, Finished: true}}
+	start := func(id int64) {
+		ctx, stop := context.WithCancel(context.Background())
+		q.mu.Lock()
+		q.jobs = append(q.jobs, &Job{ID: id, State: Running, File: f})
+		q.live[id] = &running{task: seeding{f: f}, stop: stop}
+		q.wg.Add(1)
+		q.mu.Unlock()
+		go q.run(ctx, id, seeding{f: f})
+	}
+	trouble := func(id int64) string {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		if j := q.find(id); j != nil && j.State == Failed {
+			return j.Trouble
+		}
+		return ""
+	}
+	start(901)
+	if err := q.Erase(901); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "the row comes back", func() bool { return trouble(901) == "trash" })
+	taken := make(chan []string, 1)
+	q.Trash = func(paths []string) error { taken <- paths; return nil }
+	start(902)
+	_ = q.Erase(902)
+	until(t, "the row goes", func() bool { return state(q, 902) == "" })
+	if got := <-taken; !slices.Equal(got, []string{path}) {
 		t.Error(got)
+	}
+	os.WriteFile(path, []byte("personal"), 0o600)
+	start(903)
+	_ = q.Erase(903)
+	until(t, "the row says why", func() bool { return trouble(903) == "kept" })
+	if len(taken) != 0 {
+		t.Error("the file of the user was taken")
 	}
 }
 
