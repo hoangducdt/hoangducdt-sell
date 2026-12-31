@@ -1,0 +1,39 @@
+[Unit]
+Description=CPU power reading for the person at the machine (Hoang Duc Sell)
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B /usr/lib/hoangducdt/cpu-power
+OpenFile=/sys/class/powercap/intel-rapl\x3a0/energy_uj:zone0:read-only,graceful
+OpenFile=/sys/class/powercap/intel-rapl\x3a1/energy_uj:zone1:read-only,graceful
+OpenFile=/sys/class/powercap/intel-rapl\x3a2/energy_uj:zone2:read-only,graceful
+OpenFile=/sys/class/powercap/intel-rapl\x3a3/energy_uj:zone3:read-only,graceful
+DynamicUser=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+MemoryMax=64M
+TasksMax=4

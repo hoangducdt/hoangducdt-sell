@@ -27,6 +27,7 @@ Item {
         return l === "low" ? Theme.deskColors.m3error : l === "mid" ? Theme.deskColors.m3tertiary : textColor;
     }
     readonly property string gpuName: H.shortGpu(hw.gpuName ?? "")
+    readonly property bool cpuWatts: hw.cpuPower >= 0 || hw.cpuCounter === true
     readonly property string cpuName: H.shortCpu(hw.cpuName ?? "")
 
     readonly property bool showA: has("gpu")
@@ -127,8 +128,8 @@ Item {
                 visible: root.showC
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuUse); unit: "%"; accent: root.cpuColor }
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuTemp); unit: "°C"; accent: root.cpuColor }
-                HudTile { visible: root.hw.cpuPower >= 0; u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.cpuColor }
-                HudTile { u: root.u; cols: root.hw.cpuPower >= 0 ? 82 : 111; rows: 16; value: root.cpuName + " "; accent: root.cpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: false }
+                HudTile { visible: root.cpuWatts; u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.cpuColor }
+                HudTile { u: root.u; cols: root.cpuWatts ? 82 : 111; rows: 16; value: root.cpuName + " "; accent: root.cpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: false }
             }
             Row {
                 visible: root.showN
@@ -185,7 +186,7 @@ Item {
                     HudTile { visible: grp.modelData === "vram"; u: root.u; cols: 66; value: root.t.vram || "–"; unit: "VRAM"; size: 80; bold: false; accent: root.gpuColor; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 28; value: root.n(root.hw.cpuUse); unit: "%"; accent: root.gpuColor }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 34; value: root.n(root.hw.cpuTemp); unit: "°C"; accent: root.gpuColor }
-                    HudTile { visible: grp.modelData === "cpu" && root.hw.cpuPower >= 0; u: root.u; cols: 30; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.gpuColor }
+                    HudTile { visible: grp.modelData === "cpu" && root.cpuWatts; u: root.u; cols: 30; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.gpuColor }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 62; value: root.cpuName + " "; accent: root.gpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "ram"; u: root.u; cols: 66; value: root.t.ram || "–"; unit: "RAM"; size: 80; bold: false; accent: root.gpuColor; rightLine: !grp.last }
                     Item {

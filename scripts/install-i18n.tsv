@@ -50,6 +50,9 @@ Gỡ OneDrive (giữ đăng nhập và dữ liệu)	Removing OneDrive (the sign-
 đã bật nhưng chưa chạy được — Cài đặt › Ổ mạng & đám mây cho biết lý do	turned on but not running — Settings › Network & cloud drives says why	已启用但未能运行——设置 › 网络与云盘 会说明原因
 chưa bật được dịch vụ — bật trong Cài đặt › Ổ mạng & đám mây	could not turn the service on — turn it on in Settings › Network & cloud drives	无法启用服务——请在设置 › 网络与云盘中开启
 Gỡ quy tắc udev đèn bàn phím của shell — cần sudo	Removing the shell's keyboard-LED udev rule — needs sudo	移除 shell 的键盘指示灯 udev 规则——需要 sudo
+Dịch vụ đo công suất CPU cho Game HUD	CPU power reading for the Game HUD	Game HUD 的 CPU 功耗测量服务
+Gỡ dịch vụ đo công suất CPU — cần sudo	Removing the CPU power reading — needs sudo	移除 CPU 功耗测量服务 — 需要 sudo
+Chưa cài được dịch vụ đo công suất CPU: chạy lại install.sh	Could not install the CPU power reading: run install.sh again	未能安装 CPU 功耗测量服务：请重新运行 install.sh
 Đèn khoá phím chỉ theo niri (quy tắc udev)	Lock-key LEDs follow niri only (udev rule)	锁定键指示灯仅跟随 niri（udev 规则）
 Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh	Could not install the keyboard-LED udev rule: %1 — run install.sh again	未能安装键盘指示灯 udev 规则：%1——请重新运行 install.sh
 %1: %2	%1: %2	%1：%2

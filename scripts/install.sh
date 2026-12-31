@@ -71,7 +71,7 @@ FOX_PREF_SRC="$repo/packages/firefox/hoangducdt-sell.js" FOX_PREF="$FOX_APP/defa
 
 case "$MODE" in
 list)
-    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE"; echo "$FOX_XPI"; echo "$FOX_PREF" ;; *) group_pkgs "$LIST" ;; esac
+    case "$LIST" in required) pkgs ;; groups) groups ;; system) for h in "${HELPERS[@]}"; do IFS=: read -r _ d _ <<< "$h"; echo "$d"; done; echo "$LEDRULE"; bash "$repo/scripts/cpu-power.sh" list; echo "$FOX_XPI"; echo "$FOX_PREF" ;; *) group_pkgs "$LIST" ;; esac
     exit 0 ;;
 esac
 
@@ -183,6 +183,10 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Gỡ quy tắc udev đèn bàn phím của shell — cần sudo")"
         run sudo rm -f -- "$LEDRULE" && run sudo udevadm control --reload 2>/dev/null
     fi
+    if [ -e "$sys/usr/lib/hoangducdt/cpu-power" ]; then
+        say "$(t "Gỡ dịch vụ đo công suất CPU — cần sudo")"
+        run sudo env SELL_SYSROOT="$sys" bash "$repo/scripts/cpu-power.sh" remove || true
+    fi
     if [ -e "$FOX_XPI" ]; then
         say "$(t "Gỡ tiện ích tải xuống khỏi Firefox — cần sudo")"
         run sudo rm -f -- "$FOX_XPI"
@@ -224,6 +228,8 @@ helpers_stale() {
 }
 LED_DO=0
 if [ "$LINK_ONLY" = 0 ] && ! cmp -s "$repo/$LEDRULE_SRC" "$LEDRULE"; then LED_DO=1; total=$((total + 1)); fi
+POWER_DO=0
+if [ "$LINK_ONLY" = 0 ]; then case "$(bash "$repo/scripts/cpu-power.sh" status 2>/dev/null)" in missing | old) POWER_DO=1; total=$((total + 1)) ;; esac; fi
 FOX_DO=0
 if [ -d "$FOX_APP" ]; then FOX_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
@@ -305,6 +311,12 @@ if [ "$LED_DO" = 1 ]; then
     else
         LED_FAIL="$LEDRULE"
     fi
+fi
+
+POWER_FAIL=""
+if [ "$POWER_DO" = 1 ]; then
+    progress "$(t "Dịch vụ đo công suất CPU cho Game HUD")"
+    run sudo env SELL_SYSROOT="$SYSROOT" bash "$repo/scripts/cpu-power.sh" install || POWER_FAIL=1
 fi
 
 OD_WARN=""
@@ -428,6 +440,7 @@ rc=0
 if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %1 — cài tay rồi chạy lại install.sh" "${REQ_MISSING[*]}")" >&2; rc=1; fi
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+if [ -n "$POWER_FAIL" ]; then echo; echo "!! $(t "Chưa cài được dịch vụ đo công suất CPU: chạy lại install.sh")" >&2; rc=1; fi
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
 if [ -n "$FOX_FAIL" ]; then echo; echo "!! $(t "Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại install.sh" "$FOX_FAIL")" >&2; rc=1; fi
 if [ -n "$OD_WARN" ]; then echo; echo "!! $(t "%1: %2" "$od_names" "$OD_WARN")" >&2; rc=1; fi

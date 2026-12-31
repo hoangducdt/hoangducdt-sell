@@ -31,7 +31,7 @@ Singleton {
         const cpuUse = quick && SysInfo.fastCpu >= 0 ? SysInfo.fastCpu : SysInfo.cpu, cpuTemp = quick && SysInfo.fastCpuTemp > 0 ? SysInfo.fastCpuTemp : SysInfo.cpuTemp;
         return { gpuUse: g ? g.usage * 100 : -1, gpuTemp: g && g.temp > 0 ? g.temp : -1, gpuPower: g && g.power >= 0 ? g.power : -1,
                  vramUsed: g && g.memTotal > 0 ? g.memUsed : -1, vramTotal: g && g.memTotal > 0 ? g.memTotal : -1,
-                 cpuUse: SysInfo.users > 0 ? cpuUse * 100 : -1, cpuTemp: cpuTemp, cpuPower: SysInfo.cpuPower,
+                 cpuUse: SysInfo.users > 0 ? cpuUse * 100 : -1, cpuTemp: cpuTemp, cpuPower: SysInfo.cpuPower, cpuCounter: CpuPower.counter,
                  ramUsed: m.total > 0 ? m.used / 1048576 : -1, ramTotal: m.total > 0 ? m.total / 1048576 : -1, gpuName: g ? g.name : "",
                  cpuName: (/^model name\s*:\s*(.+)$/m.exec(cpuinfo.text()) ?? ["", ""])[1],
                  gpuVendor: H.vendorOf(g ? g.name : "") || (SysInfo.probe?.nvidia ? "nvidia" : SysInfo.probe?.amd ? "amd" : SysInfo.probe?.intel ? "intel" : ""),

@@ -225,6 +225,19 @@ ColumnLayout {
             Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
         }
         SettingRow {
+            visible: CpuPower.counter
+            icon: "bolt"; title: I18n.tr("Công suất CPU")
+            description: CpuPower.error ? I18n.tr("Chưa cài được: %1").arg(CpuPower.error)
+                : CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
+                : CpuPower.state === "old" ? I18n.tr("Dịch vụ đo có bản mới, cập nhật cần mật khẩu")
+                : I18n.tr("Cần cài một dịch vụ đo nhỏ, hỏi mật khẩu một lần.")
+            Chip {
+                visible: CpuPower.state !== "ok"
+                text: CpuPower.installing ? I18n.tr("Đang cài…") : CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài"); icon: "download"
+                onClicked: CpuPower.install()
+            }
+        }
+        SettingRow {
             icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Trình duyệt, trình soạn thảo… Game chống gian lận khó tính thì thêm launch option SELL_FPS_DISABLE=1 %command% để lớp đo không vào game chút nào")
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
