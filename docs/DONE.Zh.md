@@ -539,6 +539,7 @@
 - [x] `4.38` 第 12 次审计修复——shell + 共同工作：HIGH 6、MEDIUM 27（显示页、窗口规则、OneDrive、手柄、预设、外部修改的配置、听写、防火墙、git-guard…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
 - [x] `4.38.1` `LOW` 第 12 次审计修复——LOW：25 行，`R2#9` 按用户决定保持不变；状态栏不再每 5 秒重建单元，登录页只播放一个预览视频（2026-12-25） → `docs/4.38.1-audit12-low.Zh.md`
 - [x] `4.43` `HIGH` v1.0.5 之前的四方审查：A 组所有条目已完成（sell + dot，有测试）；B、C 组 8 个编号描述丢失而未做，4 项遗留工作移至 `4.44`（2026-12-31）→ `docs/4.43-review-v105.Zh.md`
+- [x] `4.44` v1.0.5 审查的遗留事项：仪表盘标签页首次打开时构建、按路径限制 cookie、写到一半的标记（2026-12-31；测试 + 测量）→ `docs/4.44-review-leftovers.Zh.md`
 - [x] `4.42` `HIGH` 修复仓库工具：`comments.js` 卡死并破坏代码、git-guard 启用其他仓库的 hook、Windows clone 中 hook 损坏（2026-12-27，有测试）→ `docs/4.42-repo-tool-fixes.Zh.md`
 - [x] `4.41` 多 agent 讨论室（`scripts/agent-room`）与多个会话协作的规则（2026-12-27，有测试）→ `docs/4.41-agent-room.Zh.md`
 - [x] `4.40` 第 14 次审计修复——外壳的 Docker 部分：CRITICAL 1、HIGH 6、MEDIUM 19（恢复 / 备份、自动更新、compose 组合、Docker 自动化、日志、root 辅助程序、CI“Quickshell next”…）（2026-12-25，有测试）→ `docs/4.40-audit14-fixes.Zh.md`
@@ -561,6 +562,7 @@
 - [x] `6.174` Sell 文本编辑器的大型工具：18 种编码、在文件和文件夹中查找 / 替换、行 / 列编辑、高亮、折叠、宏、比较、十六进制（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174-text-editor.Zh.md`、`docs/6.174.3-text-editor-tools.Zh.md`
 - [x] `6.174.8` 文本编辑器完整菜单：菜单栏、右键、293 个命令、52 种编码、75 种语言、在文件夹中替换、自定义快捷键（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.8-text-editor-full.Zh.md`
 - [x] `6.175` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp`（2026-12-31；测试 + 只含必需软件包的 Arch 容器） → `docs/6.175-drop-replaced-packages.Zh.md`
+- [x] `6.142` 平铺 / 其他工作区窗口的预览画面，使用 `grim -T` 截取（2026-12-31；测试 + 隐藏的 niri）→ `docs/6.142-window-capture-wait.Zh.md`
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`

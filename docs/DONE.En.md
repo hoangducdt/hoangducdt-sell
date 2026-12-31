@@ -539,6 +539,7 @@
 - [x] `4.38` Audit 12 fixes — shell + shared work: HIGH 6, MEDIUM 27 (Display page, window rules, OneDrive, gamepad, presets, config edited from outside, dictation, firewall, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.En.md`
 - [x] `4.38.1` `LOW` Audit 12 fixes — LOW: 25 rows, `R2#9` kept by the user’s decision; the bar no longer rebuilds its cells every 5 seconds, the Login page plays a single preview video (2026-12-25) → `docs/4.38.1-audit12-low.En.md`
 - [x] `4.43` `HIGH` Four-party review before v1.0.5: every group A item done (sell + dot, with tests); 8 group B and C codes lost their description and were not done, 4 leftovers moved to `4.44` (2026-12-31) → `docs/4.43-review-v105.En.md`
+- [x] `4.44` Leftovers of the v1.0.5 review: Dashboard tabs built on first open, cookies by path, half-written mark (2026-12-31; tests + measurements) → `docs/4.44-review-leftovers.En.md`
 - [x] `4.42` `HIGH` Repo tool fixes: `comments.js` hung and corrupted code, git-guard switched on another repo's hooks, hooks broken in a Windows clone (2026-12-27, with tests) → `docs/4.42-repo-tool-fixes.En.md`
 - [x] `4.41` Discussion room for several agents (`scripts/agent-room`) and rules for several sessions on one job (2026-12-27, with tests) → `docs/4.41-agent-room.En.md`
 - [x] `4.40` Audit 14 fixes — the shell's Docker part: CRITICAL 1, HIGH 6, MEDIUM 19 (restore / backup, automatic update, compose stacks, Docker automation, logs, root helpers, the "Quickshell next" CI…) (2026-12-25, with tests) → `docs/4.40-audit14-fixes.En.md`
@@ -561,6 +562,7 @@
 - [x] `6.174` Sell's text editor, the large tools: 18 encodings, find / replace in files and folders, line / column edits, highlighting, folding, macros, comparing, hex (2026-12-28; tests + nested niri) → `docs/6.174-text-editor.En.md`, `docs/6.174.3-text-editor-tools.En.md`
 - [x] `6.174.8` Text editor with full menus: menu bar, right click, 293 commands, 52 encodings, 75 languages, replace in a folder, own shortcuts (2026-12-28; tests + nested niri) → `docs/6.174.8-text-editor-full.En.md`
 - [x] `6.175` Drop the packages Sell already replaces: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` (2026-12-31; tests + an Arch container with only the required packages) → `docs/6.175-drop-replaced-packages.En.md`
+- [x] `6.142` Previews for tiled / other-workspace windows, captured with `grim -T` (2026-12-31; tests + hidden niri) → `docs/6.142-window-capture-wait.En.md`
 - [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
 - [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`
 - [x] `6.178` Performance view extended: GPU and VRAM per process, grouping by app, one hour of history, background recording (2026-12-28; tests + measurements + nested niri, AMD / Intel cards not tried) → `docs/6.178-performance-view.En.md`

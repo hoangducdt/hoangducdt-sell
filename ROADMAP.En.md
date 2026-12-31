@@ -40,12 +40,9 @@
 - [ ] `6.171` `MEDIUM` Sell's file manager: browsing, cloud drives, file chooser, archives (after `6.170`) → `docs/6.171-file-manager.En.md`
 - [ ] `6.175.1` `MEDIUM` Prebuilt `-bin` package for the AUR: waiting for the first release → `docs/6.175.1-prebuilt-bin.En.md`
 - [ ] `6.179` `MEDIUM` Sell's download manager as the replacement for `ghost-downloader-git`: every sub-item is built; still to try: a real signed-in browser account and the public eD2k network → `docs/6.179-download-manager.En.md`
-- [ ] `6.142` `LOW` Previews for tiled / other-workspace windows — waiting for a niri release with window capture + Quickshell support (checked 2026-12-17) → `docs/6.142-window-capture-wait.En.md`
 - [ ] `6.172` `LOW` Sell's own login manager (security review done, waiting for a trial on a real computer, service + Quickshell greeter, fast user switching) sharing the lock screen's code; no third party, SDDM goes once it is done → `docs/6.172-greeter.En.md`
 
 ## 5. Audit fixes
-
-- [ ] `4.44` `LOW` Leftovers of the v1.0.5 review: load Performance tabs one by one, bandwidth limiters, failed-recording notice, partial stamp → `docs/4.44-review-leftovers.En.md`
 
 ## 6. Optimization & pre-release verification
 

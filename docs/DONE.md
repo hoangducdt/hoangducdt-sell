@@ -539,6 +539,7 @@
 - [x] `4.38` Sửa lỗi audit lần 12 — shell + việc chung: HIGH 6, MEDIUM 27 (trang Màn hình, luật cửa sổ, OneDrive, tay cầm, preset, cấu hình sửa từ ngoài, đọc chính tả, tường lửa, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
 - [x] `4.38.1` `LOW` Sửa lỗi audit lần 12 — LOW: 25 dòng, `R2#9` giữ nguyên theo quyết định của người dùng; thanh bar không dựng lại ô mỗi 5 giây, trang Đăng nhập chỉ phát một video xem trước (2026-12-25) → `docs/4.38.1-audit12-low.md`
 - [x] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5: xong mọi mục nhóm A (sell + dot, có test); 8 mã nhóm B, C mất mô tả nên không làm, 4 việc còn lại sang `4.44` (2026-12-31) → `docs/4.43-review-v105.md`
+- [x] `4.44` Việc còn lại của đợt rà soát v1.0.5: nạp tab Bảng điều khiển khi mở, cookie theo đường dẫn, dấu ghi dở (2026-12-31; test + đo) → `docs/4.44-review-leftovers.md`
 - [x] `4.42` `HIGH` Sửa lỗi công cụ của repo: `comments.js` treo và làm hỏng mã, git-guard bật hook của repo khác, clone trên Windows hỏng hook (2026-12-27, có test) → `docs/4.42-repo-tool-fixes.md`
 - [x] `4.41` Phòng thảo luận nhiều agent (`scripts/agent-room`) và quy tắc nhiều phiên cùng làm một việc (2026-12-27, có test) → `docs/4.41-agent-room.md`
 - [x] `4.40` Sửa lỗi audit lần 14 — phần Docker của shell: CRITICAL 1, HIGH 6, MEDIUM 19 (khôi phục / sao lưu, tự cập nhật, bộ compose, Docker tự động, nhật ký, helper root, CI "Quickshell next"…) (2026-12-25, có test) → `docs/4.40-audit14-fixes.md`
@@ -561,6 +562,7 @@
 - [x] `6.174` Trình soạn thảo của Sell, các công cụ lớn: 18 bảng mã, tìm / thay trong tệp và thư mục, sửa dòng / cột, tô màu, gập khối, macro, so sánh, hex (2026-12-28; test + niri lồng) → `docs/6.174-text-editor.md`, `docs/6.174.3-text-editor-tools.md`
 - [x] `6.174.8` Trình soạn thảo đủ menu: thanh menu, chuột phải, 293 lệnh, 52 bảng mã, 75 ngôn ngữ, thay trong thư mục, phím tự đặt (2026-12-28; test + niri lồng) → `docs/6.174.8-text-editor-full.md`
 - [x] `6.175` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` (2026-12-31; test + container Arch chỉ có gói bắt buộc) → `docs/6.175-drop-replaced-packages.md`
+- [x] `6.142` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác, chụp bằng `grim -T` (2026-12-31; test + niri ẩn) → `docs/6.142-window-capture-wait.md`
 - [x] `6.176` Trình phát video và nhạc của Sell: phụ đề, rãnh tiếng, nhớ vị trí, MPRIS (2026-12-28; test + đo + niri lồng, chưa nghe tiếng thật) → `docs/6.176-media-player.md`
 - [x] `6.177` Trình xem PDF của Sell: đọc trong hộp cát, tìm không dấu, chép, mục lục, in, tệp có mật khẩu (2026-12-28; test + đo + niri lồng, chưa in thật) → `docs/6.177-pdf-viewer.md`
 - [x] `6.178` Mở rộng màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ, ghi nền (2026-12-28; test + đo + niri lồng, chưa thử card AMD / Intel) → `docs/6.178-performance-view.md`

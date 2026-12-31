@@ -40,12 +40,9 @@
 - [ ] `6.171` `MEDIUM` Sell 的文件管理器：浏览文件、云盘、文件选择框、压缩包（在 `6.170` 之后） → `docs/6.171-file-manager.Zh.md`
 - [ ] `6.175.1` `MEDIUM` AUR 预编译 `-bin` 软件包：等待首次发布 → `docs/6.175.1-prebuilt-bin.Zh.md`
 - [ ] `6.179` `MEDIUM` Sell 的下载管理器，用于取代 `ghost-downloader-git`：所有子项均已完成；尚需用真实浏览器登录账号和公共 eD2k 网络测试 → `docs/6.179-download-manager.Zh.md`
-- [ ] `6.142` `LOW` 平铺 / 其他工作区窗口的预览画面——等待 niri 发布窗口截图 + Quickshell 支持（2026-12-17 检查）→ `docs/6.142-window-capture-wait.Zh.md`
 - [ ] `6.172` `LOW` Sell 自己的登录管理器（安全审查已完成，等待实体机试验，服务 + Quickshell 欢迎程序，快速切换用户），与锁屏共用代码；不使用第三方，完成后移除 SDDM → `docs/6.172-greeter.Zh.md`
 
 ## 5. 审计修复
-
-- [ ] `4.44` `LOW` v1.0.5 审查的遗留工作：逐个加载性能标签页、带宽限制器、录屏失败提示、未写完的 stamp → `docs/4.44-review-leftovers.Zh.md`
 
 ## 6. 优化与发布前审核
 
