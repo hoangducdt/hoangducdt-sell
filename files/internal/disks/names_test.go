@@ -50,3 +50,21 @@ func TestAnUnclearIdIsUsedWhenThereIsNoOther(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestALabelTwoPartitionsShareIsNotOffered(t *testing.T) {
+	a := &Block{Device: "/dev/sdb1", IdUUID: "u-1", IdLabel: "Data", PartName: "Linux"}
+	b := &Block{Device: "/dev/sdc1", IdUUID: "u-2", IdLabel: "Data", PartName: "Linux"}
+	c := &Block{Device: "/dev/sdd1", IdUUID: "u-3", IdLabel: "Phim", PartName: "Rieng"}
+	for _, x := range []*Block{a, b, c} {
+		x.Names = namesOf(x, nil)
+	}
+	dropShared(map[string]*Block{"/a": a, "/b": b, "/c": c})
+	for _, x := range []*Block{a, b} {
+		if sourceOf(x, "label") != "" || sourceOf(x, "partlabel") != "" || sourceOf(x, "uuid") == "" {
+			t.Error(x.Device, x.Names)
+		}
+	}
+	if sourceOf(c, "label") != "LABEL=Phim" || sourceOf(c, "partlabel") != "PARTLABEL=Rieng" {
+		t.Error(c.Names)
+	}
+}

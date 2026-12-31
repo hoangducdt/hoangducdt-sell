@@ -2,6 +2,7 @@ package disks
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -23,6 +24,20 @@ func namesOf(b *Block, links []string) []Name {
 	}
 	add("device", "", b.Device)
 	return out
+}
+
+func dropShared(blocks map[string]*Block) {
+	seen := map[string]int{}
+	for _, b := range blocks {
+		for _, n := range b.Names {
+			if n.By == "label" || n.By == "partlabel" {
+				seen[n.Source]++
+			}
+		}
+	}
+	for _, b := range blocks {
+		b.Names = slices.DeleteFunc(b.Names, func(n Name) bool { return seen[n.Source] > 1 })
+	}
 }
 
 func clearest(links []string, folder string) string {
