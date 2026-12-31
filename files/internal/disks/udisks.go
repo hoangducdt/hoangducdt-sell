@@ -41,6 +41,7 @@ func (c *Client) Snapshot() (*Snapshot, error) {
 	snap.Only = c.onlyEnv
 	mounts, _ := os.ReadFile("/proc/mounts")
 	swaps, _ := os.ReadFile("/proc/swaps")
+	markBootable(snap)
 	MarkProtected(snap, string(mounts), string(swaps), ReadSysSlaves())
 	return snap, nil
 }
@@ -289,9 +290,38 @@ func (c *Client) DeletePartition(objPath string, g Guard) error {
 	return c.at(objPath).Call("org.freedesktop.UDisks2.Partition.Delete", 0, opts).Err
 }
 
-func (c *Client) EditPartition(objPath string, name, partType *string, flags *uint64, label *string, g Guard) error {
-	if _, _, err := c.guardedBlock(objPath, g); err != nil {
+var bootBits = map[string]uint64{"dos": 1 << 7, "gpt": 1 << 2}
+
+func isBootable(table string, flags uint64) bool { return flags&bootBits[table] != 0 }
+
+func bootFlags(table string, flags uint64, boot bool) (uint64, error) {
+	bit, ok := bootBits[table]
+	if !ok {
+		return flags, ErrUnsupported
+	}
+	if boot {
+		return flags | bit, nil
+	}
+	return flags &^ bit, nil
+}
+
+func tableOf(snap *Snapshot, b *Block) string {
+	if t := snap.Blocks[b.PartTable]; t != nil {
+		return t.TableType
+	}
+	return ""
+}
+
+func (c *Client) EditPartition(objPath string, name, partType *string, boot *bool, label *string, g Guard) error {
+	snap, b, err := c.guardedBlock(objPath, g)
+	if err != nil {
 		return err
+	}
+	flags := b.PartFlags
+	if boot != nil {
+		if flags, err = bootFlags(tableOf(snap, b), b.PartFlags, *boot); err != nil {
+			return err
+		}
 	}
 	obj := c.conn.Object(udisksBus, dbus.ObjectPath(objPath))
 	if name != nil {
@@ -304,8 +334,8 @@ func (c *Client) EditPartition(objPath string, name, partType *string, flags *ui
 			return err
 		}
 	}
-	if flags != nil {
-		if err := obj.Call("org.freedesktop.UDisks2.Partition.SetFlags", 0, *flags, emptyOpts()).Err; err != nil {
+	if flags != b.PartFlags {
+		if err := obj.Call("org.freedesktop.UDisks2.Partition.SetFlags", 0, flags, emptyOpts()).Err; err != nil {
 			return err
 		}
 	}

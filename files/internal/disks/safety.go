@@ -139,6 +139,12 @@ func ReadSysSlaves() map[string][]string {
 	return out
 }
 
+func markBootable(snap *Snapshot) {
+	for _, b := range snap.Blocks {
+		b.Bootable = b.IsPartition && isBootable(tableOf(snap, b), b.PartFlags)
+	}
+}
+
 func MarkProtected(snap *Snapshot, mountsText, swapsText string, slaves map[string][]string) {
 	if snap == nil {
 		return

@@ -634,3 +634,30 @@ func TestCopyingLeavesWhatWasPutInPlaceMeanwhile(t *testing.T) {
 		}
 	}
 }
+
+func TestASlowLimitIsNotTakenForASilentServer(t *testing.T) {
+	o := &origin{data: random(256<<10, 15), ranges: true}
+	link, dir := setup(t, o)
+	b := &Bucket{}
+	b.SetRate(256 << 10)
+	k := NewTask(File{URL: link, Dir: dir}, NewClient(), b, Tuning{Parts: 1, Stall: 60 * time.Millisecond, Backoff: time.Millisecond, Tries: 1}, func() {})
+	if err := k.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestANewSpeedLimitWakesTheOneWaiting(t *testing.T) {
+	b := &Bucket{}
+	b.SetRate(1)
+	if err := b.Wait(context.Background(), 60); err != nil {
+		t.Fatal(err)
+	}
+	begun := time.Now()
+	time.AfterFunc(50*time.Millisecond, func() { b.SetRate(0) })
+	if err := b.Wait(context.Background(), 60); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(begun); took > 5*time.Second {
+		t.Fatal(took)
+	}
+}
