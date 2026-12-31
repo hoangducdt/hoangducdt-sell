@@ -522,7 +522,7 @@ const handlers = {
     status(e) { const s = JSON.parse(e.data); state[s.who] = s; busy(); count(); },
     room() { box.dataset.room = ""; connect(id); },
 };
-const QUIET = 50000;
+const QUIET = 20000;
 let watch = 0, tries = 0;
 function later(ms) { clearTimeout(watch); watch = setTimeout(listen, ms); }
 function again() { if (id && live?.readyState === 2) listen(); }

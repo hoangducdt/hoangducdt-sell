@@ -142,7 +142,7 @@ function createServer({ root, wake = true, pollMs = 5000, token = "", waker = {}
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
         res.write(`retry: 1500\nevent: init\ndata: ${JSON.stringify(snapshot(r))}\n\n`);
         r.clients.add(res);
-        const beat = setInterval(() => res.write("event: beat\ndata: 1\n\n"), 20000);
+        const beat = setInterval(() => res.write("event: beat\ndata: 1\n\n"), 2000);
         res.on("close", () => { clearInterval(beat); r.clients.delete(res); });
     }
 

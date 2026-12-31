@@ -1,5 +1,5 @@
 "use strict";
-const fs = require("node:fs"), path = require("node:path"), { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs"), path = require("node:path"), { spawn, execFile } = require("node:child_process");
 const { messages, wakes, post } = require("./room.js");
 
 const SKIP = "KHÔNG CÓ MỤC CHỜ";
@@ -92,11 +92,11 @@ function blockedUntil(usage, party) {
     return Math.max(0, ...blocked.filter(b => group.test(b.group ?? "")).map(b => b.resetsAt || 1));
 }
 
-const quota = party => blockedUntil(parse(spawnSync(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }).stdout ?? ""), party);
+const quota = party => new Promise(ok => execFile(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }, (_, out) => ok(blockedUntil(parse(out ?? ""), party))));
 
 class Waker {
     constructor(dir, cfg, onStatus, options = {}) {
-        Object.assign(this, { dir, onStatus, state: {}, status: {}, quota: options.quota ?? quota, retryMs: options.retryMs ?? 600000, settleMs: options.settleMs ?? 3000, running: new Map(), timers: new Map(), closed: false });
+        Object.assign(this, { dir, onStatus, state: {}, status: {}, quota: options.quota ?? quota, retryMs: options.retryMs ?? 600000, settleMs: options.settleMs ?? 3000, running: new Map(), asking: new Set(), timers: new Map(), closed: false });
         fs.mkdirSync(path.join(dir, "phien"), { recursive: true });
         this.use(cfg);
     }
@@ -136,14 +136,14 @@ class Waker {
     check() { if (!this.closed) for (const who of this.own) this.arm(who, this.settleMs); }
 
     arm(who, ms) {
-        if (this.closed || this.running.has(who) || this.timers.has(who)) return;
+        if (this.closed || this.running.has(who) || this.asking.has(who) || this.timers.has(who)) return;
         this.timers.set(who, setTimeout(() => { this.timers.delete(who); this.turn(who).catch(e => { this.running.delete(who); this.set(who, "error", e.message); this.arm(who, this.retryMs); }); }, ms));
     }
 
     async turn(who) {
         const s = this.state[who], party = this.cfg.parties[who];
         const fresh = messages(this.dir, s.seen), need = fresh.filter(m => wakes(m, who, this.names));
-        if (!need.length || this.running.has(who)) return;
+        if (!need.length || this.running.has(who) || this.asking.has(who)) return;
         const now = Date.now();
         s.calls = s.calls.filter(t => now - t < HOUR_MS);
         if (s.calls.length >= this.cfg.maxTurnsPerHour) {
@@ -151,7 +151,11 @@ class Waker {
             this.set(who, "limit", `phòng đã gọi ${this.cfg.maxTurnsPerHour} lần trong một giờ, gọi lại lúc ${clock(free)}`);
             return this.arm(who, free - now + 1000);
         }
-        const until = this.quota(party);
+        this.asking.add(who);
+        let until;
+        try { until = await this.quota(party); } finally { this.asking.delete(who); }
+        if (this.closed) return;
+        if (this.state[who] !== s) return this.own.includes(who) ? this.arm(who, this.settleMs) : undefined;
         if (until) {
             const ms = until > now ? Math.min(this.retryMs, until - now + 30000) : this.retryMs;
             this.set(who, "limit", `hết hạn mức, gọi lại lúc ${clock(now + ms)}`);

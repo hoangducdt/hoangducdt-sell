@@ -462,7 +462,7 @@ test("the page opens a cut or silent connection again by itself, keeping the dra
     pass(1500);
     assert.equal(made.length, 2, "a source the browser closed for good is replaced");
     made[1].on.init({ data: "{}" });
-    for (let i = 0; i < 4; i++) { pass(20000); made[1].on.beat({}); }
+    for (let i = 0; i < 40; i++) { pass(2000); made[1].on.beat({}); }
     assert.equal(made.length, 2, "beats keep it");
     pass(60000);
     assert.ok(made.length > 2, "silence means a dead connection");
@@ -470,5 +470,18 @@ test("the page opens a cut or silent connection again by itself, keeping the dra
     assert.equal(made.length, n + 1, "back on the tab: at once");
     made.at(-1).readyState = 1; page2.again();
     assert.equal(made.length, n + 1, "an open one is left alone");
-    assert.match(fs.readFileSync(path.join(path.dirname(TOOL), "server.js"), "utf8"), /event: beat\\ndata: 1\\n\\n"\), 20000/);
+    assert.match(fs.readFileSync(path.join(path.dirname(TOOL), "server.js"), "utf8"), /event: beat\\ndata: 1\\n\\n"\), 2000\)/, "Firefox closes a connection that stays silent for 5 seconds after a network change");
+});
+
+test("asking for the quota does not stop the server, and never starts a party twice", async t => {
+    const { base, dir } = room(t), { cfg } = fakes(base, dir, { codex: "x" }); let asked = 0, free;
+    R.post(dir, "lam", "@codex xem giúp");
+    const w = waker(t, dir, cfg, { quota: () => { asked++; return new Promise(ok => { free = () => ok(Date.now() + 9e5); }); } });
+    w.check();
+    await until("hỏi hạn mức", () => asked);
+    for (let i = 0; i < 5; i++) { w.check(); await new Promise(ok => setTimeout(ok, 10)); }
+    assert.equal(asked, 1);
+    free();
+    await until("báo hết hạn mức", () => w.status.codex.state === "limit");
+    assert.doesNotMatch(fs.readFileSync(path.join(path.dirname(TOOL), "agents.js"), "utf8"), /spawnSync/);
 });
