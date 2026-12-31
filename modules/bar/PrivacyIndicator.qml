@@ -12,6 +12,8 @@ BarChip {
     icon: s?.icon ?? "mic"
     text: !s ? "" : s.apps.length ? s.apps.map(a => a === "?" ? I18n.tr("ứng dụng không rõ") : a).join(", ") : s.kind === "screen" ? I18n.tr("Đang chia sẻ màn hình") : ""
     active: true
+    trailing: s && Privacy.usage?.mic?.length > 0 ? bars : null
+    Component { id: bars; MicBars { color: chip.foreground } }
     color: s?.kind === "mic" || s?.kind === "location" ? Theme.colors.m3tertiary : Theme.colors.m3error
     onClicked: {
         if (s?.kind !== "screen") return;
