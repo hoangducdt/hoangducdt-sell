@@ -54,4 +54,6 @@ check "kill -9 of the helper closes the session" "$(pgrep -u an -x sleep)$(sessi
 
 printf 'AutoLoginUser=an\nAutoLoginSession=idle\n' > /etc/sell-login.conf
 /usr/bin/systemctl start sell-login-autologin 2>/dev/null; check "automatic sign-in cannot be asked for" "$(session_of an)" ""
+rm -f /etc/sell-login.conf
+echo an:mk-an | chpasswd
 exit "$bad"
