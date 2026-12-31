@@ -115,11 +115,14 @@ Singleton {
 
     readonly property string windowPids: Niri.windows.map(w => w.pid).filter((p, i, a) => p > 0 && a.indexOf(p) === i).sort().join(" ")
     property bool x11: false
-    onWindowPidsChanged: findX11.running = true
+    property string askedPids: ""
+    onWindowPidsChanged: lookX11()
+    function lookX11(): void { if (findX11.running) return; askedPids = windowPids; findX11.running = true; }
     Process {
         id: findX11
-        command: ["sh", "-c", 'for p in $1; do read -r c < "/proc/$p/comm" && case $c in xwayland*) echo "$p" ;; esac; done 2>/dev/null; true', "sh", root.windowPids]
+        command: ["sh", "-c", 'for p in $1; do read -r c < "/proc/$p/comm" && case $c in xwayland*) echo "$p" ;; esac; done 2>/dev/null; true', "sh", root.askedPids]
         stdout: StdioCollector { onStreamFinished: root.x11 = text.trim() !== "" }
+        onExited: if (root.askedPids !== root.windowPids) Qt.callLater(root.lookX11)
     }
     readonly property bool readX11: listen && x11 && listenerState === "ok" && layerState === "ok"
     onReadX11Changed: { x11Again.stop(); x11Reader.running = readX11; }
@@ -143,7 +146,7 @@ Singleton {
             if (fpid > 0) focusComm.reload();
             const key = H.pickSource(root.sources, fpid, now);
             root.sourceKey = key;
-            root.hasSource = H.followed(root.sources, key, fpid, fpid > 0 ? focusComm.text().trim() : "");
+            root.hasSource = H.followed(root.sources, key, fpid, fpid > 0 ? focusComm.text().trim() : "", Niri.fullscreen);
             const s = key ? root.sources[key] : null;
             root.source = s ? { pid: s.pid, exe: s.exe } : null;
             root.stat = s && root.visible ? H.stats(s.frames, now) : null;
@@ -190,7 +193,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.layerState = text.trim();
-                if (root.listen && !root.layerTried && (root.layerState === "stale" || root.layerState === "missing")) { root.layerTried = true; root.rebuildLayer(); }
+                if (root.listen && !root.layerTried && (root.layerState === "stale" || root.layerState === "missing" || root.layerState === "partial")) { root.layerTried = true; root.rebuildLayer(); }
             }
         }
     }

@@ -207,12 +207,22 @@ test("the outside reader judges a running program by the same rules, reading its
     fs.rmSync(d, { recursive: true });
 });
 
+test("the outside reader copes with a program that has just ended", { skip: noX11 }, () => {
+    const d = scratch(), exe = path.join(d, "x11");
+    assert.equal(spawnSync("cc", ["-std=gnu11", "-O1", "-g", "-fsanitize=address,undefined", "-ftrivial-auto-var-init=pattern", "-o", exe, path.join(__dirname, "..", "native", "fps-layer", "sell_fps_x11.c"), "-lxcb", "-lxcb-present", "-lxcb-res"]).status, 0);
+    const r = spawnSync(exe, ["explain", "99999999"], { env: { HOME: d }, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), "not 0");
+    fs.rmSync(d, { recursive: true });
+});
+
 test("build: the outside reader is installed next to the layer; without the xcb headers the layer still is", { skip: noX11 || noBuild }, () => {
     const d = scratch();
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"]).status, 0);
     assert.ok(fs.statSync(path.join(d, "p", "sell-fps-x11")).mode & 0o100);
     fs.writeFileSync(path.join(d, "cc"), '#!/bin/sh\nfor a; do [ "$a" = -lxcb ] && exit 1; done\nexec cc "$@"\n', { mode: 0o755 });
     assert.equal(run(d, ["--prefix", "p", "--manifests", "m"], { CC: path.join(d, "cc") }).status, 0);
+    assert.equal(run(d, ["--prefix", "p", "--manifests", "m", "--check"]).stdout.trim(), "partial", "Settings says that OpenGL games are not measured");
     assert.ok(!fs.existsSync(path.join(d, "p", "sell-fps-x11")) && fs.existsSync(path.join(d, "p/x86_64/libsell_fps.so")));
     fs.rmSync(d, { recursive: true });
 });

@@ -29,7 +29,8 @@ if [ "$check" = 1 ]; then
         a=${m##*/sell_fps.}; a=${a%.json}
         [ -f "$prefix/$a/libsell_fps.so" ] || { echo stale; exit 1; }
     done
-    echo ok; exit 0
+    if [ -x "$prefix/sell-fps-x11" ]; then echo ok; else echo partial; fi
+    exit 0
 fi
 
 if ! command -v "$cc" >/dev/null 2>&1; then echo "missing compiler"; exit 4; fi

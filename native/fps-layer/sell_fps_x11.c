@@ -24,6 +24,7 @@ static size_t environ_len;
 
 static size_t slurp(int pid, const char *what, char *out, size_t max) {
     char path[64];
+    out[0] = 0;
     snprintf(path, sizeof path, "/proc/%d/%s", pid, what);
     int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0) return 0;

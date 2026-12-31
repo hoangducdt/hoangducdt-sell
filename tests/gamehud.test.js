@@ -150,7 +150,11 @@ test("a game seen both by the Vulkan layer and from outside is counted once, whi
 test("a program without any game sign is measured but does not bring the HUD up by itself", () => {
     const src = H.feed({}, { pid: 9, ppid: 4, sc: 1, exe: "blender", ft: [16667], game: false }, 1000);
     assert.equal(H.pickSource(src, 9, 1000), "9:1");
-    assert.equal(H.followed(src, "9:1", 9, ""), false);
+    assert.equal(H.followed(src, "9:1", 9, "", false), false, "in a window");
+    assert.equal(H.followed(src, "9:1", 9, "", true), true, "focused and full screen: a game kept in its own folder");
+    assert.equal(H.followed(src, "9:1", 1155881, "xwayland-satell", true), true);
+    assert.equal(H.followed(src, "9:1", 555, "mpv", true), false, "something else is full screen");
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/GameHud.qml"), "utf8"), /H\.followed\([^\n]*Niri\.fullscreen\)/);
 });
 
 test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead one of the same game (review M4)", () => {
