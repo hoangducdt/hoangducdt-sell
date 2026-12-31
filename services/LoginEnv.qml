@@ -24,7 +24,7 @@ Singleton {
         launchWait.restart();
     }
     function start(spec: var): void {
-        Quickshell.execDetached(Object.assign({}, spec, { environment: root.delta }));
+        Quickshell.execDetached(Object.assign({}, spec, { command: E.launchCommand(spec.command), environment: root.delta }));
     }
     function flush(): void {
         launchWait.stop();

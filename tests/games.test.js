@@ -37,7 +37,7 @@ test("Steam: installed games only, tools left out, playtime from every user (the
     assert.deepEqual(l.map(g => g.key), ["steam:10", "steam:30"]);
     assert.deepEqual(l[0], { key: "steam:10", source: "steam", id: "10", title: "Game Ten", cover: "/c/10.jpg", minutes: 120, last: 500 });
     assert.equal(l[1].minutes, 5);
-    assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "steam://rungameid/10"]);
+    assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "steam://launch/10"]);
 });
 
 test("Heroic: Epic, GOG, Amazon, added games; titles from the library files; playtime from timestamp.json", () => {

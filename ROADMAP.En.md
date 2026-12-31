@@ -37,7 +37,7 @@
 - [ ] `6.182` `HIGH` Full features for the apps that replace Ghost Downloader, VLC, pavucontrol, Ark, Meld, Mission Center → `docs/6.182-full-replacements.En.md`
 - [ ] `6.183` `HIGH` Game HUD: FPS shows by itself for every game (Steam or not), CPU power, game names in profiles → `docs/6.183-hud-every-game.En.md`
 - [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (runs for real beside OneDrive; the Google app ships with it; left: token check from 2026-12-28; audit F and the reruns by reviewers 1 and 3 are complete, 77 / 77 findings fixed, 0 CRITICAL / HIGH open, the `gdrive` group listed in the installer: [`6.160.8`](docs/6.160.8-gdrive-audit.En.md)) → `docs/6.160-google-drive.En.md`
-- [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid` (from both the shell and a terminal, cause unknown) → `docs/6.155-steam-cold-black-screen.En.md`
+- [ ] `6.155` `MEDIUM` Steam games show a black screen when launched via `steam://rungameid`: fixed, still to try with Steam closed → `docs/6.155-steam-cold-black-screen.En.md`
 - [ ] `6.171` `MEDIUM` Sell's file manager: browsing, cloud drives, file chooser, archives (after `6.170`) → `docs/6.171-file-manager.En.md`
 - [ ] `6.175.1` `MEDIUM` Prebuilt `-bin` package for the AUR: waiting for the first release → `docs/6.175.1-prebuilt-bin.En.md`
 - [ ] `6.179` `MEDIUM` Sell's download manager as the replacement for `ghost-downloader-git`: every sub-item is built; still to try: a real signed-in browser account and the public eD2k network → `docs/6.179-download-manager.En.md`

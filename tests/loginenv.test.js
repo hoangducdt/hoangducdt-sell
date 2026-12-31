@@ -42,3 +42,17 @@ test("every launch with the login environment goes through LoginEnv.launch (no s
     }
     assert.match(fs.readFileSync(path.join(root, "services/Apps.qml"), "utf8"), /LoginEnv\.launch\(/);
 });
+
+test("a Steam game's link is opened the way the Play button does; Steam's own shortcuts keep theirs, nothing else changes (6.155)", () => {
+    assert.deepEqual(E.launchCommand(["steam", "steam://rungameid/2638890"]), ["steam", "steam://launch/2638890"]);
+    assert.deepEqual(E.launchCommand(["xdg-open", "steam://rungameid/4294967295"]), ["xdg-open", "steam://launch/4294967295"]);
+    const shortcut = ["steam", "steam://rungameid/13835058055282163712"];
+    assert.deepEqual(E.launchCommand(shortcut), shortcut, "a non-Steam game has a 64-bit id that only rungameid knows");
+    for (const c of [["steam", "steam://open/bigpicture"], ["steam", "steam://rungameid/1;rm"], ["xdg-open", "lutris:rungameid/3"], ["sh", "-c", "steam steam://rungameid/1"], []])
+        assert.deepEqual(E.launchCommand(c), c);
+});
+
+test("every program Sell starts goes through launchCommand", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/LoginEnv.qml"), "utf8");
+    assert.match(src, /execDetached\(Object\.assign\(\{\}, spec, \{ command: E\.launchCommand\(spec\.command\), environment: root\.delta \}\)\)/);
+});
