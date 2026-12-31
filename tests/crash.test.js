@@ -39,7 +39,7 @@ test("judge: nested and headless sessions, their own runtime directory or no dis
 });
 
 test("judge: a program inside a container or a system service is not an app of this session", () => {
-    for (const cgroup of ["/system.slice/docker-5574fa70b951.scope", "/machine.slice/libpod-1.scope", "/system.slice/x.service"]) assert.equal(judge({ COREDUMP_CGROUP: cgroup }), null, cgroup);
+    for (const cgroup of ["/system.slice/docker-5574fa70b951.scope", "/machine.slice/libpod-1.scope", "/system.slice/x.service", "/user.slice/user-1000.slice/user@1000.service/user.slice/docker-5574fa70b951.scope", "/docker/5574fa70b951"]) assert.equal(judge({ COREDUMP_CGROUP: cgroup }), null, cgroup);
     assert.ok(judge({ COREDUMP_CGROUP: "/user.slice/user-1000.slice/user@1000.service/app.slice/libpod-1.scope" }), "a desktop app from distrobox");
     assert.ok(judge({ COREDUMP_CGROUP: "" }));
 });
