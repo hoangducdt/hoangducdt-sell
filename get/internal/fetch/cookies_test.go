@@ -31,6 +31,7 @@ func TestCookiesFollowARedirectOnlyWhereTheBrowserWouldSendThem(t *testing.T) {
 		return (&net.Dialer{}).DialContext(ctx, network, s.Listener.Addr().String())
 	}
 	all := "own=1; shared=2"
+	ownCookies := "=www.example.com\t/private\t\troom=5\n=www.example.com\t/\t1\tsafe=4\n=www.example.com\t/\t\town=1\nexample.com\t/\t\tshared=2"
 	for _, c := range []struct{ to, shared, want string }{
 		{"http://www.example.com/a", sharedCookies, all},
 		{"http://WWW.example.com:8080/a", sharedCookies, all},
@@ -41,9 +42,16 @@ func TestCookiesFollowARedirectOnlyWhereTheBrowserWouldSendThem(t *testing.T) {
 		{"http://notexample.com/a", sharedCookies, ""},
 		{"http://other.example/a", sharedCookies, ""},
 		{"http://other.example/back", sharedCookies, all},
+		{"http://www.example.com/private/b", ownCookies, "own=1; room=5; shared=2"},
+		{"http://www.example.com/privately", ownCookies, "own=1; shared=2"},
+		{"http://dl.www.example.com/private/b", ownCookies, "shared=2"},
 	} {
 		next = c.to
-		task := NewTask(File{URL: "http://www.example.com/get", Visit: Visit{Cookie: all, Shared: c.shared}}, client, &Bucket{}, Tuning{}, func() {})
+		line := all
+		if c.shared == ownCookies {
+			line = "own=1; room=5; safe=4; shared=2"
+		}
+		task := NewTask(File{URL: "http://www.example.com/get", Visit: Visit{Cookie: line, Shared: c.shared}}, client, &Bucket{}, Tuning{}, func() {})
 		res, err := task.ask(context.Background(), -1, 0, false)
 		if err != nil {
 			t.Fatal(err)
@@ -56,7 +64,7 @@ func TestCookiesFollowARedirectOnlyWhereTheBrowserWouldSendThem(t *testing.T) {
 }
 
 func TestSharedCookiesAreChecked(t *testing.T) {
-	for _, bad := range []string{"example.com\t/\ta=b", "\t/\t\ta=b", "example.com\t/\t\ta=b\r", "example.com\t/\t\ta", "example.com\t/\t\ta=b\tc", strings.Repeat("a", 70<<10)} {
+	for _, bad := range []string{"=\t/\t\ta=b", "example.com\t/\ta=b", "\t/\t\ta=b", "example.com\t/\t\ta=b\r", "example.com\t/\t\ta", "example.com\t/\t\ta=b\tc", strings.Repeat("a", 70<<10)} {
 		if (Visit{Shared: bad}).Valid() {
 			t.Errorf("accepted %.40q", bad)
 		}

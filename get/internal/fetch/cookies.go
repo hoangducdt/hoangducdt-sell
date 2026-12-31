@@ -4,12 +4,13 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 )
 
 type sharedCookie struct {
 	domain, path, pair string
-	secure             bool
+	secure, own        bool
 }
 
 func readShared(text string) (list []sharedCookie, ok bool) {
@@ -24,7 +25,11 @@ func readShared(text string) (list []sharedCookie, ok bool) {
 		if strings.ContainsFunc(strings.ReplaceAll(line, "\t", ""), control) || len(p) != 4 || p[0] == "" || !strings.HasPrefix(p[1], "/") || !strings.Contains(p[3], "=") {
 			return nil, false
 		}
-		list = append(list, sharedCookie{domain: strings.ToLower(p[0]), path: p[1], secure: p[2] != "", pair: p[3]})
+		domain, own := strings.CutPrefix(strings.ToLower(p[0]), "=")
+		if domain == "" {
+			return nil, false
+		}
+		list = append(list, sharedCookie{domain: domain, own: own, path: p[1], secure: p[2] != "", pair: p[3]})
 	}
 	return list, true
 }
@@ -32,7 +37,7 @@ func readShared(text string) (list []sharedCookie, ok bool) {
 func (c sharedCookie) goesTo(u *url.URL) bool {
 	host, path := strings.ToLower(u.Hostname()), u.EscapedPath()
 	inside := path == c.path || strings.HasPrefix(path, c.path) && (strings.HasSuffix(c.path, "/") || path[len(c.path)] == '/') || c.path == "/"
-	return inside && (host == c.domain || strings.HasSuffix(host, "."+c.domain)) && (!c.secure || u.Scheme == "https")
+	return inside && (host == c.domain || !c.own && strings.HasSuffix(host, "."+c.domain)) && (!c.secure || u.Scheme == "https")
 }
 
 type sharedKey struct{}
@@ -44,13 +49,24 @@ func withCookies(r *http.Request, v Visit) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), sharedKey{}, v.Shared))
 }
 
+func stillAllowed(line string, list []sharedCookie, u *url.URL) string {
+	allowed := map[string]bool{}
+	for _, c := range list {
+		allowed[c.pair] = allowed[c.pair] || c.goesTo(u)
+	}
+	return strings.Join(slices.DeleteFunc(strings.Split(line, "; "), func(pair string) bool {
+		ok, known := allowed[pair]
+		return known && !ok
+	}), "; ")
+}
+
 func scopeCookies(r, first *http.Request) {
+	text, _ := r.Context().Value(sharedKey{}).(string)
+	list, _ := readShared(text)
 	line := ""
 	if strings.EqualFold(r.URL.Hostname(), first.URL.Hostname()) {
-		line = first.Header.Get("Cookie")
+		line = stillAllowed(first.Header.Get("Cookie"), list, r.URL)
 	} else {
-		text, _ := r.Context().Value(sharedKey{}).(string)
-		list, _ := readShared(text)
 		var pairs []string
 		for _, c := range list {
 			if c.goesTo(r.URL) {

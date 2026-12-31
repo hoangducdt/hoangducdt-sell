@@ -41,7 +41,7 @@ test("cookies: only those of the whole domain may follow a redirect to another s
     assert.equal(R.cookieShared([{ name: "own", value: "1", domain: "www.example.com", hostOnly: true, path: "/" },
         { name: "shared", value: "2", domain: ".example.com", hostOnly: false, path: "/", secure: false },
         { name: "safe", value: "4", domain: "example.com", hostOnly: false, path: "/files", secure: true },
-        { name: "odd", value: "a\tb", domain: ".example.com", hostOnly: false, path: "/" }]), "example.com\t/files\t1\tsafe=4\nexample.com\t/\t\tshared=2");
+        { name: "odd", value: "a\tb", domain: ".example.com", hostOnly: false, path: "/" }]), "example.com\t/files\t1\tsafe=4\n=www.example.com\t/\t\town=1\nexample.com\t/\t\tshared=2");
 });
 
 test("cookies: the most exact path wins", () => {

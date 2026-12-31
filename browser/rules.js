@@ -68,8 +68,8 @@ const SellRules = (() => {
             .filter((c) => !seen.has(c.name) && seen.add(c.name)).map((c) => `${c.name}=${c.value}`).join("; ");
     };
 
-    const cookieShared = (list) => list.filter((c) => !c.hostOnly && c.domain && !/[\t\r\n]/.test(c.name + c.value + c.path)).sort((a, b) => (b.path || "").length - (a.path || "").length)
-        .map((c) => [c.domain.replace(/^\./, ""), c.path || "/", c.secure ? "1" : "", `${c.name}=${c.value}`].join("\t")).join("\n");
+    const cookieShared = (list) => list.filter((c) => c.domain && !/[\t\r\n]/.test(c.name + c.value + c.path)).sort((a, b) => (b.path || "").length - (a.path || "").length)
+        .map((c) => [(c.hostOnly ? "=" : "") + c.domain.replace(/^\./, ""), c.path || "/", c.secure ? "1" : "", `${c.name}=${c.value}`].join("\t")).join("\n");
 
     const leaf = (name) => String(name || "").split(/[\\/]/).pop();
 
