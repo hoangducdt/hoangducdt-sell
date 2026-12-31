@@ -478,3 +478,18 @@ func TestBookNote(t *testing.T) {
 		t.Fatalf("%v %v", got, err)
 	}
 }
+
+func TestADiscImageHasNoNoteOfItsOwn(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	at := filepath.Join(dir, "d.iso")
+	if out, err := exec.Command("bsdtar", "--format", "iso9660", "-cf", at, "-C", dir, "a.txt").CombinedOutput(); err != nil {
+		t.Skipf("%s", out)
+	}
+	if got := (&Book{Path: at}).Note(context.Background()); got != "" {
+		t.Fatalf("%q", got)
+	}
+}

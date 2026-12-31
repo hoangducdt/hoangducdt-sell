@@ -23,8 +23,8 @@ const GROUP_EN = {
     pdf: "the Sell PDF viewer (poppler-glib), reading files in a sandbox (bubblewrap)",
     torrent: "torrents and magnet links in the Sell download manager (libtorrent)",
     fingerprint: "unlock the screen with a fingerprint, enrol / remove fingers in Settings (fprintd; python-gobject to remove one)",
-    onedrive: "OneDrive: files download on open, keep on this device, free up space, Nautilus menu",
-    gdrive: "Google Drive: files download on open, keep on this device, free up space, Nautilus menu; Docs / Sheets / Slides open in the browser",
+    onedrive: "OneDrive: files download on open, keep on this device, free up space, file manager menu",
+    gdrive: "Google Drive: files download on open, keep on this device, free up space, file manager menu; Docs / Sheets / Slides open in the browser",
     ed2k: "eD2k file links in the Sell download window (aMule in the background)",
     cliphist: "the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store",
 };

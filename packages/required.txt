@@ -46,9 +46,8 @@ curl
 imagemagick
 ttf-material-symbols-variable
 ttf-jetbrains-mono-nerd
-xdg-desktop-portal-gnome
-xdg-desktop-portal-gtk    # portal Access / Notification
-nautilus                  # hộp chọn tệp của portal
+xdg-desktop-portal
+xdg-desktop-portal-gtk    # portal Access / Notification / AppChooser / Print
 xwayland-satellite        # ứng dụng X11
 socat
 tela-circle-icon-theme-standard   # bộ icon mặc định (Tela-circle-dark; lib/syslook.js DEFAULT_ICONS)

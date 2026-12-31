@@ -176,7 +176,7 @@ func call(t *testing.T, c *dbus.Conn, method, title string, opts map[string]dbus
 func TestServiceOnARealBus(t *testing.T) {
 	addr := privateBus(t)
 	pick := &fakePicker{answer: Answer{URIs: []string{"file:///h/x.txt"}, Filter: -1}, chosen: true}
-	svc, err := Start(dial(t, addr), pick, nil, time.Hour)
+	svc, err := Start(dial(t, addr), pick, nil, &fakeShare{}, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestServiceOnARealBus(t *testing.T) {
 func TestCloseCancelsTheChooser(t *testing.T) {
 	addr := privateBus(t)
 	pick := &fakePicker{wait: true}
-	svc, err := Start(dial(t, addr), pick, nil, time.Hour)
+	svc, err := Start(dial(t, addr), pick, nil, &fakeShare{}, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestAChooserThatCannotStartFallsBackToTheSystemOne(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	pick := &fakePicker{err: errors.New("no display")}
-	svc, err := Start(dial(t, addr), pick, []string{"org.freedesktop.impl.portal.desktop.missing", "org.freedesktop.impl.portal.desktop.gnome"}, time.Hour)
+	svc, err := Start(dial(t, addr), pick, []string{"org.freedesktop.impl.portal.desktop.missing", "org.freedesktop.impl.portal.desktop.gnome"}, &fakeShare{}, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestAChooserThatCannotStartFallsBackToTheSystemOne(t *testing.T) {
 
 func TestIdleServiceStops(t *testing.T) {
 	addr := privateBus(t)
-	svc, err := Start(dial(t, addr), &fakePicker{}, nil, 100*time.Millisecond)
+	svc, err := Start(dial(t, addr), &fakePicker{}, nil, &fakeShare{}, 100*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestServiceStopsWhenTheBusGoesAway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := Start(conn, &fakePicker{}, nil, time.Hour)
+	svc, err := Start(conn, &fakePicker{}, nil, &fakeShare{}, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

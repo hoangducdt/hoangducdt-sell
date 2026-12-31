@@ -63,7 +63,7 @@ mindmap
       audioports · audiometer · perfextra · editdiff · playengine · playconvert · playlan · downloads · filearchive – logic thuần cho âm thanh, hiệu năng, so sánh, máy phát, trình tải, tệp nén
     scripts/
       niri-cfg-write · app-cfg-write · template-write · fprint-delete-finger · lib.sh – hàm chung script người dùng
-      app – mở một app của Sell · diff – mở so sánh 2/3 tệp, thư mục và làm Git difftool / mergetool · browser-link – cài / gỡ Native Messaging & gói tiện ích trình duyệt · audio-meter.py – đo mức VU từng luồng qua parec · desktop-entries – mục ứng dụng và icon của các app
+      app – mở một app của Sell · diff – mở so sánh 2/3 tệp, thư mục và làm Git difftool / mergetool · browser-link – cài / gỡ Native Messaging & gói tiện ích trình duyệt · audio-meter.py – đo mức VU từng luồng qua parec · desktop-entries – mục ứng dụng, icon của các app và dịch vụ Hiện trong thư mục, chạy qua show-files
       fps-layer-build · fps-listen – Game HUD: build layer, nghe socket · pad-rumble – rung thử tay cầm · pad-read – đọc tay cầm riêng cho phần thử · mouse-dpi – đọc mức DPI của chuột Razer
       onedrive-build – build sell-drive, menu Nautilus, hai dịch vụ người dùng: OneDrive, Google Drive
       files-build – build sell-files · clip-build – build sell-clip · get-build – build sell-get · night-build – build sell-night · go-build: dựng Go với cấu hình go của người dùng bị tắt, dùng chung; nhận bản dựng sẵn trong bin/ khi khớp mã nguồn · prebuild: dựng sẵn sell-files, sell-clip, sell-get, sell-night, sell-drive cho gói · login-build, login-look, login-ctl – dựng, gom giao diện, cài trình đăng nhập
@@ -78,7 +78,7 @@ mindmap
     native/
       fps-layer – Vulkan layer C đo FPS, không vẽ gì · build bằng scripts/fps-layer-build.sh
     files/
-      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: hộp chọn tệp cho mọi app qua D-Bus FileChooser · archive: nén, giải nén và quản lý gói nén, archive.Book qua bsdtar / 7z trong bwrap · lan: tìm thiết bị DLNA / Chromecast, SSDP, mDNS, phát qua HTTP cục bộ · mpris: tên MPRIS của trình phát · disks: ổ đĩa qua UDisks2
+      sell-files – tiến trình nền Go của trình quản lý tệp, JSON từng dòng qua stdin / stdout · listing: liệt kê, xếp tên tự nhiên · ops: chép, chuyển, đổi tên qua tệp tạm · watch: theo dõi thay đổi · thumbs: ảnh thu nhỏ freedesktop trong bwrap · cloud: trạng thái, giữ / giải phóng, liên kết của ổ đám mây · portal: cổng của Sell cho mọi app: hộp chọn tệp, chia sẻ màn hình, chụp, hình nền, tự khởi động, USB, giao diện · show: Hiện trong thư mục, D-Bus FileManager1 · archive: nén, giải nén và quản lý gói nén, archive.Book qua bsdtar / 7z trong bwrap · lan: tìm thiết bị DLNA / Chromecast, SSDP, mDNS, phát qua HTTP cục bộ · mpris: tên MPRIS của trình phát · disks: ổ đĩa qua UDisks2
     get/
       sell-get – trình tải xuống: hàng đợi, tải nhiều phần, tải tiếp có kiểm · fetch: một tệp · queue: danh sách, thử lại, giới hạn · torrent: torrent và magnet qua một tiến trình con libtorrent, session.py · edonkey: liên kết eD2k qua một amuled riêng · media: tải video / HLS / DASH qua yt-dlp · browser, pack: cầu Native Messaging và đóng gói tiện ích .crx / .xpi · tray: biểu tượng khay hệ thống qua D-Bus
     browser/
@@ -151,7 +151,9 @@ flowchart TD
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]
     APPF -->|"Chia sẻ (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Thiết bị gần đây, Bluetooth, email"]
     APPF -->|"tháo ổ trên thanh bên: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab có user)"| DRV["Ổ USB, ổ mạng"]
-    XDP["xdg-desktop-portal (app GTK, Qt, Electron, Flatpak)"] -->|"FileChooser qua D-Bus: sell-files portal mở app-files.qml ở chế độ chọn (SELL_PICK); bật / tắt: scripts/file-portal.sh; lỗi thì chuyển sang backend gnome / gtk"| APPF
+    XDP["xdg-desktop-portal (app GTK, Qt, Electron, Flatpak)"] -->|"FileChooser qua D-Bus: sell-files portal mở app-files.qml ở chế độ chọn (SELL_PICK); bật / tắt: scripts/file-portal.sh; lỗi thì chuyển sang backend gtk"| APPF
+    XDP -->|"ScreenCast, Screenshot, Wallpaper, Usb: sell-files portal hỏi qua app-share.qml (SELL_SHARE), lib/shareask.js"| APPSH["app-share.qml"]
+    XDP -->|"RecordWindow / RecordMonitor: org.gnome.Mutter.ScreenCast của niri; hình đi thẳng qua PipeWire"| N
     FM["files/ sell-files: tiến trình nền Go"] -->|"ảnh thu nhỏ freedesktop, bộ tạo chạy trong bwrap"| TH["~/.cache/thumbnails/"]
     FM -->|"trạng thái từng mục: xattr user.sell.state / pinned (chỉ trên FUSE); giữ, giải phóng; liên kết qua onedrive.sock / gdrive.sock"| ODM
     NAU["Nautilus: integrations/nautilus/sell_drive.py"] -->|"emblem: xattr user.sell.state; menu: socket (pin, share, web, versions)"| ODM

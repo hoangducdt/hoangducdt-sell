@@ -71,6 +71,7 @@ ColumnLayout {
             nobinary: I18n.tr("Chưa dựng tiến trình nền của app Tệp (scripts/files-build.sh)"),
             noportal: I18n.tr("Chưa cài xdg-desktop-portal"),
             nodesktop: I18n.tr("Không rõ tên phiên (XDG_CURRENT_DESKTOP)"),
+            stuck: I18n.tr("Tiến trình cổng cũ của Sell không chịu dừng — đăng xuất rồi vào lại"),
             path: I18n.tr("Đường dẫn có ký tự lạ, không ghi được vào tệp dịch vụ")
         })
         property string state: ""

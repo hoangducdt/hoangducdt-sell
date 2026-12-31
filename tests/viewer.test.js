@@ -275,3 +275,51 @@ test("app.sh: an editor that runs but does not answer is not joined by a second 
         assert.equal(fs.readFileSync(path.join(d, "told"), "utf8"), "told\n");
     } finally { stuck.kill(); fs.rmSync(d, { recursive: true }); }
 });
+
+test("folders, disk images and 'show in folder' belong to Sell: the entries say so, the bus service is ours, a user's own is kept", () => {
+    const d = sandbox();
+    try {
+        const env = { ...process.env, HOME: d, XDG_DATA_HOME: path.join(d, "data"), XDG_CONFIG_HOME: path.join(d, "conf"), DBUS_SESSION_BUS_ADDRESS: "" };
+        const run = (...a) => spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh"), ...a], { encoding: "utf8", env });
+        const f = path.join(d, "data/dbus-1/services/org.freedesktop.FileManager1.service");
+        assert.equal(run().status, 0);
+        assert.equal(fs.readFileSync(f, "utf8"), `[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=${d}/conf/quickshell/hoangducdt/scripts/show-files.sh\n`);
+        assert.match(fs.readFileSync(path.join(d, "data/applications/dev.hoangducdt.sell.disks.desktop"), "utf8"), /^Exec=.* disks %f\nMimeType=application\/x-raw-disk-image;/m);
+        assert.equal(run("--remove").status, 0);
+        assert.deepEqual(fs.readdirSync(path.dirname(f)), []);
+        fs.writeFileSync(f, "mine\n");
+        run(); run("--remove");
+        assert.equal(fs.readFileSync(f, "utf8"), "mine\n");
+        const spaced = { ...env, XDG_DATA_HOME: path.join(d, "two"), XDG_CONFIG_HOME: path.join(d, "a b") };
+        const go = (...a) => spawnSync("bash", [path.join(root, "scripts/desktop-entries.sh"), ...a], { env: spaced });
+        const g = path.join(d, "two/dbus-1/services/org.freedesktop.FileManager1.service");
+        go();
+        assert.ok(fs.readFileSync(g, "utf8").endsWith(`Exec="${d}/a b/quickshell/hoangducdt/scripts/show-files.sh"\n`));
+        go("--remove");
+        assert.ok(!fs.existsSync(g));
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("show-files.sh: Sell unless another file manager was chosen or Sell's helper is missing", () => {
+    const d = sandbox();
+    try {
+        const stub = (n, b) => fs.writeFileSync(path.join(d, n), "#!/bin/bash\n" + b + "\n", { mode: 0o755 });
+        for (const n of ["nautilus", "sell-files"]) stub(n, `echo "${n} $*"`);
+        const go = chosen => {
+            stub("xdg-mime", `echo ${chosen}`);
+            return spawnSync("bash", [path.join(root, "scripts/show-files.sh")], { encoding: "utf8", env: { PATH: d + ":/usr/bin:/bin", HOME: d, SELL_FILES_BINDIR: d, SELL_FILES_BUILD: path.join(d, "none") } }).stdout.trim();
+        };
+        const ours = `sell-files show --app ${root}/scripts/app.sh`;
+        assert.equal(go("dev.hoangducdt.sell.files.desktop"), ours);
+        assert.equal(go(""), ours);
+        assert.equal(go("org.gnome.Nautilus.desktop"), "nautilus --gapplication-service");
+        fs.rmSync(path.join(d, "sell-files"));
+        assert.equal(go("dev.hoangducdt.sell.files.desktop"), "nautilus --gapplication-service");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("the dock pins Sell's file manager, not another one", () => {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, "lib/defaults.js"), "utf8"), /Nautilus/);
+    assert.deepEqual(require("../lib/filebrowser.js").showList('["/a%20b",3,"x"]'), ["/a%20b"]);
+    assert.deepEqual(require("../lib/filebrowser.js").showList("no"), []);
+});

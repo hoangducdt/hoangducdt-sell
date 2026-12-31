@@ -3,6 +3,7 @@ package portal
 import (
 	"context"
 	"errors"
+	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -24,7 +25,7 @@ const (
 	version          = uint32(4)
 )
 
-var SystemBackends = []string{"org.freedesktop.impl.portal.desktop.gnome", "org.freedesktop.impl.portal.desktop.gtk"}
+var SystemBackends = []string{"org.freedesktop.impl.portal.desktop.gtk"}
 
 type Rule struct {
 	Kind    uint32
@@ -250,18 +251,37 @@ type Service struct {
 	next     uint64
 }
 
-func Start(conn *dbus.Conn, pick Picker, fallback []string, idle time.Duration) (*Service, error) {
+func Start(conn *dbus.Conn, pick Picker, fallback []string, share Sharer, idle time.Duration) (*Service, error) {
 	s := &Service{conn: conn, pick: pick, fallback: fallback, idle: idle, done: make(chan struct{})}
 	if err := conn.Export(s, ObjectPath, Interface); err != nil {
 		return nil, err
 	}
-	props := prop.Map{Interface: {"version": {Value: version, Writable: false, Emit: prop.EmitFalse}}}
+	s.mu.Lock()
+	s.timer = time.AfterFunc(idle, s.leaveIfIdle)
+	s.mu.Unlock()
+	props := deskProps()
+	props[Interface] = map[string]*prop.Prop{"version": {Value: version, Writable: false, Emit: prop.EmitFalse}}
+	props[castInterface] = castProps()
+	cast, err := newCast(s, share)
+	if err != nil {
+		return nil, err
+	}
+	home, _ := os.UserHomeDir()
+	desk := &Desk{svc: s, cast: cast, share: share, home: home, run: Run}
+	if err := desk.export(); err != nil {
+		return nil, err
+	}
 	pr, err := prop.Export(conn, ObjectPath, props)
 	if err != nil {
 		return nil, err
 	}
 	node := &introspect.Node{Name: string(ObjectPath), Interfaces: []introspect.Interface{introspect.IntrospectData, prop.IntrospectData,
 		{Name: Interface, Methods: introspect.Methods(s), Properties: pr.Introspection(Interface)}}}
+	parts := desk.parts()
+	parts[castInterface] = cast
+	for name, v := range parts {
+		node.Interfaces = append(node.Interfaces, introspect.Interface{Name: name, Methods: introspect.Methods(v), Properties: pr.Introspection(name)})
+	}
 	if err := conn.Export(introspect.NewIntrospectable(node), ObjectPath, "org.freedesktop.DBus.Introspectable"); err != nil {
 		return nil, err
 	}
@@ -272,9 +292,6 @@ func Start(conn *dbus.Conn, pick Picker, fallback []string, idle time.Duration) 
 	if reply != dbus.RequestNameReplyPrimaryOwner {
 		return nil, errors.New("portal: " + BusName + " is already owned")
 	}
-	s.mu.Lock()
-	s.timer = time.AfterFunc(idle, s.leaveIfIdle)
-	s.mu.Unlock()
 	context.AfterFunc(conn.Context(), s.Stop)
 	return s, nil
 }
@@ -316,16 +333,32 @@ func (s *Service) leave() {
 	s.mu.Unlock()
 }
 
-func (s *Service) handle(method string, handle dbus.ObjectPath, app, parent, title string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
-	s.enter()
-	defer s.leave()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	if handle.IsValid() {
-		if err := s.conn.Export(&request{cancel: cancel}, handle, RequestInterface); err == nil {
-			defer func() { _ = s.conn.Export(nil, handle, RequestInterface) }()
-		}
+func (s *Service) stranger(sender dbus.Sender) *dbus.Error {
+	ctx, stop := context.WithTimeout(s.conn.Context(), 5*time.Second)
+	defer stop()
+	var owner string
+	if err := s.conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.GetNameOwner", 0, portalName).Store(&owner); err != nil || owner == "" || owner != string(sender) {
+		return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"only " + portalName + " may ask"})
 	}
+	return nil
+}
+
+func (s *Service) open(handle dbus.ObjectPath) (context.Context, func()) {
+	s.enter()
+	ctx, cancel := context.WithCancel(s.conn.Context())
+	shown := handle.IsValid() && s.conn.Export(&request{cancel: cancel}, handle, RequestInterface) == nil
+	return ctx, func() {
+		cancel()
+		if shown {
+			_ = s.conn.Export(nil, handle, RequestInterface)
+		}
+		s.leave()
+	}
+}
+
+func (s *Service) handle(method string, handle dbus.ObjectPath, app, parent, title string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	ctx, done := s.open(handle)
+	defer done()
 	a := askFrom(method, title, opts)
 	ans, chosen, err := s.pick.Pick(ctx, a)
 	if ctx.Err() != nil {
@@ -343,7 +376,44 @@ func (s *Service) handle(method string, handle dbus.ObjectPath, app, parent, tit
 	return 2, map[string]dbus.Variant{}, nil
 }
 
+func retyped(m map[string]dbus.Variant) map[string]dbus.Variant {
+	out := make(map[string]dbus.Variant, len(m))
+	for k, v := range m {
+		out[k] = v
+		var filters []Filter
+		var filter Filter
+		var asked []Choice
+		switch k {
+		case "filters":
+			if dbus.Store([]any{v.Value()}, &filters) == nil {
+				out[k] = dbus.MakeVariant(filters)
+			}
+		case "current_filter":
+			if dbus.Store([]any{v.Value()}, &filter) == nil {
+				out[k] = dbus.MakeVariant(filter)
+			}
+		case "choices":
+			if dbus.Store([]any{v.Value()}, &asked) == nil {
+				out[k] = dbus.MakeVariant(asked)
+				continue
+			}
+			if raw, ok := v.Value().([][]any); ok {
+				pairs := make([]struct{ ID, Value string }, 0, len(raw))
+				for _, r := range raw {
+					var one struct{ ID, Value string }
+					if dbus.Store([]any{r}, &one) == nil {
+						pairs = append(pairs, one)
+					}
+				}
+				out[k] = dbus.MakeVariant(pairs)
+			}
+		}
+	}
+	return out
+}
+
 func (s *Service) forward(ctx context.Context, method, app, parent, title string, opts map[string]dbus.Variant) (uint32, map[string]dbus.Variant, *dbus.Error) {
+	opts = retyped(opts)
 	for _, name := range s.fallback {
 		s.mu.Lock()
 		s.next++
@@ -358,7 +428,7 @@ func (s *Service) forward(ctx context.Context, method, app, parent, title string
 			if res == nil {
 				res = map[string]dbus.Variant{}
 			}
-			return code, res, nil
+			return code, retyped(res), nil
 		}
 	}
 	return 2, map[string]dbus.Variant{}, nil

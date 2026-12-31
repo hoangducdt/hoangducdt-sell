@@ -2,13 +2,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
+const apart = d => ({ HOME: d, SELL_FILE_PORTAL: path.join(d, "helper"), SELL_BROWSER_LINK: path.join(d, "helper") });
 
 test("run.sh: qs without GTK (generic platform theme), the icon theme from gsettings, default arguments", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-run-"));
     try {
         fs.writeFileSync(path.join(d, "qs"), '#!/bin/sh\necho "args=$* theme=$QT_QPA_PLATFORMTHEME icons=$QS_ICON_THEME"\n', { mode: 0o755 });
         fs.writeFileSync(path.join(d, "gsettings"), "#!/bin/sh\necho \"'Papirus-Dark'\"\n", { mode: 0o755 });
-        const run = (...a) => spawnSync("sh", [path.join(root, "scripts/run.sh"), ...a], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, QT_QPA_PLATFORMTHEME: "gtk3" } }).stdout.trim();
+        const run = (...a) => spawnSync("sh", [path.join(root, "scripts/run.sh"), ...a], { encoding: "utf8", env: { ...process.env, ...apart(d), PATH: d + ":" + process.env.PATH, QT_QPA_PLATFORMTHEME: "gtk3" } }).stdout.trim();
         assert.equal(run(), "args=-n -c hoangducdt theme=generic icons=Papirus-Dark");
         assert.equal(run("-c", "x"), "args=-c x theme=generic icons=Papirus-Dark");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -48,9 +49,16 @@ test("run.sh: the log leaves out the AT-SPI subscription warning; the person's r
     try {
         fs.writeFileSync(path.join(d, "qs"), '#!/bin/sh\necho "$QT_LOGGING_RULES"\n', { mode: 0o755 });
         fs.writeFileSync(path.join(d, "gsettings"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-        const env0 = { ...process.env, PATH: d + ":" + process.env.PATH }; delete env0.QT_LOGGING_RULES;
+        const env0 = { ...process.env, ...apart(d), PATH: d + ":" + process.env.PATH }; delete env0.QT_LOGGING_RULES;
         const run = env => spawnSync("sh", [path.join(root, "scripts/run.sh")], { encoding: "utf8", env: { ...env0, ...env } }).stdout.trim();
         assert.equal(run({}), "qt.accessibility.atspi.warning=false");
         assert.equal(run({ QT_LOGGING_RULES: "qt.accessibility.atspi.warning=true" }), "qt.accessibility.atspi.warning=false;qt.accessibility.atspi.warning=true");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("a test that starts run.sh never reaches the real session's portal or browser links", () => {
+    for (const f of fs.readdirSync(__dirname).filter(n => n.endsWith(".test.js"))) {
+        const text = fs.readFileSync(path.join(__dirname, f), "utf8");
+        for (const m of text.matchAll(/spawnSync\("sh", \[path\.join\(root, "scripts\/run\.sh"\).*/g)) assert.match(m[0], /apart\(d\)|env0/, f);
+    }
 });

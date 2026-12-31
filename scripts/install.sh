@@ -103,9 +103,9 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Gỡ OneDrive (giữ đăng nhập và dữ liệu)")"
         run bash "$odbuild" --uninstall || true
     fi
-    if [ "$(bash "$fportal" status 2>/dev/null)" = on ]; then
+    if [ "$(bash "$fportal" status 2>/dev/null)" = on ] || [ -f "$cfg/systemd/user/xdg-desktop-portal.service.d/hoangducdt-sell.conf" ]; then
         say "$(t "Trả hộp chọn tệp về của hệ thống")"
-        run bash "$fportal" off || true
+        run bash "$fportal" remove || true
     fi
     if [ "$(bash "$fbuild" --check 2>/dev/null)" != missing ]; then
         say "$(t "Gỡ chương trình nền của trình quản lý tệp")"

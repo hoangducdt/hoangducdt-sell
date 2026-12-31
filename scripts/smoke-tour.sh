@@ -103,6 +103,11 @@ if [ "${1:-}" = --inside ]; then
         for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] && break; sleep 0.25; done
         [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.pdf"'* ]] || fail "app pdf: no window"
         settle; kill "$app" 2>/dev/null; settle
+        step "app: share"
+        SELL_SHARE='{"mode":"cast","app":"kitty","sources":[{"key":"w1","kind":2,"app":"kitty","title":"a"}]}' "$repo/scripts/app.sh" share >> "$SMOKE_T/log" 2>&1 & app=$!
+        for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.share"'* ]] && break; sleep 0.25; done
+        [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.share"'* ]] || fail "app share: no window"
+        settle; kill "$app" 2>/dev/null; settle
         step "app: downloads"
         "$repo/scripts/app.sh" get >> "$SMOKE_T/log" 2>&1 & app=$!
         for _ in $(seq 40); do [[ "$(niri msg --json windows)" == *'"app_id":"dev.hoangducdt.sell.get"'* ]] && break; sleep 0.25; done

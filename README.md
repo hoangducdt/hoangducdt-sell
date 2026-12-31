@@ -123,7 +123,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `pdf` | trình xem PDF của Sell (poppler-glib, python-gobject, python-cairo), đọc tệp trong hộp cát (bubblewrap) |
 | `torrent` | trình tải của Sell: torrent và magnet (libtorrent-rasterbar) |
 | `fingerprint` | mở khoá màn hình bằng vân tay, đăng ký / xoá ngón trong Cài đặt (fprintd, python-gobject) |
-| `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong Nautilus (go, fuse3, nautilus-python) |
+| `onedrive` | OneDrive: tệp chỉ tải khi mở, luôn giữ trên máy, giải phóng dung lượng, biểu tượng khay, menu trong trình quản lý tệp (go, fuse3) |
 | `gdrive` | Google Drive: như OneDrive (cùng chương trình và gói), Docs / Sheets / Slides mở trong trình duyệt; đăng nhập trong Cài đặt |
 | `ed2k` | trình tải của Sell: liên kết tệp eD2k (aMule chạy ngầm) |
 | `cliphist` | lịch sử clipboard kiểu cũ: chỉ cần khi giữ lịch sử cũ chưa chuyển sang kho clipboard của Sell |
@@ -180,7 +180,7 @@ sau đó). Cả hai đặt shell vào `/usr/share/hoangducdt-sell`, gói bắt b
 git clone https://github.com/hoangducdt/hoangducdt-sell /tmp/sell && cd /tmp/sell/packaging/aur
 makepkg -si                 # build + cài (kéo các phụ thuộc)
 hoangducdt-sell-setup       # mỗi người dùng một lần: liên kết ~/.config/quickshell/hoangducdt, tự chạy trong niri, dịch vụ
-hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài fuse3, nautilus-python; sell-drive có sẵn trong gói
+hoangducdt-sell-setup --groups onedrive   # (tuỳ chọn) OneDrive: cài fuse3; sell-drive có sẵn trong gói
 ```
 
 Gói `-bin` khi chưa lên AUR: tải `PKGBUILD-hoangducdt-sell-bin` ở trang bản phát hành trên GitHub, lưu thành

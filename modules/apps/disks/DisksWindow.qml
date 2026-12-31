@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/disks.js" as D
+import "../../../lib/viewer.js" as V
 import "../../../lib/sysinfo.js" as Sys
 
 FloatingWindow {
@@ -18,6 +19,7 @@ FloatingWindow {
     property bool noteBad: false
     property var saving: null
     property var again: null
+    property string image: V.args(k => Quickshell.env(k))[0] || ""
     property real part: -1
     property var bench: null
     signal done()
@@ -63,6 +65,7 @@ FloatingWindow {
         onSnapReceived: s => {
             win.snap = s;
             if (!win.diskPath && win.view) win.diskPath = win.view.block.path;
+            if (win.image && s) { const file = win.image; win.image = ""; tool.ask("loopAttach", null, { file, readOnly: true }); }
         }
         onCanFormatReceived: c => { if (c && c.type === dialog.form.fsType) dialog.can = c; }
         onSmartReceived: (path, info) => { if (dialog.drive && dialog.drive.path === path) dialog.smart = info; }
@@ -71,6 +74,7 @@ FloatingWindow {
         onOpDone: m => {
             win.part = -1;
             win.say(I18n.tr(D.doneText(m)), false);
+            if (m.op === "loopAttach" && m.path) win.choose(m.path);
             if (m.op === "smartTest" && dialog.open && dialog.mode === "smart") tool.send(D.request(tool.nextId++, "smartDetail", null, { drivePath: dialog.drive.path }));
         }
         onOpError: (op, code, message) => {

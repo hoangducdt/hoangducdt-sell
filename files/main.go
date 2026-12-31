@@ -28,6 +28,7 @@ import (
 	"sell-files/internal/ops"
 	"sell-files/internal/paths"
 	"sell-files/internal/portal"
+	"sell-files/internal/show"
 	"sell-files/internal/thumbs"
 	"sell-files/internal/watch"
 
@@ -501,7 +502,7 @@ func portalMain(args []string, errs io.Writer) int {
 		return 1
 	}
 	defer conn.Close()
-	svc, err := portal.Start(conn, portal.App{Script: *app}, portal.SystemBackends, *idle)
+	svc, err := portal.Start(conn, portal.App{Script: *app}, portal.SystemBackends, portal.App{Script: *app}, *idle)
 	if err != nil {
 		fmt.Fprintln(errs, "sell-files portal:", err)
 		return 1
@@ -512,6 +513,32 @@ func portalMain(args []string, errs io.Writer) int {
 	case <-svc.Done():
 	case <-sig:
 		svc.Stop()
+	}
+	return 0
+}
+
+func showMain(args []string, errs io.Writer) int {
+	fs := flag.NewFlagSet("show", flag.ContinueOnError)
+	fs.SetOutput(errs)
+	app := fs.String("app", "", "absolute path of scripts/app.sh")
+	if fs.Parse(args) != nil || !filepath.IsAbs(*app) {
+		fmt.Fprintln(errs, "usage: sell-files show --app /abs/path/scripts/app.sh")
+		return 2
+	}
+	conn, err := dbus.ConnectSessionBus()
+	if err != nil {
+		fmt.Fprintln(errs, "sell-files show:", err)
+		return 1
+	}
+	defer conn.Close()
+	svc, err := show.Start(conn, show.App(*app), time.Minute)
+	if err != nil {
+		fmt.Fprintln(errs, "sell-files show:", err)
+		return 1
+	}
+	select {
+	case <-svc.Finished():
+	case <-conn.Context().Done():
 	}
 	return 0
 }
@@ -539,6 +566,9 @@ func mprisMain(args []string, in io.Reader, out, errs io.Writer) int {
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "portal" {
 		os.Exit(portalMain(os.Args[2:], os.Stderr))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "show" {
+		os.Exit(showMain(os.Args[2:], os.Stderr))
 	}
 	if len(os.Args) > 1 && os.Args[1] == "disks" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)

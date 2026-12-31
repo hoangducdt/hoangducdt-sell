@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Screen sharing
+Name[vi]=Chia sẻ màn hình
+Name[zh_CN]=屏幕共享
+Comment=Choose what an app may see
+Comment[vi]=Chọn thứ một ứng dụng được xem
+Comment[zh_CN]=选择应用可以查看的内容
+Exec=@APP@ share
+Icon=dev.hoangducdt.sell.share
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+X-Sell-App=true
