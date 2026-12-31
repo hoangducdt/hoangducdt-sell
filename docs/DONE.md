@@ -563,6 +563,7 @@
 - [x] `6.174.8` Trình soạn thảo đủ menu: thanh menu, chuột phải, 293 lệnh, 52 bảng mã, 75 ngôn ngữ, thay trong thư mục, phím tự đặt (2026-12-28; test + niri lồng) → `docs/6.174.8-text-editor-full.md`
 - [x] `6.175` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` (2026-12-31; test + container Arch chỉ có gói bắt buộc) → `docs/6.175-drop-replaced-packages.md`
 - [x] `6.142` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác, chụp bằng `grim -T` (2026-12-31; test + niri ẩn) → `docs/6.142-window-capture-wait.md`
+- [x] `6.155` Game Steam không còn đen màn hình khi mở từ Sell: dùng liên kết `steam://launch/<id>/dialog` (2026-12-31; máy thật, 5/5 khi Steam tắt sẵn, 5/5 khi đang chạy) → `docs/6.155-steam-cold-black-screen.md`
 - [x] `6.176` Trình phát video và nhạc của Sell: phụ đề, rãnh tiếng, nhớ vị trí, MPRIS (2026-12-28; test + đo + niri lồng, chưa nghe tiếng thật) → `docs/6.176-media-player.md`
 - [x] `6.177` Trình xem PDF của Sell: đọc trong hộp cát, tìm không dấu, chép, mục lục, in, tệp có mật khẩu (2026-12-28; test + đo + niri lồng, chưa in thật) → `docs/6.177-pdf-viewer.md`
 - [x] `6.178` Mở rộng màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ, ghi nền (2026-12-28; test + đo + niri lồng, chưa thử card AMD / Intel) → `docs/6.178-performance-view.md`

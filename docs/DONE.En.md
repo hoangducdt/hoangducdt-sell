@@ -563,6 +563,7 @@
 - [x] `6.174.8` Text editor with full menus: menu bar, right click, 293 commands, 52 encodings, 75 languages, replace in a folder, own shortcuts (2026-12-28; tests + nested niri) → `docs/6.174.8-text-editor-full.En.md`
 - [x] `6.175` Drop the packages Sell already replaces: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` (2026-12-31; tests + an Arch container with only the required packages) → `docs/6.175-drop-replaced-packages.En.md`
 - [x] `6.142` Previews for tiled / other-workspace windows, captured with `grim -T` (2026-12-31; tests + hidden niri) → `docs/6.142-window-capture-wait.En.md`
+- [x] `6.155` Steam games no longer stay black when opened from Sell: the link is now `steam://launch/<id>/dialog` (2026-12-31; real machine, 5/5 with Steam closed, 5/5 with it running) → `docs/6.155-steam-cold-black-screen.En.md`
 - [x] `6.176` Sell's video and music player: subtitles, audio tracks, remembered position, MPRIS (2026-12-28; tests + measurements + nested niri, real sound not tried) → `docs/6.176-media-player.En.md`
 - [x] `6.177` Sell's PDF viewer: reads in a sandbox, search without accents, copy, contents, printing, locked files (2026-12-28; tests + measurements + nested niri, not printed for real) → `docs/6.177-pdf-viewer.En.md`
 - [x] `6.178` Performance view extended: GPU and VRAM per process, grouping by app, one hour of history, background recording (2026-12-28; tests + measurements + nested niri, AMD / Intel cards not tried) → `docs/6.178-performance-view.En.md`
