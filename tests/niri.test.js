@@ -116,6 +116,9 @@ test("the virtual keyboard an input method plugs in for each accented letter is 
   s = to(s, ["lotus-wlr-virtual-keyboard"]);
   assert.equal(s, before);
   assert.equal(N.keyboardLayout(s), "Vietnamese");
+  assert.equal(to(s, [""]), before, "wtype plugs in a keyboard without a name");
+  const back = N.apply(s, { KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)", "Vietnamese"], current_idx: 1 } } });
+  assert.equal(N.keyboardLayout(back), "Vietnamese");
   assert.equal(N.keyboardLayout(to(s, ["English (US)"])), "English (US)");
   assert.equal(N.keyboardLayout(to(N.create(), ["lotus-wlr-virtual-keyboard"])), "");
 });
