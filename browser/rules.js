@@ -1,8 +1,8 @@
 "use strict";
 
-const api = globalThis.chrome?.runtime?.getManifest?.().manifest_version === 2 ? globalThis.browser : globalThis.chrome;
-
 const SellRules = (() => {
+    const api = globalThis.chrome?.runtime?.getManifest?.().manifest_version === 2 ? globalThis.browser : globalThis.chrome;
+
     const web = (link) => {
         try { return ["http:", "https:"].includes(new URL(link).protocol); } catch { return false; }
     };
@@ -103,7 +103,7 @@ const SellRules = (() => {
 
     const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [], skip: [], quality: 0, box: "", sound: "" };
 
-    return { web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, titleFor, host, streamName, takes, boxes, sounds, usual, heights, mediaOf, defaults };
+    return { api, web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, titleFor, host, streamName, takes, boxes, sounds, usual, heights, mediaOf, defaults };
 })();
 
 if (typeof module !== "undefined") module.exports = SellRules;

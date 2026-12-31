@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-    const R = SellRules, say = (k) => api.i18n.getMessage(k);
+    const R = SellRules, api = R.api, say = (k) => api.i18n.getMessage(k);
     let on = false, target = null, bar = null, label = null, holder = null, timer = 0, busy = false, menu = null, open = 0, turn = 0;
 
     const CSS = `:host{all:initial}

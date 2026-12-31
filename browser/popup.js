@@ -1,6 +1,6 @@
 "use strict";
 
-const by = (id) => document.getElementById(id), say = (k) => api.i18n.getMessage(k);
+const api = SellRules.api, by = (id) => document.getElementById(id), say = (k) => api.i18n.getMessage(k);
 
 for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
 

@@ -3,7 +3,7 @@
 if (typeof importScripts === "function") importScripts("rules.js");
 
 const HOST = "io.github.hoangducdt.sell_get";
-const R = globalThis.SellRules || SellRules;
+const R = globalThis.SellRules || SellRules, api = R.api;
 const badgeOf = api.action || api.browserAction;
 const methods = new Map();
 

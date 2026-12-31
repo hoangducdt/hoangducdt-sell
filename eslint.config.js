@@ -22,7 +22,7 @@ module.exports = [
         languageOptions: { sourceType: "script", globals: { Qt: "readonly", console: "readonly", module: "writable" } },
         rules: { "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none" }] },
     },
-    { files: ["browser/**/*.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser, ...globals.webextensions, importScripts: "readonly", SellRules: "readonly", api: "readonly", module: "writable" } }, rules: { "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none" }], "no-redeclare": ["error", { builtinGlobals: false }] } },
+    { files: ["browser/**/*.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser, ...globals.webextensions, importScripts: "readonly", SellRules: "readonly", module: "writable" } }, rules: { "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none" }], "no-redeclare": ["error", { builtinGlobals: false }] } },
     { files: ["dev/browser-extension-*.js"], languageOptions: { globals: { ...globals.browser, chrome: "readonly" } } },
     { files: ["packages/firefox/*.js"], languageOptions: { sourceType: "script", globals: { pref: "readonly" } } },
     { files: ["site/app.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser } } },
