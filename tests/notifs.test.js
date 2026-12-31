@@ -347,5 +347,5 @@ test("who turned Do Not Disturb on is known, and the bell of an app shows its st
     }
     assert.deepEqual(N.muteButton(false), { icon: "notifications", tip: "Tắt tiếng ứng dụng này 1 giờ" });
     assert.deepEqual(N.muteButton(true), { icon: "notifications_off", tip: "Bật lại thông báo của ứng dụng này" });
-    assert.match(read("modules/syspanel/NotificationHistory.qml"), /visible: Notifs\.dnd\n[\s\S]*Không làm phiền đang bật[\s\S]*I18n\.tr\("Tắt"\)/);
+    assert.match(read("modules/syspanel/NotificationHistory.qml"), /visible: Notifs\.silenced\n[\s\S]*Không làm phiền đang bật[\s\S]*I18n\.tr\("Tắt"\)/);
 });

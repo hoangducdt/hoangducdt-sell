@@ -426,7 +426,7 @@ DrawerWindow {
                         QuickToggle {
                             icon: "do_not_disturb_on"
                             label: I18n.tr("Không làm phiền")
-                            sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : ""
+                            sublabel: Notifs.dnd && Notifs.dndLeft > 0 ? (Notifs.dndChoice === "morning" ? I18n.tr("Tới ") + Qt.formatTime(new Date(Notifs.dndUntil), "HH:mm") : I18n.tr("Còn ") + Caf.label(Notifs.dndLeft)) : !Notifs.dnd && Notifs.autoDnd ? I18n.tr("Đang tự im") : ""
                             checked: Notifs.dnd
                             onToggled: Notifs.toggleDnd("panel")
                             hasDetails: true

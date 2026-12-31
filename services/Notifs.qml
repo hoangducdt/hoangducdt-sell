@@ -30,8 +30,22 @@ Singleton {
     onQuietCfgKeyChanged: updateQuiet()
     Component.onCompleted: updateQuiet()
     Timer { id: quietTimer; onTriggered: root.updateQuiet() }
-    readonly property bool autoDnd: Nf.autoDnd({ recording: Recorder.recording || ScreenMirror.running || (Privacy.usage?.screen?.length ?? 0) > 0, fullscreen: Niri.fullscreen, quiet: root.quiet },
-                                               { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }) ?? false
+    readonly property string reasonKey: Nf.autoReasons({ recording: Recorder.recording, sharing: (Privacy.usage?.screen?.length ?? 0) > 0, mirror: ScreenMirror.running, fullscreen: Niri.fullscreen, quiet: root.quiet },
+                                                       { dndWhileRecording: Config.get("notifications.dndWhileRecording", true), dndFullscreen: Config.get("notifications.dndFullscreen", false) }).join(" ")
+    readonly property var reasons: reasonKey ? reasonKey.split(" ") : []
+    property var skips: []
+    onReasonKeyChanged: {
+        skips = Nf.keepSkips(skips, reasons);
+        console.info("[sell] quiet by itself:", reasonKey || "no");
+    }
+    function showAnyway(): void { skips = reasons.slice(); }
+    readonly property var quietReasons: Nf.withoutSkipped(reasons, skips)
+    readonly property bool autoDnd: quietReasons.length > 0
+    readonly property string quietWhy: {
+        const r = Nf.reasonText(quietReasons[0] ?? "", Privacy.usage?.viewers ?? []);
+        return r.text ? I18n.tr(r.text).replace("%1", () => r.arg) : "";
+    }
+    function state(): var { return { silenced, dnd, dndBy: Config.get("notifications.dndBy", ""), dndSince, dndUntil, reasons, shownAnyway: skips, why: dnd ? "" : quietWhy }; }
     readonly property bool silenced: dnd || autoDnd
     readonly property var apps: Nf.knownApps(history, muted)
     function isMuted(app: string): bool { return Nf.isMuted(app, muted); }

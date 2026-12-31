@@ -135,7 +135,7 @@ test("6.112.1: location is the least sensitive kind; its apps join the others", 
 test("edge: incomplete links and targetless casts", () => {
     const links = [null, { active: true }, { active: true, source: {} }, { active: true, source: {}, target: {} }];
     assert.deepEqual(P.usage(links, [null, { is_active: true, stream_id: 0 }]),
-        { mic: [], camera: [], screen: [{ id: 0, output: "", window: null }] });
+        { mic: [], camera: [], screen: [{ id: 0, output: "", window: null }], viewers: [] });
     assert.equal(P.summary({}), null);
 });
 

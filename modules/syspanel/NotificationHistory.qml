@@ -18,7 +18,7 @@ ColumnLayout {
         IconButton { icon: "clear_all"; padding: 4; onClicked: Notifs.clear() }
     }
     StyledRect {
-        visible: Notifs.dnd
+        visible: Notifs.silenced
         Layout.fillWidth: true
         implicitHeight: dndRow.implicitHeight + Theme.padding.normal * 2
         radius: Theme.rounding.normal
@@ -30,14 +30,14 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; color: Theme.colors.m3onSecondaryContainer; text: I18n.tr("Không làm phiền đang bật") }
+                StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; color: Theme.colors.m3onSecondaryContainer; text: Notifs.dnd ? I18n.tr("Không làm phiền đang bật") : Notifs.quietWhy }
                 StyledText {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSecondaryContainer
-                    visible: Notifs.dndFrom !== "" && Notifs.dndSince > 0
-                    text: I18n.tr("Bật từ %1: %2").replace("%1", Qt.formatDateTime(new Date(Notifs.dndSince), "HH:mm dd/MM")).replace("%2", I18n.tr(Notifs.dndFrom))
+                    visible: text !== ""
+                    text: !Notifs.dnd ? I18n.tr("Thông báo mới vẫn vào danh sách này") : Notifs.dndFrom === "" || !(Notifs.dndSince > 0) ? "" : I18n.tr("Bật từ %1: %2").replace("%1", Qt.formatDateTime(new Date(Notifs.dndSince), "HH:mm dd/MM")).replace("%2", I18n.tr(Notifs.dndFrom))
                 }
             }
-            Chip { selected: true; text: I18n.tr("Tắt"); onClicked: Notifs.toggleDnd("list") }
+            Chip { selected: true; text: Notifs.dnd ? I18n.tr("Tắt") : I18n.tr("Vẫn hiện thông báo"); onClicked: Notifs.dnd ? Notifs.toggleDnd("list") : Notifs.showAnyway() }
         }
     }
     StyledText {

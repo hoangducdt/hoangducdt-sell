@@ -6,8 +6,8 @@ import qs.components
 
 IconButton {
     id: btn
-    icon: Notifs.silenced ? "notifications_off" : "tune"
-    tooltip: Notifs.silenced ? I18n.tr("Bảng hệ thống") + " · " + I18n.tr("Không làm phiền") : I18n.tr("Bảng hệ thống")
+    icon: Notifs.dnd ? "notifications_off" : "tune"
+    tooltip: [I18n.tr("Bảng hệ thống"), Notifs.dnd ? I18n.tr("Không làm phiền") : Notifs.quietWhy].filter(t => t).join(" · ")
     fallback: ""
     type: ShellState.openPanel === "syspanel" && ["main", "notifs"].includes(ShellState.syspanelPage) ? "filled" : "tonal"
     padding: 3
