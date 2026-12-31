@@ -148,6 +148,7 @@ test("app.sh: an ftp address stays an address for the player and the downloads, 
 test("playlist: moving, shuffling and saving", { skip: !have("mpv") }, () => {
     assert.deepStrictEqual([E.moveArgs(1, -1, 3), E.moveArgs(1, 1, 3), E.moveArgs(0, -1, 3), E.moveArgs(2, 1, 3)], [["playlist-move", 1, 0], ["playlist-move", 1, 3], null, null]);
     assert.strictEqual(E.sheet([{ path: "/a b.mp3", title: "Một\nhai" }, { path: "/x\n#y", title: "" }, { path: "https://h/c", title: "" }]), "#EXTM3U\n#EXTINF:-1,Một hai\n/a b.mp3\nhttps://h/c\n");
+    assert.strictEqual(E.unlisted([{ path: "/a b.mp3" }, { path: "/x\n#y" }, { path: "/z\rw" }, { path: "" }]), 2);
 });
 
 test("delay: whole or part milliseconds, nothing else", () => {
