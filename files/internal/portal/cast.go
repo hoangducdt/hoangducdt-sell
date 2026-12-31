@@ -153,6 +153,10 @@ func (c *Cast) listen(ch chan *dbus.Signal) {
 			if len(sig.Body) < 3 || sig.Body[2] != "" {
 				continue
 			}
+			if sig.Body[0] == mutterBus {
+				c.svc.Stop()
+				continue
+			}
 			var lost []*session
 			c.mu.Lock()
 			for _, s := range c.sessions {

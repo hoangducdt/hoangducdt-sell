@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"syscall"
@@ -68,7 +69,9 @@ func (p App) ask(ctx context.Context, app, name string, a, ans any) (bool, error
 	}
 	cmd := exec.CommandContext(ctx, p.Script, app)
 	cmd.Env = append(os.Environ(), name+"="+string(req), name+"_OUT="+out)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 5 * time.Second
 	runErr := cmd.Run()

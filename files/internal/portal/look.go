@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -117,10 +119,13 @@ func (d *Desk) follow() {
 	d.watch.Do(func() {
 		d.svc.enter()
 		go func() {
+			runtime.LockOSThread()
+			defer runtime.UnlockOSThread()
 			defer d.svc.leave()
 			ctx, stop := context.WithCancel(d.svc.conn.Context())
 			defer stop()
 			cmd := exec.CommandContext(ctx, "gsettings", "monitor", desktopLook)
+			cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}
 			pipe, err := cmd.StdoutPipe()
 			if err != nil || cmd.Start() != nil {
 				return

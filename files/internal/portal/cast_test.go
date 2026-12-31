@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -513,6 +516,81 @@ func TestFallbackKeepsTheTypesOfFiltersAndChoices(t *testing.T) {
 	for k, want := range map[string]string{"filters": "a(sa(us))", "current_filter": "(sa(us))", "choices": "a(ss)", "writable": "b"} {
 		if got := m[k].Signature().String(); got != want {
 			t.Errorf("%s is %s, not %s", k, got, want)
+		}
+	}
+}
+
+func TestTheServiceLeavesWithNiriEvenWhileAppearanceIsFollowed(t *testing.T) {
+	x, n, svc, _ := setup(t, &fakeShare{})
+	if err := x.c.Object(BusName, ObjectPath).Call(setInterface+".ReadAll", 0, []string{}).Err; err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-svc.Done():
+		t.Fatal("left although changes of appearance are followed")
+	case <-time.After(500 * time.Millisecond):
+	}
+	_ = n.c.Close()
+	over(t, svc)
+}
+
+func TestPortalProcess(t *testing.T) {
+	addr := os.Getenv("SELL_TEST_PORTAL")
+	if addr == "" {
+		t.Skip("started by TestNoChildOutlivesTheService")
+	}
+	if _, err := Start(dial(t, addr), App{Script: os.Getenv("SELL_TEST_SCRIPT")}, nil, App{Script: os.Getenv("SELL_TEST_SCRIPT")}, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Minute)
+}
+
+func TestNoChildOutlivesTheService(t *testing.T) {
+	addr, dir := privateBus(t), t.TempDir()
+	child := "#!/bin/sh\necho $$ > " + dir + "/$(basename $0).pid\nexec sleep 50\n"
+	for name, text := range map[string]string{"gsettings": "#!/bin/sh\n[ \"$1\" = monitor ] || exit 1\n" + child[10:], "chooser": child} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestPortalProcess$")
+	cmd.Env = append(os.Environ(), "SELL_TEST_PORTAL="+addr, "SELL_TEST_SCRIPT="+filepath.Join(dir, "chooser"), "PATH="+dir+":"+os.Getenv("PATH"))
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	c := dial(t, addr)
+	for i, up := 0, false; i < 200 && !up; i++ {
+		_ = c.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, BusName).Store(&up)
+		time.Sleep(50 * time.Millisecond)
+	}
+	if err := c.Object(BusName, ObjectPath).Call(setInterface+".ReadAll", 0, []string{}).Err; err != nil {
+		t.Fatal(err)
+	}
+	c.Object(BusName, ObjectPath).Go(Interface+".OpenFile", 0, nil, req, "app", "", "t", none())
+	pids := map[string]int{}
+	for i := 0; i < 100 && len(pids) < 2; i++ {
+		for _, name := range []string{"gsettings", "chooser"} {
+			b, _ := os.ReadFile(filepath.Join(dir, name+".pid"))
+			if pid, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil {
+				pids[name] = pid
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	_ = cmd.Process.Signal(syscall.SIGTERM)
+	_ = cmd.Wait()
+	if len(pids) != 2 {
+		t.Fatal(pids)
+	}
+	for name, pid := range pids {
+		alive := true
+		for i := 0; i < 40 && alive; i++ {
+			alive = syscall.Kill(pid, 0) == nil
+			time.Sleep(50 * time.Millisecond)
+		}
+		if alive {
+			t.Error(name, "stayed behind")
+			_ = syscall.Kill(pid, syscall.SIGKILL)
 		}
 	}
 }
