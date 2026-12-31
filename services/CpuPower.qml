@@ -15,13 +15,14 @@ Singleton {
     property string state: ""
     property string version: ""
     property real watts: -1
+    property int fails: 0
     readonly property bool counter: state !== "" && state !== "none"
     readonly property bool wanted: SysInfo.needPower && !Idle.screensOff
     readonly property bool usable: state === "ok" || state === "old"
 
     readonly property bool listening: wanted && usable
     onWantedChanged: if (wanted && !usable) check()
-    onListeningChanged: { link.connected = listening; if (!listening) watts = -1; }
+    onListeningChanged: { fails = 0; link.connected = listening; if (!listening) watts = -1; }
     function check(): void { if (!probe.running) probe.running = true; }
     function install(): void {
         if (!fixable || setup.running) return;
@@ -57,14 +58,14 @@ Singleton {
     Socket {
         id: link
         path: "/run/hoangducdt-cpu-power.sock"
-        parser: SplitParser { onRead: line => { if (/^\d{1,5}$/.test(line)) root.watts = Number(line); } }
+        parser: SplitParser { onRead: line => { if (/^\d{1,5}$/.test(line)) { root.watts = Number(line); root.fails = 0; } } }
         onConnectionStateChanged: if (!connected) root.watts = -1
     }
     Timer {
-        interval: 3000
-        repeat: true
+        id: again
+        interval: Proc.restartPlan({ fails: root.fails }, 0, { base: 3000, cap: 60000 }).delay
         running: root.listening && !link.connected
-        onTriggered: link.connected = true
+        onTriggered: { root.fails++; link.connected = true; Qt.callLater(() => { if (root.listening && !link.connected) again.restart(); }); }
     }
 
     Timer {

@@ -57,8 +57,8 @@ test("watts: a counter that went back to zero while the machine slept is not a w
 });
 
 test("Sell waits between tries when the service turns it away, and never runs a script of the home folder as root by itself", () => {
-    const src = fs.readFileSync(path.join(root, "services/CpuPower.qml"), "utf8"), i = src.indexOf("onTriggered: link.connected = true"), timer = src.slice(src.lastIndexOf("Timer {", i), i);
-    assert.match(timer, /interval: 3000/);
+    const src = fs.readFileSync(path.join(root, "services/CpuPower.qml"), "utf8"), i = src.indexOf("root.fails++; link.connected = true"), timer = src.slice(src.lastIndexOf("Timer {", i), i);
+    assert.match(src, /interval: Proc\.restartPlan\(\{ fails: root\.fails \}, 0, \{ base: 3000, cap: 60000 \}\)\.delay/);
     assert.doesNotMatch(timer, /triggeredOnStart/);
     assert.match(src, /packaged: script\.startsWith\("\/usr\/"\)/);
     assert.match(src, /if \(!fixable \|\| setup\.running\) return;/, "root only runs what root owns: systemctl, or the packaged script");

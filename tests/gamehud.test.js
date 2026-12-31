@@ -265,3 +265,10 @@ test("the Game HUD leaves a power cell out only on a machine that cannot measure
     for (const l of power) assert.match(l, /visible: [^;]*(root\.hw\.gpuPower >= 0|root\.cpuWatts);/, l.trim().slice(0, 90));
     assert.match(src, /cpuWatts: hw\.cpuPower >= 0 \|\| hw\.cpuCounter === true/);
 });
+
+test("a reader that ends is started again later and later; one that can never work is left alone (audit 15 R5#4)", () => {
+    const H = require("../lib/gamehud.js");
+    assert.deepEqual([0, 1, 2, 9].map(f => H.readerNext(4, f, 10).delay), [5000, 10000, 20000, 60000]);
+    assert.deepEqual(H.readerNext(4, 9, 61000), { fails: 1, delay: 5000 });
+    for (const c of [5, 64]) assert.equal(H.readerNext(c, 0, 10).delay, -1);
+});

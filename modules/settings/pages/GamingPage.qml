@@ -228,7 +228,7 @@ ColumnLayout {
         SettingRow {
             visible: CpuPower.counter
             icon: "bolt"; title: I18n.tr("Công suất CPU")
-            description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện")
+            description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện hoặc đang ghi phiên chơi")
                 : (CpuPower.state === "missing" ? I18n.tr("Cần cài một dịch vụ đo nhỏ.")
                 : CpuPower.state === "broken" ? I18n.tr("Dịch vụ đo đã cài nhưng không chạy.")
                 : I18n.tr("Dịch vụ đo cần cập nhật.")) + (CpuPower.fixable ? "" : " " + I18n.tr("Chép lệnh dưới đây vào terminal rồi chạy:") + "\n" + CpuPower.command)

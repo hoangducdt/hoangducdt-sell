@@ -12,7 +12,7 @@ Singleton {
 
     LevelMeter {
         id: meter
-        wanted: root.users > 0 ? (Privacy.usage?.micSources ?? []).filter(m => !m.muted).map(m => "s:" + m.name).join("\n") : ""
+        wanted: root.users > 0 && !Idle.screensOff && !ShellState.locked ? (Privacy.usage?.micSources ?? []).filter(m => !m.muted).map(m => "s:" + m.name).join("\n") : ""
         onCleared: { root.latest = {}; root.history = M.EMPTY; }
         onLevel: (key, value) => root.latest[key] = value
     }

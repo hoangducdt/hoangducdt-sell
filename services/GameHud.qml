@@ -126,14 +126,22 @@ Singleton {
         onExited: if (root.askedPids !== root.windowPids) Qt.callLater(root.lookX11)
     }
     readonly property bool readX11: listen && x11 && listenerState === "ok" && readers.indexOf("x11") >= 0
-    onReadX11Changed: { x11Again.stop(); x11Reader.running = readX11; }
+    onReadX11Changed: { x11Again.stop(); x11Fails = 0; x11Reader.running = readX11; }
     Process {
         id: x11Reader
         command: Proc.guarded([Paths.dataHome + "/hoangducdt/fps-layer/sell-fps-x11"])
-        onExited: if (root.readX11) x11Again.start()
+        onRunningChanged: if (running) root.x11Since = Date.now()
+        onExited: code => {
+            if (!root.readX11) return;
+            const n = H.readerNext(code, root.x11Fails, Date.now() - root.x11Since);
+            root.x11Fails = n.fails;
+            if (n.delay >= 0) { x11Again.interval = n.delay; x11Again.start(); }
+        }
     }
+    property int x11Fails: 0
+    property real x11Since: 0
     property var layered: []
-    readonly property string waylandAsk: H.waylandArgs({ ready: listen && listenerState === "ok" && readers.indexOf("wayland") >= 0, window: Niri.focusedWindow, fullscreen: Niri.fullscreen, layered: layered }).join(" ")
+    readonly property string waylandAsk: H.waylandArgs({ ready: listen && (cfg.auto || visible || Config.get("gameSessions.enabled", true)) && listenerState === "ok" && readers.indexOf("wayland") >= 0, window: Niri.focusedWindow, fullscreen: Niri.fullscreen, layered: layered }).join(" ")
     property int waylandFails: 0
     property real waylandSince: 0
     onWaylandAskChanged: { waylandFails = 0; waylandReader.running = false; waylandSoon.interval = 700; waylandSoon.restart(); }

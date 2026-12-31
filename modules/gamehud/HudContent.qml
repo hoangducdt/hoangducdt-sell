@@ -10,6 +10,7 @@ Item {
     property var stat: GameHud.stat
     property var hw: GameHud.hw
     property string game: ""
+    readonly property string blocksKey: JSON.stringify(cfg.blocks)
     readonly property real u: 2 * cfg.scale
     readonly property real lw: Math.max(1, Math.round(u / 2))
     readonly property real r: Theme.rounding.small * cfg.scale
@@ -169,7 +170,7 @@ Item {
         Row {
             id: stripRow
             Repeater {
-                model: root.strip ? root.cfg.blocks : []
+                model: root.strip ? JSON.parse(root.blocksKey) : []
                 Row {
                     id: grp
                     required property string modelData

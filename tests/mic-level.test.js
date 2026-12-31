@@ -28,16 +28,26 @@ test("the level is drawn on a loudness scale: silence flat, speech clearly movin
     let h = M.EMPTY;
     assert.equal(h.length, 5);
     h = M.pushLevel(h, 0.5);
-    assert.deepEqual([h.length, h[4], h[0]], [5, M.loud(0.5), 0]);
+    assert.deepEqual([h.length, h[4], h[0]], [5, Math.round(M.loud(0.5) * 10) / 10, 0]);
     for (let i = 0; i < 9; i++) h = M.pushLevel(h, 0);
     assert.deepEqual(h, M.EMPTY);
 });
 
 test("the meter runs only while an app uses an open microphone and an indicator is on screen", () => {
     const s = src("services/MicLevel.qml");
-    assert.match(s, /wanted: root\.users > 0 \? /);
+    assert.match(s, /wanted: root\.users > 0 && [^?]*\? /);
     assert.match(s, /filter\(m => !m\.muted\)/);
     assert.match(src("modules/bar/PrivacyIndicator.qml"), /MicBars/);
+    assert.match(s, /!Idle\.screensOff && !ShellState\.locked/);
+});
+
+test("a steady voice draws nothing new, a changing one at most ten times a second (audit 15 R5#1)", () => {
+    let h = M.EMPTY;
+    for (let i = 0; i < 6; i++) h = M.pushLevel(h, 0.1);
+    assert.equal(M.pushLevel(h, 0.101), h, "the same array: no binding wakes");
+    assert.equal(M.pushLevel(M.EMPTY, 0), M.EMPTY);
+    assert.notEqual(M.pushLevel(h, 0.6), h);
+    assert.doesNotMatch(src("modules/bar/MicBars.qml"), /Behavior|Animation/);
 });
 
 test("one meter for the bar and the Sound page: a quick mute and unmute starts it again, a crash clears the bars and is retried a few times", () => {
