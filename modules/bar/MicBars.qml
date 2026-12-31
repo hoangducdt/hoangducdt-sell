@@ -1,4 +1,5 @@
 import QtQuick
+import qs.theme
 import qs.services
 
 Row {
@@ -17,7 +18,7 @@ Row {
             height: 2 + 10 * (MicLevel.history[index] ?? 0)
             radius: 1
             color: root.color
-            Behavior on height { NumberAnimation { duration: 90 } }
+            Behavior on height { NumberAnimation { duration: Theme.duration("expressiveFastEffects") } }
         }
     }
 }

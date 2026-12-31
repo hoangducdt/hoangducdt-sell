@@ -39,3 +39,14 @@ test("the meter runs only while an app uses an open microphone and an indicator 
     assert.match(s, /filter\(m => !m\.muted\)/);
     assert.match(src("modules/bar/PrivacyIndicator.qml"), /MicBars/);
 });
+
+test("one meter for the bar and the Sound page: a quick mute and unmute starts it again, a crash clears the bars and is retried a few times", () => {
+    for (const f of ["services/MicLevel.qml", "modules/settings/pages/AudioPage.qml"]) {
+        assert.match(src(f), /LevelMeter \{/, f);
+        assert.doesNotMatch(src(f), /audio-meter\.py/, f);
+    }
+    const m = src("components/LevelMeter.qml");
+    assert.match(m, /following !== wanted\) \{ following = ""; running = false; \}/);
+    assert.match(m, /onExited: \{\s*cleared\(\);/);
+    assert.match(m, /\+\+failures <= 5\) again\.restart\(\)/);
+});
