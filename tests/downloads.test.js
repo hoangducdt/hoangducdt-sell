@@ -223,5 +223,5 @@ test("a link given from outside carries nothing of the form that is open", () =>
     assert.deepEqual(D.plainAdds(D.links("https://b/x " + m), "", ""), [{ op: "add", url: "https://b/x", hash: "", dir: "" }, { op: "add", url: m, dir: "", pick: true }]);
     const src = fs.readFileSync(path.join(root, "modules/apps/get/GetWindow.qml"), "utf8");
     assert.match(src, /function add\(url: string\): string \{ return win\.give\(url\) \? "ok" : "no"; \}/);
-    assert.match(src, /function give\(text: string\): int \{\s*const l = D\.links\(text\);\s*for \(const m of D\.plainAdds\(l, "", ""\)\) link\.send\(m\);\s*return l\.length;\s*\}/);
+    assert.match(src, /function give\(text: string\): int \{\s*const l = D\.links\(text\);\s*if \(!l\.length\) say\([^\n]*\);\s*for \(const m of D\.plainAdds\(l, "", ""\)\) link\.send\(m\);\s*return l\.length;\s*\}/);
 });

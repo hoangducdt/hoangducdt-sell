@@ -80,3 +80,5 @@ Cảnh báo: chưa build lại được chương trình ánh sáng đêm — %1	
 Tiện ích tải xuống cho Firefox	Download extension for Firefox	Firefox 下载扩展
 Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại install.sh	Could not install the download extension for Firefox: %1 — run install.sh again	未能安装 Firefox 下载扩展：%1——请重新运行 install.sh
 Gỡ tiện ích tải xuống khỏi Firefox — cần sudo	Removing the download extension from Firefox — needs sudo	从 Firefox 移除下载扩展——需要 sudo
+Cửa sổ đang mở không trả lời	The open window does not answer	已打开的窗口没有响应
+Đóng cửa sổ đó rồi mở lại tệp hoặc liên kết	Close that window, then open the file or link again	请关闭该窗口，然后重新打开文件或链接

@@ -82,6 +82,7 @@ FloatingWindow {
     }
     function give(text: string): int {
         const l = D.links(text);
+        if (!l.length) say(I18n.tr("Không thấy liên kết, magnet hay tệp .torrent nào"));
         for (const m of D.plainAdds(l, "", "")) link.send(m);
         return l.length;
     }

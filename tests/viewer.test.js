@@ -237,3 +237,41 @@ sleep 1; touch "${d}/ready"; sleep 4
         assert.deepEqual(lines("started").concat(lines("handed")).sort(), ["/a.txt", "/b.txt"]);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
+
+test("app.sh: a link the window did not answer for is kept and handed over again; a refused one is not asked twice", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash
+if [ "$1" = ipc ]; then
+    case "$*" in
+        *" raise") echo ok ;;
+        *" add bad"*|*"/bad") echo asked >> "${d}/bad"; echo no ;;
+        *" add "*) if [ -e "${d}/fell" ]; then echo "\${@: -1}" >> "${d}/handed"; echo ok; else touch "${d}/fell"; exit 1; fi ;;
+    esac
+    exit 0
+fi
+echo "$SELL_APP_ARGC $SELL_APP_ARG0" >> "${d}/started"
+`, { mode: 0o755 });
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d };
+        await new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "get", "/bad", "https://x.example/a"], { env, stdio: "ignore" }).on("exit", r));
+        assert.equal(fs.readFileSync(path.join(d, "bad"), "utf8"), "asked\n");
+        assert.equal(fs.readFileSync(path.join(d, "started"), "utf8"), "1 https://x.example/a\n", "the window left: a new one takes the link");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("app.sh: an editor that runs but does not answer is not joined by a second one; the user is told", async () => {
+    const { spawn } = require("node:child_process");
+    const d = sandbox();
+    const stuck = spawn("bash", ["-c", 'exec -a "qs -p x/app-edit.qml" sleep 30']);
+    try {
+        fs.writeFileSync(path.join(d, "qs"), `#!/bin/bash\n[ "$1" = ipc ] && exit 1\necho x >> "${d}/started"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "notify-send"), `#!/bin/bash\necho told >> "${d}/told"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(d, "sell-edit.pid"), String(stuck.pid));
+        const env = { ...process.env, PATH: d + ":" + process.env.PATH, XDG_RUNTIME_DIR: d, SELL_APP_WAIT: "1" };
+        const code = await new Promise(r => spawn("bash", [path.join(root, "scripts/app.sh"), "edit", "/a.txt"], { env, stdio: "ignore" }).on("exit", r));
+        assert.equal(code, 1);
+        assert.ok(!fs.existsSync(path.join(d, "started")));
+        assert.equal(fs.readFileSync(path.join(d, "told"), "utf8"), "told\n");
+    } finally { stuck.kill(); fs.rmSync(d, { recursive: true }); }
+});

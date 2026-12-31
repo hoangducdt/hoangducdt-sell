@@ -45,17 +45,22 @@ if [ "$app" = edit ] || [ "$app" = get ]; then
             for ((; given < n; given++)); do v="SELL_APP_ARG$given"; [ "$(call editor openFile "${!v}")" = ok ] || return 1; done
         else
             [ "$(call downloads raise)" = ok ] || return 1
-            for ((; given < n; given++)); do v="SELL_APP_ARG$given"; call downloads add "${!v}" >/dev/null; done
+            for ((; given < n; given++)); do v="SELL_APP_ARG$given"; case "$(call downloads add "${!v}")" in ok|no) ;; *) return 1 ;; esac; done
         fi
+    }
+    stuck() {
+        . "$repo/scripts/i18n.sh"
+        notify-send -a "Hoàng Đức Sell" -i "dev.hoangducdt.sell.$app" -- "$(t "Cửa sổ đang mở không trả lời")" "$(t "Đóng cửa sổ đó rồi mở lại tệp hoặc liên kết")" || true
+        exit 1
     }
     hand && exit 0
     until claim; do
-        for ((tries = 0; tries < 40; tries++)); do
+        late=$((SECONDS + ${SELL_APP_WAIT:-30}))
+        while alive "$other"; do
             hand && exit 0
-            alive "$other" || break
+            [ "$SECONDS" -lt "$late" ] || { alive "$other" && stuck; break; }
             sleep 0.25
         done
-        [ "$tries" -lt 40 ] || break
     done
     left=0
     for ((i = given; i < n; i++)); do v="SELL_APP_ARG$i"; export "SELL_APP_ARG$left=${!v}"; left=$((left + 1)); done
