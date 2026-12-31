@@ -38,6 +38,12 @@ test("judge: nested and headless sessions, their own runtime directory or no dis
     assert.equal(judge({ COREDUMP_ENVIRON: null, COREDUMP_CGROUP: "/user.slice/hoangducdt-nested-1.scope" }), null);
 });
 
+test("judge: a program inside a container or a system service is not an app of this session", () => {
+    for (const cgroup of ["/system.slice/docker-5574fa70b951.scope", "/machine.slice/libpod-1.scope", "/system.slice/x.service"]) assert.equal(judge({ COREDUMP_CGROUP: cgroup }), null, cgroup);
+    assert.ok(judge({ COREDUMP_CGROUP: "/user.slice/user-1000.slice/user@1000.service/app.slice/libpod-1.scope" }), "a desktop app from distrobox");
+    assert.ok(judge({ COREDUMP_CGROUP: "" }));
+});
+
 test("judge: programs being developed (home, /tmp, other disks), Ctrl+\\ and ignored names stay quiet", () => {
     for (const exe of ["/home/u/src/app/target/debug/app", "/tmp/a.out", "/mnt/x/build/test", ""]) assert.equal(judge({ COREDUMP_EXE: exe }), null, exe);
     for (const exe of ["/opt/google/chrome/chrome", "/app/bin/x", "/tmp/.mount_FreeCAD/usr/bin/freecad", "/home/u/.local/share/Steam/steamapps/common/Game/game"]) assert.ok(judge({ COREDUMP_EXE: exe }), exe);
