@@ -169,3 +169,17 @@ test("details: only what is known is shown", () => {
     assert.strictEqual(E.factOf(E.heard(JSON.stringify({ request_id: 100, error: "property unavailable" })).id), "file-format");
     assert.strictEqual(E.factOf(1), "");
 });
+
+test("volume: a slider above the video controls and two menu rows", () => {
+    const fs = require("node:fs");
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const rows = E.menuFile(s => s);
+    assert.match(rows, /\n\tTăng âm lượng\tadd volume 5\n\tGiảm âm lượng\tadd volume -5\n/);
+    const made = E.styleFiles({ surface: "#111111", text: "#222222", primary: "#333333", onPrimary: "#444444", outline: "#555555", faint: "#666666" });
+    assert.equal(made["script-opts/sell_volume.conf"], "surface=#111111\ntext=#222222\nprimary=#333333\nfaint=#666666\n");
+    assert.match(made["script-opts/osc.conf"], /^dynamic_margins=yes$/m, "the slider learns from it when the bar is on screen");
+    assert.ok(E.startArgv("/d", "/s", {}, "id", "/r/scripts/player-volume.lua")[2].includes('--script="$lua"'));
+    assert.match(read("modules/apps/play/Engine.qml"), /Quickshell\.shellDir \+ "\/scripts\/player-volume\.lua"/);
+    assert.match(read("scripts/player-volume.lua"), /MAX, SNAP = 56, 200, 4/);
+    assert.match(E.confFile({ font: "x", colors: {}, langs: [], pictures: "" }), /volume-max=%3%200/);
+});
