@@ -3,8 +3,11 @@ package ops
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/sys/unix"
@@ -160,12 +163,24 @@ const (
 
 func looseOrder(dir string) bool {
 	var fs unix.Statfs_t
-	if unix.Statfs(dir, &fs) != nil {
+	if unix.Statfs(dir, &fs) == nil {
+		switch uint32(fs.Type) {
+		case unix.MSDOS_SUPER_MAGIC, unix.EXFAT_SUPER_MAGIC, ntfs3Magic, ntfsMagic:
+			return true
+		}
+	}
+	var st unix.Stat_t
+	return unix.Stat(dir, &st) == nil && overUSB(fmt.Sprintf("/sys/dev/block/%d:%d", unix.Major(st.Dev), unix.Minor(st.Dev)), 4)
+}
+
+func overUSB(block string, depth int) bool {
+	at, err := filepath.EvalSymlinks(block)
+	if err != nil {
 		return false
 	}
-	switch uint32(fs.Type) {
-	case unix.MSDOS_SUPER_MAGIC, unix.EXFAT_SUPER_MAGIC, ntfs3Magic, ntfsMagic:
+	if strings.Contains(at, "/usb") {
 		return true
 	}
-	return false
+	under, _ := filepath.Glob(filepath.Join(at, "slaves", "*"))
+	return depth > 0 && slices.ContainsFunc(under, func(b string) bool { return overUSB(b, depth-1) })
 }

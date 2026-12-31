@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -896,6 +897,57 @@ func TestCopyIsNotDoneUntilTheDiskHasIt(t *testing.T) {
 		_, c := two(t)
 		if r := (&Job{flush: func(int) error { return no }}).Copy(t.Context(), []string{one}, c); len(r.Made) != 1 || len(r.Failed) != 0 {
 			t.Fatalf("%v: %+v", no, r)
+		}
+	}
+}
+
+func TestAMergedFolderWithASkippedFileStillReportsALostDrive(t *testing.T) {
+	a, b := two(t)
+	put(t, filepath.Join(a, "d", "clash"), "new")
+	put(t, filepath.Join(a, "d", "other"), "other")
+	put(t, filepath.Join(a, "only", "clash"), "new")
+	if err := os.Mkdir(filepath.Join(a, "empty"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(b, "d", "clash"), "old")
+	put(t, filepath.Join(b, "only", "clash"), "old")
+	ask := func(_ context.Context, c Clash) Choice {
+		if c.Dir {
+			return Choice{Do: Replace}
+		}
+		return Choice{Do: Skip}
+	}
+	j := &Job{Ask: ask, flush: func(int) error { return unix.EIO }}
+	r := j.Copy(t.Context(), []string{filepath.Join(a, "d"), filepath.Join(a, "only"), filepath.Join(a, "empty")}, b)
+	want := []Failure{{filepath.Join(a, "d"), "device"}, {filepath.Join(a, "empty"), "device"}}
+	if !slices.Equal(r.Failed, want) || len(r.Made) != 0 || r.Skipped != 2 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestUSBIsFoundThroughPartitionsAndEncryption(t *testing.T) {
+	sys := t.TempDir()
+	link := func(to, at string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(sys, to), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(sys, at)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(sys, to), filepath.Join(sys, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link("devices/pci0/usb2/2-1/block/sdb/sdb1", "dev/block/8:17")
+	link("devices/pci0/nvme/nvme0n1/p2", "dev/block/259:2")
+	link("devices/virtual/block/dm-0", "dev/block/253:0")
+	link("devices/virtual/block/dm-1", "dev/block/253:1")
+	link("devices/pci0/usb2/2-1/block/sdb/sdb2", "devices/virtual/block/dm-0/slaves/sdb2")
+	link("devices/pci0/nvme/nvme0n1/p3", "devices/virtual/block/dm-1/slaves/nvme0n1p3")
+	for dev, want := range map[string]bool{"8:17": true, "259:2": false, "253:0": true, "253:1": false, "0:40": false} {
+		if got := overUSB(filepath.Join(sys, "dev/block", dev), 4); got != want {
+			t.Errorf("%s: %v", dev, got)
 		}
 	}
 }

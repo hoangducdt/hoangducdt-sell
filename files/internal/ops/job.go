@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -72,6 +73,7 @@ type Job struct {
 	landed  func(to string)
 	flush   func(fd int) error
 	fresh   []string
+	wrote   int
 	loose   func(dir string) bool
 	settle  func(*os.File) error
 }
@@ -126,6 +128,9 @@ func (j *Job) reached(err error) {
 		return
 	}
 	for _, s := range j.fresh {
+		if slices.ContainsFunc(j.res.Failed, func(f Failure) bool { return f.Path == s }) {
+			continue
+		}
 		j.res.Failed = append(j.res.Failed, Failure{s, Code(err)})
 	}
 	j.res.Made = nil
@@ -145,7 +150,7 @@ func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 }
 
 func (j *Job) each(src, dir string, do func(to string) error) bool {
-	err, skipped := inside(src, dir), j.res.Skipped
+	err, wrote := inside(src, dir), j.wrote
 	if err == nil {
 		name := filepath.Base(src)
 		if n, ok := j.Names[src]; ok {
@@ -153,7 +158,7 @@ func (j *Job) each(src, dir string, do func(to string) error) bool {
 		}
 		err = do(filepath.Join(dir, name))
 	}
-	if err == nil && j.res.Skipped == skipped {
+	if j.wrote != wrote {
 		j.fresh = append(j.fresh, src)
 	}
 	return j.note(src, err)
@@ -333,6 +338,7 @@ func (j *Job) copyDir(src, to string, fi fs.FileInfo, over bool) error {
 		if err := os.Mkdir(to, 0o700); err != nil {
 			return err
 		}
+		j.wrote++
 		defer func() {
 			_ = os.Chmod(to, fi.Mode()&(fs.ModePerm|fs.ModeSticky))
 			_ = os.Chtimes(to, time.Time{}, fi.ModTime())
@@ -380,6 +386,7 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 	ts := unix.NsecToTimespec(fi.ModTime().UnixNano())
 	_ = unix.UtimesNanoAt(unix.AT_FDCWD, to, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
 	j.now.Files++
+	j.wrote++
 	if j.durable {
 		made, err := os.Lstat(to)
 		if err != nil {
@@ -549,6 +556,7 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		j.copied = append(j.copied, copiedItem{src, fi, to, made})
 	}
 	j.now.Files++
+	j.wrote++
 	j.now.Bytes = base + fi.Size()
 	j.report()
 	return nil
