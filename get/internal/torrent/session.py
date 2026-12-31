@@ -91,6 +91,7 @@ class Job:
         self.peers = []
         self.renewing = None
         self.final = ""
+        self.settled = False
         self.added = time.monotonic()
 
 
@@ -277,6 +278,7 @@ class Session:
         priorities = [4 if i < len(want) and want[i] else 0 for i in range(count)]
         renames = order.get("rename") or {}
         settled = os.path.normpath(h.status().save_path) == os.path.normpath(job.final)
+        job.settled = job.settled or settled
         if settled and renames:
             h.move_storage(self.stage_path(job), lt.move_flags_t.reset_save_path_unchecked)
         for index, path in renames.items():
@@ -343,6 +345,11 @@ class Session:
         h = self.find(number)
         if h is not None and h.need_save_resume_data():
             h.save_resume_data(lt.save_resume_flags_t.save_info_dict)
+
+    def write_resume(self, job, params):
+        if job.settled and os.path.normpath(params.save_path) == os.path.normpath(self.stage_path(job)):
+            params.save_path = job.final
+        write_file(self.resume_path(job), lt.write_resume_data_buf(params))
 
     def unload(self, number):
         job = self.jobs.get(number)
@@ -453,9 +460,7 @@ class Session:
             elif isinstance(a, lt.save_resume_data_alert):
                 job = self.jobs.get(number)
                 if job:
-                    away = os.path.normpath(a.params.save_path) == self.stage_path(job)
-                    if job.unloading or not job.started or not away:
-                        write_file(self.resume_path(job), lt.write_resume_data_buf(a.params))
+                    self.write_resume(job, a.params)
                     say({"ev": "saved", "id": number})
                     if job.unloading:
                         self.forget(job)
@@ -534,7 +539,7 @@ class Session:
                     number = self.number_of(a)
                     job = self.jobs.get(number)
                     if job:
-                        write_file(self.resume_path(job), lt.write_resume_data_buf(a.params))
+                        self.write_resume(job, a.params)
                     waiting.discard(number)
                 elif isinstance(a, lt.save_resume_data_failed_alert):
                     waiting.discard(self.number_of(a))

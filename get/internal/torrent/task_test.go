@@ -660,3 +660,29 @@ func TestTheEngineLeavesFilesOfTheUserAloneWhenMoreAreChosen(t *testing.T) {
 		t.Error("an empty working folder was left behind")
 	}
 }
+
+func TestAStopInTheMiddleOfARenameStillPointsAtTheDownloadFolder(t *testing.T) {
+	needLibtorrent(t)
+	const script = `
+import importlib.util, sys
+import libtorrent as lt
+spec = importlib.util.spec_from_file_location("s", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+ses = m.Session.__new__(m.Session)
+ses.state_dir = sys.argv[2]
+for settled in (True, False):
+    job = m.Job(7, {})
+    job.final, job.settled = "/final", settled
+    params = lt.parse_magnet_uri("magnet:?xt=urn:btih:" + "a" * 40)
+    params.save_path = ses.stage_path(job)
+    ses.write_resume(job, params)
+    with open(ses.resume_path(job), "rb") as f:
+        print(lt.read_resume_data(f.read()).save_path)
+`
+	dir := t.TempDir()
+	out, err := exec.Command("python3", "-I", "-B", "-c", script, "session.py", dir).CombinedOutput()
+	if want := "/final\n" + filepath.Join(dir, "stage", "7") + "\n"; err != nil || string(out) != want {
+		t.Error(string(out), err)
+	}
+}
