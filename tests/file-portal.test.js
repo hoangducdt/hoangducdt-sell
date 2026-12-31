@@ -21,7 +21,7 @@ function rig(opts = {}) {
     fs.writeFileSync(p("data", "dbus-1", "services", "other.service"), "keep");
     const env = {
         PATH: process.env.PATH, HOME: p("home"), XDG_DATA_HOME: p("data"), XDG_CONFIG_HOME: p("config"), XDG_CONFIG_DIRS: p("etcxdg"),
-        XDG_CURRENT_DESKTOP: opts.desktop ?? "niri", SELL_PORTAL_SYSROOT: sys, SELL_FILES_BINDIR: p("bin"), SYSTEMCTL: p("systemctl"), SELL_FILES_BUILD: p("build"), SELL_PORTAL_NAUTILUS: opts.nautilus ?? "sh",
+        XDG_CURRENT_DESKTOP: opts.desktop ?? "niri", SELL_PORTAL_SYSROOT: sys, SELL_FILES_BINDIR: p("bin"), SYSTEMCTL: p("systemctl"), BUSCTL: p("busctl"), SELL_FILES_BUILD: p("build"), SELL_PORTAL_NAUTILUS: opts.nautilus ?? "sh",
     };
     const run = (...args) => spawnSync("bash", [SCRIPT, ...args], { encoding: "utf8", env });
     const read = (...a) => fs.readFileSync(p(...a), "utf8");
@@ -106,7 +106,7 @@ test("file-portal on refuses, writing nothing: the user's own portal config, a c
 
 test("file-portal: a folder name the unit file cannot carry safely is refused; unknown verbs show usage", () => {
     const r = rig();
-    const odd = spawnSync("bash", [SCRIPT, "on"], { encoding: "utf8", env: { ...process.env, XDG_DATA_HOME: r.p("da ta"), XDG_CONFIG_HOME: r.p("config"), XDG_CONFIG_DIRS: r.p("etcxdg"), XDG_CURRENT_DESKTOP: "niri", SELL_PORTAL_SYSROOT: r.p("sys"), SELL_FILES_BINDIR: r.p("bin"), SYSTEMCTL: r.p("systemctl") } });
+    const odd = spawnSync("bash", [SCRIPT, "on"], { encoding: "utf8", env: { ...process.env, XDG_DATA_HOME: r.p("da ta"), XDG_CONFIG_HOME: r.p("config"), XDG_CONFIG_DIRS: r.p("etcxdg"), XDG_CURRENT_DESKTOP: "niri", SELL_PORTAL_SYSROOT: r.p("sys"), SELL_FILES_BINDIR: r.p("bin"), SYSTEMCTL: r.p("systemctl"), BUSCTL: "false" } });
     assert.equal(odd.status, 3);
     assert.equal(odd.stdout.trim(), "blocked:path");
     assert.equal(r.run("maybe").status, 2);
@@ -136,6 +136,25 @@ test("file-portal auto: on by itself at the first start, untouched after that, n
     fs.writeFileSync(r.p("build"), `#!/bin/bash\nprintf '#!/bin/sh\\n' > "${r.p("bin", "sell-files")}"; chmod +x "${r.p("bin", "sell-files")}"\n`);
     assert.equal(r.run("auto").stdout.trim(), "on", "a clean install builds the helper first");
     r.done();
+});
+
+test("file-portal auto: after an update the old helper that still answers is stopped, a current one is left alone", async () => {
+    const r = rig(), bin = r.p("bin", "sell-files"), { spawn } = require("node:child_process");
+    fs.copyFileSync("/usr/bin/sleep", bin);
+    const old = spawn(bin, ["60"]), gone = new Promise(done => old.on("exit", (_, signal) => done(signal)));
+    fs.writeFileSync(r.p("busctl"), `#!/bin/sh\necho "u ${old.pid}"\n`, { mode: 0o755 });
+    try {
+        r.run("auto");
+        const before = r.calls();
+        r.run("auto");
+        assert.equal(r.calls(), before);
+        assert.ok(fs.existsSync(`/proc/${old.pid}`) && old.exitCode === null);
+        fs.copyFileSync("/usr/bin/sleep", bin + ".new");
+        fs.renameSync(bin + ".new", bin);
+        assert.equal(r.run("auto").stdout.trim(), "on");
+        assert.equal(await gone, "SIGTERM");
+        assert.notEqual(r.calls(), before, "the portal asks the new helper what it can do");
+    } finally { old.kill(); r.done(); }
 });
 
 test("no app that Sell replaced is installed by Sell", () => {

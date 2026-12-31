@@ -122,6 +122,18 @@ restart() {
     "$systemctl_cmd" --user try-restart xdg-desktop-portal.service
 }
 
+retire_old() {
+    local pid exe _
+    pid="$(timeout 5 "${BUSCTL:-busctl}" --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetConnectionUnixProcessID s org.freedesktop.impl.portal.desktop.sell 2> /dev/null)" || return 0
+    pid="${pid#u }"
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 0
+    exe="$(readlink "/proc/$pid/exe")" || return 0
+    [ "$exe" = "$bin (deleted)" ] || return 0
+    kill "$pid" 2> /dev/null || return 0
+    changed=1
+    for _ in $(seq 40); do [ -e "/proc/$pid/exe" ] || break; sleep 0.05; done
+}
+
 turn_on() {
     local why
     why="$(blocked)"
@@ -131,6 +143,7 @@ turn_on() {
     write_confs "$1"
     put "$service" "$(printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.sell\nExec=%s portal --app %s' "$bin" "$repo/scripts/app.sh")"
     write_dropin
+    retire_old
     [ "$changed" = 0 ] || restart
 }
 
