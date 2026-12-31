@@ -131,9 +131,27 @@ func TestErrorsHaveACode(t *testing.T) {
 		want string
 	}{{fmt.Errorf("x: %w", ErrProtected), "protected"}, {ErrShrink, "shrink"}, {dbus.Error{Name: "org.freedesktop.UDisks2.Error.DeviceBusy"}, "busy"},
 		{dbus.Error{Name: "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed"}, "denied"}, {dbus.Error{Name: "org.freedesktop.UDisks2.Error.Failed", Body: []any{"Error unlocking /dev/x: No key available with this passphrase."}}, "passphrase"},
-		{dbus.Error{Name: "org.freedesktop.UDisks2.Error.Cancelled"}, "cancelled"}, {errors.New("x"), "failed"}} {
+		{dbus.Error{Name: "org.freedesktop.UDisks2.Error.Cancelled"}, "cancelled"}, {dbus.Error{Name: "org.freedesktop.UDisks2.Error.Failed", Body: []any{"Setting the label of filesystem 'f2fs' is not supported."}}, "unsupported"}, {ErrNoTool, "notool"}, {ErrDamaged, "damaged"}, {errors.New("x"), "failed"}} {
 		if got := errCode(k.err); got != k.want {
 			t.Errorf("%v: %s", k.err, got)
+		}
+	}
+}
+
+func TestAResizeFollowsWhatTheFileSystemCanDo(t *testing.T) {
+	const ext4, btrfs, xfs, vfat = 22, 24, 20, 6
+	for _, k := range []struct {
+		mode          uint64
+		grow, mounted bool
+		want          resizeMethod
+	}{
+		{ext4, true, true, resizeAsIs}, {ext4, false, true, resizeUnmounted}, {ext4, false, false, resizeAsIs},
+		{btrfs, true, true, resizeAsIs}, {btrfs, false, true, resizeAsIs}, {btrfs, true, false, resizeMounting}, {btrfs, false, false, resizeMounting},
+		{xfs, false, true, resizeNever}, {xfs, false, false, resizeNever}, {xfs, true, true, resizeAsIs}, {xfs, true, false, resizeAsIs},
+		{vfat, true, true, resizeUnmounted}, {vfat, true, false, resizeAsIs}, {0, true, false, resizeNever},
+	} {
+		if got := resizeWay(k.mode, k.grow, k.mounted); got != k.want {
+			t.Error(k, got)
 		}
 	}
 }

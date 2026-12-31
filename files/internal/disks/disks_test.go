@@ -166,7 +166,7 @@ func TestGuardAndSegmentsAndMissingPackage(t *testing.T) {
 	if loopView.Segments[0].Kind != "part" || loopView.Segments[1].Kind != "free" {
 		t.Fatalf("unexpected segment kinds: %+v", loopView.Segments)
 	}
-	if MissingPackage("mkfs.exfat") != "exfatprogs" || MissingPackage("mkfs.ntfs") != "ntfs-3g" || MissingPackage("mkfs.btrfs") != "btrfs-progs" {
+	if MissingPackage("mkfs.exfat") != "exfatprogs" || MissingPackage("mkfs.ntfs") != "ntfsprogs" || MissingPackage("mkfs.btrfs") != "btrfs-progs" {
 		t.Fatal("unexpected package mapping")
 	}
 	if snap.Drives["/org/freedesktop/UDisks2/drives/Samsung_990_PRO"].Smart.TempC != 40 {

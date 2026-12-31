@@ -183,6 +183,10 @@ def call(conn, sender, p, face, method, args, inv):
         return inv.return_value_with_unix_fd_list(GLib.Variant("(h)", (0,)), fds)
     elif method == "CanFormat":
         out = (a[0] != "f2fs", "" if a[0] != "f2fs" else "mkfs.f2fs")
+    elif method == "CanResize":
+        if a[0] == "exfat":
+            return fail(inv, "NotSupported", "Resizing filesystem 'exfat' is not supported.")
+        out = (True, {"btrfs": 24, "xfs": 20, "ext4": 22}.get(a[0], 6), "")
     elif method == "SmartGetAttributes":
         out = [(5, "reallocated-sector-count", 3, 100, 100, 10, 0, 3, {}), (9, "power-on-hours", 3, 97, 97, 0, 9000 * 3600000, 2, {}), (194, "temperature-celsius-2", 3, 60, 50, 0, 313150, 4, {})]
     elif method == "SetConfiguration":

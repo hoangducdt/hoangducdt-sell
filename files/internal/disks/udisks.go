@@ -1,6 +1,7 @@
 package disks
 
 import (
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -229,6 +230,9 @@ func (c *Client) FormatPartition(objPath, fsType, label string, luks bool, passp
 	if luks && passphrase == "" {
 		return ErrInvalid
 	}
+	if err := c.formattable(fsType); err != nil {
+		return err
+	}
 	_, b, err := c.take(objPath, g)
 	if err != nil {
 		return err
@@ -264,6 +268,9 @@ func (c *Client) CreatePartition(tablePath string, offset, size uint64, partType
 	}
 	if !allowedFS[fsType] || (luks && passphrase == "") {
 		return "", ErrInvalid
+	}
+	if err := c.formattable(fsType); err != nil {
+		return "", err
 	}
 	fopts := buildFormatOpts(fsType, label, luks, passphrase, erase)
 	if err := obj.Call("org.freedesktop.UDisks2.PartitionTable.CreatePartitionAndFormat", 0, offset, size, partType, name, opts, fsType, fopts).Store(&created); err != nil {
@@ -320,32 +327,110 @@ func (c *Client) ResizePartition(objPath string, newSize uint64, g Guard) error 
 	if !b.IsPartition || b.IsContainer {
 		return ErrInvalid
 	}
-	obj := c.at(objPath)
-	resizeFS := func(size uint64) error {
-		return obj.Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, size, emptyOpts()).Err
-	}
 	resizePart := func(size uint64) error {
-		return obj.Call("org.freedesktop.UDisks2.Partition.Resize", 0, size, emptyOpts()).Err
+		return c.at(objPath).Call("org.freedesktop.UDisks2.Partition.Resize", 0, size, emptyOpts()).Err
 	}
-	if newSize < b.Size {
-		if !b.HasFilesystem && (b.IdUsage != "" || b.IdType != "") {
+	grow := newSize >= b.Size
+	if !b.HasFilesystem {
+		if !grow && (b.IdUsage != "" || b.IdType != "") {
 			return ErrShrink
 		}
-		if !b.HasFilesystem {
-			return resizePart(newSize)
-		}
-		return c.unmounted(objPath, func() error {
-			if err := resizeFS(newSize); err != nil {
-				return err
-			}
-			return resizePart(newSize)
-		})
+		return resizePart(newSize)
 	}
-	if err := resizePart(newSize); err != nil {
+	if b.IdType == "f2fs" {
+		return ErrUnsupported
+	}
+	var can struct {
+		Avail bool
+		Mode  uint64
+		Tool  string
+	}
+	if err := c.conn.Object(udisksBus, udisksManager).Call("org.freedesktop.UDisks2.Manager.CanResize", 0, b.IdType).Store(&can); err != nil {
+		return ErrUnsupported
+	}
+	how := resizeWay(can.Mode, grow, len(b.MountPoints) > 0)
+	if how == resizeNever {
+		return ErrUnsupported
+	}
+	if !can.Avail {
+		return ErrNoTool
+	}
+	repair := func() error {
+		var clean bool
+		err := c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Repair", 0, emptyOpts()).Store(&clean)
+		if err == nil && !clean {
+			return ErrDamaged
+		}
 		return err
 	}
-	if b.HasFilesystem {
-		return resizeFS(0)
+	work := func() error {
+		resizeFS := func(size uint64) error {
+			err := c.at(objPath).Call("org.freedesktop.UDisks2.Filesystem.Resize", 0, size, emptyOpts()).Err
+			if err == nil && b.IdType == "ntfs" {
+				err = repair()
+			}
+			return err
+		}
+		if strings.HasPrefix(b.IdType, "ext") && (how != resizeAsIs || len(b.MountPoints) == 0) {
+			if err := repair(); err != nil {
+				return err
+			}
+		}
+		if grow {
+			if err := resizePart(newSize); err != nil {
+				return err
+			}
+			return resizeFS(0)
+		}
+		if err := resizeFS(newSize); err != nil {
+			return err
+		}
+		return resizePart(newSize)
+	}
+	switch how {
+	case resizeUnmounted:
+		return c.unmounted(objPath, work)
+	case resizeMounting:
+		if _, err := c.Mount(objPath); err != nil {
+			return err
+		}
+		return errors.Join(work(), c.Unmount(objPath))
+	}
+	return work()
+}
+
+type resizeMethod int
+
+const (
+	resizeNever resizeMethod = iota
+	resizeAsIs
+	resizeUnmounted
+	resizeMounting
+)
+
+func resizeWay(mode uint64, grow, mounted bool) resizeMethod {
+	offline, online := mode&2 != 0, mode&8 != 0
+	if grow {
+		offline, online = mode&4 != 0, mode&16 != 0
+	}
+	switch {
+	case mounted && online || !mounted && offline:
+		return resizeAsIs
+	case offline:
+		return resizeUnmounted
+	case online:
+		return resizeMounting
+	}
+	return resizeNever
+}
+
+func (c *Client) formattable(fsType string) error {
+	can, err := c.CanFormat(fsType)
+	if err != nil {
+		return err
+	}
+	if !can.Available {
+		return ErrNoTool
 	}
 	return nil
 }

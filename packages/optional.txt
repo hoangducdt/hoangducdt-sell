@@ -61,6 +61,7 @@ xdg-user-dirs
 cliphist
 ## disks | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS
 ntfs-3g
+ntfsprogs
 btrfs-progs
 xfsprogs
 f2fs-tools

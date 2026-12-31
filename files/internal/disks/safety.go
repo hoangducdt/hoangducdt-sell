@@ -8,11 +8,14 @@ import (
 )
 
 var (
-	ErrProtected  = errors.New("protected system or active swap device")
-	ErrNotAllowed = errors.New("device blocked by SELL_DISKS_ONLY")
-	ErrMismatch   = errors.New("device identity changed before write")
-	ErrNotFound   = errors.New("object not found")
-	ErrInvalid    = errors.New("invalid request")
+	ErrProtected   = errors.New("protected system or active swap device")
+	ErrNotAllowed  = errors.New("device blocked by SELL_DISKS_ONLY")
+	ErrMismatch    = errors.New("device identity changed before write")
+	ErrNotFound    = errors.New("object not found")
+	ErrInvalid     = errors.New("invalid request")
+	ErrUnsupported = errors.New("not supported by this file system")
+	ErrDamaged     = errors.New("the file system has errors that could not be repaired")
+	ErrNoTool      = errors.New("the tool of this file system is not installed")
 )
 
 var protectedMounts = map[string]bool{
@@ -305,10 +308,10 @@ var toolPackages = map[string]string{
 	"fsck.fat":   "dosfstools",
 	"mkfs.exfat": "exfatprogs",
 	"fsck.exfat": "exfatprogs",
-	"mkfs.ntfs":  "ntfs-3g",
-	"mkntfs":     "ntfs-3g",
-	"ntfsfix":    "ntfs-3g",
-	"ntfsresize": "ntfs-3g",
+	"mkfs.ntfs":  "ntfsprogs",
+	"mkntfs":     "ntfsprogs",
+	"ntfsfix":    "ntfsprogs",
+	"ntfsresize": "ntfsprogs",
 	"mkfs.f2fs":  "f2fs-tools",
 	"fsck.f2fs":  "f2fs-tools",
 	"mkswap":     "util-linux",

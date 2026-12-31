@@ -26,7 +26,7 @@ func errCode(err error) string {
 		err  error
 		code string
 	}{{ErrProtected, "protected"}, {ErrNotAllowed, "blocked"}, {ErrMismatch, "mismatch"}, {ErrNotFound, "notfound"}, {ErrInvalid, "invalid"},
-		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}, {ErrExists, "exists"}, {ErrNoRoot, "noroot"}} {
+		{ErrBusyTask, "task"}, {ErrInUse, "busy"}, {ErrTooBig, "toobig"}, {ErrNoSpace, "nospace"}, {ErrShrink, "shrink"}, {ErrExists, "exists"}, {ErrNoRoot, "noroot"}, {ErrUnsupported, "unsupported"}, {ErrNoTool, "notool"}, {ErrDamaged, "damaged"}} {
 		if errors.Is(err, k.err) {
 			return k.code
 		}
@@ -41,7 +41,7 @@ func errCode(err error) string {
 			return "denied"
 		case strings.HasSuffix(e.Name, ".Cancelled") || strings.Contains(text, "was cancel"):
 			return "cancelled"
-		case strings.HasSuffix(e.Name, ".NotSupported"):
+		case strings.HasSuffix(e.Name, ".NotSupported") || strings.Contains(text, "not supported"):
 			return "unsupported"
 		case strings.Contains(text, "passphrase") || strings.Contains(text, "error unlocking"):
 			return "passphrase"

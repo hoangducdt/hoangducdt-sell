@@ -104,6 +104,7 @@ optdepends=(
     'nautilus-python: OneDrive: files download on open, keep on this device, free up space, Nautilus menu'
     'cliphist: the old clipboard history (cliphist): only to keep an old history not yet moved to the Sell store'
     'ntfs-3g: format drives as NTFS, btrfs, XFS and F2FS'
+    'ntfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
     'btrfs-progs: format drives as NTFS, btrfs, XFS and F2FS'
     'xfsprogs: format drives as NTFS, btrfs, XFS and F2FS'
     'f2fs-tools: format drives as NTFS, btrfs, XFS and F2FS'
