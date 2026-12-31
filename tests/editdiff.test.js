@@ -152,7 +152,7 @@ test("folders: two unreadable files are not called the same, links and odd names
     fs.writeFileSync(path.join(dir, "A", "tab\tvà\nxuống dòng"), "x");
     const argv = D.dirDiffArgv(path.join(dir, "A"), path.join(dir, "B"));
     const got = D.parseDirDiff(spawnSync(argv[0], argv.slice(1), { encoding: "utf8" }).stdout, false);
-    assert.deepEqual(got.map(x => [x.rel, x.status]).sort(), [["kín", "unread"], ["liên kết", "changed"], ["tab\tvà\nxuống dòng", "leftOnly"]].sort());
+    assert.deepEqual(got.map(x => [x.rel, x.status]).sort(), [["kín", process.getuid() === 0 ? "changed" : "unread"], ["liên kết", "changed"], ["tab\tvà\nxuống dòng", "leftOnly"]].sort());
     for (const s of Object.values(D.DIR_STATES)) assert.ok(require("../lib/i18n.js").DICT[s], s);
     assert.deepEqual(D.copySteps(got.find(x => x.rel === "liên kết"), ["/a", "/b", ""]).map(x => [x.label, x.over]), [["A → B", true], ["B → A", true]]);
     assert.equal(D.onlyAt(got.find(x => x.status === "leftOnly"), ["/a", "/b", ""]), "/a/tab\tvà\nxuống dòng");

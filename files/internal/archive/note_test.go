@@ -91,6 +91,7 @@ func TestEntriesTellWhenTheyChangedAndWhoMayUseThem(t *testing.T) {
 	if len(got) != 3 || got[0].Modified != "2024-05-01 10:20" || got[0].Mode != "-rw-r--r--" || got[1].Mode != "drwxr-xr-x" || got[2].Mode != "" || got[2].Modified != "" {
 		t.Fatalf("%+v", got)
 	}
+	need(t, "bwrap", "bsdtar")
 	dir := t.TempDir()
 	path := filepath.Join(dir, "a.tar")
 	f, _ := os.Create(path)
