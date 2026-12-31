@@ -251,7 +251,6 @@ gameHud.gpuColor
 gameHud.cpuColor
 gameHud.thresholds
 gameHud.periodMs
-gameHud.layerMode
 gameHud.netTarget
 gameHud.exclude
 gamepad.chip

@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -29,6 +30,7 @@ const (
 	vendor           = "hoangducdt-sell"
 	portalName       = "org.freedesktop.portal.Desktop"
 	streamWait       = 10 * time.Second
+	passLife         = 10 * time.Second
 )
 
 type Source struct {
@@ -80,9 +82,17 @@ type session struct {
 	multiple bool
 	persist  uint32
 	restore  []Source
+	code     string
+	pass     string
 	mutter   dbus.ObjectPath
 	started  bool
 	over     chan struct{}
+}
+
+type pass struct {
+	app    string
+	keys   []string
+	closed time.Time
 }
 
 type Cast struct {
@@ -92,6 +102,7 @@ type Cast struct {
 	mu       sync.Mutex
 	sessions map[dbus.ObjectPath]*session
 	nodes    map[dbus.ObjectPath]chan uint32
+	passes   map[string]*pass
 }
 
 func castProps() map[string]*prop.Prop {
@@ -103,7 +114,7 @@ func castProps() map[string]*prop.Prop {
 }
 
 func newCast(s *Service, share Sharer) (*Cast, error) {
-	c := &Cast{svc: s, conn: s.conn, share: share, sessions: map[dbus.ObjectPath]*session{}, nodes: map[dbus.ObjectPath]chan uint32{}}
+	c := &Cast{svc: s, conn: s.conn, share: share, sessions: map[dbus.ObjectPath]*session{}, nodes: map[dbus.ObjectPath]chan uint32{}, passes: map[string]*pass{}}
 	for _, m := range [][]dbus.MatchOption{
 		{dbus.WithMatchInterface(mutterStream), dbus.WithMatchMember("PipeWireStreamAdded")},
 		{dbus.WithMatchInterface(mutterSession), dbus.WithMatchMember("Closed")},
@@ -179,6 +190,7 @@ func (c *Cast) drop(s *session, stop bool) {
 		return
 	}
 	delete(c.sessions, s.handle)
+	delete(c.passes, s.pass)
 	mutter := s.mutter
 	close(s.over)
 	c.mu.Unlock()
@@ -198,6 +210,12 @@ func (x closer) Close(sender dbus.Sender) *dbus.Error {
 	if x.s.owner != string(sender) {
 		return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"not your session"})
 	}
+	x.c.mu.Lock()
+	if p := x.c.passes[x.s.pass]; p != nil {
+		p.closed = time.Now()
+		x.s.pass = ""
+	}
+	x.c.mu.Unlock()
 	x.c.drop(x.s, true)
 	return nil
 }
@@ -210,6 +228,35 @@ func (c *Cast) find(handle dbus.ObjectPath, sender dbus.Sender) *session {
 		return nil
 	}
 	return s
+}
+
+func (c *Cast) handOn(s *session, app string, picked []Source) string {
+	p := &pass{app: app}
+	for _, x := range picked {
+		p.keys = append(p.keys, x.Key)
+	}
+	code := rand.Text()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.sessions[s.handle] == s {
+		s.pass = code
+		c.passes[code] = p
+	}
+	return code
+}
+
+func (c *Cast) redeem(code, app string, now time.Time) []string {
+	for k, p := range c.passes {
+		if !p.closed.IsZero() && now.Sub(p.closed) > passLife {
+			delete(c.passes, k)
+		}
+	}
+	p := c.passes[code]
+	delete(c.passes, code)
+	if p == nil || p.app != app {
+		return nil
+	}
+	return p.keys
 }
 
 func none() map[string]dbus.Variant { return map[string]dbus.Variant{} }
@@ -256,11 +303,16 @@ func (c *Cast) SelectSources(sender dbus.Sender, handle, sessionHandle dbus.Obje
 	multiple, _ := option[bool](opts, "multiple")
 	persist, _ := option[uint32](opts, "persist_mode")
 	var old []Source
+	var code string
 	if v, ok := opts["restore_data"]; ok {
 		var k kept
-		if dbus.Store([]any{v.Value()}, &k) == nil && k.Vendor == vendor && k.Version == 1 {
-			if text, ok := k.Data.Value().(string); ok {
+		if dbus.Store([]any{v.Value()}, &k) == nil && k.Vendor == vendor {
+			text, _ := k.Data.Value().(string)
+			switch k.Version {
+			case 1:
 				_ = json.Unmarshal([]byte(text), &old)
+			case 2:
+				code = text
 			}
 		}
 	}
@@ -270,6 +322,7 @@ func (c *Cast) SelectSources(sender dbus.Sender, handle, sessionHandle dbus.Obje
 		return 2, none(), nil
 	}
 	s.types, s.cursor, s.multiple, s.persist, s.restore = types, cursor, multiple, min(persist, 2), old
+	s.code = code
 	return 0, none(), nil
 }
 
@@ -374,7 +427,17 @@ func (c *Cast) Start(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, 
 		c.drop(s, true)
 		return 2, none(), nil
 	}
+	c.mu.Lock()
+	passed := c.redeem(s.code, app, time.Now())
+	c.mu.Unlock()
 	picked, keep := recall(s.restore, now, s.multiple), true
+	if len(passed) > 0 {
+		if picked = chosen(now, passed, s.multiple); len(picked) != len(passed) {
+			picked = nil
+		}
+		keep = false
+	}
+	handed := picked != nil && !keep
 	if picked == nil {
 		ans, ok, err := c.share.Share(ctx, ShareAsk{Mode: "cast", App: app, Sources: now, Multiple: s.multiple, Keep: s.persist > 0})
 		if err != nil || ctx.Err() != nil || !ok {
@@ -396,6 +459,10 @@ func (c *Cast) Start(sender dbus.Sender, handle, sessionHandle dbus.ObjectPath, 
 		b, _ := json.Marshal(picked)
 		res["persist_mode"] = dbus.MakeVariant(s.persist)
 		res["restore_data"] = dbus.MakeVariant(kept{vendor, 1, dbus.MakeVariant(string(b))})
+	}
+	if !keep && !handed && s.persist == 1 {
+		res["persist_mode"] = dbus.MakeVariant(s.persist)
+		res["restore_data"] = dbus.MakeVariant(kept{vendor, 2, dbus.MakeVariant(c.handOn(s, app, picked))})
 	}
 	return 0, res, nil
 }

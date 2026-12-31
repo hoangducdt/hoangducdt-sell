@@ -117,6 +117,10 @@ PanelWindow {
             win.levelIcon = icon; win.levelImage = image; win.levelLabel = label; win.levelValue = value;
             win.pop("level");
         }
+        function onOsdText(icon, label, value) {
+            win.tInfo = { icon: icon, label: label, value: value, on: true };
+            win.pop("toggle");
+        }
     }
     Connections {
         target: Locks
@@ -135,7 +139,7 @@ PanelWindow {
     property var tInfo: null
     function popToggle(k: string, v: var): void {
         if (!togglesArmed || !O.toggles(Config.get("osd.toggles", ({})))[k]) return;
-        const info = O.toggleInfo(k, v);
+        const info = O.toggleInfo(k, v, k === "dnd" ? Notifs.dndFrom : "");
         if (!info || info.value === "") return;
         tInfo = info;
         pop("toggle");
@@ -236,7 +240,7 @@ PanelWindow {
                     : win.kind === "im" ? O.imLabel(win.imNow)
                     : win.kind === "output" ? Audio.outputLabel
                     : win.kind === "dpi" ? MouseDpi.last.now + " DPI"
-                    : win.kind === "toggle" ? (win.tInfo?.label === "Workspace" ? win.tInfo.value : I18n.tr(win.tInfo?.value ?? ""))
+                    : win.kind === "toggle" ? (win.tInfo?.label === "Workspace" ? win.tInfo.value : [win.tInfo?.value, win.tInfo?.from].filter(x => x).map(x => I18n.tr(x)).join(" · "))
                     : win.kind === "level" ? Math.round(win.levelValue * 100) + "%"
                     : win.kind === "brightness" ? Math.round(Brightness.get(win.brightnessOutput)) + "%"
                     : Audio.muted ? I18n.tr("Tắt") : Math.round(Audio.volume * 100) + "%"

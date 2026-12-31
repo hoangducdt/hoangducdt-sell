@@ -85,7 +85,7 @@ Item {
                         icon: "close"
                         iconSize: 16
                         tooltip: I18n.tr("Đóng tab")
-                        onClicked: root.closing(tab.index)
+                        onClicked: m => { if (m.button === Qt.LeftButton) root.closing(tab.index); }
                     }
                 }
             }

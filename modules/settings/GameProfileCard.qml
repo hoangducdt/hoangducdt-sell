@@ -11,6 +11,7 @@ StyledRect {
 
     property string key
     readonly property var prof: P.clean(GameProfiles.profiles[key])
+    readonly property var game: Games.find(key)
     readonly property bool live: GameProfiles.key === key
     readonly property var modes: Rgb.devices.reduce((a, d) => a.concat(d.modes.filter(m => !a.includes(m))), [])
     readonly property var palette: ["FF0000", "FF7A00", "FFD400", "00E05A", "00C8FF", "2D5BFF", "A040FF", "FFFFFF"]
@@ -40,8 +41,23 @@ StyledRect {
 
         RowLayout {
             Layout.fillWidth: true
-            MaterialIcon { icon: card.live ? "play_circle" : "sports_esports"; color: card.live ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant }
-            StyledText { Layout.fillWidth: true; text: card.key; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            spacing: Theme.spacing.normal
+            Image {
+                id: cover
+                visible: status === Image.Ready
+                Layout.preferredWidth: 96; Layout.preferredHeight: 45
+                source: card.game?.image ?? ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: 192
+                asynchronous: true
+            }
+            MaterialIcon { visible: !cover.visible; icon: "sports_esports"; color: card.live ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                StyledText { Layout.fillWidth: true; text: card.game?.name ?? card.key; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                StyledText { visible: !!card.game; Layout.fillWidth: true; text: card.key; size: "small"; color: Theme.colors.m3outline; elide: Text.ElideRight }
+            }
             StyledText { visible: card.live; text: I18n.tr("Đang áp dụng"); size: "small"; color: Theme.colors.m3primary }
             IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); onClicked: GameProfiles.set(card.key, null) }
         }

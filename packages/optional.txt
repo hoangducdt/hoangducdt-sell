@@ -1,9 +1,8 @@
 # sell — gói tuỳ chọn, theo nhóm: "## <nhóm> | <mô tả>" rồi các gói của nhóm.
-## record | Quay màn hình và chỉnh ảnh chụp
+## record | Quay màn hình
 wf-recorder
 gpu-screen-recorder
 slurp
-swappy
 ## mirror | Trình chiếu một màn sang màn khác (wl-mirror)
 wl-mirror
 ## codes | Mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract)

@@ -330,6 +330,7 @@
 - [x] `4.1` 分离核心配置与个人自定义 → `docs/4.1-local-overrides.md`
 - [x] `4.2` README：要求、快捷键、更新、卸载、故障排查 → `docs/4.2-docs-onboarding.md`
 - [x] `4.3` 发布前审计 — 5 个独立评审 → `docs/4.3-pre-release-audit.md`
+- [x] `4.45` `HIGH` 第 15 次审查的修复：HIGH 3、MEDIUM 9（屏幕共享、磁盘映像、麦克风电平条、功耗服务、再次打开游戏…）（2027-01-01，有测试）→ `docs/4.45-audit15-fixes.Zh.md`
 - [x] `4.4.1.1` 长时间运行的进程随 shell 一起结束：辅助程序 + 锁屏 → `docs/4.4.1.1-pdeathsig-lock.md`
 - [x] `4.4.1.2` 长时间运行的进程随 shell 一起结束：监视器 → `docs/4.4.1.2-pdeathsig-watchers.md`
 - [x] `4.4.1.3` 长时间运行的进程随 shell 一起结束：其余部分 → `docs/4.4.1.3-pdeathsig-rest.md`
@@ -538,6 +539,8 @@
 - [x] `4.37.1.1` 第 11 轮审计修复——剩余 LOW：OneDrive 首次登录步骤、通知正文只转义一次、`4.3` §3 检查行（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37.1.1-audit11-low-rest.Zh.md`
 - [x] `4.38` 第 12 次审计修复——shell + 共同工作：HIGH 6、MEDIUM 27（显示页、窗口规则、OneDrive、手柄、预设、外部修改的配置、听写、防火墙、git-guard…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
 - [x] `4.38.1` `LOW` 第 12 次审计修复——LOW：25 行，`R2#9` 按用户决定保持不变；状态栏不再每 5 秒重建单元，登录页只播放一个预览视频（2026-12-25） → `docs/4.38.1-audit12-low.Zh.md`
+- [x] `4.43` `HIGH` v1.0.5 之前的四方审查：A 组所有条目已完成（sell + dot，有测试）；B、C 组 8 个编号描述丢失而未做，4 项遗留工作移至 `4.44`（2026-12-31）→ `docs/4.43-review-v105.Zh.md`
+- [x] `4.44` v1.0.5 审查的遗留事项：仪表盘标签页首次打开时构建、按路径限制 cookie、写到一半的标记（2026-12-31；测试 + 测量）→ `docs/4.44-review-leftovers.Zh.md`
 - [x] `4.42` `HIGH` 修复仓库工具：`comments.js` 卡死并破坏代码、git-guard 启用其他仓库的 hook、Windows clone 中 hook 损坏（2026-12-27，有测试）→ `docs/4.42-repo-tool-fixes.Zh.md`
 - [x] `4.41` 多 agent 讨论室（`scripts/agent-room`）与多个会话协作的规则（2026-12-27，有测试）→ `docs/4.41-agent-room.Zh.md`
 - [x] `4.40` 第 14 次审计修复——外壳的 Docker 部分：CRITICAL 1、HIGH 6、MEDIUM 19（恢复 / 备份、自动更新、compose 组合、Docker 自动化、日志、root 辅助程序、CI“Quickshell next”…）（2026-12-25，有测试）→ `docs/4.40-audit14-fixes.Zh.md`
@@ -559,8 +562,14 @@
 - [x] `6.174.2` Sell 文本编辑器核心：标签页、分屏、多光标、超过 100 MB 的文件、未保存文字不丢失（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.2-text-editor-core.Zh.md`
 - [x] `6.174` Sell 文本编辑器的大型工具：18 种编码、在文件和文件夹中查找 / 替换、行 / 列编辑、高亮、折叠、宏、比较、十六进制（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174-text-editor.Zh.md`、`docs/6.174.3-text-editor-tools.Zh.md`
 - [x] `6.174.8` 文本编辑器完整菜单：菜单栏、右键、293 个命令、52 种编码、75 种语言、在文件夹中替换、自定义快捷键（2026-12-28；测试 + 嵌套 niri）→ `docs/6.174.8-text-editor-full.Zh.md`
+- [x] `6.175` 移除 Sell 已有替代的软件包：`zenity`、`cliphist`、`swappy`、`ffmpegthumbnailer`、`slurp`（2026-12-31；测试 + 只含必需软件包的 Arch 容器） → `docs/6.175-drop-replaced-packages.Zh.md`
+- [x] `6.142` 平铺 / 其他工作区窗口的预览画面，使用 `grim -T` 截取（2026-12-31；测试 + 隐藏的 niri）→ `docs/6.142-window-capture-wait.Zh.md`
 - [x] `6.176` Sell 的视频与音乐播放器：字幕、音轨、记住位置、MPRIS（2026-12-28；测试 + 测量 + 嵌套 niri，未试真实声音） → `docs/6.176-media-player.Zh.md`
 - [x] `6.177` Sell 的 PDF 阅读器：沙箱读取、无声调查找、复制、目录、打印、加密文件（2026-12-28；测试 + 测量 + 嵌套 niri，未实际打印） → `docs/6.177-pdf-viewer.Zh.md`
 - [x] `6.178` 性能视图扩展：每个进程的 GPU 与显存、按应用分组、一小时历史、后台记录（2026-12-28；测试 + 测量 + 嵌套 niri，未试 AMD / Intel 显卡） → `docs/6.178-performance-view.Zh.md`
+- [x] `6.169` 在 Sell 中管理 Docker：数据文件夹、容器 / 镜像 / 卷 / 网络、compose 项目、自动化（2026-12-31；测试 + 虚拟机中的真实 Docker 与 systemd） → `docs/6.169-docker-manager.Zh.md`
 - [x] `6.180` 在设置中添加和修改打印机：网络查找、免驱动添加、重命名、移除、纸张、双面（2026-12-29；测试 + 真实 CUPS 与虚拟打印机 + 嵌套 niri，未试真实打印机） → `docs/6.180-printer-setup.Zh.md`
 - [x] `6.181` 以 Sell 自己的 `sell-night` 取代 `wlsunset` 的夜间护眼：平滑过渡，更改色温无需重启（2026-12-29；测试 + 虚拟机中的真实 sway，未试 niri 和真实显卡） → `docs/6.181-own-night-light.Zh.md`
+- [x] `6.155` 从 Sell 打开的 Steam 游戏不再黑屏：先在 Steam 中打开该游戏的页面，再启动游戏（2027-01-01；真机，从启动器：Steam 未启动时 5/5，运行中 10/10；属于规避办法，根源在 Steam 叠加层） → `docs/6.155-steam-cold-black-screen.Zh.md`
+- [x] `6.171` `MEDIUM` Sell 的文件管理器取代 Nautilus：浏览文件、云盘、文件选择框、压缩包、屏幕共享门户（2027-01-01；测试 + 虚拟机 + 干净安装）→ `docs/6.171-file-manager.Zh.md`
+- [x] `6.183` Game HUD：Steam 与非 Steam 游戏自动显示 FPS（Vulkan、Proton、X11 和 Wayland 上的 OpenGL）、CPU 功耗、配置中的游戏名称（2027-01-01；真机，四款游戏） → `docs/6.183-hud-every-game.Zh.md`

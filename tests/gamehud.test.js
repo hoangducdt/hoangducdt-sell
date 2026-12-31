@@ -5,12 +5,14 @@ const { DEFAULTS } = require("../lib/defaults.js");
 
 test("parseLine reads one layer line (comm last, may hold spaces)", () => {
     assert.deepEqual(H.parseLine("v1 10 1 3 16667,16667 Elden Ring.exe"),
-        { pid: 10, ppid: 1, sc: 3, ft: [16667, 16667], exe: "Elden Ring.exe" });
+        { pid: 10, ppid: 1, sc: 3, ft: [16667, 16667], exe: "Elden Ring.exe", outside: false, game: true });
+    assert.deepEqual(H.parseLine("v2 xa 10 1 3 5 glxgears"), { pid: 10, ppid: 1, sc: 3, ft: [5], exe: "glxgears", outside: true, game: false });
+    assert.equal(H.parseLine("v2 lg 10 1 3 5 g").outside, false);
     assert.deepEqual(H.parseLine("v1 10 1 3 16667\n").exe, "");
 });
 
 test("parseLine refuses a wrong version, bad numbers, empty or oversized lines", () => {
-    for (const l of ["v2 10 1 3 16667 a", "v1 x 1 3 5 a", "v1 10 1 3  a", "v1 10 1 3 5,abc a", "v1 10 1 3 -5 a", "",
+    for (const l of ["v2 10 1 3 16667 a", "v2 qg 10 1 3 5 a", "v3 lg 10 1 3 5 a", "v1 x 1 3 5 a", "v1 10 1 3  a", "v1 10 1 3 5,abc a", "v1 10 1 3 -5 a", "",
                      "v1 10 1 3 " + Array(5000).fill(1000).join(",") + " a", "v1 1 1 1 1 " + "x".repeat(70000)])
         assert.equal(H.parseLine(l), null, l.slice(0, 40));
 });
@@ -137,6 +139,32 @@ test("followed: the HUD shows for the focused window's own frames, or any game b
     assert.equal(H.followed(src, "", 9, ""), false);
 });
 
+test("a game seen both by the Vulkan layer and from outside is counted once, whichever comes first", () => {
+    const layer = { pid: 9, ppid: 1, sc: 1, exe: "g", ft: [16667] }, out = { pid: 9, ppid: 1, sc: 700, exe: "g", ft: [16667], outside: true };
+    for (const order of [[out, layer], [layer, out]]) assert.deepEqual(Object.keys(order.reduce((s, r) => H.feed(s, r, 1000), {})), ["9:1"]);
+    assert.equal(H.doubled(H.feed({}, layer, 1000), out), true);
+    assert.equal(H.doubled(H.feed({}, layer, 1000), Object.assign({}, out, { pid: 8 })), false);
+    assert.deepEqual(Object.keys(H.feed({}, out, 1000)), ["9:700"], "an OpenGL game has only the outside reading");
+});
+
+test("a program without any game sign is measured but does not bring the HUD up by itself", () => {
+    const src = H.feed({}, { pid: 9, ppid: 4, sc: 1, exe: "blender", ft: [16667], game: false }, 1000);
+    assert.equal(H.pickSource(src, 9, 1000), "9:1");
+    assert.equal(H.followed(src, "9:1", 9, "", false), false, "in a window");
+    assert.equal(H.followed(src, "9:1", 9, "", true), true, "focused and full screen: a game kept in its own folder");
+    assert.equal(H.followed(src, "9:1", 1155881, "xwayland-satell", true), true);
+    assert.equal(H.followed(src, "9:1", 555, "mpv", true), false, "something else is full screen");
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/GameHud.qml"), "utf8"), /H\.followed\([^\n]*Niri\.fullscreen\)/);
+});
+
+test("the Wayland reader follows the focused window and leaves games of the Vulkan layer alone", () => {
+    const window = { id: 7, pid: 42 };
+    assert.deepEqual(H.waylandArgs({ ready: true, window, fullscreen: false, layered: [] }), ["7", "42", "0"]);
+    assert.deepEqual(H.waylandArgs({ ready: true, window, fullscreen: true, layered: [9] }), ["7", "42", "1"]);
+    for (const st of [{ ready: false, window }, { ready: true, window: null }, { ready: true, window: { id: 7, pid: 0 } }, { ready: true, window, layered: [42] }])
+        assert.deepEqual(H.waylandArgs(st), [], JSON.stringify(st));
+});
+
 test("pickSource: a recreated swapchain (resize, Alt+Enter) wins over the dead one of the same game (review M4)", () => {
     let src = H.feed({}, { pid: 9, ppid: 1, sc: 1, exe: "g", ft: Array(60).fill(16667) }, 1000);
     src = H.feed(src, { pid: 9, ppid: 1, sc: 2, exe: "g", ft: [16667] }, 1500);
@@ -208,10 +236,15 @@ test("outputFor: the saved monitor's port; not connected → the focused screen"
     assert.match(page, /page\.put\("output", v \? Config\.screenKey\(v\) : ""\)/);
 });
 
-test("gameHud.layerMode defaults to per-game", () => {
-    assert.equal(H.DEFAULTS.layerMode, "per-game");
-    assert.equal(H.settings({}).layerMode, "per-game");
-    assert.equal(H.settings({ layerMode: "all" }).layerMode, "all");
+test("layerFiles: the exclude list, * when nothing wants the HUD, and the installed games", () => {
+    const apps = [{ command: ["/usr/bin/vkquake"], categories: ["Game", "X"] }, { command: ["env", "A=1", "SuperTuxKart"], categories: ["Game"] },
+                  { command: ["steam", "steam://rungameid/1"], categories: ["Game"] }, { command: ["mpv"], categories: ["Video"] }, { command: ["lutris"], categories: ["Game"] }, { command: ["steam"], categories: ["Game"] }];
+    const f = H.layerFiles({ enabled: true, exclude: ["firefox", "steam"] }, {}, apps);
+    assert.equal(f.exclude, "firefox\nsteam\n");
+    assert.equal(f.games, "supertuxkart\nvkquake\n");
+    assert.equal(H.layerFiles({ enabled: false, exclude: ["firefox"] }, {}, []).exclude, "*\nfirefox\n");
+    assert.equal(H.layerFiles({ enabled: false, exclude: [] }, { a: { gameHud: { enabled: false } }, b: { gameHud: { enabled: true } } }, []).exclude, "\n", "one game's profile turns it on");
+    assert.equal(H.layerFiles({ enabled: false, exclude: [] }, null, null).games, "\n");
 });
 
 test("expire keeps the same object when nothing expired; ticking only while there is something to follow", () => {
@@ -223,4 +256,19 @@ test("expire keeps the same object when nothing expired; ticking only while ther
     assert.equal(H.ticking({ enabled: true, live: true, visible: false, forced: null }), true);
     assert.equal(H.ticking({ enabled: true, live: false, visible: true, forced: null }), true);
     assert.equal(H.ticking({ enabled: true, live: false, visible: false, forced: false }), true);
+});
+
+test("the Game HUD leaves a power cell out only on a machine that cannot measure it", () => {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/gamehud/HudContent.qml"), "utf8");
+    const power = src.split("\n").filter(l => /value: root\.n\(root\.hw\.(cpu|gpu)Power\)/.test(l));
+    assert.equal(power.length, 4);
+    for (const l of power) assert.match(l, /visible: [^;]*(root\.hw\.gpuPower >= 0|root\.cpuWatts);/, l.trim().slice(0, 90));
+    assert.match(src, /cpuWatts: hw\.cpuPower >= 0 \|\| hw\.cpuCounter === true/);
+});
+
+test("a reader that ends is started again later and later; one that can never work is left alone (audit 15 R5#4)", () => {
+    const H = require("../lib/gamehud.js");
+    assert.deepEqual([0, 1, 2, 9].map(f => H.readerNext(4, f, 10).delay), [5000, 10000, 20000, 60000]);
+    assert.deepEqual(H.readerNext(4, 9, 61000), { fails: 1, delay: 5000 });
+    for (const c of [5, 64]) assert.equal(H.readerNext(c, 0, 10).delay, -1);
 });

@@ -60,7 +60,7 @@ Item {
                 const l = text.split("\n");
                 root.pictures = l[0] || Paths.home;
                 root.videos = l[1] || Paths.home;
-                mpv.command = Proc.guarded(E.startArgv(Paths.cacheDir + "/player", root.sock, root.made(), "dev.hoangducdt.sell.play"));
+                mpv.command = Proc.guarded(E.startArgv(Paths.cacheDir + "/player", root.sock, root.made(), "dev.hoangducdt.sell.play", Quickshell.shellDir + "/scripts/player-volume.lua"));
                 mpv.running = true;
             }
         }

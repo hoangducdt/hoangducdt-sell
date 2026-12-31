@@ -3,8 +3,11 @@ package ops
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/sys/unix"
@@ -151,4 +154,73 @@ func settleDir(dir string) error {
 	}
 	defer d.Close()
 	return settle(d)
+}
+
+const (
+	ntfs3Magic = 0x7366746e
+	ntfsMagic  = 0x5346544e
+)
+
+func looseOrder(dir string) bool {
+	var fs unix.Statfs_t
+	if unix.Statfs(dir, &fs) == nil {
+		switch uint32(fs.Type) {
+		case unix.MSDOS_SUPER_MAGIC, unix.EXFAT_SUPER_MAGIC, ntfs3Magic, ntfsMagic:
+			return true
+		}
+	}
+	return overUSB(blockOf(dir), 4)
+}
+
+func blockOf(dir string) string {
+	var st unix.Stat_t
+	if unix.Stat(dir, &st) != nil {
+		return ""
+	}
+	dev := st.Dev
+	if unix.Major(dev) == 0 {
+		at, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			return ""
+		}
+		table, err := os.ReadFile("/proc/self/mountinfo")
+		if err != nil || unix.Stat(sourceOf(string(table), at), &st) != nil || st.Mode&unix.S_IFMT != unix.S_IFBLK {
+			return ""
+		}
+		dev = st.Rdev
+	}
+	return fmt.Sprintf("/sys/dev/block/%d:%d", unix.Major(dev), unix.Minor(dev))
+}
+
+var unspace = strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
+
+func sourceOf(table, dir string) string {
+	best, from := "", ""
+	for line := range strings.Lines(table) {
+		left, right, _ := strings.Cut(line, " - ")
+		l, r := strings.Fields(left), strings.Fields(right)
+		if len(l) < 5 || len(r) < 2 {
+			continue
+		}
+		at := unspace.Replace(l[4])
+		if len(at) >= len(best) && (at == dir || strings.HasPrefix(dir, strings.TrimSuffix(at, "/")+"/")) {
+			best, from = at, unspace.Replace(r[1])
+		}
+	}
+	if !strings.HasPrefix(from, "/dev/") {
+		return ""
+	}
+	return from
+}
+
+func overUSB(block string, depth int) bool {
+	at, err := filepath.EvalSymlinks(block)
+	if err != nil {
+		return false
+	}
+	if strings.Contains(at, "/usb") {
+		return true
+	}
+	under, _ := filepath.Glob(filepath.Join(at, "slaves", "*"))
+	return depth > 0 && slices.ContainsFunc(under, func(b string) bool { return overUSB(b, depth-1) })
 }

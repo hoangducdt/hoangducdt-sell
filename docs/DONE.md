@@ -330,6 +330,7 @@
 - [x] `4.1` Tách cấu hình lõi và tuỳ biến cá nhân → `docs/4.1-local-overrides.md`
 - [x] `4.2` README: yêu cầu, phím tắt, cập nhật, gỡ, xử lý sự cố → `docs/4.2-docs-onboarding.md`
 - [x] `4.3` Pre-release Audit — 5 reviewer độc lập → `docs/4.3-pre-release-audit.md`
+- [x] `4.45` `HIGH` Sửa lỗi audit 15: HIGH 3, MEDIUM 9 (chia sẻ màn hình, ghi ảnh đĩa, cột mức micro, dịch vụ công suất, mở lại game…) (2027-01-01, có test) → `docs/4.45-audit15-fixes.md`
 - [x] `4.4.1.1` Process chạy dài chết theo shell: helper + màn khoá → `docs/4.4.1.1-pdeathsig-lock.md`
 - [x] `4.4.1.2` Process chạy dài chết theo shell: watcher → `docs/4.4.1.2-pdeathsig-watchers.md`
 - [x] `4.4.1.3` Process chạy dài chết theo shell: còn lại → `docs/4.4.1.3-pdeathsig-rest.md`
@@ -538,6 +539,8 @@
 - [x] `4.37.1.1` Sửa lỗi audit lần 11 — LOW còn lại: bước đăng nhập OneDrive lần đầu, thân thông báo thoát một lần, dòng kiểm `4.3` §3 (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37.1.1-audit11-low-rest.md`
 - [x] `4.38` Sửa lỗi audit lần 12 — shell + việc chung: HIGH 6, MEDIUM 27 (trang Màn hình, luật cửa sổ, OneDrive, tay cầm, preset, cấu hình sửa từ ngoài, đọc chính tả, tường lửa, git-guard…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
 - [x] `4.38.1` `LOW` Sửa lỗi audit lần 12 — LOW: 25 dòng, `R2#9` giữ nguyên theo quyết định của người dùng; thanh bar không dựng lại ô mỗi 5 giây, trang Đăng nhập chỉ phát một video xem trước (2026-12-25) → `docs/4.38.1-audit12-low.md`
+- [x] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5: xong mọi mục nhóm A (sell + dot, có test); 8 mã nhóm B, C mất mô tả nên không làm, 4 việc còn lại sang `4.44` (2026-12-31) → `docs/4.43-review-v105.md`
+- [x] `4.44` Việc còn lại của đợt rà soát v1.0.5: nạp tab Bảng điều khiển khi mở, cookie theo đường dẫn, dấu ghi dở (2026-12-31; test + đo) → `docs/4.44-review-leftovers.md`
 - [x] `4.42` `HIGH` Sửa lỗi công cụ của repo: `comments.js` treo và làm hỏng mã, git-guard bật hook của repo khác, clone trên Windows hỏng hook (2026-12-27, có test) → `docs/4.42-repo-tool-fixes.md`
 - [x] `4.41` Phòng thảo luận nhiều agent (`scripts/agent-room`) và quy tắc nhiều phiên cùng làm một việc (2026-12-27, có test) → `docs/4.41-agent-room.md`
 - [x] `4.40` Sửa lỗi audit lần 14 — phần Docker của shell: CRITICAL 1, HIGH 6, MEDIUM 19 (khôi phục / sao lưu, tự cập nhật, bộ compose, Docker tự động, nhật ký, helper root, CI "Quickshell next"…) (2026-12-25, có test) → `docs/4.40-audit14-fixes.md`
@@ -559,8 +562,14 @@
 - [x] `6.174.2` Trình soạn thảo của Sell, phần cốt lõi: tab, chia đôi, nhiều con trỏ, tệp trên 100 MB, bản chưa lưu không mất (2026-12-28; test + niri lồng) → `docs/6.174.2-text-editor-core.md`
 - [x] `6.174` Trình soạn thảo của Sell, các công cụ lớn: 18 bảng mã, tìm / thay trong tệp và thư mục, sửa dòng / cột, tô màu, gập khối, macro, so sánh, hex (2026-12-28; test + niri lồng) → `docs/6.174-text-editor.md`, `docs/6.174.3-text-editor-tools.md`
 - [x] `6.174.8` Trình soạn thảo đủ menu: thanh menu, chuột phải, 293 lệnh, 52 bảng mã, 75 ngôn ngữ, thay trong thư mục, phím tự đặt (2026-12-28; test + niri lồng) → `docs/6.174.8-text-editor-full.md`
+- [x] `6.175` Bỏ các gói Sell đã có phần thay thế: `zenity`, `cliphist`, `swappy`, `ffmpegthumbnailer`, `slurp` (2026-12-31; test + container Arch chỉ có gói bắt buộc) → `docs/6.175-drop-replaced-packages.md`
+- [x] `6.142` Ảnh xem trước cho cửa sổ xếp ô / ở workspace khác, chụp bằng `grim -T` (2026-12-31; test + niri ẩn) → `docs/6.142-window-capture-wait.md`
 - [x] `6.176` Trình phát video và nhạc của Sell: phụ đề, rãnh tiếng, nhớ vị trí, MPRIS (2026-12-28; test + đo + niri lồng, chưa nghe tiếng thật) → `docs/6.176-media-player.md`
 - [x] `6.177` Trình xem PDF của Sell: đọc trong hộp cát, tìm không dấu, chép, mục lục, in, tệp có mật khẩu (2026-12-28; test + đo + niri lồng, chưa in thật) → `docs/6.177-pdf-viewer.md`
 - [x] `6.178` Mở rộng màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ, ghi nền (2026-12-28; test + đo + niri lồng, chưa thử card AMD / Intel) → `docs/6.178-performance-view.md`
+- [x] `6.169` Quản lý Docker trong Sell: thư mục dữ liệu, container / image / volume / mạng, bộ compose, tự động hoá (2026-12-31; test + Docker và systemd thật trong máy ảo) → `docs/6.169-docker-manager.md`
 - [x] `6.180` Thêm và sửa máy in trong Cài đặt: tìm qua mạng, thêm không cần driver, đổi tên, bỏ, khổ giấy, hai mặt (2026-12-29; test + CUPS thật với máy in ảo + niri lồng, chưa thử máy in thật) → `docs/6.180-printer-setup.md`
 - [x] `6.181` Ánh sáng đêm bằng chương trình `sell-night` của Sell thay `wlsunset`: chuyển màu mượt, đổi nhiệt độ không khởi động lại (2026-12-29; test + sway thật trong máy ảo, chưa thử niri và card thật) → `docs/6.181-own-night-light.md`
+- [x] `6.155` Game Steam mở từ Sell không còn đen màn hình: mở trang của game trong Steam trước, rồi mới mở game (2027-01-01; máy thật, từ launcher: 5/5 khi Steam tắt sẵn, 10/10 khi đang chạy; cách tránh, lỗi gốc ở lớp phủ Steam) → `docs/6.155-steam-cold-black-screen.md`
+- [x] `6.171` `MEDIUM` Trình quản lý tệp của Sell thay Nautilus: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén, cổng chia sẻ màn hình (2027-01-01; test + máy ảo + máy cài sạch) → `docs/6.171-file-manager.md`
+- [x] `6.183` Game HUD: FPS tự hiện với game Steam lẫn không Steam (Vulkan, Proton, OpenGL trên X11 và Wayland), công suất CPU, tên game trong hồ sơ (2027-01-01; máy thật, bốn game) → `docs/6.183-hud-every-game.md`

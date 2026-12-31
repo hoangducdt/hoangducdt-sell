@@ -123,7 +123,8 @@ Item {
     }
     function touch(dir: string, name: string): void {
         const real = FB.realPath(dir);
-        if (!real || toucher.running) return;
+        if (!real) { said(I18n.tr(O.errorKey("other"))); return; }
+        if (toucher.running) return;
         toucher.made = FB.encode(real === "/" ? "/" + name : real + "/" + name);
         toucher.command = O.newFileArgv(real, name);
         toucher.running = true;
@@ -236,7 +237,7 @@ Item {
         id: toucher
         property string made: ""
         onExited: code => {
-            if (code !== 0) { root.said(I18n.tr(O.errorKey("exists"))); return; }
+            if (code !== 0) { root.said(I18n.tr(O.errorKey(O.newFileError(code)))); return; }
             root._remember({ kind: "trash", paths: [made] });
             root.made(made);
         }

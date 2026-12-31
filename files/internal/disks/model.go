@@ -35,6 +35,8 @@ type SmartInfo struct {
 	Supported       bool        `json:"supported"`
 	Kind            string      `json:"kind"`
 	Failing         bool        `json:"failing"`
+	Unread          bool        `json:"unread,omitempty"`
+	Off             bool        `json:"off,omitempty"`
 	TempC           int         `json:"tempC"`
 	PowerOnHours    uint64      `json:"powerOnHours"`
 	BadSectors      int64       `json:"badSectors"`
@@ -105,11 +107,13 @@ type Block struct {
 	IsContainer         bool     `json:"isContainer"`
 	IsContained         bool     `json:"isContained"`
 	Fstab               *Fstab   `json:"fstab,omitempty"`
-	HasFstab            bool     `json:"hasFstab"`
-	HasCrypttab         bool     `json:"hasCrypttab"`
-	Names               []Name   `json:"names,omitempty"`
-	Protected           bool     `json:"protected"`
-	ProtectReason       string   `json:"protectReason,omitempty"`
+	fstabDirs           []string
+	childConf           bool
+	HasFstab            bool   `json:"hasFstab"`
+	HasCrypttab         bool   `json:"hasCrypttab"`
+	Names               []Name `json:"names,omitempty"`
+	Protected           bool   `json:"protected"`
+	ProtectReason       string `json:"protectReason,omitempty"`
 }
 
 type Fstab struct {
@@ -278,17 +282,33 @@ func hasConfigKind(v dbus.Variant, want string) bool {
 	return false
 }
 
-func fstabOf(v dbus.Variant) *Fstab {
+func fstabLines(v dbus.Variant) []Fstab {
 	list, _ := v.Value().([][]any)
+	var out []Fstab
 	for _, item := range list {
 		if len(item) != 2 || item[0] != "fstab" {
 			continue
 		}
 		if m, ok := item[1].(map[string]dbus.Variant); ok {
-			return &Fstab{Source: cstr(m["fsname"]), Dir: cstr(m["dir"]), Options: cstr(m["opts"])}
+			out = append(out, Fstab{Source: cstr(m["fsname"]), Dir: cstr(m["dir"]), Options: cstr(m["opts"])})
 		}
 	}
+	return out
+}
+
+func fstabOf(v dbus.Variant) *Fstab {
+	if lines := fstabLines(v); len(lines) > 0 {
+		return &lines[0]
+	}
 	return nil
+}
+
+func fstabDirs(v dbus.Variant) []string {
+	var out []string
+	for _, l := range fstabLines(v) {
+		out = append(out, l.Dir)
+	}
+	return out
 }
 
 func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant) *Snapshot {
@@ -353,6 +373,8 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 						Supported:       true,
 						Kind:            "ata",
 						Failing:         boolVal(ata, "SmartFailing"),
+						Unread:          !boolVal(ata, "SmartEnabled") || u64Val(ata, "SmartUpdated") == 0,
+						Off:             !boolVal(ata, "SmartEnabled"),
 						TempC:           tempC,
 						PowerOnHours:    u64Val(ata, "SmartPowerOnSeconds") / 3600,
 						BadSectors:      i64Val(ata, "SmartNumBadSectors"),
@@ -377,6 +399,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 					Supported:       true,
 					Kind:            "nvme",
 					Failing:         crit,
+					Unread:          u64Val(nvme, "SmartUpdated") == 0,
 					TempC:           tempC,
 					PowerOnHours:    u64Val(nvme, "SmartPowerOnHours"),
 					SelftestStatus:  strVal(nvme, "SmartSelftestStatus"),
@@ -402,7 +425,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 				HasFstab:            hasConfigKind(bm["Configuration"], "fstab"),
 				HasCrypttab:         hasConfigKind(bm["Configuration"], "crypttab"),
 			}
-			b.Fstab = fstabOf(bm["Configuration"])
+			b.Fstab, b.fstabDirs = fstabOf(bm["Configuration"]), fstabDirs(bm["Configuration"])
 			if pt, ok := ifaces["org.freedesktop.UDisks2.PartitionTable"]; ok {
 				b.HasTable = true
 				b.TableType = strVal(pt, "Type")
@@ -427,6 +450,7 @@ func ParseManagedObjects(objs map[dbus.ObjectPath]map[string]map[string]dbus.Var
 			if enc, ok := ifaces["org.freedesktop.UDisks2.Encrypted"]; ok {
 				b.IsEncrypted = true
 				b.CleartextDevice = objPathVal(enc, "CleartextDevice")
+				b.childConf = hasConfigKind(enc["ChildConfiguration"], "fstab") || hasConfigKind(enc["ChildConfiguration"], "crypttab")
 			}
 			if sw, ok := ifaces["org.freedesktop.UDisks2.Swapspace"]; ok {
 				b.IsSwap = true

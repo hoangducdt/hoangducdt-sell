@@ -12,11 +12,11 @@ import (
 	"sell-get/internal/fetch"
 )
 
-var visit = fetch.Visit{Page: "https://news.example/story", Agent: "Browser/1", Cookie: "session=secret"}
+var visit = fetch.Visit{Page: "http://news.example/story?token=secret", Agent: "Browser/1", Cookie: "session=secret"}
 
 func gated(t *testing.T) (*httptest.Server, string, *Queue) {
 	h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Cookie") != visit.Cookie || r.Header.Get("Referer") != visit.Page || r.Header.Get("User-Agent") != visit.Agent {
+		if r.Header.Get("Cookie") != visit.Cookie || r.Header.Get("Referer") != "http://news.example/" || r.Header.Get("User-Agent") != visit.Agent {
 			w.WriteHeader(403)
 			return
 		}

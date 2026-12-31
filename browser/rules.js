@@ -68,6 +68,12 @@ const SellRules = (() => {
             .filter((c) => !seen.has(c.name) && seen.add(c.name)).map((c) => `${c.name}=${c.value}`).join("; ");
     };
 
+    const cookieShared = (list) => fits(list.filter((c) => c.domain && !/[\t\r\n]/.test(c.name + c.value + c.path)).sort((a, b) => (b.path || "").length - (a.path || "").length)
+        .map((c) => [(c.hostOnly ? "=" : "") + c.domain.replace(/^\./, ""), c.path || "/", c.secure ? "1" : "", `${c.name}=${c.value}`].join("\t")).join("\n"));
+
+    const SHARED_MAX = 65536;
+    const fits = (text) => (new TextEncoder().encode(text).length <= SHARED_MAX ? text : "");
+
     const leaf = (name) => String(name || "").split(/[\\/]/).pop();
 
     const titleFor = (wish, tab) => (wish.media && wish.url !== tab?.url ? leaf(tab?.title) : "");
@@ -103,7 +109,7 @@ const SellRules = (() => {
 
     const defaults = { catch: true, button: true, smallest: 1 << 20, hidden: [], skip: [], quality: 0, box: "", sound: "" };
 
-    return { api, web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, leaf, titleFor, host, streamName, takes, boxes, sounds, usual, heights, mediaOf, defaults };
+    return { api, web, absolute, largest, mediaLink, bigEnough, place, streamKind, remember, bestStream, videoWish, cookieLine, cookieShared, leaf, titleFor, host, streamName, takes, boxes, sounds, usual, heights, mediaOf, defaults };
 })();
 
 if (typeof module !== "undefined") module.exports = SellRules;

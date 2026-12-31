@@ -204,7 +204,7 @@ func (c *Client) RestoreImage(ctx context.Context, objPath, in string, g Guard, 
 	if _, b, err = c.take(objPath, g); err != nil {
 		return err
 	}
-	dst, err := c.open(objPath, "OpenForRestore", emptyOpts())
+	dst, err := c.openToWrite(objPath, "OpenForRestore", emptyOpts(), g)
 	if err != nil {
 		return err
 	}
@@ -242,6 +242,77 @@ func (c *Client) open(objPath, method string, opts map[string]dbus.Variant) (*os
 		return nil, err
 	}
 	return os.NewFile(uintptr(fd), objPath), nil
+}
+
+func (c *Client) openToWrite(objPath, method string, opts map[string]dbus.Variant, g Guard) (*os.File, error) {
+	_, b, err := c.guardedBlock(objPath, g)
+	if err != nil {
+		return nil, err
+	}
+	was := plugged(inSys(b.Device))
+	f, err := c.open(objPath, method, opts)
+	if err != nil {
+		return nil, err
+	}
+	_, b, err = c.guardedBlock(objPath, g)
+	if err == nil {
+		err = sameDevice(f, b)
+	}
+	if err == nil && plugged(inSys(b.Device)) != was {
+		err = ErrMismatch
+	}
+	if err != nil {
+		return nil, errors.Join(err, f.Close())
+	}
+	return f, nil
+}
+
+func inSys(device string) string {
+	at, err := filepath.EvalSymlinks(filepath.Join("/sys/class/block", filepath.Base(device)))
+	if err != nil {
+		return ""
+	}
+	return at
+}
+
+func plugged(at string) string {
+	for _, dir := range []string{at, filepath.Dir(at)} {
+		if seq, err := os.ReadFile(filepath.Join(dir, "diskseq")); err == nil {
+			return strings.TrimSpace(string(seq))
+		}
+	}
+	return ""
+}
+
+func sameDevice(f *os.File, b *Block) error {
+	opened, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	named, err := os.Stat(b.Device)
+	if err != nil {
+		return err
+	}
+	size, err := f.Seek(0, io.SeekEnd)
+	if err == nil {
+		_, err = f.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		return err
+	}
+	if !sameNode(opened, named) || uint64(size) != b.Size {
+		return ErrMismatch
+	}
+	return nil
+}
+
+func sameNode(a, b os.FileInfo) bool {
+	x, ok := a.Sys().(*syscall.Stat_t)
+	y, too := b.Sys().(*syscall.Stat_t)
+	if ok && too && a.Mode()&os.ModeDevice != 0 && b.Mode()&os.ModeDevice != 0 {
+		return x.Rdev == y.Rdev && a.Mode().Type() == b.Mode().Type()
+	}
+	return os.SameFile(a, b)
 }
 
 func (c *Client) NewImage(name string, size uint64) (string, error) {
@@ -282,7 +353,11 @@ func (c *Client) Benchmark(ctx context.Context, objPath string, writeMode bool, 
 		}
 		opts["writable"] = dbus.MakeVariant(true)
 	}
-	f, err := c.open(objPath, "OpenForBenchmark", opts)
+	open := func() (*os.File, error) { return c.open(objPath, "OpenForBenchmark", opts) }
+	if writeMode {
+		open = func() (*os.File, error) { return c.openToWrite(objPath, "OpenForBenchmark", opts, g) }
+	}
+	f, err := open()
 	if err != nil {
 		return nil, err
 	}

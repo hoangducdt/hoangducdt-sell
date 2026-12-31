@@ -408,6 +408,30 @@ test("install.sh: the keyboard-LED udev rule is installed on every run when miss
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
+test("install.sh: the CPU power reading is installed where the machine has a counter, left alone when current, removed by --uninstall", () => {
+    const s = sandbox({ udevadm: "exit 0", systemctl: "exit 0" });
+    const sys = path.join(s.d, "sys"), zone = path.join(sys, "sys/class/powercap/intel-rapl:0"), file = path.join(sys, "usr/lib/hoangducdt/cpu-power");
+    try {
+        let r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(file), "no counter, nothing installed");
+        fs.mkdirSync(zone, { recursive: true });
+        fs.writeFileSync(path.join(zone, "energy_uj"), "1\n");
+        fs.writeFileSync(path.join(zone, "name"), "package-0\n");
+        r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(fs.existsSync(file));
+        assert.match(s.calls(), /systemctl enable --now hoangducdt-cpu-power\.socket/);
+        fs.writeFileSync(s.log, "");
+        r = s.run("--yes", "--groups", "none", "--no-services");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.doesNotMatch(s.calls(), /systemctl (?!is-)[^\n]*cpu-power|install -D[^\n]*cpu-power/);
+        r = s.run("--uninstall", "--yes");
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        assert.ok(!fs.existsSync(file) && !fs.existsSync(path.join(sys, "etc/systemd/system/hoangducdt-cpu-power.socket")));
+    } finally { fs.rmSync(s.d, { recursive: true }); }
+});
+
 test("install.sh: Firefox gets the download extension where it switches it on by itself; same file is left alone; --uninstall removes it", () => {
     const s = sandbox({ udevadm: "exit 0", install: 'exec /usr/bin/install "$@"' });
     const xpi = path.join(s.d, "sys/usr/lib/firefox/browser/extensions/sell-get@hoangducdt.github.io.xpi"), src = path.join(s.home, ".local/share/hoangducdt/get/extension.xpi");

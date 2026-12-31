@@ -228,6 +228,100 @@ func TestOneWindowIsSharedAndTheChoiceIsRememberedOnlyWhenAsked(t *testing.T) {
 	over(t, svc)
 }
 
+func TestABrowserPreviewIsHandedOnOnceWithoutASecondQuestion(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	ask := func(back any) (uint32, map[string]dbus.Variant) {
+		opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+		if back != nil {
+			opts["restore_data"] = dbus.MakeVariant(back)
+		}
+		return x.cast(opts)
+	}
+	end := func() {
+		_ = x.c.Object(BusName, sess).Call(sessionInterface+".Close", 0)
+		heard(t, n, "stop")
+	}
+	code, res := ask(nil)
+	if code != 0 || res["persist_mode"].Value() != uint32(1) || res["restore_data"].Signature().String() != "(suv)" {
+		t.Fatal("the browser cannot go on from its preview", code, res)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	if text := fmt.Sprint(back.Data.Value()); strings.Contains(text, "title") || strings.Contains(text, "w7") {
+		t.Fatal("the pass says what was shared", text)
+	}
+	code, res = ask(back)
+	if code != 0 || share.asked() != 1 || res["restore_data"].Value() != nil || res["persist_mode"].Value() != uint32(0) {
+		t.Fatal("asked again, or the pass was renewed", code, share.asked(), res)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+	if code, _ = ask(back); code != 0 || share.asked() != 2 {
+		t.Fatal("the pass worked twice", code, share.asked())
+	}
+	heard(t, n, "window @t 7 @u 0")
+	end()
+}
+
+func TestStoppingTheShareFromOutsideKillsThePass(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+	code, res := x.cast(opts)
+	if code != 0 {
+		t.Fatal(code)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	gone := make(chan *dbus.Signal, 4)
+	if err := x.c.AddMatchSignal(dbus.WithMatchInterface(sessionInterface)); err != nil {
+		t.Fatal(err)
+	}
+	x.c.Signal(gone)
+	if err := n.c.Emit("/org/gnome/Mutter/ScreenCast/Session/u1", mutterSession+".Closed"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the app was not told")
+	}
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	opts["restore_data"] = dbus.MakeVariant(back)
+	if code, _ = x.cast(opts); code != 0 || share.asked() != 2 {
+		t.Fatal("shared again without asking after the user pressed stop", code, share.asked())
+	}
+}
+
+func TestAPassEndsSoonAfterItsPreviewAndIsForOneApp(t *testing.T) {
+	now := time.Now()
+	fresh := func() *Cast {
+		return &Cast{passes: map[string]*pass{"open": {app: "a", keys: []string{"w7"}}, "just": {app: "a", keys: []string{"w7"}, closed: now.Add(-time.Second)}, "late": {app: "a", keys: []string{"w7"}, closed: now.Add(-passLife - time.Second)}}}
+	}
+	for _, x := range []struct {
+		code, app string
+		want      int
+	}{{"open", "a", 1}, {"just", "a", 1}, {"late", "a", 0}, {"open", "b", 0}, {"none", "a", 0}, {"", "a", 0}} {
+		c := fresh()
+		if got := c.redeem(x.code, x.app, now); len(got) != x.want {
+			t.Error(x, got)
+		}
+		if got := c.redeem(x.code, "a", now); len(got) != 0 {
+			t.Error("used twice", x)
+		}
+		if c.passes["late"] != nil {
+			t.Error("an old pass stays in memory")
+		}
+	}
+}
+
 func TestNothingIsSharedWithoutAChoice(t *testing.T) {
 	share := &fakeShare{}
 	x, n, svc, _ := setup(t, share)
@@ -598,5 +692,48 @@ func TestNoChildOutlivesTheService(t *testing.T) {
 			t.Error(name, "stayed behind")
 			_ = syscall.Kill(pid, syscall.SIGKILL)
 		}
+	}
+}
+
+func TestAParkedSessionAsksAgainAfterTheUserStops(t *testing.T) {
+	share := &fakeShare{keys: []string{"w7"}}
+	x, n, _, _ := setup(t, share)
+	opts := map[string]dbus.Variant{"types": dbus.MakeVariant(uint32(3)), "persist_mode": dbus.MakeVariant(uint32(1))}
+	code, res := x.cast(opts)
+	if code != 0 {
+		t.Fatal(code)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	var back kept
+	if err := dbus.Store([]any{res["restore_data"].Value()}, &back); err != nil {
+		t.Fatal(err)
+	}
+	const parked = dbus.ObjectPath("/org/freedesktop/portal/desktop/session/1_1/b")
+	const req2 = dbus.ObjectPath("/org/freedesktop/portal/desktop/request/1_1/b")
+	opts["restore_data"] = dbus.MakeVariant(back)
+	if c, _ := x.call(castInterface+".CreateSession", req2, parked, "app", none()); c != 0 {
+		t.Fatal("no second session")
+	}
+	if c, _ := x.call(castInterface+".SelectSources", req2, parked, "app", opts); c != 0 {
+		t.Fatal("refused")
+	}
+	gone := make(chan *dbus.Signal, 4)
+	_ = x.c.AddMatchSignal(dbus.WithMatchInterface(sessionInterface))
+	x.c.Signal(gone)
+	if err := n.c.Emit("/org/gnome/Mutter/ScreenCast/Session/u1", mutterSession+".Closed"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("not told")
+	}
+	c, _ := x.call(castInterface+".Start", req2, parked, "app", "", none())
+	if c != 0 {
+		t.Fatal(c)
+	}
+	heard(t, n, "window @t 7 @u 0")
+	if share.asked() != 2 {
+		t.Fatal("shared again without asking, after the user pressed stop")
 	}
 }

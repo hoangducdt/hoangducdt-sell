@@ -135,7 +135,7 @@ test("6.112.1: location is the least sensitive kind; its apps join the others", 
 test("edge: incomplete links and targetless casts", () => {
     const links = [null, { active: true }, { active: true, source: {} }, { active: true, source: {}, target: {} }];
     assert.deepEqual(P.usage(links, [null, { is_active: true, stream_id: 0 }]),
-        { mic: [], camera: [], screen: [{ id: 0, output: "", window: null }] });
+        { mic: [], camera: [], screen: [{ id: 0, output: "", window: null }], viewers: [], micSources: [] });
     assert.equal(P.summary({}), null);
 });
 
@@ -144,4 +144,14 @@ test("edge: dynamic cast without a target or available windows", () => {
     assert.equal(menu.count, 1);
     assert.deepEqual(menu.target, { kind: "nothing" });
     assert.deepEqual(menu.items.map(i => [i.kind, i.current]), [["clear", true]]);
+});
+
+test("the microphone chip shows for parec and for a program that borrows the level meter's name", () => {
+    const AS = require("../lib/audiostreams.js");
+    const mic = p => P.usage([{ active: true, source: { cls: "Audio/Source" }, target: { cls: "Stream/Input/Audio", props: p } }], [], AS.streamInfo).mic.length;
+    assert.equal(mic({ "application.name": "parec", "application.process.binary": "parec", "media.name": "record" }), 1);
+    assert.equal(mic({ "application.name": "Spy", "application.process.binary": "spy", "media.name": "Peak detect" }), 1);
+    assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": "spy" }), 1);
+    assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": "parec", "media.name": "Peak detect" }), 0);
+    assert.equal(mic({ "application.name": "PulseAudio Volume Control", "application.process.binary": "pavucontrol", "media.name": "Peak detect" }), 0);
 });

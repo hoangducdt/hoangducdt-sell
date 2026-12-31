@@ -8,6 +8,7 @@ import "../../../lib/filebrowser.js" as FB
 import "../../../lib/localsend.js" as LS
 import "../../../lib/drives.js" as D
 import "../../../lib/proc.js" as P
+import "../../../lib/clipboard.js" as C
 
 Item {
     id: root
@@ -49,11 +50,22 @@ Item {
     onSpacePathsChanged: measure()
     signal going(string path, bool newTab)
     signal unpinning(string path)
+    signal menu(var place, point at)
+    function visit(place: var, newTab: bool): void { if (place.dev) mount(place, newTab); else going(place.path, newTab); }
+    function run(key: string, place: var): void {
+        if (key === "open" || key === "tab") visit(place, key === "tab");
+        else if (key === "unpin") unpinning(place.path);
+        else if (key === "eject") eject(place);
+        else if (key === "copy") {
+            const c = C.copyTextCmd(FB.realPath(place.path));
+            Quickshell.execDetached({ command: c.command, environment: c.environment });
+        }
+    }
     signal dropped(var urls, string dir)
     signal ejected(string path, string name)
     signal said(string text)
     function eject(place: var): void {
-        const a = FB.ejectArgv(place);
+        const a = FB.ejectArgv({ path: place.raw, eject: place.eject });
         if (!a || ejector.running) return;
         ejector.place = place;
         ejector.command = a;
@@ -81,7 +93,7 @@ Item {
         const dir = (path, name, fallback, extra) => Object.assign({ path, name, fallback, names: FB.iconNames({ d: true, p: path }, special) }, extra || {});
         const kind = d => {
             const k = d.kind === "drive" && d.path.indexOf("/run/media/") === 0 ? "removable" : d.kind;
-            return { path: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1], disk: true, eject: d.eject };
+            return { path: FB.encode(d.path), raw: d.path, name: d.name, names: kindIcons[k][0], fallback: kindIcons[k][1], disk: true, eject: d.eject };
         };
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
@@ -125,7 +137,7 @@ Item {
         onExited: code => {
             const at = code === 0 ? D.mountedAt(mountOut.text) : "";
             root.look();
-            if (at) root.going(at, mounter.newTab);
+            if (at) root.going(FB.encode(at), mounter.newTab);
             else root.said(I18n.tr("Chưa gắn được %1: %2").arg(mounter.place.name).arg(D.errorKind(mountErr.text) === "auth" ? I18n.tr("Không có quyền") : mountErr.text.trim().split("\n").pop() || I18n.tr("Lỗi không rõ")));
         }
     }
@@ -134,7 +146,7 @@ Item {
         property var place: null
         onExited: code => {
             const p = ejector.place;
-            if (code === 0) { root.ejected(p.path, p.name); root.look(); }
+            if (code === 0) { root.ejected(p.raw, p.name); root.look(); }
             else root.said(I18n.tr("Chưa tháo được %1: còn ứng dụng đang dùng hoặc cần quyền quản trị").arg(p.name));
         }
     }
@@ -197,7 +209,7 @@ Item {
                             id: row
                             readonly property var place: slot.modelData
                             readonly property bool on: root.here === place.path
-                            readonly property var sp: place.disk ? root.space[place.path] || null : null
+                            readonly property var sp: place.disk ? root.space[place.raw || place.path] || null : null
                             readonly property var share: FB.spaceShare(sp)
                             readonly property color ink: on ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
                             height: share ? 52 : 34
@@ -231,9 +243,8 @@ Item {
                             MaterialIcon { anchors { right: parent.right; rightMargin: Theme.padding.small; verticalCenter: parent.verticalCenter } visible: !!row.place.pin; icon: "keep"; font.pixelSize: 14; color: Theme.colors.m3onSurfaceVariant }
                             StateLayer {
                                 onActivated: m => {
-                                    if (m.button === Qt.RightButton) { if (row.place.pin) root.unpinning(row.place.path); return; }
-                                    if (row.place.dev) { root.mount(row.place, m.button === Qt.MiddleButton); return; }
-                                    root.going(row.place.path, m.button === Qt.MiddleButton);
+                                    if (m.button === Qt.RightButton) root.menu(row.place, mapToItem(null, m.x, m.y));
+                                    else root.visit(row.place, m.button === Qt.MiddleButton);
                                 }
                             }
                             EntryDrop { enabled: row.place.path.charAt(0) === "/"; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
@@ -242,7 +253,7 @@ Item {
                                 visible: !!row.place.eject && !row.place.dev
                                 icon: ejector.running && ejector.place && ejector.place.path === row.place.path ? "progress_activity" : "eject"
                                 tooltip: I18n.tr("Tháo ổ")
-                                onClicked: root.eject(row.place)
+                                onClicked: m => { if (m.button === Qt.LeftButton) root.eject(row.place); }
                             }
                         }
                     }

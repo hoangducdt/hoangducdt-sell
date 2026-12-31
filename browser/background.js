@@ -37,7 +37,10 @@ async function wishFor(m, from) {
 async function cookiesFor(url, storeId) {
     const query = { url };
     if (storeId) query.storeId = storeId;
-    try { return R.cookieLine(await api.cookies.getAll(query)); } catch { return ""; }
+    try {
+        const list = await api.cookies.getAll(query), cookie = R.cookieLine(list), shared = R.cookieShared(list);
+        return shared ? { cookie, shared } : { cookie };
+    } catch { return { cookie: "" }; }
 }
 
 async function storeOf(tab) {
@@ -48,7 +51,7 @@ async function storeOf(tab) {
 }
 
 async function hand(url, { page = "", name = "", media, tab } = {}) {
-    const visit = { agent: navigator.userAgent, cookie: await cookiesFor(url, await storeOf(tab)) };
+    const visit = { agent: navigator.userAgent, ...await cookiesFor(url, await storeOf(tab)) };
     if (R.web(page)) visit.page = page;
     try {
         return await api.runtime.sendNativeMessage(HOST, { url, name, visit, media }) || { ok: false, why: "service" };
@@ -62,7 +65,7 @@ async function look(m, from) {
     if (!w) return { ok: false, why: "link" };
     if (!w.media) return { ok: true, plain: true };
     if (m.ask === "plain") return { ok: true, plain: false };
-    const visit = { agent: navigator.userAgent, cookie: await cookiesFor(w.url, await storeOf(from.tab)) };
+    const visit = { agent: navigator.userAgent, ...await cookiesFor(w.url, await storeOf(from.tab)) };
     if (R.web(from.url)) visit.page = from.url;
     try { return await api.runtime.sendNativeMessage(HOST, { url: w.url, visit, media: {}, look: true }) || { ok: false, why: "service" }; } catch { return { ok: false, why: "host" }; }
 }

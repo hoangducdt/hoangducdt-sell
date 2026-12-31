@@ -53,9 +53,8 @@ Web site: <https://hoangducdt.github.io/hoangducdt-sell/>
   seconds), polkit, Bluetooth agent; quiet hours (Do Not Disturb on a schedule); laptops: keyboard
   backlight, battery charge limit.
 - **Game HUD** (`Mod+Shift+F12`): an FPS + GPU/VRAM/CPU/RAM panel while gaming, FPS measured by its own
-  Vulkan layer. By default only games given the launch option `SELL_FPS=1 %command%` are measured;
-  Settings → Gaming → Game HUD → "Measure" → "Every game" adds `SELL_FPS=1` to niri's environment (apps opened
-  after that; the exclusion list is skipped).
+  Vulkan layer, which recognises Steam and non-Steam games by itself, with no launch option. To leave a program
+  out, add it to the list in Settings → Gaming → Game HUD, or set `SELL_FPS=0`. OpenGL games are measured too.
 - **Sound effects**: 5 built-in sets (Soft, Glass, Wood, Retro, Bubble) with preview, or your own file
   for each event.
 - **Keep it lean**: Settings → General → Features turns off the whole AI assistant, Dashboard, Quick tools and
@@ -108,6 +107,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
 | System helpers | only with the `login` or `loginmanager` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid), `drives` (data drives mounted at start), `docker-dir` (Docker's data folder), `printers` (adds, renames and removes printers) and `login-ctl` (installs Sell's login manager, turns it on and off) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| CPU power service | computers with a RAPL counter: copies `/usr/lib/hoangducdt/cpu-power` and `hoangducdt-cpu-power.service`, `.socket` (systemd); it runs only while the Game HUD reads it, as a temporary account without rights; `--uninstall` removes all three |
 | Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
 | Services | asks, then enables NetworkManager, bluetooth, power-profiles-daemon (NetworkManager is skipped when the machine uses iwd / systemd-networkd, power-profiles-daemon when tlp / auto-cpufreq is installed) |
@@ -116,7 +116,7 @@ Optional groups (`scripts/install.sh --list groups`):
 
 | Group | Contents |
 | --- | --- |
-| `record` | screen recording, recording a region (slurp), editing screenshots with an outside tool (wf-recorder, gpu-screen-recorder, swappy) |
+| `record` | screen recording (wf-recorder, gpu-screen-recorder), recording a region (slurp) |
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `disks` | Format drives as NTFS, btrfs, XFS, F2FS |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |

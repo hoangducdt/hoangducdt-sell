@@ -109,6 +109,20 @@ test("KeyboardLayoutSwitched without idx keeps previous", () => {
   assert.equal(N.keyboardLayout(s), "B");
 });
 
+test("the virtual keyboard an input method plugs in for each accented letter is not a layout change", () => {
+  const to = (s, names) => N.apply(s, { KeyboardLayoutsChanged: { keyboard_layouts: { names, current_idx: 0 } } });
+  let s = N.apply(N.create(), { KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)", "Vietnamese"], current_idx: 1 } } });
+  const before = s;
+  s = to(s, ["lotus-wlr-virtual-keyboard"]);
+  assert.equal(s, before);
+  assert.equal(N.keyboardLayout(s), "Vietnamese");
+  assert.equal(to(s, [""]), before, "wtype plugs in a keyboard without a name");
+  const back = N.apply(s, { KeyboardLayoutsChanged: { keyboard_layouts: { names: ["English (US)", "Vietnamese"], current_idx: 1 } } });
+  assert.equal(N.keyboardLayout(back), "Vietnamese");
+  assert.equal(N.keyboardLayout(to(s, ["English (US)"])), "English (US)");
+  assert.equal(N.keyboardLayout(to(N.create(), ["lotus-wlr-virtual-keyboard"])), "");
+});
+
 test("WindowLayoutsChanged updates layouts of listed windows", () => {
   const lay = { tile_size: [1920, 1080] };
   const s = N.apply(base(), { WindowLayoutsChanged: { changes: [[10, lay], [999, lay]] } });

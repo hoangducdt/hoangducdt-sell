@@ -34,7 +34,8 @@ FloatingWindow {
     readonly property var clear: outer && outer.cleartextDevice ? blocks[outer.cleartextDevice] ?? null : null
     readonly property var block: clear && !shell ? clear : outer
     readonly property bool inner: !!block && block === clear
-    readonly property bool writable: !!disk && !disk.protected && !disk.readOnly
+    readonly property bool empty: D.noMedia(disk)
+    readonly property bool writable: !!disk && !disk.protected && !disk.readOnly && !empty
     readonly property bool mounted: !!block && (block.mountPoints ?? []).length > 0
     readonly property var job: D.jobPart(snap)
     readonly property bool busy: tool.running !== ""
@@ -193,9 +194,10 @@ FloatingWindow {
                         wrapMode: Text.Wrap
                         color: Theme.colors.m3onSurfaceVariant
                         text: win.disk ? [win.disk.device, Sys.formatBytes(win.disk.size), win.disk.tableType === "dos" ? "MBR" : win.disk.tableType.toUpperCase(), win.drive && win.drive.serial ? I18n.tr("Số máy %1").arg(win.drive.serial) : "",
-                            win.drive && win.drive.smart.supported ? (win.drive.smart.failing ? I18n.tr("Ổ sắp hỏng, sao lưu ngay") : I18n.tr("Ổ còn tốt")) + (win.drive.smart.tempC ? " " + win.drive.smart.tempC + " °C" : "") : "", win.disk.readOnly ? I18n.tr("Chỉ đọc") : ""].filter(x => x).join("  ·  ") : ""
+                            win.drive && win.drive.smart.supported ? I18n.tr(D.healthText(win.drive.smart)) + (win.drive.smart.tempC ? " " + win.drive.smart.tempC + " °C" : "") : "", win.disk.readOnly ? I18n.tr("Chỉ đọc") : ""].filter(x => x).join("  ·  ") : ""
                     }
-                    StyledText { visible: !!win.disk && win.disk.protected; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: win.disk && win.disk.protectReason === "swap" ? I18n.tr("Ổ này đang dùng làm swap. Tắt swap trước khi sửa phân vùng.") : I18n.tr("Ổ này đang chạy hệ thống nên không định dạng hay xoá được ở đây.") }
+                    StyledText { visible: !!win.disk && win.disk.protected; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: { const t = D.protectText(win.disk); return I18n.tr(t[0]).replace("%1", t[1]); } }
+                    StyledText { visible: win.empty; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Chưa có đĩa hay thẻ nhớ trong ổ này.") }
                     StyledText { visible: !!win.snap && !!win.snap.rootUnknown && !!win.disk && !win.disk.isLoop; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onErrorContainer; text: I18n.tr(D.errorText("noroot")) }
                     StyledText { visible: !!win.drive && win.drive.protected && (win.drive.writeCacheSupported || win.drive.pmSupported || win.drive.apmSupported || win.drive.aamSupported); Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr(D.SYSTEM_DRIVE_NOTE) }
                     Flow {
@@ -203,16 +205,16 @@ FloatingWindow {
                         spacing: 6
                         Chip { visible: win.writable; icon: "cleaning_services"; text: I18n.tr("Định dạng cả ổ"); onClicked: dialog.show("formatDisk", win.disk, win.view, null) }
                         Chip { visible: !!win.drive && win.drive.smart.supported; icon: "health_and_safety"; text: I18n.tr("Sức khoẻ"); onClicked: dialog.show("smart", win.disk, win.view, null) }
-                        Chip { icon: "speed"; text: I18n.tr("Đo tốc độ đọc"); onClicked: dialog.show("bench", win.disk, win.view, null) }
+                        Chip { visible: !win.empty; icon: "speed"; text: I18n.tr("Đo tốc độ đọc"); onClicked: dialog.show("bench", win.disk, win.view, null) }
                         Chip { visible: win.writable; icon: "speed"; text: I18n.tr("Đo cả ghi"); onClicked: dialog.show("benchWrite", win.disk, win.view, null) }
-                        Chip { icon: "save"; text: I18n.tr("Lưu ảnh của ổ"); onClicked: win.backup(win.disk, I18n.tr("Lưu ảnh của ổ")) }
-                        ConfirmChip { visible: win.again !== null; idleIcon: "save"; label: I18n.tr("Ghi đè tệp đã có"); confirmLabel: I18n.tr("Bấm lần nữa để ghi đè"); onConfirmed: { const a = win.again; win.again = null; tool.ask("backupImage", a.block, { file: a.file, replace: true }); } }
+                        Chip { visible: !win.empty; icon: "save"; text: I18n.tr("Lưu ảnh của ổ"); onClicked: win.backup(win.disk, I18n.tr("Lưu ảnh của ổ")) }
+                        ConfirmChip { subject: win.again; visible: win.again !== null; idleIcon: "save"; label: I18n.tr("Ghi đè tệp đã có"); confirmLabel: I18n.tr("Bấm lần nữa để ghi đè"); onConfirmed: { const a = win.again; win.again = null; tool.ask("backupImage", a.block, { file: a.file, replace: true }); } }
                         Chip { visible: win.writable; icon: "restore"; text: I18n.tr("Phục hồi từ ảnh"); onClicked: dialog.show("restore", win.disk, win.view, null) }
                         Chip { visible: !!win.drive && (win.drive.pmSupported || win.drive.apmSupported || win.drive.aamSupported); icon: "bolt"; text: I18n.tr("Tiết kiệm điện"); onClicked: dialog.show("power", win.disk, win.view, null) }
                         Chip { visible: !!win.drive && win.drive.pmSupported && !win.drive.protected; icon: "bedtime"; text: I18n.tr("Cho ngủ ngay"); onClicked: tool.ask("standby", null, { drivePath: win.drive.path }) }
                         Chip { visible: !!win.drive && win.drive.writeCacheSupported; text: I18n.tr("Bộ đệm ghi"); selected: !!win.drive && win.drive.writeCacheEnabled; onClicked: tool.ask("driveConfig", null, { drivePath: win.drive.path, writeCache: !win.drive.writeCacheEnabled }) }
                         Chip { visible: !!win.drive && win.drive.ejectable && !win.drive.protected; icon: "eject"; text: I18n.tr("Đẩy đĩa ra"); onClicked: tool.ask("eject", null, { drivePath: win.drive.path }) }
-                        ConfirmChip { visible: !!win.drive && win.drive.canPowerOff && !win.drive.protected; idleIcon: "power_settings_new"; label: I18n.tr("Tắt để rút ổ"); confirmLabel: I18n.tr("Bấm lần nữa để tắt"); onConfirmed: tool.ask("powerOff", null, { drivePath: win.drive.path }) }
+                        ConfirmChip { subject: win.drive ? win.drive.path : ""; visible: !!win.drive && win.drive.canPowerOff && !win.drive.protected; idleIcon: "power_settings_new"; label: I18n.tr("Tắt để rút ổ"); confirmLabel: I18n.tr("Bấm lần nữa để tắt"); onConfirmed: tool.ask("powerOff", null, { drivePath: win.drive.path }) }
                         Chip { visible: !!win.disk && win.disk.isLoop; icon: "eject"; text: I18n.tr("Đóng ảnh đĩa"); onClicked: tool.ask("loopDetach", win.disk, null) }
                     }
                     DiskMap { Layout.fillWidth: true; segments: win.view ? win.view.segments ?? [] : []; blocks: win.blocks; chosen: D.segmentKey(win.seg); onPicked: key => { win.segKey = key; win.shell = false; } }
@@ -251,7 +253,8 @@ FloatingWindow {
                         Chip { visible: !!win.block && win.block.hasFilesystem && !win.block.isPartition && win.writable; icon: "edit"; text: I18n.tr("Đổi nhãn"); onClicked: dialog.show("label", win.block, win.view, null) }
                         Chip { visible: !!win.block && win.block !== win.disk && !win.block.isContainer; icon: "speed"; text: I18n.tr("Đo tốc độ đọc"); onClicked: dialog.show("bench", win.block, win.view, null) }
                         Chip { visible: !!win.block && win.block !== win.disk && win.writable && !win.block.isContainer; icon: "speed"; text: I18n.tr("Đo cả ghi"); onClicked: dialog.show("benchWrite", win.block, win.view, null) }
-                        Chip { visible: win.mounted && win.writable; icon: "person"; text: I18n.tr("Nhận quyền sở hữu"); onClicked: tool.ask("takeOwnership", win.block, null) }
+                        Chip { visible: win.mounted && win.writable && D.ownable(win.block); icon: "person"; text: I18n.tr("Nhận quyền sở hữu"); onClicked: tool.ask("takeOwnership", win.block, null) }
+                        Chip { visible: win.mounted && win.writable && D.ownable(win.block); icon: "group"; text: I18n.tr("Nhận cả tệp bên trong"); onClicked: dialog.show("ownAll", win.block, win.view, null) }
                         Chip { visible: !!win.block && (win.block.isPartition || win.inner); icon: "save"; text: I18n.tr("Lưu ảnh phân vùng"); onClicked: win.backup(win.block, I18n.tr("Lưu ảnh phân vùng")) }
                         Chip { visible: !!win.block && (win.block.isPartition || win.inner) && win.writable && !win.block.isContainer; icon: "restore"; text: I18n.tr("Phục hồi từ ảnh"); onClicked: dialog.show("restore", win.block, win.view, null) }
                         Chip { visible: !!win.outer && win.outer.isPartition && win.writable && (win.shell || !win.clear); icon: "delete"; text: I18n.tr("Xoá phân vùng"); onClicked: dialog.show("deletePart", win.outer, win.view, null) }

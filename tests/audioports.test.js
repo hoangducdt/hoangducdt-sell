@@ -139,8 +139,8 @@ test("recordings: lists real recording streams and skips internal peak meters", 
     ]);
     const outputs = JSON.stringify([
         { index: 70, source: 10, mute: false, volume: { "front-left": { value_percent: "120%" }, "front-right": { value_percent: "100%" } }, properties: { "application.name": "OBS", "media.name": "Mic/Aux", "object.id": "300" } },
-        { index: 71, source: 11, mute: false, volume: {}, properties: { "application.name": "sell-meter", "media.name": "Peak detect" } },
-        { index: 72, source: 11, mute: false, volume: {}, properties: { "application.process.binary": "/usr/bin/parec" } }
+        { index: 71, source: 11, mute: false, volume: {}, properties: { "application.name": "sell-meter", "media.name": "Peak detect", "application.process.binary": "parec" } },
+        { index: 72, source: 11, mute: false, volume: {}, properties: { "application.name": "Volume", "application.process.binary": "/usr/bin/pavucontrol" } }
     ]);
     const recs = P.recordings(sources, outputs);
     assert.equal(recs.length, 1);
@@ -250,4 +250,12 @@ test("system sounds: the stored volume is read as a slider percent and written b
     assert.deepEqual(JSON.parse(argv[5]), { volume: 0.125, mute: false, channels: ["FL", "FR"], volumes: [0.125, 0.125] });
     assert.equal(JSON.parse(P.setEventSoundArgv(200, true, [])[5]).volume, 3.375);
     assert.deepEqual(JSON.parse(P.setEventSoundArgv(-5, true, [])[5]).volumes, [0]);
+});
+
+test("a program that records with parec, or borrows the level meter's name, is listed", () => {
+    const rec = p => P.recordings("[]", JSON.stringify([{ index: 1, source: 1, volume: {}, properties: p }])).length;
+    assert.equal(rec({ "application.name": "parec", "application.process.binary": "parec", "media.name": "record" }), 1);
+    assert.equal(rec({ "application.name": "Spy", "application.process.binary": "spy", "media.name": "Peak detect" }), 1);
+    assert.equal(rec({ "application.name": "sell-meter", "application.process.binary": "spy" }), 1);
+    assert.equal(rec({ "application.name": "sell-meter", "application.process.binary": "parec", "media.name": "Peak detect" }), 0);
 });

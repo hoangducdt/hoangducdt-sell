@@ -61,3 +61,20 @@ test("pictureOf / windowsOf: array-like values (QML sequences are not Array.isAr
     assert.deepEqual(T.pictureOf(f, wss, screens), { output: "DP-1", x: 10, y: 20, w: 400, h: 300, whole: false });
     assert.deepEqual(T.windowsOf(like([1]), [W(1)]).map(w => w.id), [1]);
 });
+
+test("shotArgv: one window, shrunk to the box, sharp on dense screens, never enlarged; a bad id or size runs nothing", () => {
+    const w = (id, size) => ({ id, layout: { window_size: size } });
+    const cmd = T.shotArgv(w(45, [1000, 500]), 200, 200, 1);
+    assert.deepEqual([cmd[0], cmd[1], cmd.slice(-2)], ["sh", "-c", ["45", "0.2"]]);
+    assert.match(cmd[2], /grim -T "\$1" -s "\$2" -t jpeg/);
+    assert.equal(T.shotArgv(w(45, [1000, 500]), 200, 200, 2).at(-1), "0.4");
+    assert.equal(T.shotArgv(w(45, [100, 50]), 200, 200, 2).at(-1), "1");
+    for (const bad of [null, w(45, null), w(45, [0, 5]), w("45; x", [10, 10]), w(-1, [10, 10]), { id: 4 }]) assert.deepEqual(T.shotArgv(bad, 200, 200, 1), []);
+    assert.deepEqual(T.shotArgv(w(45, [1000, 500]), 0, 200, 1), []);
+});
+
+test("a window's own picture comes first; the screen copy is only for a niri or grim that cannot take it", () => {
+    const read = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+    assert.match(read("modules/dock/WinThumb.qml"), /pic: own\.failed \? T\.pictureOf/);
+    for (const f of ["modules/dock/WinThumb.qml", "modules/switcher/SwitcherCard.qml"]) assert.match(read(f), /WindowShot \{/, f);
+});

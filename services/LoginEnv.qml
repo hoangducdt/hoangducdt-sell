@@ -11,6 +11,7 @@ Singleton {
     property var delta: ({})
     property real readAt: 0
     property var waiting: []
+    property var opening: ({})
 
     function refresh(): void {
         if (probe.running || Date.now() - readAt < E.MAX_AGE) return;
@@ -18,14 +19,19 @@ Singleton {
         probe.running = true;
     }
     function launch(spec: var): void {
+        const game = E.steamGame(spec.command);
+        if (game) {
+            ShellState.osdText("sports_esports", I18n.tr("Đang mở game"), "Steam");
+            if (E.stillOpening(root.opening, game, Date.now(), Niri.windows)) return;
+            root.opening = E.openingWith(root.opening, game, Date.now(), Niri.windows);
+        }
         if (E.launchNow(readAt, Date.now(), probe.running)) { start(spec); return; }
         waiting = waiting.concat([spec]);
         if (!probe.running) { readAt = Date.now(); probe.running = true; }
         launchWait.restart();
     }
     function start(spec: var): void {
-        const fpsAll = GameHud.cfg.enabled && GameHud.cfg.layerMode === "all";
-        Quickshell.execDetached(Object.assign({}, spec, { environment: E.launchEnv(root.delta, fpsAll, Quickshell.env("SELL_FPS")) }));
+        Quickshell.execDetached(Object.assign({}, spec, { command: E.launchCommand(spec.command), environment: root.delta }));
     }
     function flush(): void {
         launchWait.stop();
@@ -35,6 +41,11 @@ Singleton {
     }
 
     Component.onCompleted: refresh()
+
+    Connections {
+        target: Niri
+        function onWindowsChanged() { if (Object.keys(root.opening).length) root.opening = E.openingAfter(root.opening, Niri.windows); }
+    }
 
     Process {
         id: probe

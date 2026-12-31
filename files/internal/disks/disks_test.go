@@ -174,6 +174,50 @@ func TestGuardAndSegmentsAndMissingPackage(t *testing.T) {
 	}
 }
 
+func TestANewPartitionGetsTheTypeOfItsFileSystem(t *testing.T) {
+	for fs := range allowedFS {
+		for _, luks := range []bool{false, true} {
+			opts := buildFormatOpts(fs, "", luks, "x", "", true)
+			if v, ok := opts["update-partition-type"]; !ok || v.Value() != true {
+				t.Errorf("%s, luks %v: the partition keeps the Linux type, Windows does not show it", fs, luks)
+			}
+		}
+	}
+	if v := buildFormatOpts("ext4", "", false, "", "", false)["update-partition-type"]; v.Value() != false {
+		t.Error("a whole drive has no partition type to update")
+	}
+}
+
+func TestADriveWhoseHealthWasNeverReadIsNotCalledHealthy(t *testing.T) {
+	const ata, nvme = dbus.ObjectPath("/org/freedesktop/UDisks2/drives/Ata"), dbus.ObjectPath("/org/freedesktop/UDisks2/drives/Nvme")
+	read := func(updated uint64, enabled bool) *Snapshot {
+		return ParseManagedObjects(map[dbus.ObjectPath]map[string]map[string]dbus.Variant{
+			ata: {"org.freedesktop.UDisks2.Drive": {}, "org.freedesktop.UDisks2.Drive.Ata": {
+				"SmartSupported": dbus.MakeVariant(true), "SmartEnabled": dbus.MakeVariant(enabled), "SmartUpdated": dbus.MakeVariant(updated)}},
+			nvme: {"org.freedesktop.UDisks2.Drive": {}, "org.freedesktop.UDisks2.NVMe.Controller": {"SmartUpdated": dbus.MakeVariant(updated)}},
+		})
+	}
+	for name, c := range map[string]struct {
+		updated uint64
+		enabled bool
+		unread  map[dbus.ObjectPath]bool
+	}{
+		"never read": {0, true, map[dbus.ObjectPath]bool{ata: true, nvme: true}},
+		"turned off": {1798714750, false, map[dbus.ObjectPath]bool{ata: true, nvme: false}},
+		"read":       {1798714750, true, map[dbus.ObjectPath]bool{ata: false, nvme: false}},
+	} {
+		snap := read(c.updated, c.enabled)
+		for p, want := range c.unread {
+			if off := snap.Drives[string(p)].Smart.Off; off != (p == ata && !c.enabled) {
+				t.Errorf("%s, %s: off = %v", name, p, off)
+			}
+			if got := snap.Drives[string(p)].Smart.Unread; got != want {
+				t.Errorf("%s, %s: unread = %v, want %v", name, p, got, want)
+			}
+		}
+	}
+}
+
 func TestRunBenchmarkFDOnTempImage(t *testing.T) {
 	dir := t.TempDir()
 	img := filepath.Join(dir, "disk.img")

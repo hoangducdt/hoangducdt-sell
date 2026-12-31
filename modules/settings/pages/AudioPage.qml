@@ -124,30 +124,10 @@ ColumnLayout {
         command: Proc.guarded(AP.subscribeArgv())
         stdout: SplitParser { onRead: line => { if (AP.isAudioEvent(line)) refreshTimer.restart(); } }
     }
-    Process {
-        id: meterProc
-        property string following: ""
-        readonly property string wanted: page.visible && page.meterOn ? page.meterTargets.join("\n") : ""
-        function follow(): void {
-            if (running) { if (following !== wanted) running = false; return; }
-            if (!wanted) return;
-            following = wanted;
-            page.levels = {};
-            command = Proc.guarded(AM.meterArgv(Quickshell.shellDir + "/scripts/audio-meter.py", wanted.split("\n")));
-            running = true;
-        }
-        onWantedChanged: Qt.callLater(follow)
-        onExited: if (wanted !== following) Qt.callLater(follow)
-        Component.onCompleted: Qt.callLater(follow)
-        stdout: SplitParser {
-            onRead: line => {
-                const m = AM.parseLine(line);
-                if (!m) return;
-                const next = Object.assign({}, page.levels);
-                next[m.key] = m.level;
-                page.levels = next;
-            }
-        }
+    LevelMeter {
+        wanted: page.visible && page.meterOn ? page.meterTargets.join("\n") : ""
+        onCleared: page.levels = {}
+        onLevel: (key, value) => page.levels = Object.assign({}, page.levels, { [key]: value })
     }
 
     SettingTabs {

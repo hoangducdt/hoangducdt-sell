@@ -21,7 +21,7 @@ ColumnLayout {
             SectionTitle { text: "Thông báo" }
             SettingRow {
                 icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
-                StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd() }
+                StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd("settings") }
             }
             SettingRow {
                 icon: "visibility"; title: I18n.tr("Nhắc nghỉ mắt (20-20-20)"); description: I18n.tr("Tính theo thời gian ngồi máy; rời máy 5 phút là đã nghỉ")
@@ -326,13 +326,7 @@ ColumnLayout {
                 Layout.leftMargin: Theme.padding.extraLarge
                 title: ""
                 items: GameMode.autoCfg.apps
-                extra: Games.list.map(g => ({
-                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
-                    name: g.title,
-                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
-                    icon: "sports_esports",
-                    image: g.cover ? "file://" + g.cover : ""
-                }))
+                extra: Games.entries
                 onAdded: id => {
                     const cur = GameMode.autoCfg.apps;
                     if (cur.indexOf(id) < 0) Config.set("gameMode.apps", cur.concat([id]));

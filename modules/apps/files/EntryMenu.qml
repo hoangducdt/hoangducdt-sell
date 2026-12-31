@@ -71,28 +71,16 @@ Item {
         id: finder
         stdout: StdioCollector { onStreamFinished: root.handlers = M.parseHandlers(text) }
     }
-    StyledRect {
-        id: box
+    MenuCard {
         visible: !root.choosing
-        x: Math.min(root.at.x, root.width - width - Theme.spacing.small)
-        y: Math.min(root.at.y, root.height - height - Theme.spacing.small)
-        width: 240
-        height: col.implicitHeight + Theme.padding.small * 2
-        radius: Theme.rounding.normal
-        color: Theme.colors.m3surfaceContainerHigh
-        MouseArea { anchors.fill: parent }
-        ColumnLayout {
-            id: col
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.small }
-            spacing: 0
-            Repeater {
-                model: root.items
-                MenuRow {
-                    required property string modelData
-                    icon: root.icons[modelData]
-                    label: root.labels[modelData]
-                    onActivated: root.pick(modelData)
-                }
+        at: root.at
+        Repeater {
+            model: root.items
+            MenuRow {
+                required property string modelData
+                icon: root.icons[modelData]
+                label: root.labels[modelData]
+                onActivated: root.pick(modelData)
             }
         }
     }

@@ -14,7 +14,7 @@ Singleton {
 
     readonly property var links: groups.map(g => ({
         active: g.state === PwLinkState.Active,
-        source: { cls: String(g.source?.properties?.["media.class"] ?? "") },
+        source: { cls: String(g.source?.properties?.["media.class"] ?? ""), name: String(g.source?.name ?? ""), muted: g.source?.audio?.muted ?? false },
         target: { cls: String(g.target?.properties?.["media.class"] ?? ""), props: g.target?.properties ?? {} }
     }))
     readonly property var usage: Object.assign(P.usage(links, Niri.state.casts ?? [], AS.streamInfo),

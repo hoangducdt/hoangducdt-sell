@@ -37,7 +37,7 @@ test("Steam: installed games only, tools left out, playtime from every user (the
     assert.deepEqual(l.map(g => g.key), ["steam:10", "steam:30"]);
     assert.deepEqual(l[0], { key: "steam:10", source: "steam", id: "10", title: "Game Ten", cover: "/c/10.jpg", minutes: 120, last: 500 });
     assert.equal(l[1].minutes, 5);
-    assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "steam://rungameid/10"]);
+    assert.deepEqual(G.launchArgv(l[0]), ["xdg-open", "steam://launch/10/dialog"]);
 });
 
 test("Heroic: Epic, GOG, Amazon, added games; titles from the library files; playtime from timestamp.json", () => {
@@ -114,4 +114,22 @@ test("LIST_SH reads Lutris' database read-only (sqlite3), with its banner", { sk
         assert.deepEqual(l.map(g => [g.key, g.title, g.minutes, g.cover]), [["lutris:7", "Quake", 120, d + "/banners/quake.jpg"]]);
         assert.equal(fs.statSync(d + "/pga.db").mtimeMs, before);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test("entry / find: a game's profile key gives back its name and cover; unknown ids and patterns give nothing", () => {
+  const list = [
+    { source: "steam", id: "3357650", title: "PRAGMATA", cover: "/c/p #1.jpg" },
+    { source: "heroic", id: "Fortnite", runner: "legendary", title: "Fortnite", cover: "" },
+    { source: "lutris", id: "7", title: "Osu", cover: "" },
+  ];
+  assert.deepEqual(G.entry(list[0]), { id: "steam_app_3357650", name: "PRAGMATA", comment: "Steam", icon: "sports_esports", image: "file:///c/p%20%231.jpg" });
+  assert.deepEqual(G.entry(list[1]), { id: "Fortnite", name: "Fortnite", comment: "legendary", icon: "sports_esports", image: "" });
+  assert.equal(G.entry(list[2]).comment, "lutris");
+  const all = list.map(G.entry);
+  assert.equal(G.find(all, "steam_app_3357650").name, "PRAGMATA");
+  assert.equal(G.find(all, "STEAM_APP_3357650").name, "PRAGMATA");
+  assert.equal(G.find(all, "steam_app_1"), null);
+  assert.equal(G.find(all, "steam_app_*"), null);
+  assert.equal(G.find(all, ""), null);
+  assert.equal(G.find(null, "x"), null);
 });

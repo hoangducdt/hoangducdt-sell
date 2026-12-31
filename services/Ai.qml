@@ -517,7 +517,7 @@ Singleton {
         case "wallpaper_next": Wallpaper.next(); break;
         case "mode": Config.set("appearance.mode", a.value === "light" ? "light" : "dark"); break;
         case "style": if (Styles.names().includes(a.value)) Config.set("appearance.style", a.value); break;
-        case "dnd": if (Notifs.dnd !== on) Notifs.toggleDnd(); break;
+        case "dnd": if (Notifs.dnd !== on) Notifs.toggleDnd("ai"); break;
         case "nightlight": if (NightLight.enabled !== on) NightLight.toggle(); break;
         case "open_app": {
             const app = resolveApp(a.value);

@@ -189,6 +189,9 @@ def call(conn, sender, p, face, method, args, inv):
         out = (True, {"btrfs": 24, "xfs": 20, "ext4": 22}.get(a[0], 6), "")
     elif method == "SmartGetAttributes":
         out = [(5, "reallocated-sector-count", 3, 100, 100, 10, 0, 3, {}), (9, "power-on-hours", 3, 97, 97, 0, 9000 * 3600000, 2, {}), (194, "temperature-celsius-2", 3, 60, 50, 0, 313150, 4, {})]
+    elif method == "SmartSetEnabled":
+        drives[p]["Drive.Ata"]["SmartEnabled"] = a[0]
+        put(p, {k: props(k, v) for k, v in drives[p].items()})
     elif method == "SetConfiguration":
         drives[p]["Drive"]["Configuration"] = {k: GLib.Variant("b" if isinstance(v, bool) else "i", v) for k, v in a[0].items()}
         put(p, {k: props(k, v) for k, v in drives[p].items()})
@@ -227,7 +230,7 @@ def ready(conn, name):
     put(ROOT + "/Manager", {"Manager": props("Manager", {"Version": "2.10"})})
     d = path("drives", "Thu")
     drives[d] = {"Drive": dict(Id="Thu-1", Vendor="THU", Model="Ổ thử 600 MB", Serial="S1", Size=600 * MIB, ConnectionBus="usb", Removable=True, CanPowerOff=True, Ejectable=True),
-                 "Drive.Ata": dict(SmartSupported=True, SmartEnabled=True, SmartTemperature=313.0, SmartPowerOnSeconds=9000 * 3600, PmSupported=True, ApmSupported=True, WriteCacheSupported=True, WriteCacheEnabled=True)}
+                 "Drive.Ata": dict(SmartSupported=True, SmartEnabled=True, SmartUpdated=1798714750, SmartTemperature=313.0, SmartPowerOnSeconds=9000 * 3600, PmSupported=True, ApmSupported=True, WriteCacheSupported=True, WriteCacheEnabled=True)}
     put(d, {k: props(k, v) for k, v in drives[d].items()})
     p = block("sdy", 600 * MIB)
     raw[p]["Block"]["Drive"] = d

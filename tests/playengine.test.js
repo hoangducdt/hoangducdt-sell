@@ -138,7 +138,7 @@ test("app.sh: an ftp address stays an address for the player and the downloads, 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sell-app-ftp-"));
     try {
         fs.writeFileSync(path.join(dir, "qs"), '#!/bin/sh\n[ "$1" = ipc ] || [ "$1" = list ] && exit 1\nprintf "%s" "$SELL_APP_ARG0"\n', { mode: 0o755 });
-        const got = app => spawnSync("bash", [path.join(__dirname, "..", "scripts", "app.sh"), app, "ftp://a/b.mkv"], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: dir + ":" + process.env.PATH } }).stdout;
+        const got = app => spawnSync("bash", [path.join(__dirname, "..", "scripts", "app.sh"), app, "ftp://a/b.mkv"], { cwd: dir, encoding: "utf8", env: { ...process.env, XDG_RUNTIME_DIR: dir, PATH: dir + ":" + process.env.PATH } }).stdout;
         assert.equal(got("play"), "ftp://a/b.mkv");
         assert.equal(got("get"), "ftp://a/b.mkv");
         assert.equal(got("edit"), fs.realpathSync(dir) + "/ftp://a/b.mkv");
@@ -168,4 +168,18 @@ test("details: only what is known is shown", () => {
     assert.deepStrictEqual(rows, [["Định dạng tệp", "mp3 · 5.0 MiB"], ["Tiếng", "MP3 · 44.1 kHz · stereo · 320 kb/s"], ["Tên bài", "Bài"]]);
     assert.strictEqual(E.factOf(E.heard(JSON.stringify({ request_id: 100, error: "property unavailable" })).id), "file-format");
     assert.strictEqual(E.factOf(1), "");
+});
+
+test("volume: a slider above the video controls and two menu rows", () => {
+    const fs = require("node:fs");
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const rows = E.menuFile(s => s);
+    assert.match(rows, /\n\tTăng âm lượng\tadd volume 5\n\tGiảm âm lượng\tadd volume -5\n/);
+    const made = E.styleFiles({ surface: "#111111", text: "#222222", primary: "#333333", onPrimary: "#444444", outline: "#555555", faint: "#666666" });
+    assert.equal(made["script-opts/sell_volume.conf"], "surface=#111111\ntext=#222222\nprimary=#333333\nfaint=#666666\n");
+    assert.match(made["script-opts/osc.conf"], /^dynamic_margins=yes$/m, "the slider learns from it when the bar is on screen");
+    assert.ok(E.startArgv("/d", "/s", {}, "id", "/r/scripts/player-volume.lua")[2].includes('--script="$lua"'));
+    assert.match(read("modules/apps/play/Engine.qml"), /Quickshell\.shellDir \+ "\/scripts\/player-volume\.lua"/);
+    assert.match(read("scripts/player-volume.lua"), /MAX, SNAP = 56, 200, 4/);
+    assert.match(E.confFile({ font: "x", colors: {}, langs: [], pictures: "" }), /volume-max=%3%200/);
 });

@@ -1,0 +1,10 @@
+[Unit]
+Description=CPU power reading for the person at the machine (Hoang Duc Sell)
+
+[Socket]
+ListenStream=/run/hoangducdt-cpu-power.sock
+FileDescriptorName=listen
+SocketMode=0666
+
+[Install]
+WantedBy=sockets.target

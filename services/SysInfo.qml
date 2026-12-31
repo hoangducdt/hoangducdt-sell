@@ -21,7 +21,7 @@ Singleton {
     property int tick: 0
     property real cpu: 0
     property real cpuTemp: -1
-    property real cpuPower: -1
+    readonly property real cpuPower: CpuPower.watts
     readonly property int fastMs: Sys.fastPeriod(root.holders)
     property real fastCpu: -1
     property var fastMem: null
@@ -129,7 +129,6 @@ Singleton {
         const h = Object.assign({}, holders); delete h[token]; holders = h;
         if (users <= 0) { lastCpu = ""; netPrev = null; netCur = null; netSnaps = []; }
         if (!needGpu) { gpu = null; nvLast = null; }
-        if (!needPower) { cpuPower = -1; raplPrev = null; }
         if (!hwWant.length) hw = ({});
         if (fastMs === 0) { fastCpu = -1; fastMem = null; fastGpu = null; fastCpuTemp = -1; fastLastCpu = ""; nvLatest = null; }
     }
@@ -159,7 +158,6 @@ Singleton {
         memFast.reload();
         fastMem = Sys.memInfo(memFast.text());
         if (tempFile) { cpuTempFv.reload(); fastCpuTemp = Sys.milliC(cpuTempFv.text()); } else fastCpuTemp = cpuTemp;
-        if (needPower) readPower();
         if (!probe) return;
         if (Sys.nvidiaStream(probe)) { if (nvLatest) fastGpu = Sys.smoothGpu(fastGpu, nvLatest); }
         else if (probe.amd) { const a = amdNow(); fastGpu = a ? Sys.smoothGpu(fastGpu, a) : null; }
@@ -186,19 +184,6 @@ Singleton {
     FileView { id: amdTotal; path: root.probe?.amd ? root.probe.amd + "/mem_info_vram_total" : ""; blockLoading: true; printErrors: false }
     FileView { id: amdTemp; path: root.probe?.amdTemp ?? ""; blockLoading: true; printErrors: false }
     FileView { id: amdPower; path: root.probe?.amdPower ?? ""; blockLoading: true; printErrors: false }
-    property var raplPrev: null
-    FileView { id: rapl; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/energy_uj" : ""; blockLoading: true; printErrors: false }
-    FileView { id: raplMax; path: root.needPower ? "/sys/class/powercap/intel-rapl:0/max_energy_range_uj" : ""; blockLoading: true; printErrors: false }
-    function readPower(): void {
-        rapl.reload();
-        const uj = parseFloat(rapl.text()), now = Date.now();
-        if (isNaN(uj)) { cpuPower = -1; raplPrev = null; return; }
-        if (raplPrev) {
-            const w = Sys.raplWatts(raplPrev.uj, raplPrev.ms, uj, now, parseFloat(raplMax.text()));
-            if (w !== null) cpuPower = w;
-        }
-        raplPrev = { uj: uj, ms: now };
-    }
 
     Timer {
         interval: Sys.period(root.holders)
@@ -216,7 +201,6 @@ Singleton {
             }
             if (root.needGpu) root.readGpu();
             if (root.hwWant.length) root.readHw();
-            if (root.needPower && root.fastMs === 0) root.readPower();
             if (root.needDisk && root.tick % 15 === 0) df.running = true;
             const r = root.readings, sample = {};
             for (const k of Sys.RESOURCES.concat(Object.keys(root.disks).map(p => "disk:" + p), root.hwWant)) sample[k] = Sys.resourceRead(k, r).value;

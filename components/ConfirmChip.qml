@@ -8,6 +8,8 @@ Chip {
     property string confirmIcon: "warning"
     property string idleIcon: ""
     property bool armed: false
+    property var subject
+    onSubjectChanged: armed = false
     signal confirmed
 
     icon: armed ? confirmIcon : idleIcon

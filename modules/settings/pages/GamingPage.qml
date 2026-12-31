@@ -37,7 +37,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
         StyledText {
             Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-            text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime từ Vulkan layer của shell; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
+            text: I18n.tr("Bảng thông số hiện trên game (cả khi toàn màn hình): FPS, AVG, 1% / 0.1% low, frametime; GPU, CPU, RAM, VRAM. Bấm Mod+Shift+F12 để bật/tắt trong game.")
         }
 
         StyledRect {
@@ -58,11 +58,11 @@ ColumnLayout {
 
         SectionTitle { text: "Hiển thị" }
         SettingRow {
-            icon: "sports_esports"; title: I18n.tr("Bật bảng thông số game"); description: I18n.tr("Tắt: không nghe Vulkan layer, không bao giờ hiện")
+            icon: "sports_esports"; title: I18n.tr("Bật bảng thông số game"); description: I18n.tr("Tắt: không đo, không bao giờ hiện")
             CfgSwitch { key: "gameHud.enabled"; def: true }
         }
         SettingRow {
-            icon: "auto_awesome"; title: I18n.tr("Tự hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc cửa sổ đang dùng gửi khung hình qua layer; Mod+Shift+F12 vẫn bật/tắt tay")
+            icon: "auto_awesome"; title: I18n.tr("Tự hiện khi chơi game"); description: I18n.tr("Khi chế độ chơi game bật hoặc cửa sổ đang dùng là game; Mod+Shift+F12 vẫn bật/tắt tay")
             CfgSwitch { key: "gameHud.auto"; def: true }
         }
         SettingRow {
@@ -209,33 +209,38 @@ ColumnLayout {
             ValueSlider { from: 250; to: 2000; stepSize: 250; suffix: " ms"; value: page.cfg.periodMs; onMoved: v => page.put("periodMs", Math.round(v)) }
         }
 
-        SectionTitle { text: "Đo FPS (Vulkan layer)" }
+        SectionTitle { text: "Đo FPS" }
         SettingRow {
             icon: GameHud.layerState === "ok" && (GameHud.listenerState === "ok" || GameHud.listenerState === "") ? "check_circle" : "error"
-            title: I18n.tr("Layer đo FPS")
+            title: I18n.tr("Bộ đo FPS")
             description: GameHud.listenerState === "busy" ? I18n.tr("Một shell khác đang nhận số đo — tắt bớt một shell")
                 : GameHud.listenerState === "failed" ? I18n.tr("Bộ nhận số đo dừng sau nhiều lần lỗi (cần python3) — tắt rồi bật lại bảng thông số game")
                 : GameHud.building ? I18n.tr("Đang build…")
                 : GameHud.layerState === "ok" ? I18n.tr("Đã cài, đúng phiên bản")
+                : GameHud.layerState === "partial" ? I18n.tr("Chưa đo được mọi game OpenGL: cần các gói gcc, libxcb, wayland, mesa rồi build lại. Game Vulkan vẫn đo được")
                 : GameHud.layerState === "stale" ? I18n.tr("Đã cài nhưng cũ hơn shell — nên build lại")
-                : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers để build")
+                : GameHud.layerState === "noheaders" ? I18n.tr("Thiếu gói vulkan-headers nên chưa đo được game Vulkan: cài gói đó rồi build lại. Game OpenGL vẫn đo được")
                 : GameHud.layerState === "nocompiler" ? I18n.tr("Thiếu trình biên dịch C (gói gcc) để build")
                 : GameHud.layerState === "failed" ? I18n.tr("Build hỏng: %1").arg(GameHud.layerMessage)
                 : GameHud.layerState === "missing" ? I18n.tr("Chưa cài") : I18n.tr("Đang kiểm tra…")
             Chip { text: I18n.tr("Build lại"); icon: "build"; onClicked: GameHud.rebuildLayer() }
         }
         SettingRow {
-            icon: "public"; title: I18n.tr("Đo cho")
-            description: page.cfg.layerMode === "all"
-                ? I18n.tr("Mọi game mở sau khi bật (biến SELL_FPS=1 trong môi trường của niri; Steam mở trước đó cần mở lại)")
-                : I18n.tr("Chỉ game có launch option: SELL_FPS=1 %command%")
-            Segmented {
-                options: [{ value: "all", label: I18n.tr("Mọi game") }, { value: "per-game", label: I18n.tr("Từng game") }]
-                value: page.cfg.layerMode; onPicked: v => page.put("layerMode", v)
+            visible: CpuPower.counter
+            icon: "bolt"; title: I18n.tr("Công suất CPU")
+            description: CpuPower.state === "ok" ? I18n.tr("Đã sẵn sàng; dịch vụ đo chỉ chạy khi bảng đang hiện hoặc đang ghi phiên chơi")
+                : (CpuPower.state === "missing" ? I18n.tr("Cần cài một dịch vụ đo nhỏ.")
+                : CpuPower.state === "broken" ? I18n.tr("Dịch vụ đo đã cài nhưng không chạy.")
+                : I18n.tr("Dịch vụ đo cần cập nhật.")) + (CpuPower.fixable ? "" : " " + I18n.tr("Chép lệnh dưới đây vào terminal rồi chạy:") + "\n" + CpuPower.command)
+            Chip {
+                visible: CpuPower.state !== "ok"
+                text: CpuPower.state === "broken" ? I18n.tr("Bật dịch vụ") : !CpuPower.fixable ? I18n.tr("Chép lệnh") : CpuPower.state === "old" ? I18n.tr("Cập nhật") : I18n.tr("Cài")
+                icon: CpuPower.fixable ? "download" : "content_copy"
+                onClicked: CpuPower.fixable ? CpuPower.install() : CpuPower.copyCommand()
             }
         }
         SettingRow {
-            icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Game có anti-cheat khó tính, trình duyệt… — layer bỏ qua hoàn toàn")
+            icon: "block"; title: I18n.tr("Không đo các chương trình"); description: I18n.tr("Trình duyệt, trình soạn thảo… Game chống gian lận khó tính thì thêm launch option SELL_FPS_DISABLE=1 %command% để lớp đo không vào game chút nào")
             HudExcludeEditor { Layout.preferredWidth: 460; names: page.cfg.exclude; onEdited: l => page.put("exclude", l) }
         }
 
@@ -397,13 +402,7 @@ ColumnLayout {
                 title: I18n.tr("Thêm hồ sơ game")
                 placeholder: I18n.tr("Gõ tên game / ứng dụng để lọc, hoặc app_id / mẫu (*) rồi Enter")
                 exclude: Object.keys(GameProfiles.profiles)
-                extra: Games.list.map(g => ({
-                    id: g.source === "steam" ? "steam_app_" + g.id : g.id,
-                    name: g.title,
-                    comment: g.source === "steam" ? "Steam" : (g.runner || g.source),
-                    icon: "sports_esports",
-                    image: g.cover ? "file://" + g.cover : ""
-                }))
+                extra: Games.entries
                 onPicked: id => GameProfiles.set(id, {})
             }
         }

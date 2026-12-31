@@ -172,11 +172,22 @@ FloatingWindow {
         if (key === "pick:all") { pickState = FB.pickAll(shown); return; }
         if (key === "pick:none") { pickState = FB.pickNone(); return; }
         if (key === "pick:invert") { pickState = FB.pickInvert(pickState, shown); return; }
+        if (key === "paste" || key === "undo") { write(key, null); return; }
+        if (key === "reload") { step(key); return; }
+        if (key === "menu:sort") { Qt.callLater(() => dropDown.show(FB.sortMenu(sort, group), dropDown.at)); return; }
+        if (key === "menu:view") { Qt.callLater(() => dropDown.show(FB.viewMenu(settings()), dropDown.at)); return; }
+        if (key.indexOf("place:") === 0) { places.run(key.slice(6), askedPlace); return; }
         const dir = FB.realPath(here);
         if (key === "terminal") { if (dir) Quickshell.execDetached(FB.unpicked(FB.inDirArgv(dir, [L.terminalOf(userConfig)]))); return; }
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
         viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
+    }
+    property var askedPlace: null
+    function placeMenu(place: var, at: point): void { askedPlace = place; dropDown.show(FB.placeMenu(place), at); }
+    function folderMenu(at: point): void {
+        const bad = problem !== "" || helper.failure !== "" || shownDir !== here;
+        dropDown.show(FB.folderMenu({ bad, count: shown.length, picked: pickState.sel.length, undo: fileJobs.undos.length > 0 && !fileJobs.busy }), at);
     }
     function dropMenu(list: var, button: Item): void { dropDown.show(list, button.mapToItem(null, 0, button.height + 4)); }
     function save(): void { if (!pick) store.setText(FB.saveState(tabSet, settings())); }
@@ -184,7 +195,7 @@ FloatingWindow {
     function openTab(path: string): void { set(FB.openTab(tabSet, path)); }
     function go(path: string, newTab: bool): void { newTab ? openTab(path) : set(FB.go(tabSet, path)); }
     function step(how: string): void {
-        if (how === "reload") load();
+        if (how === "reload") { if (helper.failure !== "") helper.restart(); load(); }
         else set(how === "back" ? FB.back(tabSet) : how === "forward" ? FB.forward(tabSet) : FB.up(tabSet));
     }
     function opened(e: var, newTab: bool): void {
@@ -302,7 +313,7 @@ FloatingWindow {
             t[path] = file + "#" + (++win.thumbRound);
             win.thumbs = t;
         }
-        onDirChanged: dir => { if (dir === win.here) refresh.restart(); }
+        onDirChanged: dir => { if (dir === win.here) { refresh.restart(); rethumb.restart(); } }
     }
     Timer { id: refresh; interval: 300; onTriggered: win.load() }
     Timer { id: rethumb; interval: 2500; onTriggered: win.load() }
@@ -505,6 +516,7 @@ FloatingWindow {
                     pins: win.pins
                     hidden: win.hidden
                     onGoing: (path, newTab) => win.go(path, newTab)
+                    onMenu: (place, at) => win.placeMenu(place, at)
                     onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
                     onDropped: (urls, dir) => win.dropIn(urls, dir)
                     onSaid: text => win.say(text)
@@ -540,6 +552,7 @@ FloatingWindow {
                     onSorting: key => win.sortBy(key)
                     onOpened: (e, newTab) => win.opened(e, newTab)
                     onMenu: (e, p) => { const list = win.targets(e); entryMenu.group = win.shown.filter(x => list.indexOf(x.p) >= 0); entryMenu.show(e, p); }
+                    onBlankMenu: p => win.folderMenu(p)
                     pickState: win.pickState
                     cols: win.cols
                     kinds: win.kinds
@@ -570,7 +583,7 @@ FloatingWindow {
                             : win.problem ? I18n.tr("Không mở được thư mục") + " (" + win.problem + ")"
                             : nav.query ? I18n.tr("Không có mục nào khớp") : I18n.tr("Thư mục trống"))
                     }
-                    Chip { visible: helper.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: { helper.restart(); win.load(); } }
+                    Chip { visible: helper.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: win.step("reload") }
                 }
             }
         }

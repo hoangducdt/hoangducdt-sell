@@ -146,6 +146,7 @@ Singleton {
     signal customRefresh(string id, int sig)
     signal editLockLayout()
     signal osdLevel(string icon, string image, string label, real value)
+    signal osdText(string icon, string label, string value)
     property real desktopX: 0
     property var dockItem: null
     property var dockOutSlot: null

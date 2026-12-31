@@ -77,15 +77,14 @@ DrawerWindow {
                     }
                 }
 
-                Overview { visible: win.tab === 0; Layout.fillWidth: true; active: win.open && win.tab === 0 }
-                PinStrip { visible: win.tab === 0; Layout.fillWidth: true }
-
-                MediaTab { visible: win.tab === 1; Layout.fillWidth: true; active: win.open && win.tab === 1 }
-                PerfView { visible: win.tab === 2; Layout.fillWidth: true; active: win.open && win.tab === 2 }
-                WeatherView { visible: win.tab === 3; Layout.fillWidth: true; active: win.open && win.tab === 3 }
-                StorageView { visible: win.tab === 4; Layout.fillWidth: true; active: win.open && win.tab === 4 }
-                JournalView { visible: win.tab === 5; Layout.fillWidth: true; active: win.open && win.tab === 5 }
-                Loader { active: Docker.installed; visible: win.tab === 6; Layout.fillWidth: true; sourceComponent: DockerView { active: win.open && win.tab === 6 } }
+                TabLoader { shown: win.open && win.tab === 0; current: win.tab === 0; seen: true; sourceComponent: Component { Overview { active: win.open && win.tab === 0 } } }
+                TabLoader { shown: win.open && win.tab === 0; current: win.tab === 0; seen: true; sourceComponent: Component { PinStrip {} } }
+                TabLoader { shown: win.open && win.tab === 1; current: win.tab === 1; sourceComponent: Component { MediaTab { active: win.open && win.tab === 1 } } }
+                TabLoader { shown: win.open && win.tab === 2; current: win.tab === 2; sourceComponent: Component { PerfView { active: win.open && win.tab === 2 } } }
+                TabLoader { shown: win.open && win.tab === 3; current: win.tab === 3; sourceComponent: Component { WeatherView { active: win.open && win.tab === 3 } } }
+                TabLoader { shown: win.open && win.tab === 4; current: win.tab === 4; sourceComponent: Component { StorageView { active: win.open && win.tab === 4 } } }
+                TabLoader { shown: win.open && win.tab === 5; current: win.tab === 5; sourceComponent: Component { JournalView { active: win.open && win.tab === 5 } } }
+                TabLoader { shown: win.open && win.tab === 6; current: win.tab === 6; visible: current && Docker.installed; active: seen && Docker.installed; sourceComponent: Component { DockerView { active: win.open && win.tab === 6 } } }
             }
         }
     }

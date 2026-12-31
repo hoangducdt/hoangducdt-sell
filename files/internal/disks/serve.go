@@ -24,6 +24,7 @@ type Request struct {
 	Label      *string `json:"label"`
 	Name       *string `json:"name"`
 	PartType   *string `json:"partType"`
+	Recursive  bool    `json:"recursive"`
 	Boot       *bool   `json:"boot"`
 	Offset     uint64  `json:"offset"`
 	Size       uint64  `json:"size"`
@@ -283,7 +284,7 @@ func (s *server) run(ctx context.Context, r Request) (reply, error) {
 		ok, err := c.RepairFS(r.Path, r.Guard)
 		return at("clean", ok, err)
 	case "takeOwnership":
-		return nil, c.TakeOwnership(r.Path)
+		return nil, c.TakeOwnership(r.Path, r.Recursive, r.Guard)
 	case "unlock":
 		p, err := c.Unlock(r.Path, r.Passphrase)
 		return at("path", p, err)

@@ -1,6 +1,6 @@
 "use strict";
-const fs = require("node:fs"), path = require("node:path"), { spawn, spawnSync } = require("node:child_process");
-const { messages, wakes, post } = require("./room.js");
+const fs = require("node:fs"), path = require("node:path"), { spawn, execFile } = require("node:child_process");
+const { messages, wakes, post, QUOTA_MAX } = require("./room.js");
 
 const SKIP = "KHÔNG CÓ MỤC CHỜ";
 const QUOTA = path.join(__dirname, "..", "ai-quota.js");
@@ -79,22 +79,30 @@ function run(cli, party, session, text, dir, cwd, onDoing) {
     return { child, finished };
 }
 
+const KILL_AFTER_MS = 5000;
 function stop(child) {
-    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+    const send = signal => { try { process.kill(-child.pid, signal); } catch { child.kill(signal); } };
+    send("SIGTERM");
+    if (child.exitCode === null && child.signalCode === null) child.once("exit", clearTimeout.bind(null, setTimeout(send, KILL_AFTER_MS, "SIGKILL")));
 }
 
 const usageGroup = party => party.kind === "agy" ? /^(claude|gpt)/i.test(party.model ?? "") ? /claude|gpt/i : /gemini/i : /(?:)/;
 
-function blockedUntil(usage, party) {
-    const group = usageGroup(party);
-    return Math.max(0, ...(usage?.blocked ?? []).filter(b => group.test(b.group ?? "")).map(b => b.resetsAt || 1));
+const limitsOf = party => ({ ...QUOTA_MAX, ...party.quotaMax });
+
+function blockedBy(usage, party) {
+    const group = usageGroup(party), limits = limitsOf(party), limit = w => limits[w.kind] ?? limits["5h"];
+    const over = (party.quotaMax ? (usage?.windows ?? []).filter(w => w.used >= limit(w)) : usage?.blocked ?? []).filter(w => group.test(w.group ?? ""));
+    if (!over.length) return null;
+    const last = over.reduce((a, b) => (b.resetsAt || 1) > (a.resetsAt || 1) ? b : a);
+    return { until: last.resetsAt || 1, text: `đã dùng ${Math.round(last.used)} % hạn mức ${last.kind === "week" ? "tuần" : "5 giờ"}, ngưỡng dừng gọi là ${limit(last)} %` };
 }
 
-const quota = party => blockedUntil(parse(spawnSync(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }).stdout ?? ""), party);
+const quota = party => new Promise(ok => execFile(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }, (_, out) => ok(blockedBy(parse(out ?? ""), party))));
 
 class Waker {
     constructor(dir, cfg, onStatus, options = {}) {
-        Object.assign(this, { dir, onStatus, state: {}, status: {}, quota: options.quota ?? quota, retryMs: options.retryMs ?? 600000, settleMs: options.settleMs ?? 3000, running: new Map(), timers: new Map(), closed: false });
+        Object.assign(this, { dir, onStatus, state: {}, status: {}, quota: options.quota ?? quota, retryMs: options.retryMs ?? 600000, settleMs: options.settleMs ?? 3000, running: new Map(), asking: new Set(), timers: new Map(), closed: false });
         fs.mkdirSync(path.join(dir, "phien"), { recursive: true });
         this.use(cfg);
     }
@@ -134,24 +142,30 @@ class Waker {
     check() { if (!this.closed) for (const who of this.own) this.arm(who, this.settleMs); }
 
     arm(who, ms) {
-        if (this.closed || this.running.has(who) || this.timers.has(who)) return;
+        if (this.closed || this.running.has(who) || this.asking.has(who) || this.timers.has(who)) return;
         this.timers.set(who, setTimeout(() => { this.timers.delete(who); this.turn(who).catch(e => { this.running.delete(who); this.set(who, "error", e.message); this.arm(who, this.retryMs); }); }, ms));
     }
 
     async turn(who) {
         const s = this.state[who], party = this.cfg.parties[who];
         const fresh = messages(this.dir, s.seen), need = fresh.filter(m => wakes(m, who, this.names));
-        if (!need.length || this.running.has(who)) return;
+        if (!need.length || this.running.has(who) || this.asking.has(who)) return;
         const now = Date.now();
         s.calls = s.calls.filter(t => now - t < HOUR_MS);
         if (s.calls.length >= this.cfg.maxTurnsPerHour) {
-            this.set(who, "limit", `phòng đã gọi ${this.cfg.maxTurnsPerHour} lần trong một giờ, gọi lại lúc ${clock(s.calls[0] + HOUR_MS)}`);
-            return this.arm(who, s.calls[0] + HOUR_MS - now + 1000);
+            const free = s.calls[s.calls.length - this.cfg.maxTurnsPerHour] + HOUR_MS;
+            this.set(who, "limit", `phòng đã gọi ${this.cfg.maxTurnsPerHour} lần trong một giờ, gọi lại lúc ${clock(free)}`);
+            return this.arm(who, free - now + 1000);
         }
-        const until = this.quota(party);
-        if (until) {
-            const ms = Math.min(HOUR_MS, until > now ? until - now + 30000 : this.retryMs);
-            this.set(who, "limit", `hết hạn mức, gọi lại lúc ${clock(now + ms)}`);
+        this.asking.add(who);
+        let full;
+        try { full = await this.quota(party); } finally { this.asking.delete(who); }
+        if (this.closed) return;
+        if (this.state[who] !== s) return this.own.includes(who) ? this.arm(who, this.settleMs) : undefined;
+        if (this.cfg.parties[who] !== party) return this.arm(who, this.settleMs);
+        if (full) {
+            const ms = full.until > now ? Math.min(this.retryMs, full.until - now + 30000) : this.retryMs;
+            this.set(who, "limit", `${full.text}, kiểm lại lúc ${clock(now + ms)}`);
             return this.arm(who, ms);
         }
         s.calls.push(now); this.save(who); this.set(who, "working", `đọc tin ${need.map(m => m.n).join(", ")}`);
@@ -164,9 +178,9 @@ class Waker {
         if (r.session) s.session = r.session;
         if (!r.done && LOST.test(r.error)) s.session = "";
         if (!r.done) { this.save(who); this.set(who, "error", r.error); return this.arm(who, this.retryMs); }
+        if (!r.text.trim().toLocaleUpperCase("vi").startsWith(SKIP)) post(this.dir, who, r.text);
         s.seen = fresh.at(-1).n;
         this.save(who);
-        if (!r.text.trim().toLocaleUpperCase("vi").startsWith(SKIP)) post(this.dir, who, r.text);
         this.set(who, "idle");
         this.arm(who, this.settleMs);
     }
@@ -178,4 +192,4 @@ class Waker {
     }
 }
 
-module.exports = { Waker, CLI, prompt, blockedUntil, usageGroup, SKIP };
+module.exports = { Waker, CLI, prompt, blockedBy, limitsOf, usageGroup, SKIP };

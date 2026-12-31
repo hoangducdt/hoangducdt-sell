@@ -46,10 +46,44 @@ func TestEveryDeviceOfAMultiDeviceBcachefsRootIsTheSystem(t *testing.T) {
 	}
 }
 
+func TestADiskThatHoldsAServicesDataIsProtected(t *testing.T) {
+	root := "/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /mnt/F btrfs rw 0 0\n"
+	for _, dir := range []string{"/var/lib/docker", "/var/lib/containerd", "/usr/local", "/opt/x", "/root/a", "/nix/store", "/boot/loader", "/efi"} {
+		s := twoDisks("btrfs", "")
+		MarkProtected(s, root+"/dev/sdb1 "+dir+" btrfs rw 0 0\n", "Filename\n", nil)
+		if _, err := VerifyWritable(s, "sdb1", ""); !errors.Is(err, ErrProtected) {
+			t.Errorf("%s: the disk can be erased while a service uses it: %v", dir, err)
+		}
+		if got := s.Blocks["sdb"].ProtectReason; got != dir {
+			t.Errorf("%s: reason = %q", dir, got)
+		}
+	}
+	for _, dir := range []string{"/various", "/optical", "/home/an/data", "/run/media/an/USB", "/mnt/var/lib"} {
+		s := twoDisks("btrfs", "")
+		MarkProtected(s, root+"/dev/sdb1 "+dir+" btrfs rw 0 0\n", "Filename\n", nil)
+		if _, err := VerifyWritable(s, "sdb1", ""); err != nil {
+			t.Errorf("%s: a data disk stays usable: %v", dir, err)
+		}
+	}
+}
+
+func TestEveryLineOfFstabCounts(t *testing.T) {
+	line := func(dir string) []any {
+		return []any{"fstab", map[string]dbus.Variant{"fsname": raw("UUID=x"), "dir": raw(dir), "opts": raw("defaults")}}
+	}
+	v := dbus.MakeVariant([][]any{line("/mnt/F"), line("/var/lib/docker")})
+	s := twoDisks("ext4", "")
+	s.Blocks["sdc1"].Fstab, s.Blocks["sdc1"].fstabDirs = fstabOf(v), fstabDirs(v)
+	MarkProtected(s, "/dev/sda1 / ext4 rw 0 0\n", "Filename\n", nil)
+	if s.Blocks["sdc1"].Fstab.Dir != "/mnt/F" || s.Blocks["sdc1"].ProtectReason != "/var/lib/docker" {
+		t.Fatalf("the second line was missed: %+v", s.Blocks["sdc1"])
+	}
+}
+
 func TestASystemPlaceInFstabIsProtectedWhileItIsNotMounted(t *testing.T) {
 	s := twoDisks("ext4", "")
-	s.Blocks["sdc1"].Fstab = &Fstab{Dir: "/efi"}
-	s.Blocks["sdb1"].Fstab = &Fstab{Dir: "/mnt/films"}
+	s.Blocks["sdc1"].fstabDirs = []string{"/efi"}
+	s.Blocks["sdb1"].fstabDirs = []string{"/mnt/films"}
 	MarkProtected(s, "/dev/sda1 / ext4 rw 0 0\nsystemd-1 /efi autofs rw 0 0\n", "Filename\n", nil)
 	if _, err := VerifyWritable(s, "sdc", ""); !errors.Is(err, ErrProtected) {
 		t.Fatalf("the boot partition waiting to be mounted: %v", err)
@@ -72,7 +106,7 @@ func TestWhenTheSystemDiskIsUnknownOnlyLoopDevicesAreWritable(t *testing.T) {
 		t.Fatalf("a loop device stays usable: %v", err)
 	}
 	other := twoDisks("ext4", "")
-	other.Blocks["sdb1"].Fstab = &Fstab{Dir: "/"}
+	other.Blocks["sdb1"].fstabDirs = []string{"/"}
 	MarkProtected(other, "overlay / overlay rw 0 0\n", "Filename\n", nil)
 	if !other.RootUnknown {
 		t.Fatal("a line in fstab does not show where the running system is")

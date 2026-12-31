@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const D = require("../lib/disks.js");
 
 test("disk manager launchers import the Quickshell singleton used on click", () => {
@@ -8,6 +10,21 @@ test("disk manager launchers import the Quickshell singleton used on click", () 
         assert.match(qml, /^import Quickshell$/m, file);
         assert.match(qml, /Quickshell\.execDetached\(\[Quickshell\.shellPath\("scripts\/app\.sh"\), "disks"\]\)/, file);
     }
+});
+
+test("a dialog of the disk manager puts the cursor in its first field; Enter works except where data is erased", () => {
+    const qml = require("node:fs").readFileSync(require.resolve("../modules/apps/disks/DisksDialogs.qml"), "utf8");
+    assert.match(qml, /open = true;\s+Qt\.callLater\(aim\);/);
+    assert.match(qml, /function enter\(\): void \{ if \(ready && !typed\) accepted\(\); \}/);
+    const ids = [...qml.matchAll(/LabeledField \{\s+id: (\w+)/g)].map(m => m[1]);
+    assert.equal(ids.length, (qml.match(/^ {4}LabeledField \{/gm) || []).length);
+    assert.deepEqual(qml.match(/fields: \[([^\]]+)\]/)[1].split(", "), ids);
+    assert.equal((qml.match(/onSent: root\.enter\(\)/g) || []).length, ids.length);
+});
+test("an empty card reader offers nothing to erase or read", () => {
+    assert.equal(D.noMedia({ size: 0 }), true);
+    assert.equal(D.noMedia({ size: 4096 }), false);
+    assert.equal(D.noMedia(null), false);
 });
 
 const M = D.MIB;
@@ -29,7 +46,7 @@ test("what writes carries the identity of the device", () => {
     const r = JSON.parse(D.request(7, "formatDisk", disk, { scheme: "gpt" }));
     assert.deepEqual(r, { id: 7, op: "formatDisk", scheme: "gpt", path: "/b/sdy", guard: { device: "/dev/sdy", id: "by-id-sdy", size: 600 * M, uuid: "u0" } });
     assert.equal(JSON.parse(D.request(8, "mount", part)).guard, undefined);
-    for (const op of ["createPartition", "deletePartition", "editPartition", "resizePartition", "restoreImage", "formatPartition", "benchmark"]) assert.ok(JSON.parse(D.request(1, op, part)).guard, op);
+    for (const op of ["takeOwnership", "createPartition", "deletePartition", "editPartition", "resizePartition", "restoreImage", "formatPartition", "benchmark"]) assert.ok(JSON.parse(D.request(1, op, part)).guard, op);
 });
 
 test("a new password is typed twice", () => {
@@ -88,6 +105,26 @@ test("words: errors, results, values", () => {
     assert.equal(D.errorText("?"), "Thao tác ổ đĩa thất bại");
     assert.equal(D.doneText({ op: "checkFS", clean: false }), "Hệ tệp có lỗi, nên bấm Sửa lỗi");
     assert.equal(D.attrValue({ name: "temperature-celsius-2", pretty: 313150, prettyUnit: 4 }), "40 °C");
+    assert.equal(D.attrValue({ name: "wctemp", pretty: 343 }), "70 °C");
+    assert.equal(D.attrValue({ name: "cctemp", pretty: 0 }), "—");
+    for (const name of ["wctemp", "cctemp", "warning_temp_time", "critical_temp_time"]) assert.notEqual(D.attrName(name), name.replace(/_/g, " "));
+    assert.equal(D.healthText({ failing: true, unread: true }), "Ổ sắp hỏng, sao lưu ngay");
+    assert.equal(D.healthText({ failing: false, unread: true }), "Không đọc được sức khoẻ của ổ");
+    assert.equal(D.healthText({ failing: false, unread: true, off: true }), "SMART đang tắt nên chưa biết sức khoẻ của ổ");
+    assert.deepEqual(D.healthActions({ off: true }).map(x => x.id), ["enable"]);
+    assert.deepEqual(D.healthActions({}).map(x => x.id), ["short", "extended", "abort"]);
+    assert.deepEqual(D.healthActions(null), []);
+    for (const t of ["ext4", "btrfs", "xfs", "f2fs"]) assert.equal(D.ownable({ idType: t }), true, t);
+    for (const t of ["vfat", "exfat", "ntfs", ""]) assert.equal(D.ownable({ idType: t }), false, t);
+    assert.equal(D.ownable(null), false);
+    const own = { device: "/dev/sdb1", idType: "ext4" };
+    assert.equal(D.plan("ownAll", own, { typed: "" }, null), null);
+    assert.equal(D.plan("ownAll", own, { typed: "sda1" }, null), null);
+    assert.deepEqual(D.plan("ownAll", own, { typed: "sdb1" }, null), { op: "takeOwnership", recursive: true });
+    assert.deepEqual(D.protectText({ protectReason: "/var/lib/docker" }), ["Ổ này đang được gắn ở %1 cho dịch vụ của máy nên không định dạng hay xoá được ở đây.", "/var/lib/docker"]);
+    for (const r of ["/", "/home", "/boot", ""]) assert.match(D.protectText({ protectReason: r })[0], /đang chạy hệ thống/);
+    assert.match(D.protectText({ protectReason: "swap" })[0], /swap/);
+    assert.equal(D.healthText({ failing: false }), "Ổ còn tốt");
     assert.equal(D.attrValue({ name: "power-on-hours", pretty: 32400000000, prettyUnit: 2 }), "9000 h");
     assert.deepEqual(D.jobPart({ jobs: [{ operation: "format-mkfs", progress: 0.4, known: true }] }), { op: "format-mkfs", part: 0.4 });
     assert.equal(D.defaultMount({ idLabel: "Dữ liệu", idUUID: "9" }), "/mnt/D__li_u");
@@ -121,4 +158,18 @@ test("fstab: the name in use is chosen, an unknown one is kept", () => {
     assert.equal(D.plan("fstab", {}, { on: true, dir: "/mnt/a", options: "x", by: "label" }).by, "label");
     const { DICT } = require("../lib/i18n.js");
     for (const s of Object.values(D.BY_NAMES)) assert.ok(DICT[s], s);
+});
+
+test("a second press never confirms for another target, and only the left button confirms", () => {
+    const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const chip = read("components/Chip.qml"), confirm = read("components/ConfirmChip.qml");
+    assert.match(chip, /StateLayer \{[^}]*acceptedButtons: Qt\.LeftButton\b/);
+    assert.match(confirm, /property var subject/);
+    assert.match(confirm, /onSubjectChanged: armed = false/);
+    const win = read("modules/apps/disks/DisksWindow.qml");
+    const chips = win.match(/ConfirmChip \{.*/g);
+    assert.equal(chips.length, 2);
+    for (const c of chips) assert.match(c, /subject: /);
+    assert.match(read("modules/apps/files/ArchiveDialog.qml"), /ConfirmChip \{[^\n]*subject: root\.selectedPaths/);
+    assert.match(win, /dialog\.show\("ownAll"/);
 });

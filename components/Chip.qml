@@ -60,6 +60,7 @@ StyledRect {
 
     StateLayer {
         id: hover
+        acceptedButtons: Qt.LeftButton
         onActivated: {
             Sounds.play("tick");
             root.clicked();

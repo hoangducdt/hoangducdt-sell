@@ -55,13 +55,13 @@ async function wait(dir, who, seconds) {
 
 function serve(root, o) {
     const host = o.host ?? "127.0.0.1", port = Number(o.port ?? 8740), local = ["127.0.0.1", "::1", "localhost"].includes(host);
-    const token = local ? "" : key(root), lock = path.join(root, ".may-chu.pid");
+    const token = key(root), lock = path.join(root, ".may-chu.pid");
     try { process.kill(Number(fs.readFileSync(lock, "utf8")), 0); throw new Error(`đang có máy chủ phòng chạy (${lock})`); } catch (e) { if (!["ENOENT", "ESRCH"].includes(e.code)) throw e; }
     fs.writeFileSync(lock, String(process.pid));
-    const app = createServer({ root, wake: o.wake !== false, token });
+    const app = createServer({ root, wake: o.wake !== false, token, local });
     const end = async code => { fs.rmSync(lock, { force: true }); await app.close(); process.exit(code); };
     app.server.on("error", e => { console.error(e.message); end(1); });
-    app.server.listen(port, host, () => console.log(`http://${host}:${port}${local ? "" : `  (mã vào phòng ở ${path.join(root, ".ma-vao-phong")})`}`));
+    app.server.listen(port, host, () => console.log(`http://${host}:${app.server.address().port}/${local ? `#ma=${token}` : `  (mã vào phòng ở ${path.join(root, ".ma-vao-phong")})`}`));
     for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => end(0));
 }
 

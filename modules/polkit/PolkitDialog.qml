@@ -8,14 +8,17 @@ import qs.services
 import qs.components
 import "../settings"
 import "../../lib/reveal.js" as Rv
+import "../../lib/polkit.js" as P
 
 DrawerWindow {
     id: win
 
     open: Polkit.active
     readonly property var flow: Polkit.flow
+    readonly property int locked: P.lockedMinutes(flow?.supplementaryMessage)
 
     function submit(): void {
+        if (locked >= 0) return;
         Polkit.submit(pw.text);
         pw.text = "";
     }
@@ -54,7 +57,7 @@ DrawerWindow {
         width: 440
         height: col.implicitHeight + Theme.padding.extraLarge * 2
         radius: Theme.rounding.extraLarge
-        color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
+        color: Theme.colors.m3surfaceContainerHigh
 
         ColumnLayout {
             id: col
@@ -98,7 +101,7 @@ DrawerWindow {
                 }
             }
             StyledText {
-                visible: !!win.flow?.supplementaryMessage && !win.flow?.supplementaryIsError
+                visible: win.locked < 0 && !!win.flow?.supplementaryMessage && !win.flow?.supplementaryIsError
                 Layout.fillWidth: true
                 text: win.flow?.supplementaryMessage ?? ""
                 color: Theme.colors.m3primary
@@ -110,8 +113,19 @@ DrawerWindow {
                 size: "small"
                 color: Theme.colors.m3outline
             }
+            StyledText {
+                visible: win.locked >= 0
+                Layout.fillWidth: true
+                text: (win.locked > 0 ? I18n.tr("Mật khẩu đang bị khoá tạm vì sai nhiều lần. Thử lại sau %1 phút.").replace("%1", win.locked)
+                                      : I18n.tr("Mật khẩu đang bị khoá tạm vì sai nhiều lần. Thử lại sau ít phút."))
+                      + " " + I18n.tr("Bấm Đóng cũng bị hệ thống tính là một lần sai.")
+                color: Theme.colors.m3error
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
+            }
             InputPill {
                 id: pw
+                visible: win.locked < 0
                 Layout.fillWidth: true
                 error: !!Polkit.error
                 password: !win.flow?.responseVisible
@@ -120,7 +134,7 @@ DrawerWindow {
                 onTextChanged: idle.restart()
             }
             StyledText {
-                visible: Polkit.error !== ""
+                visible: win.locked < 0 && Polkit.error !== ""
                 Layout.fillWidth: true
                 text: Polkit.error
                 color: Theme.colors.m3error
@@ -129,8 +143,8 @@ DrawerWindow {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: Theme.spacing.small
-                Chip { text: I18n.tr("Huỷ"); onClicked: win.cancel() }
-                Chip { text: I18n.tr("Xác thực"); selected: true; onClicked: win.submit() }
+                Chip { text: win.locked < 0 ? I18n.tr("Huỷ") : I18n.tr("Đóng"); onClicked: win.cancel() }
+                Chip { visible: win.locked < 0; text: I18n.tr("Xác thực"); selected: true; onClicked: win.submit() }
             }
         }
     }

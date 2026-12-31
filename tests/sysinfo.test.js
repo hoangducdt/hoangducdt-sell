@@ -230,15 +230,6 @@ test("amdGpu: power from hwmon power1_average (µW → W), -1 when unreadable", 
   assert.equal(S.amdGpu("37", "0", "0", "54000", "").power, -1);
 });
 
-test("raplWatts: package power from two energy_uj readings; counter wrap; unusable readings → null", () => {
-  assert.equal(S.raplWatts(1e6, 0, 3e6, 1000, 2 ** 32), 2);
-  const max = 262143328850;
-  assert.equal(S.raplWatts(max - 1e6, 0, 1e6, 1000, max), 2);
-  assert.equal(S.raplWatts(1e6, 1000, 3e6, 1000, max), null);
-  assert.equal(S.raplWatts(NaN, 0, 3e6, 1000, max), null);
-  assert.equal(S.raplWatts(5e6, 0, 3e6, 1000, NaN), null);
-});
-
 test("needsOf: power asked by key; a holder's own beat (Game HUD) is its own — the others keep 2 s / 5 s (5.73 M6)", () => {
   assert.equal(S.needsOf(["cpu", "power"], false).power, true);
   assert.equal(S.needsOf(["cpu"], false).power, false);

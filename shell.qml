@@ -359,8 +359,9 @@ ShellRoot {
 
     IpcHandler {
         target: "notifs"
-        function toggleDnd(): void { Notifs.toggleDnd(); }
-        function dndFor(choice: string): string { if (choice === "morning") { Notifs.setDndFor("morning"); return "ok"; } const m = parseInt(choice); if (!(m > 0)) return "bad: minutes or morning"; Notifs.setDndFor(m); return "ok"; }
+        function state(): string { return JSON.stringify(Notifs.state()); }
+        function toggleDnd(): void { Notifs.toggleDnd("key"); }
+        function dndFor(choice: string): string { if (choice === "morning") { Notifs.setDndFor("morning", "key"); return "ok"; } const m = parseInt(choice); if (!(m > 0)) return "bad: minutes or morning"; Notifs.setDndFor(m, "key"); return "ok"; }
         function clear(): void { Notifs.clear(); }
         function activateLatest(): void { Notifs.activateLatest(); }
         function dismissLatest(): void { Notifs.dismissLatest(); }

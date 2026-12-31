@@ -14,6 +14,7 @@ StyledRect {
     property bool compact: false
     signal chosen(int index)
     readonly property var shot: compact ? null : (ShellState.winShots[modelData.id] ?? null)
+    readonly property bool pictured: !!shot || own.taken
 
     radius: compact ? Theme.rounding.normal : Theme.rounding.large
     color: sel ? Qt.alpha(Theme.colors.m3primary, 0.2) : (compact ? "transparent" : Theme.colors.m3surfaceContainerHigh)
@@ -25,18 +26,20 @@ StyledRect {
         anchors.fill: parent
         anchors.margins: Theme.padding.normal
         spacing: 6
-        IconImage { visible: !cell.shot; Layout.alignment: Qt.AlignHCenter; implicitSize: 56; source: cell.compact ? "" : cell.iconSource }
+        IconImage { visible: !cell.pictured; Layout.alignment: Qt.AlignHCenter; implicitSize: 56; source: cell.compact ? "" : cell.iconSource }
         Item {
-            visible: !!cell.shot
+            visible: cell.pictured
             Layout.fillWidth: true
             Layout.preferredHeight: 64
             Image {
                 anchors.fill: parent
+                visible: !own.taken
                 source: cell.shot?.url ?? ""
                 fillMode: Image.PreserveAspectFit
                 cache: false
             }
-            IconImage { anchors.right: parent.right; anchors.bottom: parent.bottom; implicitSize: 24; source: cell.shot ? cell.iconSource : "" }
+            WindowShot { id: own; anchors.fill: parent; box: Qt.size(cell.width - Theme.padding.normal * 2, 64); win: cell.compact ? null : cell.modelData }
+            IconImage { anchors.right: parent.right; anchors.bottom: parent.bottom; implicitSize: 24; source: cell.pictured ? cell.iconSource : "" }
         }
         StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.title ?? ""; size: "small"; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap }
         StyledText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.app_id ?? ""; size: "small"; color: Theme.colors.m3outline; elide: Text.ElideRight }

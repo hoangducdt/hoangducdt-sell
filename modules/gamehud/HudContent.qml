@@ -10,6 +10,7 @@ Item {
     property var stat: GameHud.stat
     property var hw: GameHud.hw
     property string game: ""
+    readonly property string blocksKey: JSON.stringify(cfg.blocks)
     readonly property real u: 2 * cfg.scale
     readonly property real lw: Math.max(1, Math.round(u / 2))
     readonly property real r: Theme.rounding.small * cfg.scale
@@ -27,6 +28,7 @@ Item {
         return l === "low" ? Theme.deskColors.m3error : l === "mid" ? Theme.deskColors.m3tertiary : textColor;
     }
     readonly property string gpuName: H.shortGpu(hw.gpuName ?? "")
+    readonly property bool cpuWatts: hw.cpuPower >= 0 || hw.cpuCounter === true
     readonly property string cpuName: H.shortCpu(hw.cpuName ?? "")
 
     readonly property bool showA: has("gpu")
@@ -93,10 +95,10 @@ Item {
         Column {
             Row {
                 visible: root.showA
-                HudTile { u: root.u; cols: 70; rows: 17; value: " " + root.gpuName; size: 150; accent: root.gpuColor; valueColor: root.gpuColor; align: Text.AlignLeft; bottomLine: root.showB || root.showFt }
+                HudTile { u: root.u; cols: root.hw.gpuPower >= 0 ? 70 : 103; rows: 17; value: " " + root.gpuName; size: 150; accent: root.gpuColor; valueColor: root.gpuColor; align: Text.AlignLeft; bottomLine: root.showB || root.showFt }
                 HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuUse); unit: "%"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
-                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor; bottomLine: root.showB || root.showFt }
-                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: false; bottomLine: root.showB || root.showFt }
+                HudTile { u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor; rightLine: root.hw.gpuPower >= 0; bottomLine: root.showB || root.showFt }
+                HudTile { visible: root.hw.gpuPower >= 0; u: root.u; cols: 33; rows: 17; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: false; bottomLine: root.showB || root.showFt }
             }
             Row {
                 visible: root.showB
@@ -127,8 +129,8 @@ Item {
                 visible: root.showC
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuUse); unit: "%"; accent: root.cpuColor }
                 HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuTemp); unit: "°C"; accent: root.cpuColor }
-                HudTile { u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.cpuColor }
-                HudTile { u: root.u; cols: 82; rows: 16; value: root.cpuName + " "; accent: root.cpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: false }
+                HudTile { visible: root.cpuWatts; u: root.u; cols: 29; rows: 16; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.cpuColor }
+                HudTile { u: root.u; cols: root.cpuWatts ? 82 : 111; rows: 16; value: root.cpuName + " "; accent: root.cpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: false }
             }
             Row {
                 visible: root.showN
@@ -168,7 +170,7 @@ Item {
         Row {
             id: stripRow
             Repeater {
-                model: root.strip ? root.cfg.blocks : []
+                model: root.strip ? JSON.parse(root.blocksKey) : []
                 Row {
                     id: grp
                     required property string modelData
@@ -180,12 +182,12 @@ Item {
                     HudTile { visible: grp.modelData === "fps"; u: root.u; cols: 34; value: root.stat ? root.n(root.stat.low01) : "–"; unit: "0.1%"; accent: root.gpuColor; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "gpu"; u: root.u; cols: 52; value: " " + root.gpuName; size: 110; accent: root.gpuColor; valueColor: root.gpuColor; align: Text.AlignLeft }
                     HudTile { visible: grp.modelData === "gpu"; u: root.u; cols: 28; value: root.n(root.hw.gpuUse); unit: "%"; accent: root.gpuColor }
-                    HudTile { visible: grp.modelData === "gpu"; u: root.u; cols: 34; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor }
-                    HudTile { visible: grp.modelData === "gpu"; u: root.u; cols: 30; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: !grp.last }
+                    HudTile { visible: grp.modelData === "gpu"; u: root.u; cols: 34; value: root.n(root.hw.gpuTemp); unit: "°C"; accent: root.gpuColor; rightLine: root.hw.gpuPower >= 0 || !grp.last }
+                    HudTile { visible: grp.modelData === "gpu" && root.hw.gpuPower >= 0; u: root.u; cols: 30; value: root.n(root.hw.gpuPower); unit: "W"; accent: root.gpuColor; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "vram"; u: root.u; cols: 66; value: root.t.vram || "–"; unit: "VRAM"; size: 80; bold: false; accent: root.gpuColor; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 28; value: root.n(root.hw.cpuUse); unit: "%"; accent: root.gpuColor }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 34; value: root.n(root.hw.cpuTemp); unit: "°C"; accent: root.gpuColor }
-                    HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 30; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.gpuColor }
+                    HudTile { visible: grp.modelData === "cpu" && root.cpuWatts; u: root.u; cols: 30; value: root.n(root.hw.cpuPower); unit: "W"; accent: root.gpuColor }
                     HudTile { visible: grp.modelData === "cpu"; u: root.u; cols: 62; value: root.cpuName + " "; accent: root.gpuColor; valueColor: root.cpuColor; align: Text.AlignRight; rightLine: !grp.last }
                     HudTile { visible: grp.modelData === "ram"; u: root.u; cols: 66; value: root.t.ram || "–"; unit: "RAM"; size: 80; bold: false; accent: root.gpuColor; rightLine: !grp.last }
                     Item {
