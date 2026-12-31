@@ -191,6 +191,13 @@ test("ngưỡng hạn mức sai trong phong.json bị báo lỗi", t => {
     }
 });
 
+test("khối lệnh trong tin có nút chép, chép được cả khi trang mở từ máy khác không có HTTPS", async t => {
+    const { base } = room(t), port = await start(t, { root: base, wake: false }), page = (await request(port, "GET", "/")).text;
+    assert.match(page, /press\("copy", "Chép"/);
+    assert.match(page, /navigator\.clipboard\?\.writeText/);
+    assert.match(page, /execCommand\("copy"\)/);
+});
+
 test("cài đặt phòng có ô ngưỡng hạn mức, và chỗ báo tạm dừng có nút mở cài đặt", async t => {
     const { base } = room(t), port = await start(t, { root: base, wake: false }), page = (await request(port, "GET", "/")).text;
     assert.match(page, /id="quotas"/);
