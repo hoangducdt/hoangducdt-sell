@@ -26,6 +26,15 @@ test("every reason for going quiet by itself is named, and is gone when it ends"
     assert.equal(N.reasonText("", []).text, "");
 });
 
+test("every reason the button skips is written out, once each", () => {
+    assert.deepEqual(N.reasonTexts(["recording", "sharing#4", "sharing#9", "quiet"], ["Discord"]), [
+        { text: "Tạm im vì đang quay màn hình", arg: "" }, { text: "Tạm im vì %1 đang chia sẻ màn hình", arg: "Discord" }, { text: "Tạm im vì đang trong giờ yên lặng", arg: "" }]);
+    assert.deepEqual(N.reasonTexts([], []), []);
+    const s = src("services/Notifs.qml");
+    assert.match(s, /quietTexts: Nf\.reasonTexts\(quietReasons,/);
+    assert.match(s, /function showAnyway\(\): void \{ skips = reasons\.slice\(\); \}/);
+});
+
 test("showing notifications anyway lasts only until that recording or sharing ends", () => {
     let skip = N.keepSkips(["sharing"], ["sharing"]);
     assert.deepEqual(N.withoutSkipped(["sharing"], skip), []);

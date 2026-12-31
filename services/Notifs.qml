@@ -41,10 +41,9 @@ Singleton {
     function showAnyway(): void { skips = reasons.slice(); }
     readonly property var quietReasons: Nf.withoutSkipped(reasons, skips)
     readonly property bool autoDnd: quietReasons.length > 0
-    readonly property string quietWhy: {
-        const r = Nf.reasonText(quietReasons[0] ?? "", Privacy.usage?.viewers ?? []);
-        return r.text ? I18n.tr(r.text).replace("%1", () => r.arg) : "";
-    }
+    readonly property var quietTexts: Nf.reasonTexts(quietReasons, (Privacy.usage?.viewers ?? []).map(a => Apps.lookup(a)?.name ?? a))
+        .map(r => I18n.tr(r.text).replace("%1", () => r.arg))
+    readonly property string quietWhy: quietTexts.join(" · ")
     function state(): var { return { silenced, dnd, dndBy: Config.get("notifications.dndBy", ""), dndSince, dndUntil, reasons, shownAnyway: skips, why: dnd ? "" : quietWhy }; }
     readonly property bool silenced: dnd || autoDnd
     readonly property var apps: Nf.knownApps(history, muted)

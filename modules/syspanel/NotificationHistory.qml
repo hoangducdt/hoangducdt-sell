@@ -30,7 +30,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; color: Theme.colors.m3onSecondaryContainer; text: Notifs.dnd ? I18n.tr("Không làm phiền đang bật") : Notifs.quietWhy }
+                StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; color: Theme.colors.m3onSecondaryContainer; text: Notifs.dnd ? I18n.tr("Không làm phiền đang bật") : Notifs.quietTexts.join("\n") }
                 StyledText {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSecondaryContainer
                     visible: text !== ""
