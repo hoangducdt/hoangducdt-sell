@@ -104,6 +104,8 @@ Item {
     }
     function dateOf(ms: real): string { return ms > 0 ? Qt.formatDateTime(new Date(ms), "dd/MM/yyyy HH:mm") : ""; }
 
+    function lift(e: var, face: Item): void { ghost.lift(O.dragPaths(e.p, pickState.sel), FB.displayName(e, ext), face); }
+    DragGhost { id: ghost; onStarted: paths => root.dragging(paths); onFinished: root.dragging([]) }
     EntryDrop {
         radius: Theme.rounding.normal
         onTook: urls => root.dropped(urls, "")
@@ -204,13 +206,7 @@ Item {
                 StateLayer {
                     tabStop: false
                     id: cellLayer
-                    Drag.dragType: Drag.Automatic
-                    Drag.supportedActions: Qt.CopyAction
-                    Drag.mimeData: ({ "text/uri-list": O.uriListText(O.dragPaths(cell.modelData.p, root.pickState.sel)) })
-                    Drag.active: cellDrag.active
-                    Drag.onDragStarted: root.dragging(O.dragPaths(cell.modelData.p, root.pickState.sel))
-                    Drag.onDragFinished: root.dragging([])
-                    DragHandler { id: cellDrag; target: null }
+                    DragHandler { target: null; onActiveChanged: active ? root.lift(cell.modelData, pic) : ghost.drop() }
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
@@ -322,6 +318,7 @@ Item {
                 anchors { fill: parent; leftMargin: Theme.padding.normal }
                 spacing: Theme.spacing.normal
                 SysIcon {
+                    id: mark
                     anchors.verticalCenter: parent.verticalCenter
                     size: 20
                     names: FB.iconNames(line.modelData, root.special)
@@ -338,13 +335,7 @@ Item {
                 anchors.fill: undefined
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: Math.min(parent.width, Theme.padding.normal + 20 + Theme.spacing.normal + root.cols.reduce((a, b) => a + b, 0))
-                Drag.dragType: Drag.Automatic
-                Drag.supportedActions: Qt.CopyAction
-                Drag.mimeData: ({ "text/uri-list": O.uriListText(O.dragPaths(line.modelData.p, root.pickState.sel)) })
-                Drag.active: lineDrag.active
-                Drag.onDragStarted: root.dragging(O.dragPaths(line.modelData.p, root.pickState.sel))
-                Drag.onDragFinished: root.dragging([])
-                DragHandler { id: lineDrag; target: null }
+                DragHandler { target: null; onActiveChanged: active ? root.lift(line.modelData, mark) : ghost.drop() }
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }

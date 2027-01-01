@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -35,10 +36,27 @@ def wait_still(region, quiet, limit):
     return None
 
 
-def rss_kib(pattern):
-    out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True).stdout.split()
+def pids_of(pattern, state):
+    mark = b"XDG_STATE_HOME=" + os.fsencode(state)
+    found = []
+    for pid in subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True).stdout.split():
+        try:
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                if mark in f.read().split(b"\0"):
+                    found.append(int(pid))
+        except OSError:
+            pass
+    return found
+
+
+def close_app(state):
+    for pid in pids_of("app-files.qml", state):
+        os.kill(pid, signal.SIGTERM)
+
+
+def rss_kib(pattern, state):
     total = 0
-    for pid in out:
+    for pid in pids_of(pattern, state):
         try:
             with open(f"/proc/{pid}/status") as f:
                 total += next(int(line.split()[1]) for line in f if line.startswith("VmRSS:"))
@@ -68,7 +86,7 @@ def main():
     os.makedirs(a.state, exist_ok=True)
     helper = os.path.join(a.bindir, "sell-files") if a.bindir else "sell-files"
     for path, label in ((a.folder, "cold start"), (os.environ["HOME"], "cold start (home)")):
-        subprocess.run(["pkill", "-f", "app-files.qml"])
+        close_app(a.state)
         time.sleep(1)
         before = grab(a.count_region)
         subprocess.Popen([os.path.join(REPO, "scripts/app.sh"), "files", path], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -77,7 +95,7 @@ def main():
         settle = wait_still(a.count_region, 0.5, 30)
         print(f"{label}: first change {t if t is None else round(t, 2)} s, still after {settle if settle is None else round(settle, 2)} s")
     time.sleep(1)
-    print(f"home: app RSS {rss_kib('app-files.qml') // 1024} MiB, sell-files {rss_kib(helper) // 1024} MiB")
+    print(f"home: app RSS {rss_kib('app-files.qml', a.state) // 1024} MiB, sell-files {rss_kib(helper, a.state) // 1024} MiB")
     vinput(a.size, "m", "700", "600", "c", "k", "ctrl+l", "t", a.folder)
     before = grab(a.list_region)
     vinput(a.size, "k", "Return")
@@ -85,7 +103,7 @@ def main():
     settle = wait_still(a.list_region, 0.5, 30)
     print(f"home -> folder: first change {t if t is None else round(t, 2)} s, still after {settle if settle is None else round(settle, 2)} s")
     time.sleep(1)
-    print(f"folder: app RSS {rss_kib('app-files.qml') // 1024} MiB, sell-files {rss_kib(helper) // 1024} MiB")
+    print(f"folder: app RSS {rss_kib('app-files.qml', a.state) // 1024} MiB, sell-files {rss_kib(helper, a.state) // 1024} MiB")
     for view, key in (("grid", "ctrl+1"), ("list", "ctrl+2")):
         vinput(a.size, "k", key, "w", "500", "m", "700", "600")
         t0 = time.monotonic()
@@ -96,8 +114,8 @@ def main():
         vinput(a.size, "k", "Home", "w", "300", *sum((["s", "20", "w", "16"] for _ in range(20)), []))
         print(f"{view}: Home, then 400 scroll notches 16 ms apart, sent in {round(time.monotonic() - t0, 2)} s")
         time.sleep(1)
-        print(f"{view}: app RSS {rss_kib('app-files.qml') // 1024} MiB")
-    subprocess.run(["pkill", "-f", "app-files.qml"])
+        print(f"{view}: app RSS {rss_kib('app-files.qml', a.state) // 1024} MiB")
+    close_app(a.state)
 
 
 if __name__ == "__main__":

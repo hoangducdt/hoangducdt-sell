@@ -8,7 +8,7 @@ test("disk manager launchers import the Quickshell singleton used on click", () 
     for (const file of ["apps/files/PlacesBar.qml", "dashboard/StorageView.qml"]) {
         const qml = require("node:fs").readFileSync(require.resolve("../modules/" + file), "utf8");
         assert.match(qml, /^import Quickshell$/m, file);
-        assert.match(qml, /Quickshell\.execDetached\(\[Quickshell\.shellPath\("scripts\/app\.sh"\), "disks"\]\)/, file);
+        assert.match(qml, /Quickshell\.execDetached\((FB\.unpicked\()?\[Quickshell\.shellPath\("scripts\/app\.sh"\), "disks"\]\)/, file);
     }
 });
 

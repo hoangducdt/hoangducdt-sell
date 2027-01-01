@@ -14,6 +14,9 @@ LEVELS = {}
 
 def _stop(*_):
     STOP.set()
+
+
+def _end():
     with LOCK:
         for p in list(PROCS):
             try:
@@ -92,6 +95,7 @@ def main():
             except BrokenPipeError:
                 STOP.set()
                 break
+    _end()
     return 0
 
 

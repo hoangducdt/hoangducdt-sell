@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 uid=$(id -u)
-home_trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+home_trash="${SELL_TRASH_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/Trash}"
 declare -A best best_date best_trash read_trash top_of
 status=0
 
@@ -36,6 +36,7 @@ read_trash_for() {
     fi
     top=${top_of[$dir]}
     for t in "$home_trash" ${top:+"$top/.Trash-$uid"} ${top:+"$top/.Trash/$uid"}; do
+        [ -z "${SELL_TRASH_DIR:-}" ] || [ "$t" = "$home_trash" ] || continue
         [ -n "${read_trash[$t]:-}" ] && continue
         read_trash[$t]=1
         read_one "$t" "$top"

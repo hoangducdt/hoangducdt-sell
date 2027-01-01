@@ -148,6 +148,7 @@ flowchart TD
     AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl, scripts/audio-meter.py (parec)"| SYS
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open, save, stamp, hex, sums; keep, start; scripts/diff.sh cho CLI / Git"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"dòng JSON: list, watch, copy, move, rename, mkdir, pack, extract, archive.Book; tiến độ, hỏi khi trùng tên"| FM
+    APPF -->|"xem, khôi phục, xoá hẳn: lib/trash.js, components/TrashCan.qml; mọi ổ"| TRASH
     APPF -->|"gio trash; hoàn tác: scripts/trash-restore.sh đọc .trashinfo"| TRASH["Thùng rác freedesktop"]
     APPF -->|"Chia sẻ (lib/fileshare.js): scripts/localsend.py, scripts/bt-sendfile.sh, xdg-email"| SHARE["Thiết bị gần đây, Bluetooth, email"]
     APPF -->|"tháo ổ trên thanh bên: gio mount -e (USB), fusermount3 -u (sshfs, rclone), umount (fstab có user)"| DRV["Ổ USB, ổ mạng"]

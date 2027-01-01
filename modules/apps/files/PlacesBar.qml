@@ -21,6 +21,7 @@ Item {
     property var volumes: []
     property var space: ({})
     property bool hidden: false
+    property var can: null
     property var open: ({})
     property var kids: ({})
     property var pending: []
@@ -98,6 +99,7 @@ Item {
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
             .concat(pins.map(p => dir(p, FB.pinName(p), "folder", { pin: true })));
+        if (can) out.push({ path: FB.TRASH, name: I18n.tr("Thùng rác"), names: [root.can.count > 0 ? "user-trash-full" : "user-trash", "user-trash"], fallback: "delete", flat: true });
         out.push({ head: I18n.tr("Máy tính này") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
         for (const d of drives) if (d.kind === "drive") out.push(kind(d));
         for (const v of D.unmounted(volumes)) out.push({ path: "volume:" + v.path, dev: v.path, name: v.name, names: kindIcons.removable[0], fallback: kindIcons.removable[1] });
@@ -218,7 +220,7 @@ Item {
                             readonly property real indent: (place.depth || 0) * 14
                             MaterialIcon {
                                 id: chevron
-                                visible: !row.place.dev
+                                visible: !row.place.dev && !row.place.flat
                                 x: 2 + row.indent
                                 y: row.share ? 10 : (row.height - height) / 2
                                 icon: row.place.loading ? "progress_activity" : row.place.open ? "expand_more" : "chevron_right"
@@ -248,7 +250,7 @@ Item {
                                     else root.visit(row.place, m.button === Qt.MiddleButton);
                                 }
                             }
-                            EntryDrop { enabled: row.place.path.charAt(0) === "/"; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
+                            EntryDrop { enabled: row.place.path.charAt(0) === "/" || row.place.path === FB.TRASH; dir: row.place.path; onTook: (urls, dir) => root.dropped(urls, dir) }
                             IconButton {
                                 anchors { right: parent.right; rightMargin: 2; top: parent.top; topMargin: row.share ? 4 : (row.height - height) / 2 }
                                 visible: !!row.place.eject && !row.place.dev
@@ -264,7 +266,7 @@ Item {
                 width: parent.width
                 icon: "hard_drive"
                 text: I18n.tr("Quản lý ổ đĩa")
-                onClicked: Quickshell.execDetached([Quickshell.shellPath("scripts/app.sh"), "disks"])
+                onClicked: Quickshell.execDetached(FB.unpicked([Quickshell.shellPath("scripts/app.sh"), "disks"]))
             }
         }
     }
