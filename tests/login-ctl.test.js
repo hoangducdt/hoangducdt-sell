@@ -204,6 +204,57 @@ test("on carries the automatic sign-in of SDDM over, only what Sell wrote and a 
     assert.deepEqual(after("niri.desktop", "# mine"), ["", ""]);
 });
 
+test("turning the automatic sign-in off here is the last word: SDDM's old one never comes back", { skip: !personal && "needs a person's account" }, t => {
+    const s = sandbox(t), conf = path.join(s.R, "etc/sell-login.conf");
+    oldMachine(s, "niri.desktop");
+    s.ok("install", s.stage(1));
+    s.ok("on");
+    assert.ok(fs.existsSync(conf));
+    s.ok("autologin", "");
+    s.ok("off");
+    s.ok("on");
+    assert.ok(!fs.existsSync(conf));
+    assert.ok(!fs.existsSync(path.join(s.R, "etc/sddm.conf.d/zz-hoangducdt-autologin.conf")));
+});
+
+test("on: a step that fails before or after the switch leaves nothing of it", { skip: !personal && "needs a person's account" }, t => {
+    const s = sandbox(t), conf = path.join(s.R, "etc/sell-login.conf");
+    oldMachine(s, "niri.desktop");
+    s.ok("install", s.stage(1));
+    fs.mkdirSync(conf + ".new");
+    let r = s.ctl(["on"]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /the sign-in screen from before stays/);
+    assert.doesNotMatch(s.calls(), /^enable --force sell-login/m);
+    fs.rmdirSync(conf + ".new");
+    fs.writeFileSync(path.join(s.R, "default-target"), "multi-user.target\n");
+    fs.writeFileSync(path.join(s.R, "fails"), "set-default graphical.target\n");
+    r = s.ctl(["on"]);
+    assert.equal(r.status, 1);
+    assert.ok(!fs.existsSync(conf) && !fs.existsSync(path.join(s.keep, "replaced")) && !fs.existsSync(path.join(s.keep, "target")));
+    fs.writeFileSync(path.join(s.R, "fails"), "set-default graphical.target\nset-default multi-user.target\n");
+    assert.match(s.ctl(["on"]).stderr, /is not fully back/, "what could not be put back is said");
+});
+
+test("install: a system file that cannot be written leaves the program and the files of the version before", t => {
+    const unit = s => path.join(s.R, "etc/systemd/system/sell-login.service"), old = "# of version 1\n";
+    for (const breaks of ["write", "place"]) {
+        const s = sandbox(t), one = s.stage(1);
+        fs.writeFileSync(path.join(one, "system/units/sell-login.service"), old);
+        s.ok("install", one);
+        s.good();
+        const rules = path.join(s.R, "etc/polkit-1/rules.d");
+        if (breaks === "write") { fs.rmSync(rules, { recursive: true }); fs.writeFileSync(rules, ""); }
+        else { fs.rmSync(path.join(rules, "50-sell-login.rules")); fs.mkdirSync(path.join(rules, "50-sell-login.rules/x"), { recursive: true }); }
+        const r = s.ctl(["install", s.stage(2)]);
+        assert.equal(r.status, 1, breaks);
+        assert.equal(s.status().version, "1", breaks);
+        assert.equal(fs.readFileSync(unit(s), "utf8"), old, breaks);
+        assert.ok(fs.existsSync(path.join(s.keep, "good")), breaks);
+        assert.ok(!fs.existsSync(unit(s) + ".sell-new"), breaks);
+    }
+});
+
 test("tidy: what Sell wrote for SDDM goes only after a session has lasted here, other files stay", t => {
     const s = sandbox(t), at = f => path.join(s.R, f), theme = at("usr/share/sddm/themes/hoangducdt"), conf = at("etc/sddm.conf.d/hoangducdt.conf");
     oldMachine(s, "niri.desktop");

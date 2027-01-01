@@ -22,27 +22,38 @@ config=${XDG_CONFIG_HOME:-$HOME/.config}/hoangducdt/config.json
 colors=${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/colors.json
 old_theme=$sys/usr/share/sddm/themes/hoangducdt
 want=$(head -n1 -- "$here/../login/VERSION")
+want_content=$(bash "$here/login-build.sh" --want)
+moving=${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/login-moving
 fail() { echo "login-setup: $*" >&2; exit 1; }
 
-installed=0 broken=0 on=0 look=0 running=0
+content="" broken_content="" installed=0 broken=0 on=0 look=0 running=0
 read_status() {
     local k v
     while IFS='=' read -r k v; do
+        if [[ "$v" =~ ^[0-9a-f]{64}$ ]]; then
+            case $k in content) content=$v ;; brokencontent) broken_content=$v ;; esac
+            continue
+        fi
         [[ "$v" =~ ^[0-9]{1,9}$ ]] || continue
         case $k in version) installed=$v ;; broken) broken=$v ;; on) on=$v ;; look) look=$v ;; running) running=$v ;; esac
     done < <("$ctl" status 2>/dev/null)
 }
 setting() { jq -r "$1 // empty | strings" "$config" 2>/dev/null | head -n1 || true; }
-newer() { [ "$installed" -lt "$want" ] && [ "$broken" != "$want" ]; }
+newer() {
+    [ "$installed" -le "$want" ] && [ "$content" != "$want_content" ] || return 1
+    if [ -n "$broken_content" ]; then [ "$broken_content" != "$want_content" ]; else [ "$broken" != "$want" ]; fi
+}
 leftovers() { [ "$on$running" = 11 ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$old_theme" ]; }; }
 
 on_old_theme() {
-    [ "$installed" = 0 ] && [ -d "$old_theme" ] && [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] \
+    { [ "$installed" = 0 ] || { [ "$on" = 0 ] && [ -e "$moving" ]; }; } && [ -d "$old_theme" ] && [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] \
         && [ "$(basename -- "$(readlink -- "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)")" = sddm.service ]
 }
 sealed() {
     [ -z "${SELL_LOGIN_SEALED:-}" ] || { [ "$SELL_LOGIN_SEALED" = 1 ]; return; }
-    [ "$(stat -c %u -- "$here/login-build.sh")" = 0 ] && ! [ -w "$here/login-build.sh" ]
+    local repo=${here%/*}
+    [ "$(stat -c %u -- "$repo")" = 0 ] && ! [ -w "$repo" ] || return 1
+    [ -z "$(find "$repo" \( ! -uid 0 -o ! -type l -perm /022 \) -print -quit)" ]
 }
 built=""
 trap drop_build EXIT
@@ -62,16 +73,23 @@ install_version() {
     sudo "$ctl" install "$cache/login-stage"
     rm -rf -- "$cache/login-stage"
 }
+numlock_on() {
+    local set
+    set=$(jq -r '.niri.input.keyboard.numlock | booleans' "$config" 2>/dev/null || true)
+    [ -z "$set" ] || { [ "$set" = true ]; return; }
+    grep -qsx '# Written by Hoàng Đức Sell (Settings → Login): NumLock.*' "$sys/etc/xdg/weston/weston.ini" && return
+    [ -n "$(find -L "${XDG_CONFIG_HOME:-$HOME/.config}/niri" -name '*.kdl' ! -name 'sell-*' -exec grep -lE '^[[:space:]]*numlock([[:space:]]+(#)?true)?[[:space:]]*;?[[:space:]]*(//.*)?$' {} + 2>/dev/null)" ]
+}
 first_look() {
     local background="" name="" face font keys k v f
     for f in "$old_theme"/background.*; do
         [ -f "$f" ] || continue
-        name=$(basename -- "$f" | tr 'A-Z' 'a-z')
-        [[ "$name" =~ ^background\.[a-z0-9]{1,5}$ ]] && background=$f || name=""
+        v=$(basename -- "$f" | tr '[:upper:]' '[:lower:]')
+        if [[ "$v" =~ ^background\.[a-z0-9]{1,5}$ ]]; then background=$f name=$v; fi
     done
     face=$(setting .general.avatar); face=${face:-$HOME/.face}
     font=$(setting .appearance.font)
-    keys=$(for k in layout variant options; do v=$(setting ".niri.input.keyboard.$k"); [ -z "$v" ] || echo "$k=$v"; done)
+    keys=$(for k in layout variant options; do v=$(setting ".niri.input.keyboard.$k"); [ -z "$v" ] || echo "$k=$v"; done; if numlock_on; then echo numlock=1; fi)
     bash "$here/login-look.sh" "$cache/login-look" "$config" "$colors" "$background" "$name" "${face/#\~/$HOME}" "$font" "$keys" || return 1
     sudo "$ctl" look "$cache/login-look"
 }
@@ -97,9 +115,11 @@ case "${1:-}" in
     if newer; then install_version; fi
     ;;
 *)
+    if [ "$on" = 0 ]; then mkdir -p -- "${moving%/*}" && : > "$moving"; fi
     if leftovers; then sudo "$ctl" tidy || true; fi
     if newer; then install_version; fi
     if [ "$look" = 0 ]; then first_look || echo "login-setup: the sign-in screen keeps its standard look" >&2; fi
     if [ "$on" = 0 ]; then sudo "$ctl" on; fi
+    rm -f -- "$moving"
     ;;
 esac

@@ -40,6 +40,7 @@ sys() {
     ! grep -qxF -- "$*" "$R/fails" 2>/dev/null
 }
 number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-9]{1,9}$ ]] && echo "$((10#$n))" || echo 0; }
+content() { local c; c=$(head -c 64 -- "$1" 2>/dev/null) || c=""; if [[ "$c" =~ ^[0-9a-f]{64}$ ]]; then echo "$c"; fi; }
 good_version() {
     local f
     for f in "${FILES[@]}"; do [ -f "$1/$f" ] || { echo "$f"; return 1; }; done
@@ -77,9 +78,7 @@ carry_autologin() {
 }
 good_session() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] && { [ -f "$R/usr/share/wayland-sessions/$1.desktop" ] || [ -f "$LIB/login/sessions/$1.desktop" ]; }; }
 write_autologin() {
-    printf 'AutoLoginUser=%s\nAutoLoginSession=%s\n' "$1" "$2" > "$CONF.new"
-    chmod 644 -- "$CONF.new"
-    mv -f -- "$CONF.new" "$CONF"
+    printf 'AutoLoginUser=%s\nAutoLoginSession=%s\n' "$1" "$2" > "$CONF.new" && chmod 644 -- "$CONF.new" && mv -fT -- "$CONF.new" "$CONF"
 }
 tidy_sddm() {
     local f
@@ -119,18 +118,32 @@ take() {
     chmod -R u=rwX,go=rX -- "$to"
 }
 
-system_files() {
-    local from=$1/system f
-    mkdir -p -- "$R"/etc/{pam.d,systemd/system,dbus-1/system.d,polkit-1/rules.d,sysusers.d}
-    for f in "${SYS_PAM[@]}"; do [ ! -f "$from/pam.d/$f" ] || install -m644 -- "$from/pam.d/$f" "$R/etc/pam.d/"; done
-    for f in "${SYS_UNITS[@]}"; do [ ! -f "$from/units/$f" ] || install -m644 -- "$from/units/$f" "$R/etc/systemd/system/"; done
-    install -m644 -- "$from/dbus/org.freedesktop.DisplayManager.conf" "$R/etc/dbus-1/system.d/"
-    install -m644 -- "$from/polkit/50-sell-login.rules" "$R/etc/polkit-1/rules.d/"
-    install -m644 -- "$from/sysusers.conf" "$R/etc/sysusers.d/sell-login.conf"
-    if [ -z "$R" ]; then systemd-sysusers /etc/sysusers.d/sell-login.conf; fi
-    sys daemon-reload
+system_list() {
+    local f
+    for f in "${SYS_PAM[@]}"; do echo "pam.d/$f etc/pam.d/$f"; done
+    for f in "${SYS_UNITS[@]}"; do echo "units/$f etc/systemd/system/$f"; done
+    echo "dbus/org.freedesktop.DisplayManager.conf etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf"
+    echo "polkit/50-sell-login.rules etc/polkit-1/rules.d/50-sell-login.rules"
+    echo "sysusers.conf etc/sysusers.d/sell-login.conf"
+}
+system_drop() { local to; while read -r _ to; do rm -f -- "$R/$to.sell-new"; done < <(system_list); }
+system_ready() {
+    local from to
+    while read -r from to; do
+        [ -f "$1/system/$from" ] || continue
+        mkdir -p -- "$(dirname -- "$R/$to")" && install -m644 -- "$1/system/$from" "$R/$to.sell-new" || { system_drop; return 1; }
+    done < <(system_list)
+    if [ -z "$R" ] && ! systemd-sysusers "$1/system/sysusers.conf"; then system_drop; return 1; fi
+}
+system_swap() {
+    local to
+    while read -r _ to; do
+        [ ! -e "$R/$to.sell-new" ] || mv -fT -- "$R/$to.sell-new" "$R/$to" || return 1
+    done < <(system_list)
+    sys daemon-reload || return 1
     sys reload dbus.service || true
 }
+system_files() { system_ready "$1" && system_swap; }
 exchange() { if [ -e "$2" ]; then mv -T --exchange -- "$1" "$2"; else mv -T -- "$1" "$2"; fi; }
 floor() { local a b; a=$(number "$KEEP/oldest"); b=$(number "$LIB/login/OLDEST"); echo $((a > b ? a : b)); }
 settle() {
@@ -171,8 +184,20 @@ install)
     chmod 755 -- "$new"/{sell-login,sell-login-pam,sell-login-rescue,sell-greeter,sell-safe}
     install -d -m700 -- "$KEEP"
     oldest=$(number "$new/OLDEST")
-    [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
+    system_ready "$new" || { rm -rf -- "$new"; die "could not write its system files; the version from before stays"; }
     exchange "$new" "$LIB/login"
+    if ! system_swap; then
+        system_drop
+        if [ -d "$new" ]; then
+            exchange "$new" "$LIB/login"
+            system_files "$LIB/login" || { rm -rf -- "$new"; die "could not put its system files in place, nor those from before back: run it again"; }
+        else
+            mv -T -- "$LIB/login" "$new"
+        fi
+        rm -rf -- "$new"
+        die "could not put its system files in place; the version from before stays"
+    fi
+    [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
     if [ -d "$new" ]; then
         if [ -e "$KEEP/good" ]; then
             rm -rf -- "$LIB/login-previous"
@@ -184,7 +209,6 @@ install)
     if [ -d "$LIB/login-previous" ] && [ "$(number "$LIB/login-previous/VERSION")" -lt "$(number "$KEEP/oldest")" ]; then rm -rf -- "$LIB/login-previous"; fi
     rm -rf -- "$LIB/login-broken"
     rm -f -- "$KEEP/good" "$KEEP/failures"
-    system_files "$LIB/login"
     sys try-restart sell-login.service
     ;;
 look)
@@ -237,20 +261,31 @@ on)
     [ -f "$R/etc/pam.d/system-login" ] || die "/etc/pam.d/system-login is missing: this is not an Arch-based system"
     install -d -m700 -- "$KEEP"
     old=$(front_manager) target=$(default_target)
+    had_conf=""; [ ! -e "$CONF" ] || had_conf=1
     undo() {
-        sys disable "${UNITS[@]}" || true
-        if is_manager "$old"; then sys enable --force "$old" || true; fi
-        if [[ "$target" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$target" || true; fi
+        local back=1
+        trap '' HUP INT TERM
+        sys disable "${UNITS[@]}" || back=""
+        if is_manager "$old"; then sys enable --force "$old" || back=""; fi
+        if [[ "$target" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$target" || back=""; fi
+        rm -f -- "$KEEP/replaced" "$KEEP/target" "$CONF.new" || true
+        [ -n "$had_conf" ] || rm -f -- "$CONF" || true
+        [ -n "$back" ] || die "could not turn it on, and the sign-in screen from before is not fully back: systemctl enable --force ${old:-getty@tty1.service}"
         die "could not turn it on; the sign-in screen from before stays"
     }
     if [ "$old" != sell-login.service ]; then
+        rm -f -- "$KEEP/replaced" "$KEEP/target"
+        if is_manager "$old"; then echo "$old" > "$KEEP/replaced" || undo; fi
+        if [ "$target" != graphical.target ]; then echo "$target" > "$KEEP/target" || undo; fi
+        carry_autologin || undo
+        trap undo HUP INT TERM
         sys enable --force "${UNITS[@]}" || undo
-        if [ "$target" != graphical.target ]; then sys set-default graphical.target || undo; echo "$target" > "$KEEP/target"; fi
-        if is_manager "$old"; then echo "$old" > "$KEEP/replaced"; fi
+        if [ "$target" != graphical.target ]; then sys set-default graphical.target || undo; fi
+        trap - HUP INT TERM
     else
         sys enable --force "${UNITS[@]}"
+        carry_autologin
     fi
-    carry_autologin
     ;;
 off)
     sys disable "${UNITS[@]}"
@@ -267,13 +302,18 @@ off)
     ;;
 autologin)
     session=${2-}
-    if [ -z "$session" ]; then rm -f -- "$CONF"; exit 0; fi
+    if [ -z "$session" ]; then
+        rm -f -- "$CONF"
+        if written_by_sell "$SDDM_AUTO"; then rm -f -- "$SDDM_AUTO"; fi
+        exit 0
+    fi
     good_session "$session" || die "no such session: $session"
     uid=${PKEXEC_UID:-}
     [[ "$uid" =~ ^[0-9]+$ ]] && [ "$uid" -ge 1000 ] || die "only for a person's own account (run through pkexec)"
     user=$(getent passwd "$uid" | cut -d: -f1)
     [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "no such user: $uid"
     write_autologin "$user" "$session"
+    if written_by_sell "$SDDM_AUTO"; then rm -f -- "$SDDM_AUTO"; fi
     ;;
 previous) go_back try-restart ;;
 tidy)
@@ -304,6 +344,8 @@ status)
     echo "version=$(number "$LIB/login/VERSION")"
     echo "previous=$(number "$LIB/login-previous/VERSION")"
     echo "broken=$(number "$LIB/login-broken/VERSION")"
+    echo "content=$(content "$LIB/login/CONTENT")"
+    echo "brokencontent=$(content "$LIB/login-broken/CONTENT")"
     if is_on; then echo on=1; else echo on=0; fi
     if is_manager "$(front_manager)"; then echo other=1; else echo other=0; fi
     if [ -f "$LOOK/config.json" ]; then echo look=1; else echo look=0; fi

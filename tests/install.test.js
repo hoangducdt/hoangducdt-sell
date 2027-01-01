@@ -694,6 +694,8 @@ test("install.sh --groups login: a failed step never turns the new sign-in scree
 
 test("install.sh update: an installed sign-in screen gets the newer version, one that is not installed or was given up stays so", t => {
     const want = Number(fs.readFileSync(path.join(root, "login/VERSION"), "utf8"));
+    const same = spawnSync("bash", [path.join(root, "scripts/login-build.sh"), "--want"], { encoding: "utf8" }).stdout.trim(), other = "0".repeat(64);
+    assert.match(same, /^[0-9a-f]{64}$/);
     const steps = status => {
         const m = loginMachine(t, { status });
         fs.mkdirSync(path.join(m.sys, "usr/lib/hoangducdt"), { recursive: true });
@@ -703,7 +705,11 @@ test("install.sh update: an installed sign-in screen gets the newer version, one
         return m.steps().filter(x => x);
     };
     assert.deepEqual(steps(`version=${want - 1}\non=1\nlook=1\nrunning=1`), ["build", "install"]);
-    assert.deepEqual(steps(`version=${want}\non=1\nlook=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${same}\non=1\nlook=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\non=1\nlook=1\nrunning=1`), ["build", "install"], "the number was not raised, the files changed");
+    assert.deepEqual(steps(`version=${want + 1}\ncontent=${other}\non=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\nbroken=${want}\nbrokencontent=${same}\non=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\nbroken=${want}\nbrokencontent=${"1".repeat(64)}\non=1\nrunning=1`), ["build", "install"], "what came after the broken one is tried");
     assert.deepEqual(steps("version=0\non=0"), []);
     assert.deepEqual(steps(`version=${want - 1}\nbroken=${want}\non=1\nrunning=1`), []);
 });
@@ -724,6 +730,43 @@ test("install.sh update: a computer SDDM signs in with Sell's old theme moves to
     oldTheme(m, "gdm.service");
     assert.equal(m.run("--groups", "none").status, 0);
     assert.deepEqual(m.steps(), []);
+});
+
+test("install.sh update: a move that was cut off between install and on is finished next time; one turned off on purpose is not", t => {
+    const want = Number(fs.readFileSync(path.join(root, "login/VERSION"), "utf8"));
+    const same = spawnSync("bash", [path.join(root, "scripts/login-build.sh"), "--want"], { encoding: "utf8" }).stdout.trim();
+    for (const cut of [true, false]) {
+        const m = loginMachine(t, { status: `version=${want}\ncontent=${same}\non=0\nlook=0\nrunning=0` }), mark = path.join(m.d, "state/hoangducdt/login-moving");
+        oldTheme(m);
+        fs.mkdirSync(path.join(m.sys, "usr/lib/hoangducdt"), { recursive: true });
+        fs.copyFileSync(m.ctl, path.join(m.sys, "usr/lib/hoangducdt/login-ctl"));
+        if (cut) { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, ""); }
+        assert.equal(m.runWith({ XDG_STATE_HOME: path.join(m.d, "state") }, "--groups", "none").status, 0);
+        assert.deepEqual(m.steps(), cut ? ["look", "on"] : []);
+        assert.ok(!fs.existsSync(mark));
+    }
+});
+
+test("login-setup.sh: the first look has NumLock when niri or the SDDM screen from before had it", t => {
+    const keys = prepare => {
+        const m = loginMachine(t), home = path.join(m.d, "cfg");
+        fs.mkdirSync(path.join(home, "niri"), { recursive: true });
+        prepare(m, home);
+        fs.writeFileSync(path.join(m.d, "bin/sudo"), fs.readFileSync(path.join(m.d, "bin/sudo"), "utf8").replace('exec "$@"', `[ "$2" != look ] || cp "$3/input.txt" '${m.d}/keys'\nexec "$@"`), { mode: 0o755 });
+        const r = m.runWith({ XDG_CONFIG_HOME: home }, "--groups", "login");
+        assert.equal(r.status, 0, r.stderr);
+        return /^numlock=1$/m.test(fs.readFileSync(path.join(m.d, "keys"), "utf8"));
+    };
+    const put = (f, text) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+    assert.equal(keys(() => {}), false);
+    assert.equal(keys((m, h) => put(path.join(h, "niri/cfg/input.kdl"), "input {\n    keyboard {\n        // numlock\n    }\n}\n")), false);
+    assert.equal(keys((m, h) => put(path.join(h, "niri/cfg/input.kdl"), "input {\n    keyboard {\n        numlock\n    }\n}\n")), true);
+    assert.equal(keys(m => put(path.join(m.sys, "etc/xdg/weston/weston.ini"), "# Written by Hoàng Đức Sell (Settings → Login): NumLock on the login screen. Delete to turn it off.\n[keyboard]\nnumlock-on=true\n")), true);
+});
+
+test("the sign-in programs use nothing from outside: root may build them", () => {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, "login/go.mod"), "utf8"), /^\s*require\b/m);
+    assert.ok(!fs.existsSync(path.join(root, "login/go.sum")));
 });
 
 test("install.sh: SELL_LOGIN_SCREEN=skip leaves the sign-in screen to the installer that called it", t => {

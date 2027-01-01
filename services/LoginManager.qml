@@ -88,7 +88,7 @@ Singleton {
     FileView { id: lookColors; path: S.LOOK_DIR + "/colors.json"; printErrors: false; onLoaded: root.shownColors = text(); onLoadFailed: root.shownColors = "" }
     RerunProcess {
         id: reader
-        command: ["sh", "-c", '[ -x "$1" ] && echo helper=1 && "$1" status', "sh", M.HELPER]
+        command: ["sh", "-c", '[ -x "$1" ] && echo helper=1 && "$1" status && echo "want=$(bash "$2" --want)"', "sh", M.HELPER, root.scripts + "/login-build.sh"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.helper = /^helper=1$/m.test(text);
