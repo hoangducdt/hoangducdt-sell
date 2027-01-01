@@ -20,7 +20,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Thông báo" }
             SettingRow {
-                icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn popup (trừ thông báo khẩn)")
+                icon: "do_not_disturb_on"; title: I18n.tr("Không làm phiền"); description: I18n.tr("Vẫn lưu lịch sử, chỉ ẩn thông báo nổi (trừ thông báo khẩn)")
                 StyledSwitch { checked: Notifs.dnd; onToggled: Notifs.toggleDnd("settings") }
             }
             SettingRow {
@@ -80,7 +80,7 @@ ColumnLayout {
                 TimeBox { id: quietTo; value: Notifs.quietCfg.to ?? "07:00"; onPicked: t => Config.set("notifications.quiet.to", t) }
             }
             SettingRow {
-                icon: "picture_in_picture"; title: I18n.tr("Vị trí popup"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
+                icon: "picture_in_picture"; title: I18n.tr("Vị trí thông báo nổi"); description: I18n.tr("Bấm vào góc trên màn hình mẫu")
                 StyledRect {
                     id: scr
                     readonly property string cur: Config.get("notifications.position", "top-right")
@@ -123,7 +123,7 @@ ColumnLayout {
                 CfgSwitch { key: "notifications.respectApp"; def: true }
             }
             SettingRow {
-                icon: "stacks"; title: I18n.tr("Số popup tối đa")
+                icon: "stacks"; title: I18n.tr("Số thông báo nổi tối đa")
                 CfgSlider { from: 1; to: 10; stepSize: 1; key: "notifications.maxToasts"; def: 5 }
             }
             SettingRow {
@@ -136,7 +136,7 @@ ColumnLayout {
             }
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Trên popup: bấm = mở · chuột phải = đóng · chuột giữa = đóng tất cả · rê chuột = giữ lại")
+                text: I18n.tr("Trên thông báo nổi: bấm = mở · chuột phải = đóng · chuột giữa = đóng tất cả · rê chuột = giữ lại")
                 size: "small"
                 color: Theme.colors.m3onSurfaceVariant
                 wrapMode: Text.Wrap
@@ -215,7 +215,7 @@ ColumnLayout {
                     required property string modelData
                     icon: Notifs.isMuted(modelData) ? "notifications_off" : "notifications"
                     title: modelData
-                    description: Notifs.isMuted(modelData) ? I18n.tr("Tắt popup và âm báo, vẫn lưu lịch sử") : ""
+                    description: Notifs.isMuted(modelData) ? I18n.tr("Tắt thông báo nổi và âm báo, vẫn lưu lịch sử") : ""
                     StyledSwitch { checked: !Notifs.isMuted(modelData); onToggled: Notifs.toggleMuted(modelData) }
                 }
             }
@@ -255,7 +255,7 @@ ColumnLayout {
                     readonly property int minsLeft: Notifs.minutesLeft(modelData)
                     icon: modelData.action === "drop" ? "delete_sweep" : modelData.action === "show" ? "notification_important" : "notifications_off"
                     title: (modelData.app || I18n.tr("Mọi ứng dụng")) + (modelData.match ? " · “" + modelData.match + "”" : "")
-                    description: (modelData.action === "drop" ? I18n.tr("Bỏ hẳn, không lưu lịch sử") : modelData.action === "show" ? I18n.tr("Luôn hiện, kể cả khi Không làm phiền") : I18n.tr("Tắt popup và âm báo, vẫn lưu lịch sử"))
+                    description: (modelData.action === "drop" ? I18n.tr("Bỏ hẳn, không lưu lịch sử") : modelData.action === "show" ? I18n.tr("Luôn hiện, kể cả khi Không làm phiền") : I18n.tr("Tắt thông báo nổi và âm báo, vẫn lưu lịch sử"))
                                  + (minsLeft > 0 ? " · " + (minsLeft >= 120 ? I18n.tr("còn %1 giờ").replace("%1", Math.round(minsLeft / 60)) : I18n.tr("còn %1 phút").replace("%1", minsLeft)) : "")
                     IconButton { icon: "delete"; onClicked: Notifs.removeRule(modelData) }
                 }

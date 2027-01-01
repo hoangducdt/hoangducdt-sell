@@ -102,7 +102,7 @@ test("describe: shell IPC and niri actions have a description (with every transl
         Mod+E { spawn "nautilus"; }
         Mod+Minus { set-column-width "-10%"; }
     }`);
-    assert.deepEqual(B.describe(a), { text: "Mở/đóng dashboard", arg: "", own: false });
+    assert.deepEqual(B.describe(a), { text: "Mở/đóng bảng điều khiển", arg: "", own: false });
     assert.deepEqual(B.describe(b), { text: "Đến workspace %1", arg: "1", own: false });
     assert.deepEqual(B.describe(c), { text: "Open Terminal: Kitty", arg: "", own: true });
     assert.equal(B.describe(d).text, "");

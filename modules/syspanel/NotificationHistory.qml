@@ -173,7 +173,7 @@ ColumnLayout {
                                 readonly property var modelData: row.modelData.item ?? ({})
                                 visible: row.modelData.kind === "item"
                                 Layout.fillWidth: true
-                                implicitHeight: col.implicitHeight + Theme.padding.normal * 2
+                                implicitHeight: Math.max(28, col.implicitHeight) + Theme.padding.normal * 2
                                 radius: Theme.rounding.normal
                                 color: Theme.tint(Theme.colors.m3surfaceContainerHigh)
                                 readonly property bool chosen: visible && histRoot.sel === modelData.id

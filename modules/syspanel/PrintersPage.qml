@@ -12,7 +12,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         StyledText { Layout.fillWidth: true; text: I18n.tr("Máy in"); size: "larger"; font.weight: Font.DemiBold }
-        Chip { text: I18n.tr("Thêm máy in"); icon: "add"; onClicked: { ShellState.settingsPage = "Ngày giờ & khởi động › Máy in"; ShellState.settingsOpen = true; } }
+        Chip { text: I18n.tr("Thêm máy in"); icon: "add"; onClicked: { ShellState.settingsPage = "Máy in"; ShellState.settingsOpen = true; } }
     }
     StyledText {
         visible: !Printers.running || Printers.printers.length === 0

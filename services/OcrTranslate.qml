@@ -45,7 +45,7 @@ Singleton {
         const pick = O.inRect(lines, rect);
         if (!pick.length) { state = "error"; error = I18n.tr("Không nhận ra chữ nào"); shown = []; return; }
         if (!Ai.enabled) { state = "error"; error = I18n.tr("Tính năng AI đang tắt"); return; }
-        if (!where) { state = "error"; error = I18n.tr("Dịch cần Ollama hoặc một dịch vụ API (đổi trong Cài đặt → AI)"); return; }
+        if (!where) { state = "error"; error = I18n.tr("Dịch cần Ollama hoặc một dịch vụ API (đổi trong Cài đặt → Trợ lý AI)"); return; }
         to = O.targetLang(String(Config.get("screenshot.translateTo", "auto")), pick.map(l => l.text), trMod);
         shown = pick.map(l => Object.assign({ tr: "" }, l));
         state = "translating";

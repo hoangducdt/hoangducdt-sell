@@ -333,7 +333,7 @@ DrawerWindow {
                         QuickToggle {
                             avail: RemoteDesktop.available
                             icon: "screen_share"
-                            label: I18n.tr("Desktop từ xa")
+                            label: I18n.tr("Màn hình từ xa")
                             sublabel: RemoteDesktop.error === "noauth" ? I18n.tr("Cần mật khẩu trong cấu hình wayvnc")
                                     : RemoteDesktop.error === "exit" ? I18n.tr("Không chạy được wayvnc")
                                     : RemoteDesktop.running ? "VNC " + RemoteDesktop.where : I18n.tr("Tắt")
@@ -507,7 +507,7 @@ DrawerWindow {
                                 win.close();
                                 if (Config.get("updates.inShell", true)) {
                                     Software.upgradeSystem();
-                                    ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true;
+                                    ShellState.settingsPage = "Phần mềm & cập nhật › Cập nhật hệ thống"; ShellState.settingsOpen = true;
                                 } else Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này."));
                             }
                         }

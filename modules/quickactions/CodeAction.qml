@@ -130,7 +130,7 @@ ColumnLayout {
         visible: root.ready && !root.problem
         spacing: Theme.spacing.small
         Chip {
-            text: I18n.tr("Copy ảnh"); icon: "content_copy"
+            text: I18n.tr("Chép ảnh"); icon: "content_copy"
             onClicked: Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", root.out])
         }
         Chip {

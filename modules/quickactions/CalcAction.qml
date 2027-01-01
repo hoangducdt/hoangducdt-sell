@@ -84,7 +84,7 @@ ColumnLayout {
     Chip {
         Layout.alignment: Qt.AlignHCenter
         visible: root.result !== ""
-        text: I18n.tr("Copy kết quả")
+        text: I18n.tr("Chép kết quả")
         icon: "content_copy"
         onClicked: Clipboard.copyText(root.result)
     }

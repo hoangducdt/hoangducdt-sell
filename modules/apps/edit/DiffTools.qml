@@ -346,8 +346,8 @@ StyledRect {
                             required property var modelData
                             label: modelData.label
                             confirmLabel: I18n.tr("Bấm lần nữa để ghi đè")
-                            onClicked: if (!modelData.over) { armed = false; root.change(D.copyFileArgv(modelData.from, modelData.to)); }
-                            onConfirmed: if (modelData.over) root.change(D.copyFileArgv(modelData.from, modelData.to))
+                            needed: modelData.over === true
+                            onConfirmed: root.change(D.copyFileArgv(modelData.from, modelData.to))
                         }
                     }
                     IconButton { visible: D.onlyAt(pairRow.modelData, root.dirs) !== ""; icon: "delete"; padding: 4; tooltip: I18n.tr("Bỏ vào thùng rác"); onClicked: root.change(["gio", "trash", "--", D.onlyAt(pairRow.modelData, root.dirs)]) }

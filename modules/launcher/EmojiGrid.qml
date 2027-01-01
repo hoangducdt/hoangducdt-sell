@@ -80,7 +80,7 @@ ColumnLayout {
     StyledText {
         Layout.fillWidth: true
         visible: root.gridMode && root.rows.length > 0
-        text: (root.named?.emoji ?? "") + "   " + (root.named?.title ?? "") + (root.under < 0 ? "  ·  " + I18n.tr("Enter để copy") : "")
+        text: (root.named?.emoji ?? "") + "   " + (root.named?.title ?? "") + (root.under < 0 ? "  ·  " + I18n.tr("Enter để chép") : "")
         size: "small"
         elide: Text.ElideRight
         color: Theme.colors.m3onSurfaceVariant

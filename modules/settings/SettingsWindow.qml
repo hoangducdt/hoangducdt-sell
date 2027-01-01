@@ -36,6 +36,10 @@ PanelWindow {
         { label: "Thông báo & Nguồn", icon: "notifications", comp: notifC },
         { label: "Gaming", icon: "sports_esports", comp: gamingC },
         { label: "Ứng dụng mặc định", icon: "apps", comp: appsC },
+        { label: "Trợ năng", icon: "accessibility_new", comp: accessC },
+        { label: "Ổ đĩa & sao lưu", icon: "hard_drive", comp: storageC },
+        { label: "Máy in", icon: "print", comp: printC },
+        { label: "Phần mềm & cập nhật", icon: "system_update", comp: softwareC },
         { label: "Ngày giờ & khởi động", icon: "event", comp: systemC },
         { label: "Đăng nhập", icon: "login", comp: loginC },
         { label: "Trợ lý AI", icon: "smart_toy", comp: aiC },
@@ -442,6 +446,10 @@ PanelWindow {
     Component { id: dockerC; DockerPage {} }
     Component { id: cliC; CliPage {} }
     Component { id: systemC; SystemPage {} }
+    Component { id: accessC; AccessPage {} }
+    Component { id: storageC; StoragePage {} }
+    Component { id: printC; PrintPage {} }
+    Component { id: softwareC; SoftwarePage {} }
     Component { id: loginC; LoginPage {} }
     Component { id: aiC; AiPage {} }
     Component { id: keysC; ShortcutsPage {} }

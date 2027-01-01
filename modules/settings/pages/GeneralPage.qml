@@ -87,7 +87,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ bar, panel, chữ, bo góc (0.75 – 2)")
+                icon: "zoom_in"; title: I18n.tr("Tỉ lệ giao diện"); description: I18n.tr("Phóng to / thu nhỏ thanh trạng thái, bảng, chữ, bo góc (0.75 – 2)")
                 ValueSlider { from: 0.75; to: 2; stepSize: 0.05; decimals: 2; suffix: "×"; value: Config.get("appearance.scale", 1); onMoved: v => Config.set("appearance.scale", Math.round(v * 100) / 100) }
             }
             StyledText { text: I18n.tr("Mật độ giao diện"); font.weight: Font.DemiBold }
@@ -138,7 +138,7 @@ ColumnLayout {
                 TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Hà Nội"); text: Config.get("weather.city", ""); onCommitted: t => Config.set("weather.city", t.trim()) }
             }
             SettingRow {
-                icon: "travel_explore"; title: I18n.tr("Thành phố khác"); description: I18n.tr("Ngăn bằng dấu phẩy; mỗi nơi một thẻ trong tab Thời tiết của dashboard (tối đa 6)")
+                icon: "travel_explore"; title: I18n.tr("Thành phố khác"); description: I18n.tr("Ngăn bằng dấu phẩy; mỗi nơi một thẻ trong tab Thời tiết của bảng điều khiển (tối đa 6)")
                 TextBox { boxWidth: 260; placeholder: I18n.tr("VD: Đà Nẵng, Tokyo"); text: (Config.get("weather.cities", []) ?? []).join(", "); onCommitted: t => Config.set("weather.cities", Wx.parseCities(t, Config.get("weather.city", ""))) }
             }
             SettingRow {
@@ -158,7 +158,7 @@ ColumnLayout {
             SettingRow {
                 icon: "replay"; title: I18n.tr("Ghi lại liên tục")
                 description: Recorder.replayAvailable
-                    ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (bar hoặc Bảng hệ thống). Tự dừng khi khoá màn hoặc chạy pin; chip trên bar luôn hiện khi đang ghi")
+                    ? I18n.tr("Giữ vài giây vừa qua của màn hình trong RAM, chỉ ghi ra tệp khi bạn bấm lưu (thanh trạng thái hoặc Bảng hệ thống). Tự dừng khi khoá màn hoặc chạy pin; chip trên thanh trạng thái luôn hiện khi đang ghi")
                     : I18n.tr("Cần gpu-screen-recorder (nhóm tuỳ chọn record)")
                 StyledSwitch { enabled: Recorder.replayAvailable; checked: Recorder.replayEnabled; onToggled: Config.set("recorder.replay", checked) }
             }
@@ -190,7 +190,7 @@ ColumnLayout {
 
             SectionTitle { text: I18n.tr("Chế độ tập trung") }
             Repeater {
-                model: [{ k: "hideBars", icon: "fullscreen", t: I18n.tr("Ẩn bar và dock"), d: I18n.tr("Tự ẩn khi đang tập trung, hiện lại khi chạm mép màn hình") },
+                model: [{ k: "hideBars", icon: "fullscreen", t: I18n.tr("Ẩn thanh trạng thái và dock"), d: I18n.tr("Tự ẩn khi đang tập trung, hiện lại khi chạm mép màn hình") },
                         { k: "pomodoro", icon: "nutrition", t: I18n.tr("Chạy Pomodoro"), d: I18n.tr("Bắt đầu một Pomodoro cùng lúc với chế độ tập trung") },
                         { k: "endWithPomodoro", icon: "timer_off", t: I18n.tr("Dừng Pomodoro là hết tập trung"), d: I18n.tr("Dừng hẹn giờ Pomodoro thì chế độ tập trung cũng tắt") }]
                 SettingRow {
@@ -207,7 +207,7 @@ ColumnLayout {
             SectionTitle { text: "Tính năng" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), panel không mở và nút trên bar ẩn đi. Module bar, widget desktop, dock… bật tắt ở trang riêng của chúng.")
+                text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), bảng không mở và nút trên thanh trạng thái ẩn đi. Module thanh trạng thái, widget màn hình nền, dock… bật tắt ở trang riêng của chúng.")
             }
             Repeater {
                 model: Features.FEATURES
@@ -252,13 +252,7 @@ ColumnLayout {
                     value: Usage.keepDays
                     onPicked: v => Config.set("usage.keepDays", v)
                 }
-                Chip {
-                    property bool armed: false
-                    text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
-                    icon: "delete_sweep"
-                    selected: armed
-                    onClicked: { if (armed) Usage.clear(); armed = !armed; }
-                }
+                ConfirmChip { label: I18n.tr("Xoá hết"); confirmLabel: I18n.tr("Bấm lần nữa để xoá"); idleIcon: "delete_sweep"; onConfirmed: Usage.clear() }
             }
             ColumnLayout {
                 id: usageList
@@ -359,19 +353,11 @@ ColumnLayout {
 
             SectionTitle { text: "Thùng rác" }
             SettingRow {
-                id: trashRow
-                property bool confirm: false
                 icon: "delete"; title: I18n.tr("Thùng rác")
                 description: (Trash.count === 0 ? I18n.tr("Trống") : I18n.tr("%1 mục").arg(Trash.count)) + (Trash.error ? " · " + Trash.error : "")
                 Component.onCompleted: Trash.load()
                 Chip { text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Trash.open() }
-                Chip {
-                    visible: Trash.count > 0
-                    text: trashRow.confirm ? I18n.tr("Bấm lần nữa để xoá hẳn") : I18n.tr("Đổ thùng rác")
-                    icon: "delete_forever"; selected: trashRow.confirm
-                    enabled: !Trash.busy
-                    onClicked: { if (trashRow.confirm) { trashRow.confirm = false; Trash.empty(); } else trashRow.confirm = true; }
-                }
+                ConfirmChip { visible: Trash.count > 0; enabled: !Trash.busy; label: I18n.tr("Đổ thùng rác"); confirmLabel: I18n.tr("Bấm lần nữa để xoá hẳn"); idleIcon: "delete_forever"; onConfirmed: Trash.empty() }
             }
             SettingRow {
                 icon: "auto_delete"; title: I18n.tr("Tự xoá hẳn sau")
@@ -394,7 +380,7 @@ ColumnLayout {
             SettingRow {
                 visible: RecentFiles.known
                 icon: "history"; title: I18n.tr("Ghi nhớ tệp gần đây")
-                description: I18n.tr("Ứng dụng GTK ghi tệp vừa mở vào danh sách chung; launcher (tiền tố *) đọc từ đó. Ứng dụng khác có thể tự giữ danh sách riêng")
+                description: I18n.tr("Ứng dụng GTK ghi tệp vừa mở vào danh sách chung; trình mở ứng dụng (tiền tố *) đọc từ đó. Ứng dụng khác có thể tự giữ danh sách riêng")
                 Component.onCompleted: RecentFiles.loadPolicy()
                 StyledSwitch { checked: RecentFiles.remember; onToggled: RecentFiles.setRemember(checked) }
             }
@@ -407,15 +393,9 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                id: recentRow
-                property bool confirm: false
                 icon: "delete_history"; title: I18n.tr("Xoá danh sách tệp gần đây")
                 description: RecentFiles.error !== "" ? RecentFiles.error : RecentFiles.total === 0 ? I18n.tr("Trống") : I18n.tr("Chỉ xoá danh sách, không xoá tệp")
-                Chip {
-                    visible: RecentFiles.total > 0
-                    text: recentRow.confirm ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá danh sách"); icon: "delete"; selected: recentRow.confirm
-                    onClicked: { if (recentRow.confirm) RecentFiles.clear(); recentRow.confirm = !recentRow.confirm; }
-                }
+                ConfirmChip { visible: RecentFiles.total > 0; label: I18n.tr("Xoá danh sách"); confirmLabel: I18n.tr("Bấm lần nữa để xoá"); idleIcon: "delete"; onConfirmed: RecentFiles.clear() }
             }
         }
         ColumnLayout {
@@ -424,7 +404,7 @@ ColumnLayout {
             SectionTitle { text: "Cấu hình đã lưu" }
             StyledText {
                 Layout.fillWidth: true
-                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: API key của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, thư mục đã ghim ở dashboard, địa chỉ và ổ đĩa trong widget, terminal, hồ sơ màn hình, báo thức, đầu ra âm thanh đã ẩn, ổ đĩa theo dõi thêm, màu riêng của từng đèn RGB, công cụ tìm web tự thêm, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của bar — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun bar tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
+                text: I18n.tr("Lưu cài đặt hiện tại thành một preset để chuyển qua lại hoặc chia sẻ. Không lưu: khoá API của AI, vị trí (thành phố, toạ độ thời tiết, vị trí theo IP), lịch iCal từ xa, máy Wake-on-LAN, ổ mạng, proxy VPN và máy chủ DNS, ảnh đại diện, thư mục đã ghim ở bảng điều khiển, địa chỉ và ổ đĩa trong widget, terminal, hồ sơ màn hình, báo thức, đầu ra âm thanh đã ẩn, ổ đĩa theo dõi thêm, màu riêng của từng đèn RGB, công cụ tìm web tự thêm, luật thông báo, các mốc khoá màn và tự khoá, lệnh theo sự kiện, hành động chuột của thanh trạng thái — áp dụng preset luôn giữ các mục đó của máy này. Mô-đun thanh trạng thái tuỳ biến (có lệnh chạy) chỉ đi kèm khi bật “Kèm lệnh”, và khi áp dụng một preset có lệnh mới, shell hiện các lệnh đó để bạn đồng ý trước.")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
             }
             SettingRow {
@@ -434,7 +414,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "ios_share"; title: I18n.tr("Xuất cấu hình ra tệp"); description: I18n.tr("Một tệp ~/sell-config-<ngày>.json để chuyển sang máy khác — không gồm các mục riêng nêu trên, nên không thay được bản sao lưu")
-                Chip { id: withCmds; text: I18n.tr("Kèm lệnh"); icon: selected ? "check_box" : "check_box_outline_blank"; tooltip: I18n.tr("Kèm các mô-đun bar tuỳ biến (lệnh shell) khi lưu / xuất"); onClicked: selected = !selected }
+                Chip { id: withCmds; text: I18n.tr("Kèm lệnh"); icon: selected ? "check_box" : "check_box_outline_blank"; tooltip: I18n.tr("Kèm các mô-đun thanh trạng thái tuỳ biến (lệnh shell) khi lưu / xuất"); onClicked: selected = !selected }
                 Chip { text: I18n.tr("Xuất"); icon: "upload"; onClicked: Presets.exportCurrent(withCmds.selected) }
             }
             StyledRect {
@@ -450,7 +430,7 @@ ColumnLayout {
                     spacing: Theme.spacing.small
                     StyledText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold
-                        text: I18n.tr("Preset “") + (Presets.pending?.name ?? "") + I18n.tr("” sẽ chạy các lệnh này trên bar. Chỉ đồng ý nếu bạn tin nguồn của tệp:")
+                        text: I18n.tr("Preset “") + (Presets.pending?.name ?? "") + I18n.tr("” sẽ chạy các lệnh này trên thanh trạng thái. Chỉ đồng ý nếu bạn tin nguồn của tệp:")
                     }
                     Repeater {
                         model: Presets.pending?.commands ?? []

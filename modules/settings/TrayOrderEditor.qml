@@ -54,7 +54,7 @@ ColumnLayout {
                     }
                     MaterialIcon { visible: entry.custom?.kind === "symbol"; anchors.centerIn: parent; icon: entry.custom?.name ?? ""; color: Theme.colors.m3onSurface }
                     MouseArea { id: iconMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: entry.picking = !entry.picking }
-                    Tooltip { target: iconBtn; hovered: iconMouse.containsMouse; text: I18n.tr("Đổi icon trên bar") }
+                    Tooltip { target: iconBtn; hovered: iconMouse.containsMouse; text: I18n.tr("Đổi icon trên thanh trạng thái") }
                 }
                 StyledText {
                     Layout.fillWidth: true

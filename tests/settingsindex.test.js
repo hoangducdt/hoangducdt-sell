@@ -16,7 +16,7 @@ test("index covers every page and known rows", () => {
 test("search ignores diacritics/case, ranks title matches first, matches page names", () => {
     const r = I.search("am bao");
     assert.equal(r[0].title, "Âm báo");
-    assert.ok(I.search("TỰ ẨN").some(e => e.title === "Tự ẩn bar"));
+    assert.ok(I.search("TỰ ẨN").some(e => e.title === "Tự ẩn thanh trạng thái"));
     assert.ok(I.search("launcher").every((e, i, a) => i === 0 || !(a[i - 1].score < e.score)));
     assert.deepEqual(I.search(""), []);
 });
@@ -63,7 +63,7 @@ test("rows shown only on a condition carry an anchor to their always-shown secti
         assert.ok(e, t);
         assert.equal(e.anchor, "Hành động chuột", t);
     }
-    assert.equal(I.ENTRIES.find(x => x.title === "Tự ẩn bar").anchor, undefined);
+    assert.equal(I.ENTRIES.find(x => x.title === "Tự ẩn thanh trạng thái").anchor, undefined);
 });
 
 test("jumpTarget: the row, else the page top; an anchored row is tried first, then its anchor (6.137)", () => {

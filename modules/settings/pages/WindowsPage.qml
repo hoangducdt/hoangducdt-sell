@@ -43,7 +43,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "center_focus_strong"; title: I18n.tr("Căn giữa cột được focus")
+                icon: "center_focus_strong"; title: I18n.tr("Căn giữa cột đang dùng")
                 Segmented {
                     options: [{ value: "never", label: I18n.tr("Không") }, { value: "on-overflow", label: I18n.tr("Khi tràn") }, { value: "always", label: I18n.tr("Luôn luôn") }]
                     value: page.g("centerColumn", "never")
@@ -95,7 +95,7 @@ ColumnLayout {
             SectionTitle { text: "Cửa sổ dính" }
             SettingRow {
                 icon: "keep"; title: I18n.tr("Cửa sổ dính đi theo workspace")
-                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: launcher # rồi Ctrl+S")
+                description: I18n.tr("Khi đổi workspace trên một màn, cửa sổ dính của màn đó chuyển theo. Bật/tắt cho một cửa sổ: trình mở ứng dụng # rồi Ctrl+S")
                 CfgSwitch { key: "sticky.enabled"; def: true }
             }
             SettingRow {
@@ -134,7 +134,7 @@ ColumnLayout {
 
             SectionTitle { text: "Viền" }
             SettingRow {
-                icon: "crop_square"; title: I18n.tr("Viền focus (focus ring)")
+                icon: "crop_square"; title: I18n.tr("Viền cửa sổ đang dùng (focus ring)")
                 ValueSlider { enabled: !page.g("focusRing.off", false); from: 1; to: 8; stepSize: 1; suffix: " px"; value: page.g("focusRing.width", N.DEFAULT_RING_WIDTH); onMoved: v => page.s("focusRing.width", Math.round(v)) }
                 StyledSwitch { checked: !page.g("focusRing.off", false); onToggled: page.s("focusRing.off", !checked) }
             }

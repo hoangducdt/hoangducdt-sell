@@ -64,6 +64,7 @@ StyledRect {
             icon: "delete"
             tooltip: I18n.tr("Huỷ bản ghi")
             confirm: I18n.tr("Bấm lần nữa để xoá bản đang quay")
+            subject: Recorder.lastFile
             onClicked: Recorder.discard()
         }
         BarChip {

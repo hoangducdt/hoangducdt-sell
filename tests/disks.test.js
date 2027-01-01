@@ -165,7 +165,7 @@ test("a second press never confirms for another target, and only the left button
     const chip = read("components/Chip.qml"), confirm = read("components/ConfirmChip.qml");
     assert.match(chip, /StateLayer \{[^}]*acceptedButtons: Qt\.LeftButton\b/);
     assert.match(confirm, /property var subject/);
-    assert.match(confirm, /onSubjectChanged: armed = false/);
+    assert.match(confirm, /AskTwice \{[^}]*subject: root\.subject/);
     const win = read("modules/apps/disks/DisksWindow.qml");
     const chips = win.match(/ConfirmChip \{.*/g);
     assert.equal(chips.length, 2);

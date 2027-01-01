@@ -238,7 +238,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.small
                     Repeater {
-                        model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Template của bạn") }, { k: "vscode", l: "VS Code", d: false }, { k: "firefox", l: "Firefox / Zen", d: false }]
+                        model: [{ k: "kitty", l: I18n.tr("Terminal") }, { k: "starship", l: I18n.tr("Dòng lệnh") }, { k: "niri", l: I18n.tr("Viền cửa sổ") }, { k: "gtk", l: I18n.tr("Ứng dụng GTK") }, { k: "qt", l: I18n.tr("Ứng dụng Qt") }, { k: "templates", l: I18n.tr("Mẫu của bạn") }, { k: "vscode", l: "VS Code", d: false }, { k: "firefox", l: "Firefox / Zen", d: false }]
                         Chip {
                             required property var modelData
                             readonly property bool on: Config.get("appearance.export." + modelData.k, modelData.d ?? true)
@@ -260,11 +260,11 @@ ColumnLayout {
             }
             SettingRow {
                 visible: Config.get("appearance.export.templates", true)
-                icon: "description"; title: I18n.tr("Template màu của bạn")
-                description: (Templates.files.length ? I18n.tr("%1 template trong ~/.config/hoangducdt/templates").arg(Templates.files.length)
+                icon: "description"; title: I18n.tr("Mẫu màu của bạn")
+                description: (Templates.files.length ? I18n.tr("%1 mẫu trong ~/.config/hoangducdt/templates").arg(Templates.files.length)
                                                      : I18n.tr("Tệp trong ~/.config/hoangducdt/templates, dòng đầu \"sell-output: <đường ra>\", màu dạng {{m3primary}}"))
                     + (Templates.problems.length ? "\n" + Templates.problems.join("\n") : "")
-                    + "\n" + I18n.tr("Mẫu có sẵn ghi ngay: btop (chọn theme “sell” trong Options), fuzzel (thêm include=~/.config/fuzzel/sell-colors.ini vào fuzzel.ini), Vesktop (bật theme “sell”), fzf (~/.config/fish/conf.d/sell-fzf.fish, fish tự dùng). Tắt mục này hoặc xoá template: tệp đã tạo bị xoá, trừ tệp bạn đã sửa.")
+                    + "\n" + I18n.tr("Mẫu có sẵn ghi ngay: btop (chọn theme “sell” trong Options), fuzzel (thêm include=~/.config/fuzzel/sell-colors.ini vào fuzzel.ini), Vesktop (bật theme “sell”), fzf (~/.config/fish/conf.d/sell-fzf.fish, fish tự dùng). Tắt mục này hoặc xoá mẫu: tệp đã tạo bị xoá, trừ tệp bạn đã sửa.")
                 Chip { text: I18n.tr("Thêm mẫu có sẵn"); icon: "library_add"; onClicked: Templates.addExamples() }
                 Chip { text: I18n.tr("Mở thư mục"); icon: "folder_open"; onClicked: Templates.openDir() }
             }
@@ -273,54 +273,32 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Chữ & hiệu ứng" }
-            StyledText { text: I18n.tr("Font giao diện"); font.weight: Font.DemiBold }
+            StyledText { text: I18n.tr("Phông chữ giao diện của Sell"); font.weight: Font.DemiBold }
             FontPicker { value: Config.get("appearance.font.family", "system"); onPicked: f => Config.set("appearance.font.family", f) }
-            StyledText { text: I18n.tr("Font mono (code, terminal trong shell)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            StyledText { text: I18n.tr("Phông chữ đơn cách của Sell (mã, trợ lý AI)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             FontPicker { mono: true; value: Config.get("appearance.font.mono", "system"); onPicked: f => Config.set("appearance.font.mono", f) }
             SettingRow {
                 icon: "format_size"; title: I18n.tr("Cỡ chữ")
-                description: I18n.tr("Chữ của bar, panel, Cài đặt. Đồng hồ và thời tiết trên desktop co theo khung của chúng — kéo góc widget để đổi cỡ.")
+                description: I18n.tr("Chữ của thanh trạng thái, bảng, Cài đặt. Đồng hồ và thời tiết trên màn hình nền co theo khung của chúng — kéo góc widget để đổi cỡ.")
                 ValueSlider { from: 0.8; to: 1.4; stepSize: 0.05; decimals: 2; suffix: "×"; value: Theme.fontScale; onMoved: v => Config.set("appearance.font.scale", Math.round(v * 100) / 100) }
             }
             SettingRow {
-                icon: "opacity"; title: I18n.tr("Độ trong suốt"); description: I18n.tr("Bar, dock và panel cùng một mức · 100 % = đặc · mặc định theo style")
+                icon: "opacity"; title: I18n.tr("Độ trong suốt"); description: I18n.tr("Thanh trạng thái, dock và bảng cùng một mức · 100 % = đặc · mặc định theo kiểu")
                 ValueSlider { from: 30; to: 100; stepSize: 5; suffix: " %"; value: Math.round((Theme.transparency.enabled ? Theme.transparency.base : 1) * 100); onMoved: v => Config.set("appearance.transparency", Math.round(v) / 100) }
-                Chip { text: I18n.tr("Theo style"); selected: typeof Config.get("appearance.transparency", null) !== "number"; onClicked: Config.set("appearance.transparency", null) }
+                Chip { text: I18n.tr("Theo kiểu"); selected: typeof Config.get("appearance.transparency", null) !== "number"; onClicked: Config.set("appearance.transparency", null) }
             }
             SettingRow {
-                icon: "animation"; title: I18n.tr("Tốc độ animation"); description: I18n.tr("Nhỏ hơn = nhanh hơn")
+                icon: "animation"; title: I18n.tr("Tốc độ hiệu ứng"); description: I18n.tr("Nhỏ hơn = nhanh hơn")
                 ValueSlider { from: 0.3; to: 2; stepSize: 0.1; decimals: 1; suffix: "×"; value: Config.get("appearance.animScale", 1); onMoved: v => Config.set("appearance.animScale", Math.round(v * 10) / 10) }
             }
             SettingRow {
-                icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, visualiser, video nền; animation nhanh hơn")
+                icon: "speed"; title: I18n.tr("Chế độ hiệu năng"); description: I18n.tr("Tắt bóng đổ, sóng nhạc, video nền; hiệu ứng nhanh hơn")
                 CfgSwitch { key: "general.performance"; def: false }
             }
             SettingRow {
                 visible: Battery.present
                 icon: "battery_saver"; title: I18n.tr("Tự bật khi chạy pin"); description: I18n.tr("Laptop rút sạc: chế độ hiệu năng tự bật, cắm sạc lại thì tắt")
                 CfgSwitch { key: "general.performanceOnBattery"; def: true }
-            }
-
-            SectionTitle { text: "Trợ năng" }
-            SettingRow {
-                icon: "text_increase"; title: I18n.tr("Chữ lớn")
-                description: I18n.tr("Tăng cỡ chữ của shell và ứng dụng GTK; tắt thì về cỡ trước đó")
-                StyledSwitch { checked: A11y.largeText; onToggled: A11y.setLarge(checked) }
-            }
-            SettingRow {
-                icon: "motion_photos_off"; title: I18n.tr("Giảm chuyển động"); description: I18n.tr("Hiệu ứng tức thì; dừng quỹ đạo, sóng, đĩa quay, video nền và hiệu ứng của niri")
-                StyledSwitch { checked: Theme.reduceMotion; onToggled: Config.set("appearance.reduceMotion", checked) }
-            }
-            SettingRow {
-                icon: "contrast"; title: I18n.tr("Tương phản cao"); description: I18n.tr("Chữ đạt tương phản 7:1 (WCAG AAA), bỏ kính mờ")
-                StyledSwitch { checked: Theme.highContrast; onToggled: Config.set("appearance.highContrast", checked) }
-            }
-            SettingRow {
-                icon: "record_voice_over"; title: I18n.tr("Trình đọc màn hình (Orca)")
-                description: A11y.orca.installed ? I18n.tr("Đọc to nội dung trên màn hình · Mod+Alt+S") : I18n.tr("Cần gói orca")
-                Component.onCompleted: A11y.checkOrca()
-                Chip { visible: !A11y.orca.installed && !Software.busy; text: I18n.tr("Cài"); icon: "download"; selected: true; onClicked: Software.installPackages(["orca"]) }
-                StyledSwitch { visible: A11y.orca.installed; checked: A11y.orca.running; onToggled: A11y.setOrca(checked) }
             }
         }
     }

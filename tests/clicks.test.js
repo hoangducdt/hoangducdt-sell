@@ -33,8 +33,8 @@ test("whoever asks which button was pressed also accepts that button", () => {
     }
 });
 test("what cannot be brought back asks twice, the rest can be undone", () => {
-    const b = read("components/IconButton.qml");
-    assert.match(b, /if \(root\.confirm !== "" && !root\.armed\) \{ root\.armed = true; return; \}\n\s*root\.armed = false;\n\s*root\.clicked\(m\);/);
+    for (const f of ["components/IconButton.qml", "modules/bar/ChipAction.qml"]) assert.match(read(f), /if \(root\.confirm === "" \|\| ask\.press\(\)\) root\.clicked\(m?\);/, f);
+    assert.match(read("components/ConfirmChip.qml"), /onClicked: if \(!needed \|\| ask\.press\(\)\) confirmed\(\)/);
     for (const [f, call] of [["modules/settings/pages/NetworkPage.qml", "Network.forget("], ["modules/settings/pages/NetworkPage.qml", "modelData.forget()"], ["modules/settings/GameSessionHistory.qml", "GameSessions.forget("],
         ["modules/syspanel/NotificationHistory.qml", "onClicked: Notifs.clear()"], ["modules/settings/FirewallSection.qml", 'sec.go("del"'], ["modules/settings/SoftwareSection.qml", "Software.removeFlatpak("], ["modules/settings/GameProfileCard.qml", "GameProfiles.set(card.key, null)"]]) {
         const line = read(f).split("\n").find(l => l.includes("IconButton") && l.includes(call));
@@ -44,8 +44,7 @@ test("what cannot be brought back asks twice, the rest can be undone", () => {
     assert.match(read("services/Ai.qml"), /Undo\.push\(I18n\.tr\("Đã xoá cuộc trò chuyện “%1”"\)/);
 });
 test("the bin beside Stop asks twice before it throws a recording away", () => {
-    assert.match(read("modules/bar/RecordIndicator.qml"), /confirm: I18n\.tr\([^\n]*\n\s*onClicked: Recorder\.discard\(\)/);
-    assert.match(read("modules/bar/ChipAction.qml"), /if \(root\.confirm !== "" && !root\.armed\) \{ root\.armed = true; return; \}/);
+    assert.match(read("modules/bar/RecordIndicator.qml"), /confirm: I18n\.tr\([^\n]*\n\s*subject: Recorder\.lastFile\n\s*onClicked: Recorder\.discard\(\)/);
 });
 test("Enter in the name-clash box does what the highlighted button says", () => {
     const d = read("modules/apps/files/ClashDialog.qml");
@@ -66,4 +65,22 @@ test("media keys are shown by what they do, in every language", () => {
     assert.equal(B.keyName("Mod"), "Mod");
     for (const v of Object.values(B.MEDIA_KEYS)) assert.ok(DICT[v] && DICT[v].length === 2, v);
     assert.match(read("modules/settings/BindRow.qml"), /I18n\.tr\(Binds\.keyName\(/);
+});
+test("every link into Settings names a page that exists, in code and in the texts that send people there", () => {
+    const pages = [...read("modules/settings/SettingsWindow.qml").matchAll(/\{ label: "([^"]+)", icon: "[^"]+", comp: \w+ \}/g)].map(m => m[1]);
+    const files = ["modules", "components", "services"].flatMap(qml).concat("shell.qml"), bad = [];
+    for (const f of files) for (const m of read(f).matchAll(/settingsPage = "([^"]+?)(?: › [^"]*)?"/g)) if (!pages.includes(m[1])) bad.push(f + ": " + m[1]);
+    for (const f of files.concat("lib/nextsteps.js", "lib/onedrivesell.js")) for (const m of read(f).matchAll(/(Steam \()?Cài đặt → ([^→"]+)/g))
+        if (!m[1] && !pages.some(p => m[2].trim().startsWith(p))) bad.push(f + ": " + m[2].trim());
+    assert.deepEqual(bad, []);
+});
+test("a double click never counts as the answer to 'press again'", () => {
+    const A = require("../lib/asktwice.js");
+    const one = A.press({ on: false, at: 0 }, 1000);
+    assert.deepEqual(one, { on: true, at: 1000, go: false });
+    assert.equal(A.press(one, 1200).go, false);
+    assert.equal(A.press(A.press(one, 1200), 1499).go, false);
+    assert.deepEqual(A.press(one, 1500), { on: false, at: 0, go: true });
+    const q = read("components/AskTwice.qml");
+    assert.match(q, /onShownChanged: on = false\n\s*onSubjectChanged: on = false/);
 });

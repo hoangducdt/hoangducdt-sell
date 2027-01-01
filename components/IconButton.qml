@@ -15,7 +15,8 @@ StyledRect {
     property alias iconSize: label.font.pixelSize
     property string tooltip: Tips.forIcon(label.icon)
     property string confirm: ""
-    property bool armed: false
+    property var subject
+    readonly property bool armed: ask.on
     signal clicked(var mouse)
 
     implicitWidth: label.implicitHeight + padding * 2
@@ -35,9 +36,7 @@ StyledRect {
         color: label.color
         onActivated: m => {
             Sounds.play("click");
-            if (root.confirm !== "" && !root.armed) { root.armed = true; return; }
-            root.armed = false;
-            root.clicked(m);
+            if (root.confirm === "" || ask.press()) root.clicked(m);
         }
     }
 
@@ -54,6 +53,6 @@ StyledRect {
         }
     }
 
-    Timer { interval: 4000; running: root.armed; onTriggered: root.armed = false }
+    AskTwice { id: ask; shown: root.visible; subject: root.subject }
     Tooltip { target: root; text: I18n.tr(root.armed ? root.confirm : root.tooltip); hovered: hover.hovered }
 }

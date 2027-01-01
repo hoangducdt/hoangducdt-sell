@@ -17,7 +17,7 @@ ColumnLayout {
     Component.onCompleted: SysLook.refresh()
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ứng dụng"), icon: "apps" }, { label: I18n.tr("Con trỏ chuột"), icon: "mouse" }, { label: I18n.tr("Font chữ"), icon: "font_download" }]
+        tabs: [{ label: I18n.tr("Ứng dụng"), icon: "apps" }, { label: I18n.tr("Con trỏ chuột"), icon: "mouse" }, { label: I18n.tr("Phông chữ"), icon: "font_download" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -97,17 +97,17 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Font chữ" }
+            SectionTitle { text: "Phông chữ" }
             StyledText { text: I18n.tr("Font giao diện ứng dụng (GTK/Qt) — shell cũng dùng font này khi chọn \"Theo hệ thống\""); font.weight: Font.DemiBold }
             FontPicker { allowSystem: false; value: SysLook.font("font-name").family; onPicked: f => SysLook.setFont("font-name", f, SysLook.font("font-name").size) }
             SettingRow {
-                icon: "format_size"; title: I18n.tr("Cỡ font giao diện")
+                icon: "format_size"; title: I18n.tr("Cỡ phông chữ giao diện của ứng dụng")
                 ValueSlider { from: 8; to: 16; stepSize: 0.5; decimals: 1; value: SysLook.font("font-name").size; onMoved: v => SysLook.setFont("font-name", SysLook.font("font-name").family, v) }
             }
-            StyledText { text: I18n.tr("Phông chữ đơn cách (terminal, code)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
+            StyledText { text: I18n.tr("Phông chữ đơn cách của ứng dụng (terminal, trình soạn mã)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             FontPicker { mono: true; allowSystem: false; value: SysLook.font("monospace-font-name").family; onPicked: f => SysLook.setFont("monospace-font-name", f, SysLook.font("monospace-font-name").size) }
             SettingRow {
-                icon: "format_size"; title: I18n.tr("Cỡ font monospace")
+                icon: "format_size"; title: I18n.tr("Cỡ phông chữ đơn cách của ứng dụng")
                 ValueSlider { from: 8; to: 18; stepSize: 0.5; decimals: 1; value: SysLook.font("monospace-font-name").size; onMoved: v => SysLook.setFont("monospace-font-name", SysLook.font("monospace-font-name").family, v) }
             }
         }

@@ -243,11 +243,11 @@ ColumnLayout {
                 NiriFlagSwitch { key: "input.mouse.leftHanded" }
             }
             SettingRow {
-                icon: "ads_click"; title: I18n.tr("Focus theo con trỏ"); description: I18n.tr("Cửa sổ dưới con trỏ tự được focus")
+                icon: "ads_click"; title: I18n.tr("Chọn cửa sổ theo con trỏ"); description: I18n.tr("Cửa sổ dưới con trỏ tự được chọn")
                 NiriFlagSwitch { key: "input.focusFollowsMouse" }
             }
             SettingRow {
-                icon: "near_me"; title: I18n.tr("Đưa con trỏ tới cửa sổ được focus")
+                icon: "near_me"; title: I18n.tr("Đưa con trỏ tới cửa sổ vừa chọn")
                 NiriFlagSwitch { key: "input.warpMouseToFocus" }
             }
         }
@@ -260,7 +260,7 @@ ColumnLayout {
                 StyledSwitch { checked: page.g("touchpad.off", false) !== true; onToggled: page.s("touchpad.off", checked ? null : true) }
             }
             SettingRow {
-                icon: "touch_app"; title: I18n.tr("Chạm để click")
+                icon: "touch_app"; title: I18n.tr("Chạm để bấm")
                 NiriFlagSwitch { key: "input.touchpad.tap" }
             }
             SettingRow {
@@ -280,7 +280,7 @@ ColumnLayout {
                 NiriFlagSwitch { key: "input.touchpad.dwtp" }
             }
             SettingRow {
-                icon: "back_hand"; title: I18n.tr("Touchpad tay trái"); description: I18n.tr("Đổi chỗ click trái và click phải")
+                icon: "back_hand"; title: I18n.tr("Touchpad tay trái"); description: I18n.tr("Đổi chỗ chuột trái và chuột phải")
                 NiriFlagSwitch { key: "input.touchpad.leftHanded" }
             }
             SettingRow {

@@ -24,7 +24,7 @@ ColumnLayout {
         { cmd: "wl-copy", why: "Clipboard" }, { cmd: "qalc", why: I18n.tr("Máy tính") }, { cmd: "cava", why: "Visualiser" },
         { cmd: "ddcutil", why: I18n.tr("Độ sáng màn hình ngoài") }, { cmd: "nmcli", why: I18n.tr("Mạng") },
         { cmd: "powerprofilesctl", why: I18n.tr("Chế độ năng lượng") }, { cmd: "nvidia-smi", why: I18n.tr("Thông tin GPU NVIDIA") },
-        { cmd: "sensors", why: I18n.tr("Nhiệt độ CPU") }, { cmd: "secret-tool", why: I18n.tr("Lưu API key AI") }, { cmd: "curl", why: "AI chat" }
+        { cmd: "sensors", why: I18n.tr("Nhiệt độ CPU") }, { cmd: "secret-tool", why: I18n.tr("Lưu khoá API AI") }, { cmd: "curl", why: "AI chat" }
     ]
     property var found: ({})
     property var maint: ({ dot: "", runs: [] })

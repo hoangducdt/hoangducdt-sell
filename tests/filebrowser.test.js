@@ -820,15 +820,15 @@ test("helperArgv: a build that went fine says nothing on stderr, so a later cras
     fs.rmSync(d, { recursive: true });
 });
 
-test("the name-clash box takes the keyboard while it is up: Esc stops, Enter skips until a side was picked, nothing reaches the files behind it", () => {
+test("the name-clash box takes the keyboard while it is up: Esc stops, Enter does what the lit button says, nothing reaches the files behind it", () => {
     const fs = require("node:fs"), path = require("node:path");
     const c = fs.readFileSync(path.join(__dirname, "../modules/apps/files/ClashDialog.qml"), "utf8");
-    assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\(short \? "stop" : picked \? main : "skip", all\);/);
+    assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\(main, all\);/);
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
     assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| archiveDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
-    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; onlyNewer = false; keep = "new"; picked = false; forceActiveFocus\(\); .* \} else done\(\)/);
+    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; onlyNewer = false; keep = ""; forceActiveFocus\(\); .* \} else done\(\)/);
     assert.match(w, /onDone: view\.focusView\(\)/);
     assert.match(c, /e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;/);
 });

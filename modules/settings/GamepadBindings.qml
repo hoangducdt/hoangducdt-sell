@@ -11,7 +11,7 @@ ColumnLayout {
         { v: "desk", t: I18n.tr("Bàn công cụ"), i: "sports_esports" },
         { v: "hud", t: I18n.tr("Game HUD"), i: "monitoring" },
         { v: "screenshot", t: I18n.tr("Chụp màn hình"), i: "screenshot_monitor" },
-        { v: "launcher", t: I18n.tr("Launcher"), i: "search" },
+        { v: "launcher", t: I18n.tr("Trình mở ứng dụng"), i: "search" },
         { v: "mic", t: I18n.tr("Tắt / bật mic"), i: "mic_off" },
         { v: "record", t: I18n.tr("Quay màn hình"), i: "radio_button_checked" },
         { v: "couch", t: I18n.tr("Chế độ sofa"), i: "weekend" }
