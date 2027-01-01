@@ -14,6 +14,7 @@ EOF
 }
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[ -n "${NODE_TEST_CONTEXT:-}" ] || unset SELL_SYSROOT SELL_LOGIN_ROOT SELL_LOGIN_BUILD SELL_LOGIN_SEALED SELL_LOGIN_TMP
 sys=${SELL_SYSROOT:-}
 [ -z "$sys" ] || export SELL_LOGIN_ROOT="$sys"
 ctl=$sys/usr/lib/hoangducdt/login-ctl

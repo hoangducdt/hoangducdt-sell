@@ -765,6 +765,19 @@ test("login-setup.sh: the first look has NumLock when niri or the SDDM screen fr
     assert.equal(keys(m => put(path.join(m.sys, "etc/xdg/weston/weston.ini"), "# Written by Hoàng Đức Sell (Settings → Login): NumLock on the login screen. Delete to turn it off.\n[keyboard]\nnumlock-on=true\n")), true);
 });
 
+test("outside the tests, the variables made for them point nothing root runs somewhere else", t => {
+    const m = loginMachine(t), ctl = path.join(m.sys, "usr/lib/hoangducdt/login-ctl"), seen = path.join(m.d, "seen");
+    fs.mkdirSync(path.dirname(ctl), { recursive: true });
+    fs.writeFileSync(ctl, `#!/bin/sh\necho used >> '${seen}'\n`, { mode: 0o755 });
+    const ask = env => { fs.rmSync(seen, { force: true }); spawnSync("bash", [path.join(root, "scripts/login-setup.sh"), "--check"], { env: { PATH: process.env.PATH, HOME: m.d, SELL_SYSROOT: m.sys, ...env } }); return fs.existsSync(seen); };
+    assert.equal(ask({ NODE_TEST_CONTEXT: "child-v8" }), true);
+    assert.equal(ask({}), false);
+    for (const f of ["login-setup.sh", "install.sh"]) {
+        const src = fs.readFileSync(path.join(root, "scripts", f), "utf8"), gate = src.indexOf("|| unset SELL_SYSROOT SELL_LOGIN_ROOT SELL_LOGIN_BUILD SELL_LOGIN_SEALED SELL_LOGIN_TMP");
+        assert.ok(gate > 0 && !/\$\{?SELL_(SYSROOT|LOGIN_(ROOT|BUILD|SEALED|TMP))/.test(src.slice(0, gate)), f);
+    }
+});
+
 test("the sign-in programs use nothing from outside: root may build them", () => {
     assert.doesNotMatch(fs.readFileSync(path.join(root, "login/go.mod"), "utf8"), /^\s*require\b/m);
     assert.ok(!fs.existsSync(path.join(root, "login/go.sum")));

@@ -52,6 +52,7 @@ groups() {
                    printf "%s\t%d\t%s\n", n, c, desc[n] } }' "$repo/packages/optional.txt"; }
 group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt" | if [ "$g" = onedrive ]; then no_go_if sell-drive:onedrive-build.sh; else cat; fi; }
 
+[ -n "${NODE_TEST_CONTEXT:-}" ] || unset SELL_SYSROOT SELL_LOGIN_ROOT SELL_LOGIN_BUILD SELL_LOGIN_SEALED SELL_LOGIN_TMP
 SYSROOT="${SELL_SYSROOT:-}"
 [ -z "$SYSROOT" ] || export SELL_LOGIN_ROOT="$SYSROOT"
 HELPERS=("scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
@@ -154,7 +155,7 @@ if [ "$MODE" = uninstall ]; then
         say "$(t "Tắt Docker tự động (sao lưu, tự cập nhật, theo dõi container)")"
         run bash "$repo/scripts/docker-auto.sh" remove || true
     fi
-    sys="${SELL_SYSROOT:-}"
+    sys="$SYSROOT"
     dockerdir="$(sed -n 's|^What=\(.*\)/docker$|\1|p' "$sys/etc/systemd/system/var-lib-docker.mount" 2>/dev/null)" || true
     [ -z "$dockerdir" ] || say "$(t "Dữ liệu Docker vẫn ở %1, gắn bằng /etc/systemd/system/var-lib-docker.mount: giữ nguyên để Docker chạy tiếp" "$dockerdir")"
     if [ -x "$sys/usr/lib/hoangducdt/login-ctl" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -e "$sys/etc/sddm.conf.d/zz-hoangducdt-autologin.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
