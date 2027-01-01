@@ -13,6 +13,7 @@ Singleton {
     readonly property string dir: Paths.dataHome + "/Trash"
     readonly property int count: info.count
     property bool loaded: false
+    property bool made: false
     property bool reload: false
     onCountChanged: if (loaded) load()
     readonly property int autoDays: Math.max(0, Math.min(365, Config.get("trash.autoDays", 0)))
@@ -22,13 +23,14 @@ Singleton {
 
     FolderListModel {
         id: info
-        folder: "file://" + root.dir + "/info"
+        folder: "file://" + root.dir + (root.made ? "/info" : "/.none")
         nameFilters: ["*.trashinfo"]
         showDirs: false
         showHidden: true
     }
 
-    function open(): void { Quickshell.execDetached(["gio", "open", "trash:///"]); }
+    function open(): void { if (!opener.running) opener.running = true; }
+    function showList(): void { ShellState.settingsPage = "Chung › Thùng rác"; ShellState.settingsOpen = true; }
     function load(): void { if (lister.running) reload = true; else lister.running = true; }
     function run(argv: var): void {
         if (!argv || act.running) return;
@@ -50,6 +52,16 @@ Singleton {
         onTriggered: { root.purgeAfterLoad = true; root.load(); }
     }
 
+    Process {
+        running: true
+        command: T.ensureArgv(root.dir) ?? ["true"]
+        onExited: root.made = true
+    }
+    Process {
+        id: opener
+        command: ["sh", "-c", T.OPEN_SH]
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "settings") root.showList() }
+    }
     Process {
         id: lister
         command: ["sh", "-c", T.LIST_SH, "sh", root.dir]

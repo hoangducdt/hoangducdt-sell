@@ -10,7 +10,7 @@ BarChip {
     text: String(Trash.count)
     buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
-        if (m.button === Qt.RightButton) { ShellState.settingsPage = "Chung"; ShellState.settingsOpen = true; }
+        if (m.button === Qt.RightButton) Trash.showList();
         else Trash.open();
     }
     HoverHandler { id: hover }
