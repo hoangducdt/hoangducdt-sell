@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 uid=$(id -u)
-home_trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+home_trash="${SELL_TRASH_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/Trash}"
 declare -A best best_date best_trash read_trash top_of
 status=0
 

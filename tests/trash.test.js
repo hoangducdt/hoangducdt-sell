@@ -33,7 +33,7 @@ test("listing: one entry per .trashinfo, path decoded, newest first", () => {
 });
 
 test("parse: junk lines and entries without a path are skipped; a bad %-escape kept as is", () => {
-    assert.deepEqual(T.parse(["junk", "I\x1fq\x1fPath=/before-any-trash", "T\x1f/t/Trash\x1f/", "I\x1fb\x1fPath=/a%ZZ", "I\x1fb\x1fPath=/second", "I\x1fc\x1fDeletionDate=2026-01-01T00:00:00", "F\x1fb\x1ff\x1f7"].join("\n")),
+    assert.deepEqual(T.parse(["junk", "I\x1fq\x1fPath=/before-any-trash", "T\x1f/t/Trash\x1f/", "I\x1fb\x1fPath=/a%ZZ", "I\x1fb\x1fPath=/second", "I\x1fc\x1fDeletionDate=2026-01-01T00:00:00", "F\x1fb\x1ff\x1f7"].join("\0")),
         [{ p: "/t/Trash/files/b", dir: "/t/Trash", name: "b", n: "a%ZZ", path: "/a%ZZ", deleted: 0, d: false, s: 7 }]);
 });
 
@@ -210,4 +210,33 @@ test("a files folder that cannot be looked into: emptying fails and keeps every 
         assert.equal(sh(T.emptyArgv([trash])).status, 0);
         assert.deepEqual(fs.readdirSync(path.join(trash, "info")), ["other"]);
     } finally { fs.chmodSync(files, 0o700); fs.rmSync(root, { recursive: true }); }
+});
+
+test("odd names are listed, restored and deleted like any other: constructor, toString, __proto__, a line break, a tab", () => {
+    const { root, trash, put } = tree(), names = ["constructor", "toString", "__proto__", "a\nb", "c\td", "e=f"];
+    for (const n of names) put(n, encodeURI(path.join(root, "back", n)), "2026-12-01T10:00:00");
+    const e = list([{ dir: trash, top: "/" }]);
+    assert.deepEqual(e.map(x => x.name).sort(), names.slice().sort());
+    assert.ok(e.every(x => x.s > 0 && x.path === path.join(root, "back", x.name)));
+    assert.equal(sh(T.restoreArgvs(e.slice(0, 3))[0]).status, 0);
+    assert.equal(sh(T.purgeArgvs(e.slice(3))[0]).status, 0);
+    assert.deepEqual(fs.readdirSync(path.join(root, "back")).sort(), e.slice(0, 3).map(x => x.name).sort());
+    assert.deepEqual([fs.readdirSync(path.join(trash, "files")), fs.readdirSync(path.join(trash, "info"))], [[], []]);
+    fs.rmSync(root, { recursive: true });
+});
+
+test("holding Delete never answers its own question", () => {
+    const s = fs.readFileSync(path.join(__dirname, "../modules/apps/files/TrashPane.qml"), "utf8");
+    assert.match(s, /if \(k === Qt\.Key_Delete\) \{ if \(!e\.isAutoRepeat\) purging\(\); \}/);
+});
+
+test("the nested session also writes to its own trash: gio there, and restoring", () => {
+    const n = fs.readFileSync(path.join(__dirname, "../scripts/dev-nested.sh"), "utf8");
+    assert.match(n, /\[ "\$1" != trash \] \|\| export XDG_DATA_HOME=/);
+    const { root, trash, put } = tree(), to = path.join(root, "back.txt");
+    put("back.txt", to, "2026-12-01T10:00:00");
+    const r = spawnSync("bash", [path.join(__dirname, "../scripts/trash-restore.sh"), to], { env: { PATH: process.env.PATH, HOME: path.join(root, "none"), SELL_TRASH_DIR: trash } });
+    assert.equal(r.status, 0);
+    assert.ok(fs.existsSync(to));
+    fs.rmSync(root, { recursive: true });
 });

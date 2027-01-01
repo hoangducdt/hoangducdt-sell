@@ -26,7 +26,7 @@ Item {
     function pickAll(): void { pickState = FB.pickAll(shown); }
     function key(e: var): bool {
         const ctrl = e.modifiers & Qt.ControlModifier, k = e.key;
-        if (k === Qt.Key_Delete) purging();
+        if (k === Qt.Key_Delete) { if (!e.isAutoRepeat) purging(); }
         else if (ctrl && k === Qt.Key_A) pickAll();
         else if (k === Qt.Key_Escape && pickState.sel.length) pickState = FB.pickNone();
         else if (k === Qt.Key_Up || k === Qt.Key_Down || k === Qt.Key_Home || k === Qt.Key_End) step(k, e.modifiers & Qt.ShiftModifier);
@@ -49,9 +49,11 @@ Item {
     onVisibleChanged: if (!visible) pickState = FB.NO_PICK
 
     readonly property real dateWidth: 150
-    readonly property real sizeWidth: 90
+    readonly property bool roomy: width >= 560
+    readonly property real sizeWidth: roomy ? 90 : 0
+    readonly property real nameShare: roomy ? 0.45 : 1
     readonly property real flexible: Math.max(120, width - dateWidth - sizeWidth - Theme.padding.normal * 2)
-    readonly property var heads: [["name", I18n.tr("Tên"), flexible * 0.45], ["path", I18n.tr("Chỗ cũ"), flexible * 0.55], ["date", I18n.tr("Ngày xoá"), dateWidth], ["size", I18n.tr("Kích thước"), sizeWidth]]
+    readonly property var heads: [["name", I18n.tr("Tên"), flexible * nameShare], ["path", I18n.tr("Chỗ cũ"), flexible * (1 - nameShare)], ["date", I18n.tr("Ngày xoá"), dateWidth], ["size", I18n.tr("Kích thước"), sizeWidth]]
 
     EntryDrop { radius: Theme.rounding.normal; dir: FB.TRASH; onTook: (urls, dir) => root.dropped(urls, dir) }
     Row {
@@ -64,6 +66,7 @@ Item {
                 id: head
                 required property var modelData
                 readonly property bool on: root.sort.key === modelData[0]
+                visible: modelData[2] > 0
                 width: modelData[2]
                 height: header.height
                 StyledText {
@@ -124,9 +127,9 @@ Item {
                     MaterialIcon { id: glyph; anchors.verticalCenter: parent.verticalCenter; icon: row.modelData.d ? "folder" : "draft"; font.pixelSize: 20; color: row.on ? row.ink : Theme.colors.m3primary }
                     StyledText { anchors { left: glyph.right; leftMargin: Theme.spacing.normal; right: parent.right; rightMargin: Theme.spacing.normal; verticalCenter: parent.verticalCenter } text: FB.shown(encodeURIComponent(row.modelData.n)); elide: Text.ElideMiddle; marquee: false; color: row.ink }
                 }
-                StyledText { width: root.heads[1][2]; rightPadding: Theme.spacing.normal; anchors.verticalCenter: parent.verticalCenter; text: FB.shown(encodeURIComponent(row.modelData.path.slice(0, row.modelData.path.lastIndexOf("/")) || "/")); size: "small"; elide: Text.ElideMiddle; marquee: false; color: row.on ? row.ink : Theme.colors.m3onSurfaceVariant }
+                StyledText { visible: root.roomy; width: root.heads[1][2]; rightPadding: Theme.spacing.normal; anchors.verticalCenter: parent.verticalCenter; text: FB.shown(encodeURIComponent(row.modelData.path.slice(0, row.modelData.path.lastIndexOf("/")) || "/")); size: "small"; elide: Text.ElideMiddle; marquee: false; color: row.on ? row.ink : Theme.colors.m3onSurfaceVariant }
                 StyledText { width: root.dateWidth; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.deleted ? Qt.formatDateTime(new Date(row.modelData.deleted), "dd/MM/yyyy hh:mm") : "—"; size: "small"; marquee: false; color: row.on ? row.ink : Theme.colors.m3onSurfaceVariant }
-                StyledText { width: root.sizeWidth; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.s >= 0 ? LS.sizeText(row.modelData.s) : ""; size: "small"; marquee: false; color: row.on ? row.ink : Theme.colors.m3onSurfaceVariant }
+                StyledText { visible: root.roomy; width: root.sizeWidth; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.s >= 0 ? LS.sizeText(row.modelData.s) : ""; size: "small"; marquee: false; color: row.on ? row.ink : Theme.colors.m3onSurfaceVariant }
             }
             StateLayer {
                 tabStop: false
