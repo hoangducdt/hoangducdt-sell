@@ -13,7 +13,9 @@ seconds=${1:-30}
 if [ "${2:-}" != inside ]; then
     exec systemd-run --quiet --collect --unit=sell-rescue-look --property=TimeoutStopSec=30 bash "$(readlink -f "$0")" "$seconds" inside
 fi
-drop=/run/systemd/system/sell-login-rescue.service.d
+folder=/run/systemd/system/sell-login-rescue.service.d
+drop=$folder/sell-rescue-look.conf
+start=/usr/lib/hoangducdt/login/sell-login-pam
 vt=$(sed 's/^tty//' /sys/class/tty/tty0/active)
 [ "$vt" -ge 7 ] || { echo "no session in front (VT $vt)" >&2; exit 1; }
 was=$(systemctl is-active sell-login.service)
@@ -22,18 +24,23 @@ back() {
     trap - EXIT TERM INT
     chvt "$vt"
     systemctl stop sell-login-rescue.service
-    rm -rf -- "$drop"
+    rm -f -- "$drop"
+    rmdir --ignore-fail-on-non-empty -- "$folder" 2>/dev/null
     systemctl daemon-reload
     systemctl reset-failed sell-login-rescue.service 2>/dev/null
     [ "$was" != active ] || systemctl start sell-login.service
     echo "after: $(version), sell-login $(systemctl is-active sell-login.service), sell-greeter $(systemctl is-active sell-greeter.service), $(cat /sys/class/tty/tty0/active)"
 }
 echo "before: $(version), sell-login $was, tty$vt"
+stop_here() { echo "nothing was shown: $1" >&2; exit 1; }
+[ ! -e "$drop" ] || stop_here "$drop is already there"
 trap back EXIT
 trap 'exit 1' TERM INT
-mkdir -p -- "$drop"
-printf '[Service]\nRestart=no\nRuntimeMaxSec=%s\nExecStartPre=\nExecStartPre=+/usr/lib/hoangducdt/login/sell-login-pam front-for-repair\n' "$((seconds + 10))" > "$drop/look.conf"
-systemctl daemon-reload
+mkdir -p -- "$folder" || stop_here "cannot make $folder"
+printf '[Service]\nRestart=no\nRuntimeMaxSec=%s\nExecStartPre=\nExecStartPre=+%s front-for-repair\n' "$((seconds + 10))" "$start" > "$drop" || stop_here "cannot write $drop"
+systemctl daemon-reload || stop_here "systemd did not read it"
+now=$(systemctl show sell-login-rescue.service -p Restart -p ExecStartPre)
+[[ "$now" == *"Restart=no"* && "$now" == *front-for-repair* && "$now" != *login-ctl* ]] || stop_here "the failure counter is still on"
 systemctl stop sell-login.service
 systemctl start sell-login-rescue.service
 sleep "$seconds"

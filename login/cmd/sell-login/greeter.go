@@ -158,15 +158,10 @@ func (s *server) serve(g *greeter) {
 }
 
 func (s *server) gone(g *greeter, why string) {
-	s.mu.Lock()
-	mine := s.greeter == g
-	if mine {
+	s.from(g, func(d *desk.Desk) []desk.Action {
 		s.greeter = nil
-	}
-	s.mu.Unlock()
-	if mine {
-		s.act(func(d *desk.Desk) []desk.Action { return d.Broken(why) })
-	}
+		return d.Broken(why)
+	})
 }
 
 func (s *server) tellState() {
