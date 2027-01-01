@@ -33,7 +33,7 @@ test("listing: one entry per .trashinfo, path decoded, newest first", () => {
 });
 
 test("parse: junk lines and entries without a path are skipped; a bad %-escape kept as is", () => {
-    assert.deepEqual(T.parse(["junk", "I\x1fq\x1fPath=/before-any-trash", "T\x1f/t/Trash\x1f/", "I\x1fb\x1fPath=/a%ZZ", "I\x1fb\x1fPath=/second", "I\x1fc\x1fDeletionDate=2026-01-01T00:00:00", "F\x1fb\x1ff\x1f7"].join("\0")),
+    assert.deepEqual(T.parse(["I", "q", "Path=/before-any-trash", "T", "/t/Trash", "/", "I", "b", "Path=/a%ZZ", "I", "b", "Path=/second", "I", "c", "DeletionDate=2026-01-01T00:00:00", "F", "b", "f", "7", "junk", "I", "z", "Path=/after-junk"].join("\0")),
         [{ p: "/t/Trash/files/b", dir: "/t/Trash", name: "b", n: "a%ZZ", path: "/a%ZZ", deleted: 0, d: false, s: 7 }]);
 });
 
@@ -212,8 +212,8 @@ test("a files folder that cannot be looked into: emptying fails and keeps every 
     } finally { fs.chmodSync(files, 0o700); fs.rmSync(root, { recursive: true }); }
 });
 
-test("odd names are listed, restored and deleted like any other: constructor, toString, __proto__, a line break, a tab", () => {
-    const { root, trash, put } = tree(), names = ["constructor", "toString", "__proto__", "a\nb", "c\td", "e=f"];
+test("odd names are listed, restored and deleted like any other: constructor, toString, __proto__, a line break, a tab, a unit separator", () => {
+    const { root, trash, put } = tree(), names = ["constructor", "toString", "__proto__", "a\nb", "c\td", "e=f", "g\x1fh"];
     for (const n of names) put(n, encodeURI(path.join(root, "back", n)), "2026-12-01T10:00:00");
     const e = list([{ dir: trash, top: "/" }]);
     assert.deepEqual(e.map(x => x.name).sort(), names.slice().sort());
@@ -232,11 +232,23 @@ test("holding Delete never answers its own question", () => {
 
 test("the nested session also writes to its own trash: gio there, and restoring", () => {
     const n = fs.readFileSync(path.join(__dirname, "../scripts/dev-nested.sh"), "utf8");
+    assert.match(n, /printf 'export PATH=%q:"\$PATH"\\n' "\$D\/bin"/);
     assert.match(n, /\[ "\$1" != trash \] \|\| export XDG_DATA_HOME=/);
     const { root, trash, put } = tree(), to = path.join(root, "back.txt");
     put("back.txt", to, "2026-12-01T10:00:00");
     const r = spawnSync("bash", [path.join(__dirname, "../scripts/trash-restore.sh"), to], { env: { PATH: process.env.PATH, HOME: path.join(root, "none"), SELL_TRASH_DIR: trash } });
     assert.equal(r.status, 0);
     assert.ok(fs.existsSync(to));
+    fs.mkdirSync(path.join(root, "bin"));
+    fs.writeFileSync(path.join(root, "bin/df"), `#!/bin/sh\necho Mounted\necho ${root}/disk\n`, { mode: 0o755 });
+    const other = path.join(root, "disk/.Trash-" + process.getuid()), there = path.join(root, "disk/o.txt");
+    for (const k of ["files", "info"]) fs.mkdirSync(path.join(other, k), { recursive: true });
+    fs.writeFileSync(path.join(other, "files/o.txt"), "o");
+    fs.writeFileSync(path.join(other, "info/o.txt.trashinfo"), "[Trash Info]\nPath=o.txt\nDeletionDate=2026-12-01T10:00:00\n");
+    const run = env => spawnSync("bash", [path.join(__dirname, "../scripts/trash-restore.sh"), there], { env: { PATH: path.join(root, "bin") + ":" + process.env.PATH, HOME: path.join(root, "none"), ...env } }).status;
+    assert.notEqual(run({ SELL_TRASH_DIR: trash }), 0);
+    assert.ok(!fs.existsSync(there), "a test session leaves the trash of other drives alone");
+    assert.equal(run({}), 0);
+    assert.ok(fs.existsSync(there));
     fs.rmSync(root, { recursive: true });
 });
