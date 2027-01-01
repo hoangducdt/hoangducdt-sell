@@ -37,3 +37,31 @@ test("no test script closes whatever window happens to be focused", () => {
             if (/msg action close-window/.test(l)) assert.match(l, /--id/, f + ": " + l);
     }
 });
+
+test("the nested session's environment stops a script when it is not up, and never keeps the real screen or settings", () => {
+    const nested = path.join(__dirname, "..", "scripts", "dev-nested.sh");
+    const rt = fs.mkdtempSync(path.join(os.tmpdir(), "nested-env-")), D = path.join(rt, "d");
+    const env = { ...real, HOME: "/real/home", XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: D };
+    const run = () => spawnSync("bash", ["-c", 'eval "$("$1" --env)"; printf "%s|%s|%s" "$DISPLAY" "$XDG_CONFIG_HOME" "$NIRI_SOCKET"', "x", nested], { env, encoding: "utf8" });
+    try {
+        let r = run();
+        assert.equal(r.stdout, "");
+        assert.equal(r.status, 1);
+        const R = /XDG_RUNTIME_DIR=(\S+)/.exec(spawnSync("bash", [nested, "--env"], { env, encoding: "utf8" }).stdout)[1];
+        fs.mkdirSync(R); fs.writeFileSync(path.join(R, "niri.x.sock"), "");
+        fs.mkdirSync(D); fs.writeFileSync(path.join(D, "display"), R + "/wayland-1\n");
+        r = run();
+        assert.equal(r.stdout, `|${D}/config|${R}/niri.x.sock`);
+    } finally { fs.rmSync(rt, { recursive: true, force: true }); }
+});
+
+test("loading the nested environment twice keeps the same folder", () => {
+    const nested = path.join(__dirname, "..", "scripts", "dev-nested.sh");
+    const dir = cache => /SELL_NESTED=(\S+)/.exec(spawnSync("bash", [nested, "--env"], { env: { ...real, HOME: "/h", XDG_RUNTIME_DIR: "/run/user/9", XDG_CACHE_HOME: cache }, encoding: "utf8" }).stdout)[1];
+    assert.equal(dir("/h/.cache"), "/h/.cache/hoangducdt-nested");
+    assert.equal(dir("/h/.cache/hoangducdt-nested/cache"), "/h/.cache/hoangducdt-nested");
+});
+
+test("the separate session writes an empty DISPLAY, so X11 programs have no way to the real screen", () => {
+    assert.match(fs.readFileSync(script, "utf8"), /printf 'export DISPLAY= SELL_REPO=/);
+});

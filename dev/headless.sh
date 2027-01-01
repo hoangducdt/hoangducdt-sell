@@ -9,7 +9,7 @@ case "${1:-}" in
         for v in WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS HOME PATH XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SYSTEM_BUS_ADDRESS; do
             printf 'export %s=%q\n' "$v" "${!v:-}"
         done
-        printf 'export SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
+        printf 'export DISPLAY= SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
     } > "$SELL_HEADLESS/env.new"
     mv "$SELL_HEADLESS/env.new" "$SELL_HEADLESS/env"
     exec qs -n -p "$repo/${SELL_HEADLESS_APP:-shell.qml}" > "$SELL_HEADLESS/log" 2>&1
