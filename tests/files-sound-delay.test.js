@@ -17,3 +17,9 @@ test("an app opened from the file manager still finds its video hardware", () =>
     const env = Object.assign({}, process.env, Object.fromEntries(VARS.map(v => [v, ""])));
     assert.equal(spawnSync(a[0], a.slice(1), { encoding: "utf8", env }).stdout, "none\nnone\n");
 });
+
+test("every app the file manager starts goes through unpicked", () => {
+    const dir = path.join(__dirname, "../modules/apps/files");
+    const bad = fs.readdirSync(dir).flatMap(f => fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(l => /execDetached\(\[/.test(l)).map(l => f + ": " + l.trim()));
+    assert.deepEqual(bad, []);
+});
