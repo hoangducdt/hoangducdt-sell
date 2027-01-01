@@ -14,6 +14,7 @@ Item {
     signal closing(int index)
     signal adding()
     signal moving(int from, int to)
+    signal dropped(var urls, string dir)
 
     implicitHeight: 40
     readonly property real tabWidth: Math.max(96, Math.min(240, (width - plus.width - Theme.spacing.small) / Math.max(1, tabSet.tabs.length)))
@@ -28,7 +29,8 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool current: index === root.tabSet.current
-                readonly property var info: FB.title(FB.here(root.tabSet, index), root.home)
+                readonly property string place: FB.here(root.tabSet, index)
+                readonly property var info: FB.title(place, root.home)
                 width: root.tabWidth
                 height: row.height
                 property real startX: 0
@@ -56,6 +58,8 @@ Item {
                         }
                     }
                 }
+                EntryDrop { id: over; radius: Theme.rounding.normal; dir: tab.place; onTook: (urls, dir) => root.dropped(urls, dir) }
+                Timer { interval: 700; running: over.containsDrag && !tab.current; onTriggered: root.picked(tab.index) }
                 Rectangle {
                     visible: !tab.current && tab.index + 1 !== root.tabSet.current && tab.index < root.tabSet.tabs.length - 1
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -68,7 +72,7 @@ Item {
                     SysIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 18
-                        names: tab.info.kind === "trash" ? ["user-trash"] : FB.iconNames({ d: true, p: FB.here(root.tabSet, tab.index) }, root.special)
+                        names: tab.info.kind === "trash" ? ["user-trash"] : FB.iconNames({ d: true, p: tab.place }, root.special)
                         fallback: tab.info.kind === "home" ? "home" : tab.info.kind === "root" ? "computer" : tab.info.kind === "trash" ? "delete" : "folder"
                         tint: tab.current ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
                     }

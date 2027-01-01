@@ -412,6 +412,7 @@ FloatingWindow {
             onPicked: i => win.set(FB.activate(win.tabSet, i))
             onClosing: i => win.set(FB.closeTab(win.tabSet, i))
             onMoving: (from, to) => win.set(FB.moveTab(win.tabSet, from, to))
+            onDropped: (urls, dir) => win.dropIn(urls, dir)
             special: places.special
             onAdding: win.openTab(win.home)
         }
@@ -609,6 +610,7 @@ FloatingWindow {
                     onMenu: at => dropDown.show(FB.trashMenu(chosen, shown.length), at)
                     onOpened: e => win.openTrashed(e)
                     onPurging: trashTools.askPurge()
+                    onDropped: (urls, dir) => win.dropIn(urls, dir)
                 }
                 StyledText {
                     id: opening

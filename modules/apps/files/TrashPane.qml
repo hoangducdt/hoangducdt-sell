@@ -20,6 +20,7 @@ Item {
     signal menu(point at)
     signal opened(var entry)
     signal purging()
+    signal dropped(var urls, string dir)
 
     function focusList(): void { list.forceActiveFocus(); }
     function pickAll(): void { pickState = FB.pickAll(shown); }
@@ -52,6 +53,7 @@ Item {
     readonly property real flexible: Math.max(120, width - dateWidth - sizeWidth - Theme.padding.normal * 2)
     readonly property var heads: [["name", I18n.tr("Tên"), flexible * 0.45], ["path", I18n.tr("Chỗ cũ"), flexible * 0.55], ["date", I18n.tr("Ngày xoá"), dateWidth], ["size", I18n.tr("Kích thước"), sizeWidth]]
 
+    EntryDrop { radius: Theme.rounding.normal; dir: FB.TRASH; onTook: (urls, dir) => root.dropped(urls, dir) }
     Row {
         id: header
         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
