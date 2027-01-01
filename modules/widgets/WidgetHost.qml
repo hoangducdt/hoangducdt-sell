@@ -24,7 +24,8 @@ Variants {
         readonly property bool live: ShellState.locked ? false : wd.type === "visualiser" ? shownDesktop : (!Theme.calm || shownDesktop)
         readonly property bool shownDesktop: {
             const ws = Niri.workspaces.find(w => w.output === wd.screen && w.is_active);
-            return !ws || Niri.windowsOn(ws.id).length === 0;
+            if (!ws) return true;
+            return Theme.calm ? Niri.windowsOn(ws.id).length === 0 : !Niri.fullscreenOn(wd.screen) && !Niri.mostlyCovered(wd.screen);
         }
 
         screen: Quickshell.screens.find(s => s.name === wd.screen) ?? null

@@ -108,17 +108,17 @@ test("per-screen wallpapers: apply to all clears overrides, to some pins the oth
   assert.equal(W.currentFor({ current: "/x", perScreen: { "HDMI-1": "/y" } }, "DP-9"), "/x");
 });
 
-test("live wallpaper pauses by the chosen rule: never | fullscreen | windows (any window on that screen)", () => {
+test("live wallpaper pauses by the chosen rule: never | fullscreen | windows (they hide most of that screen)", () => {
   const W2 = require("../lib/wallpaper.js");
-  const s = (windows, fullscreen, extra) => Object.assign({ windows, fullscreen, locked: false, performance: false }, extra || {});
-  assert.equal(W2.videoPaused("never", s(3, true)), false);
-  assert.equal(W2.videoPaused("fullscreen", s(3, false)), false);
-  assert.equal(W2.videoPaused("fullscreen", s(1, true)), true);
-  assert.equal(W2.videoPaused("windows", s(0, false)), false);
-  assert.equal(W2.videoPaused("windows", s(1, false)), true);
-  assert.equal(W2.videoPaused("weird", s(1, false)), true);
-  assert.equal(W2.videoPaused("never", s(0, false, { locked: true })), true);
-  assert.equal(W2.videoPaused("never", s(0, false, { performance: true })), true);
+  const s = (covered, fullscreen, extra) => Object.assign({ covered, fullscreen, locked: false, performance: false }, extra || {});
+  assert.equal(W2.videoPaused("never", s(true, true)), false);
+  assert.equal(W2.videoPaused("fullscreen", s(true, false)), false);
+  assert.equal(W2.videoPaused("fullscreen", s(true, true)), true);
+  assert.equal(W2.videoPaused("windows", s(false, false)), false);
+  assert.equal(W2.videoPaused("windows", s(true, false)), true);
+  assert.equal(W2.videoPaused("weird", s(true, false)), true);
+  assert.equal(W2.videoPaused("never", s(false, false, { locked: true })), true);
+  assert.equal(W2.videoPaused("never", s(false, false, { performance: true })), true);
 });
 
 test("mpvpaper options: frames at the video's own rate (no display-resample), cheap scaling, an IPC socket", () => {
@@ -167,15 +167,15 @@ test("4.12.1: mpvOptions caps the frame rate when asked (30 fps halves mpvpaper 
 
 test("4.12.2: no input for N minutes pauses the video whatever the pause mode", () => {
     const W = require("../lib/wallpaper.js");
-    for (const m of ["never", "fullscreen", "windows"]) assert.equal(W.videoPaused(m, { windows: 0, idle: true }), true);
-    assert.equal(W.videoPaused("never", { windows: 0, idle: false }), false);
+    for (const m of ["never", "fullscreen", "windows"]) assert.equal(W.videoPaused(m, { covered: false, idle: true }), true);
+    assert.equal(W.videoPaused("never", { covered: false, idle: false }), false);
     assert.deepEqual(W.IDLE_PAUSE_MINUTES, [0, 5, 15, 30]);
 });
 
 test("4.7.1: the video stops as soon as the screens start dimming (before niri powers them off)", () => {
     const W = require("../lib/wallpaper.js");
-    assert.equal(W.videoPaused("never", { windows: 0, dimming: true }), true);
-    assert.equal(W.videoPaused("never", { windows: 0, dimming: false }), false);
+    assert.equal(W.videoPaused("never", { covered: false, dimming: true }), true);
+    assert.equal(W.videoPaused("never", { covered: false, dimming: false }), false);
 });
 
 test("currentFor/applyTo: per-screen wallpaper under the monitor's key", () => {

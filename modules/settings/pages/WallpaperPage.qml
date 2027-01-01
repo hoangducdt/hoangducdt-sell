@@ -195,7 +195,7 @@ ColumnLayout {
         icon: "pause_circle"; title: I18n.tr("Tạm dừng video để tiết kiệm GPU")
         description: I18n.tr("Luôn dừng khi khoá màn hình hoặc bật chế độ hiệu năng")
         Segmented {
-            options: [{ value: "windows", label: I18n.tr("Khi có cửa sổ") }, { value: "fullscreen", label: I18n.tr("Khi toàn màn hình") }, { value: "never", label: I18n.tr("Không") }]
+            options: [{ value: "windows", label: I18n.tr("Khi bị che gần hết") }, { value: "fullscreen", label: I18n.tr("Khi toàn màn hình") }, { value: "never", label: I18n.tr("Không") }]
             value: Config.get("wallpaper.video.pause", "windows")
             onPicked: v => Config.set("wallpaper.video.pause", v)
         }
