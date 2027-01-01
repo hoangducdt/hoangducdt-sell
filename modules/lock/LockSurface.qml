@@ -11,7 +11,7 @@ import qs.components
 import "../../lib/niri.js" as N
 import "../../lib/wallpaper.js" as W
 import "../../lib/lock.js" as LK
-import "../../sddm/hoangducdt/layout.js" as LL
+import "../../lib/login-layout.js" as LL
 import "../../lib/locknotifs.js" as LN
 import "../../lib/session.js" as Sx
 import "../widgets"

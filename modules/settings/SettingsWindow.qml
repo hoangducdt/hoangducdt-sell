@@ -64,7 +64,7 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-settings"
-    readonly property bool yielded: FilePicker.busy || LoginTheme.previewing
+    readonly property bool yielded: FilePicker.busy
     WlrLayershell.layer: win.yielded ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: open && !win.yielded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

@@ -12,8 +12,7 @@ const GROUP_EN = {
     mirror: "mirror one screen onto another (wl-mirror)",
     disks: "format drives as NTFS, btrfs, XFS and F2FS",
     codes: "QR / barcodes: make (zint), scan QR and read text in screenshots (zbar, tesseract)",
-    login: "SDDM login screen and Plymouth boot splash in the theme of the shell",
-    loginmanager: "the Sell login manager (experimental): built on the machine",
+    login: "the Sell login screen, built on the machine, and the Plymouth boot splash",
     voice: "speech to text: the AI tab and dictation into apps (whisper.cpp on the machine, wtype to type)",
     input: "Vietnamese input: fcitx5 + Lotus (AUR, needs paru)",
     look: "GTK / cursor themes shared with the shell",
@@ -38,7 +37,7 @@ for (const l of fs.readFileSync(path.join(root, "packages/optional.txt"), "utf8"
     if (known) known[1] += "; " + desc;
     else if (p && !req.includes(p)) opt.push([p, desc]);
 }
-for (const o of opt) if (o[0] === "go") o[1] = groupDesc.loginmanager;
+for (const o of opt) if (o[0] === "go") o[1] = groupDesc.login;
 const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
 const NAME = "hoangducdt-sell-git", URL = "https://github.com/hoangducdt/hoangducdt-sell";
 const SKIP = [".git", ".github", ".githooks", ".claude", ".gitignore", ".markdownlint-cli2.yaml", "docs", "tests", "dev", "temp",

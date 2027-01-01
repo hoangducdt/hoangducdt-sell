@@ -16,6 +16,7 @@ const (
 	dropMaster    = 0x641f
 	getResources  = 0xa0
 	setCrtc       = 0xa2
+	setCursor     = 0xa3
 	getEncoder    = 0xa6
 	getConnector  = 0xa7
 	addFb         = 0xae
@@ -23,6 +24,7 @@ const (
 	createDumb    = 0xb2
 	mapDumb       = 0xb3
 	connected     = 1
+	cursorImage   = 1
 	bytesPerPixel = 4
 )
 
@@ -51,6 +53,8 @@ type crtc struct {
 	nConnectors, id, fb, _, _, _, valid uint32
 	mode                                mode
 }
+
+type cursor struct{ flags, crtc, _, _, _, _, image uint32 }
 
 type dumb struct {
 	height, width, bpp, _, handle, pitch uint32
@@ -222,7 +226,18 @@ func (o *Output) show(id uint32, m mode) error {
 
 func (o *Output) light() error {
 	o.set.connectors = uint64(uintptr(unsafe.Pointer(&o.connector)))
-	return call(o.fd, setCrtc, &o.set)
+	if err := call(o.fd, setCrtc, &o.set); err != nil {
+		return err
+	}
+	o.hideCursor()
+	return nil
+}
+
+func (o *Output) hideCursor() {
+	none := cursor{flags: cursorImage, crtc: o.set.id}
+	if err := call(o.fd, setCursor, &none); err != nil && err != syscall.ENXIO {
+		fmt.Fprintln(os.Stderr, "cursor:", err)
+	}
 }
 
 func (o *Output) Present() error {

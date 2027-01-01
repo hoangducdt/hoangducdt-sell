@@ -7,7 +7,7 @@ import qs.services
 import qs.components
 import "../settings"
 import "../widgets"
-import "../../sddm/hoangducdt/layout.js" as LL
+import "../../lib/login-layout.js" as LL
 import "../../lib/widgets.js" as W
 
 Item {

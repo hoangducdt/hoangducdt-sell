@@ -11,14 +11,11 @@ zbar
 tesseract
 tesseract-data-eng
 tesseract-data-vie
-## login | Màn hình đăng nhập SDDM + màn khởi động Plymouth theo theme của shell
-sddm
-qt6-virtualkeyboard
-plymouth
-## loginmanager | Trình đăng nhập riêng của Sell (thử nghiệm): biên dịch trên máy
+## login | Màn đăng nhập của Sell (biên dịch trên máy) + màn khởi động Plymouth theo theme của shell
 go
 gcc
 jq
+plymouth
 ## voice | Nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ)
 whisper-cpp
 wtype

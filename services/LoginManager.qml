@@ -6,6 +6,7 @@ import qs.components
 import qs.config
 import qs.theme
 import "../lib/login-manager.js" as M
+import "../lib/login-look.js" as S
 
 Singleton {
     id: root
@@ -27,17 +28,22 @@ Singleton {
         off: I18n.tr("Đã cài, chưa bật"),
         onNext: I18n.tr("Đã bật, dùng từ lần khởi động máy sau"),
         on: I18n.tr("Đang dùng"),
-        offNext: I18n.tr("Đã tắt, máy trở về màn đăng nhập cũ từ lần khởi động sau"),
+        offNext: status.other ? I18n.tr("Đã tắt, máy trở về màn đăng nhập cũ từ lần khởi động sau") : I18n.tr("Đã tắt; lần khởi động sau đăng nhập bằng chữ vì máy không có màn đăng nhập nào khác"),
         outdated: I18n.tr("Có bản mới hơn đi kèm shell"),
         reverted: I18n.tr("Bản mới bị lỗi hai lần liền nên máy đã tự quay về bản trước")
     })[state]
 
-    function refresh(): void { reader.rerun(); }
+    readonly property string backgroundName: { const bg = LoginTheme.source(); return bg.src ? M.backgroundName(bg.name) : ""; }
+    property string shownConfig: ""
+    property string shownColors: ""
+    readonly property bool pending: status.look && S.pending(shownConfig, shownColors, Config.user, Theme.scheme, backgroundName)
+
+    function refresh(): void { reader.rerun(); lookConfig.reload(); lookColors.reload(); }
     function run(action: string): void {
         if (busy !== "") return;
         if (!helper) {
             messageOk = false;
-            message = I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1").arg(scripts + "/install.sh --groups loginmanager");
+            message = I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1").arg(scripts + "/install.sh --groups login");
             return;
         }
         busy = action;
@@ -53,8 +59,7 @@ Singleton {
         _root(["autologin", on ? M.sessionId(Quickshell.env("DESKTOP_SESSION")) : ""], () => _done(true, ""));
     }
     function _look(): void {
-        const bg = LoginTheme._bg();
-        const name = bg.src ? M.backgroundName(bg.name) : "";
+        const bg = LoginTheme.source(), name = backgroundName;
         const kb = (Config.get("niri.input", undefined) ?? {}).keyboard;
         const face = (Config.get("general.avatar", "") || Paths.home + "/.face").replace(/^~(?=\/)/, Paths.home);
         _next(["bash", scripts + "/login-look.sh", lookDir, Paths.configFile, Paths.colorsFile, name ? bg.src : "", name, face, Theme.fontFamily,
@@ -79,6 +84,8 @@ Singleton {
 
     Component.onCompleted: refresh()
     FileView { path: Quickshell.shellDir + "/login/VERSION"; printErrors: false; onLoaded: root.here = parseInt(text(), 10) || 0 }
+    FileView { id: lookConfig; path: S.LOOK_DIR + "/config.json"; printErrors: false; onLoaded: root.shownConfig = text(); onLoadFailed: root.shownConfig = "" }
+    FileView { id: lookColors; path: S.LOOK_DIR + "/colors.json"; printErrors: false; onLoaded: root.shownColors = text(); onLoadFailed: root.shownColors = "" }
     RerunProcess {
         id: reader
         command: ["sh", "-c", '[ -x "$1" ] && echo helper=1 && "$1" status', "sh", M.HELPER]

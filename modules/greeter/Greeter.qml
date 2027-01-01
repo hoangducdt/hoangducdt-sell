@@ -11,7 +11,7 @@ import "../osk"
 import "../../lib/greeter.js" as G
 import "../../lib/osk.js" as O
 import "../../lib/proc.js" as Proc
-import "../../sddm/hoangducdt/layout.js" as LL
+import "../../lib/login-layout.js" as LL
 
 Scope {
     id: root
@@ -240,7 +240,7 @@ Scope {
                 shown: root.shown
                 screenName: win.modelData.name
                 coverBottom: Osk.open && Osk.panelOutput === win.modelData.name ? Osk.panelHeight : 0
-                layoutOverride: G.layoutFor(LoginTheme.opts.layout ?? LL.fromLegacy(LoginTheme.opts), LL.SDDM_TYPES)
+                layoutOverride: G.layoutFor(LoginTheme.opts.layout ?? LL.fromLegacy(LoginTheme.opts), LL.GREETER_TYPES)
             }
         }
     }

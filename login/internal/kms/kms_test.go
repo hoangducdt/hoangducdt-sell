@@ -16,6 +16,7 @@ func TestSizesMatchTheKernel(t *testing.T) {
 		"drm_mode_fb_cmd":        {unsafe.Sizeof(framebuffer{}), 28},
 		"drm_mode_map_dumb":      {unsafe.Sizeof(dumbMap{}), 16},
 		"drm_mode_fb_dirty_cmd":  {unsafe.Sizeof(dirty{}), 24},
+		"drm_mode_cursor":        {unsafe.Sizeof(cursor{}), 28},
 	} {
 		if got[0] != got[1] {
 			t.Errorf("%s: %d bytes, the kernel wants %d", name, got[0], got[1])

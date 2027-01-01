@@ -309,16 +309,17 @@ static void mark_good(void) {
     unlink(KEEP "/failures");
 }
 
-static void remember_good(void) {
+static int from_rescue(void) {
     struct ucred who = { 0 };
     socklen_t size = sizeof who;
     char link[64], program[LINE];
-    if (peer < 0 || getsockopt(peer, SOL_SOCKET, SO_PEERCRED, &who, &size)) return;
+    if (peer < 0) return 0;
+    if (getsockopt(peer, SOL_SOCKET, SO_PEERCRED, &who, &size)) return 1;
     snprintf(link, sizeof link, "/proc/%d/exe", (int)who.pid);
     ssize_t n = readlink(link, program, sizeof program - 1);
-    if (n < 0) return;
+    if (n < 0) return 1;
     program[n] = 0;
-    if (!strstr(program, "sell-login-rescue")) mark_good();
+    return !!strstr(program, "sell-login-rescue");
 }
 
 static int lasts(pid_t child, int *status) {
@@ -517,16 +518,15 @@ static int sign_in(const char *service, const char *user, const char *session) {
     signal(SIGHUP, SIG_IGN);
     signal(SIGINT, SIG_IGN);
     activate(number, 0);
-    int by_itself = peer < 0;
-    if (child > 0) remember_good();
+    int rescued = from_rescue();
     say(child < 0 ? "failed" : "done", child < 0 ? "the session did not start" : pam_getenv(pam, "XDG_SESSION_ID"));
     if (peer >= 0) { shutdown(peer, SHUT_RDWR); dup2(tty, 0); peer = -1; }
     sd_notify(1, "READY=1");
     close(tty);
     int status = 0, over = 0;
-    if (child > 0 && by_itself) {
-        if (lasts(child, &status)) mark_good();
-        else over = 1;
+    if (child > 0) {
+        if (!lasts(child, &status)) over = 1;
+        else if (!rescued) mark_good();
     }
     while (child > 0 && !over && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
     if (status) fprintf(stderr, "sell-login-pam: the session ended with status %d\n", status);

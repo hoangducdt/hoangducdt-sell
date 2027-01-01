@@ -12,6 +12,8 @@ Sell's login manager on this computer (login/, docs/6.172-greeter.md).
   login-ctl.sh autologin <session>    (root) the person who asked (PKEXEC_UID) is signed in at start; "" turns it off
   login-ctl.sh previous               (root) back to the previous version
   login-ctl.sh failed                 (root, from sell-login-rescue.service) counts; two in a row bring the previous version back
+  login-ctl.sh tidy [now]             (root) the SDDM theme and settings earlier versions of the shell wrote, once a session
+      has lasted after a sign-in here; now: without waiting for that (uninstalling the shell)
   login-ctl.sh remove                 (root) everything, once it is off and not running
   login-ctl.sh status                 what is installed, as key=value
 SELL_LOGIN_ROOT, SELL_LOGIN_MAX_BYTES: tests only (pkexec and systemd drop them).
@@ -23,6 +25,7 @@ LIB=$R/usr/lib/hoangducdt
 LOOK=$R/var/lib/sell-login-look
 KEEP=$R/var/lib/sell-login-ctl
 CONF=$R/etc/sell-login.conf
+SDDM_AUTO=$R/etc/sddm.conf.d/zz-hoangducdt-autologin.conf
 UNITS=(sell-login.service sell-login-pam.socket sell-login-autologin.service)
 FILES=(sell-login sell-login-pam sell-login-rescue sell-greeter sell-safe safe.kdl greeter/app-greeter.qml greeter/greeter.kdl sessions/sell-safe.desktop
     VERSION OLDEST system/sysusers.conf system/polkit/50-sell-login.rules system/pam.d/sell-login system/units/sell-login.service)
@@ -31,7 +34,11 @@ SYS_UNITS=(sell-greeter.service sell-login-autologin.service sell-login-pam@.ser
 MAX_KIB=524288
 MAX_BYTES=${SELL_LOGIN_MAX_BYTES:-$((MAX_KIB * 1024))}
 die() { echo "login-ctl: $*" >&2; exit 1; }
-sys() { if [ -n "$R" ]; then echo "$*" >> "$R/calls"; else systemctl "$@"; fi; }
+sys() {
+    if [ -z "$R" ]; then systemctl "$@"; return; fi
+    echo "$*" >> "$R/calls"
+    ! grep -qxF -- "$*" "$R/fails" 2>/dev/null
+}
 number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-9]{1,9}$ ]] && echo "$((10#$n))" || echo 0; }
 good_version() {
     local f
@@ -46,7 +53,42 @@ only_known() {
         [ -n "$ok" ] && [ -f "$f" ] && ! [ -L "$f" ] || { echo "unexpected ${dir##*/}/${f##*/}"; return 1; }
     done
 }
-is_on() { [ "$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||')" = sell-login.service ]; }
+is_on() { [ "$(front_manager)" = sell-login.service ]; }
+
+front_manager() { readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||' || true; }
+is_manager() { [[ "$1" =~ ^[A-Za-z0-9@._-]+\.service$ ]] && [ "$1" != sell-login.service ] && { [ -f "$R/etc/systemd/system/$1" ] || [ -f "$R/usr/lib/systemd/system/$1" ]; }; }
+default_target() { if [ -n "$R" ]; then cat -- "$R/default-target" 2>/dev/null || echo graphical.target; else systemctl get-default; fi; }
+written_by_sell() {
+    local first=""
+    [ -f "$1" ] && ! [ -L "$1" ] || return 1
+    IFS= read -r first < "$1" || true
+    [[ "$first" == "# Written by Hoàng Đức Sell"* || "$first" == "# hoangducdt: automatic login"* ]]
+}
+carry_autologin() {
+    local user session
+    [ ! -e "$CONF" ] && written_by_sell "$SDDM_AUTO" || return 0
+    user=$(sed -n 's/^User=//p' "$SDDM_AUTO" | head -n1)
+    session=$(sed -n 's/^Session=//p' "$SDDM_AUTO" | head -n1); session=${session%.desktop}
+    if [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && [ "$(id -u -- "$user" 2>/dev/null || echo 0)" -ge 1000 ] && good_session "$session"; then
+        write_autologin "$user" "$session"
+    else
+        echo "login-ctl: the automatic sign-in of SDDM was not carried over (session: $session)" >&2
+    fi
+}
+good_session() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] && { [ -f "$R/usr/share/wayland-sessions/$1.desktop" ] || [ -f "$LIB/login/sessions/$1.desktop" ]; }; }
+write_autologin() {
+    printf 'AutoLoginUser=%s\nAutoLoginSession=%s\n' "$1" "$2" > "$CONF.new"
+    chmod 644 -- "$CONF.new"
+    mv -f -- "$CONF.new" "$CONF"
+}
+tidy_sddm() {
+    local f
+    for f in "$R/etc/sddm.conf.d/hoangducdt.conf" "$SDDM_AUTO" "$R/etc/xdg/weston/weston.ini"; do
+        if written_by_sell "$f"; then rm -f -- "$f"; fi
+    done
+    if [ -e "$R/etc/sddm.conf.d/hoangducdt.conf" ]; then return 0; fi
+    rm -rf -- "$R/usr/share/sddm/themes/hoangducdt"
+}
 
 # shellcheck disable=SC2016
 ARCHIVE_REGULAR='cd -- "$1" && find . -mindepth 1 \( -type f -o -type d \) -printf "%P\0" | tar --null --no-recursion -T - -cf -'
@@ -119,7 +161,7 @@ go_back() {
     sys "$then" --no-block sell-login.service
 }
 
-case "${1:-}" in install | look | on | off | autologin | previous | failed | remove) alone ;; esac
+case "${1:-}" in install | look | on | off | autologin | previous | failed | tidy | remove) alone ;; esac
 case "${1:-}" in
 install)
     take "${2:?stage}" "$LIB/login.new"
@@ -194,15 +236,26 @@ on)
     for c in niri qs; do [ -n "$R" ] || command -v "$c" >/dev/null || die "$c is missing"; done
     [ -f "$R/etc/pam.d/system-login" ] || die "/etc/pam.d/system-login is missing: this is not an Arch-based system"
     install -d -m700 -- "$KEEP"
-    old=$(readlink -- "$R/etc/systemd/system/display-manager.service" 2>/dev/null | sed 's|.*/||' || true)
-    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.service$ ]] && [ "$old" != sell-login.service ]; then echo "$old" > "$KEEP/replaced"; fi
-    sys enable --force "${UNITS[@]}"
-    if [ -z "$R" ] && [ "$(systemctl get-default)" != graphical.target ]; then systemctl get-default > "$KEEP/target"; systemctl set-default graphical.target; fi
+    old=$(front_manager) target=$(default_target)
+    undo() {
+        sys disable "${UNITS[@]}" || true
+        if is_manager "$old"; then sys enable --force "$old" || true; fi
+        if [[ "$target" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$target" || true; fi
+        die "could not turn it on; the sign-in screen from before stays"
+    }
+    if [ "$old" != sell-login.service ]; then
+        sys enable --force "${UNITS[@]}" || undo
+        if [ "$target" != graphical.target ]; then sys set-default graphical.target || undo; echo "$target" > "$KEEP/target"; fi
+        if is_manager "$old"; then echo "$old" > "$KEEP/replaced"; fi
+    else
+        sys enable --force "${UNITS[@]}"
+    fi
+    carry_autologin
     ;;
 off)
     sys disable "${UNITS[@]}"
     old=$(cat -- "$KEEP/replaced" 2>/dev/null || true)
-    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.service$ ]] && { [ -f "$R/etc/systemd/system/$old" ] || [ -f "$R/usr/lib/systemd/system/$old" ]; }; then
+    if is_manager "$old"; then
         sys enable --force "$old"
     else
         sys enable getty@tty1.service
@@ -215,17 +268,22 @@ off)
 autologin)
     session=${2-}
     if [ -z "$session" ]; then rm -f -- "$CONF"; exit 0; fi
-    [[ "$session" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$ ]] || die "bad session: $session"
-    [ -f "$R/usr/share/wayland-sessions/$session.desktop" ] || [ -f "$LIB/login/sessions/$session.desktop" ] || die "no such session: $session"
+    good_session "$session" || die "no such session: $session"
     uid=${PKEXEC_UID:-}
     [[ "$uid" =~ ^[0-9]+$ ]] && [ "$uid" -ge 1000 ] || die "only for a person's own account (run through pkexec)"
     user=$(getent passwd "$uid" | cut -d: -f1)
     [[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "no such user: $uid"
-    printf 'AutoLoginUser=%s\nAutoLoginSession=%s\n' "$user" "$session" > "$CONF.new"
-    chmod 644 -- "$CONF.new"
-    mv -f -- "$CONF.new" "$CONF"
+    write_autologin "$user" "$session"
     ;;
 previous) go_back try-restart ;;
+tidy)
+    if [ "${2-}" = now ]; then
+        tidy_sddm
+        [ -d "$LIB/login" ] || rm -rf -- "$KEEP"
+    elif is_on && [ -e "$KEEP/good" ] && { [ -n "$R" ] || systemctl -q is-active sell-login.service; }; then
+        tidy_sddm
+    fi
+    ;;
 failed)
     install -d -m700 -- "$KEEP"
     n=$(($(number "$KEEP/failures") + 1))
@@ -247,6 +305,7 @@ status)
     echo "previous=$(number "$LIB/login-previous/VERSION")"
     echo "broken=$(number "$LIB/login-broken/VERSION")"
     if is_on; then echo on=1; else echo on=0; fi
+    if is_manager "$(front_manager)"; then echo other=1; else echo other=0; fi
     if [ -f "$LOOK/config.json" ]; then echo look=1; else echo look=0; fi
     if [ -f "$CONF" ]; then echo "autologin=$(sed -n 's/^AutoLoginUser=//p' "$CONF" | head -n1)"; fi
     if [ -z "$R" ] && systemctl -q is-active sell-login.service; then echo running=1; else echo running=0; fi

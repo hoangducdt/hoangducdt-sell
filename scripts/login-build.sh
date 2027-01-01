@@ -21,8 +21,7 @@ for p in sell-login sell-login-rescue; do
     go_build_safe "$repo/login" "$cache" "$(realpath -- "$out")/$p" "./cmd/$p" "$err" || fail "build failed: $(tail -n 5 "$err" | tr '\n' ' ')" 5
 done
 cp -R -- "$repo"/login/system "$repo"/login/{VERSION,OLDEST} "$repo"/login/sessions/{sell-safe,safe.kdl} "$repo/login/greeter/sell-greeter" "$out/"
-mkdir -p -- "$out/sessions" "$out/greeter/sddm"
+mkdir -p -- "$out/sessions" "$out/greeter"
 cp -- "$repo/login/sessions/sell-safe.desktop" "$out/sessions/"
 cp -R -- "$repo"/{app-greeter.qml,assets,components,config,lib,modules,services,theme} "$repo/login/greeter/greeter.kdl" "$out/greeter/"
-cp -R -- "$repo/sddm/hoangducdt" "$out/greeter/sddm/"
 echo ok

@@ -159,6 +159,72 @@ test("off never leaves the computer without a way to sign in: a text one when th
     }
 });
 
+test("on that fails half-way gives the link and the start target back", t => {
+    for (const fails of ["enable --force sell-login.service sell-login-pam.socket sell-login-autologin.service", "set-default graphical.target"]) {
+        const s = sandbox(t);
+        s.ok("install", s.stage(1));
+        fs.mkdirSync(path.join(s.R, "usr/lib/systemd/system"), { recursive: true });
+        fs.writeFileSync(path.join(s.R, "usr/lib/systemd/system/sddm.service"), "");
+        fs.symlinkSync("/usr/lib/systemd/system/sddm.service", path.join(s.R, "etc/systemd/system/display-manager.service"));
+        fs.writeFileSync(path.join(s.R, "default-target"), "multi-user.target\n");
+        fs.writeFileSync(path.join(s.R, "fails"), fails + "\n");
+        const r = s.ctl(["on"]);
+        assert.notEqual(r.status, 0, fails);
+        assert.match(r.stderr, /the sign-in screen from before stays/);
+        assert.match(s.calls(), /disable sell-login\.service [^\n]*\nenable --force sddm\.service\nset-default multi-user\.target\n$/);
+        assert.ok(!fs.existsSync(path.join(s.keep, "replaced")) && !fs.existsSync(path.join(s.keep, "target")));
+    }
+});
+
+const oldMachine = (s, session, mark = "# hoangducdt: automatic login (Settings)") => {
+    for (const d of ["etc/sddm.conf.d", "etc/xdg/weston", "usr/share/sddm/themes/hoangducdt", "usr/share/sddm/themes/mine"]) fs.mkdirSync(path.join(s.R, d), { recursive: true });
+    const put = (f, text) => fs.writeFileSync(path.join(s.R, f), text);
+    put("etc/sddm.conf.d/hoangducdt.conf", "# Written by Hoàng Đức Sell (Settings → Login).\n[Theme]\nCurrent=hoangducdt\n");
+    put("etc/sddm.conf.d/zz-hoangducdt-autologin.conf", `${mark}\n[Autologin]\nUser=${os.userInfo().username}\nSession=${session}\nRelogin=false\n`);
+    put("etc/sddm.conf.d/zz-hoangducdt-wayland.conf", "[General]\nDisplayServer=wayland\n");
+    put("etc/xdg/weston/weston.ini", "[keyboard]\nmine=1\n");
+    put("usr/share/sddm/themes/hoangducdt/Main.qml", "");
+};
+const personal = os.userInfo().uid >= 1000;
+
+test("on carries the automatic sign-in of SDDM over, only what Sell wrote and a session that is here", { skip: !personal && "needs a person's account" }, t => {
+    const after = (session, mark) => {
+        const s = sandbox(t);
+        oldMachine(s, session, mark);
+        s.ok("install", s.stage(1));
+        const r = s.ctl(["on"]);
+        assert.equal(r.status, 0, r.stderr);
+        const f = path.join(s.R, "etc/sell-login.conf");
+        return [fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "", r.stderr];
+    };
+    assert.equal(after("niri.desktop")[0], `AutoLoginUser=${os.userInfo().username}\nAutoLoginSession=niri\n`);
+    const x11 = after("plasmax11.desktop");
+    assert.equal(x11[0], "");
+    assert.match(x11[1], /not carried over/);
+    assert.deepEqual(after("niri.desktop", "# mine"), ["", ""]);
+});
+
+test("tidy: what Sell wrote for SDDM goes only after a session has lasted here, other files stay", t => {
+    const s = sandbox(t), at = f => path.join(s.R, f), theme = at("usr/share/sddm/themes/hoangducdt"), conf = at("etc/sddm.conf.d/hoangducdt.conf");
+    oldMachine(s, "niri.desktop");
+    s.ok("install", s.stage(1));
+    s.ok("tidy");
+    assert.ok(fs.existsSync(theme) && fs.existsSync(conf), "not turned on");
+    fs.symlinkSync("/etc/systemd/system/sell-login.service", at("etc/systemd/system/display-manager.service"));
+    s.ok("tidy");
+    assert.ok(fs.existsSync(theme) && fs.existsSync(conf), "nobody has signed in yet");
+    s.good();
+    s.ok("tidy");
+    assert.ok(!fs.existsSync(theme) && !fs.existsSync(conf));
+    assert.deepEqual(fs.readdirSync(at("etc/sddm.conf.d")), ["zz-hoangducdt-wayland.conf"]);
+    assert.ok(fs.existsSync(at("etc/xdg/weston/weston.ini")) && fs.existsSync(at("usr/share/sddm/themes/mine")));
+    const own = sandbox(t);
+    oldMachine(own, "niri.desktop");
+    fs.writeFileSync(path.join(own.R, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
+    own.ok("tidy", "now");
+    assert.ok(fs.existsSync(path.join(own.R, "usr/share/sddm/themes/hoangducdt")), "a configuration somebody else wrote still points to the theme");
+});
+
 const look = (s, files) => {
     const d = path.join(s.d, "login-look");
     fs.rmSync(d, { recursive: true, force: true });

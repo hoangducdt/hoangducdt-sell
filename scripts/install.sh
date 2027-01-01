@@ -13,7 +13,7 @@ Cài Hoàng Đức Sell (qs -c hoangducdt) trên CachyOS / Arch:
 
   install.sh [--yes] [--groups a,b|all|none] [--link-only] [--no-services] [--dry-run] [--progress]
   install.sh --uninstall          bỏ symlink, mọi include "sell-*.kdl", các dòng đã thêm vào
-                                  kitty/gtk/fish (không gỡ gói; SDDM/Plymouth: lệnh in ra cuối)
+                                  kitty/gtk/fish (không gỡ gói; Plymouth: lệnh in ra cuối)
   install.sh --list required|groups|system|<nhóm>   (system: tệp hệ thống bộ cài này ghi)
 --progress: thêm dòng "@progress <bước> <tổng> <mô tả>" cho bộ cài đồ hoạ (hoangducdt-dot).
 EOF
@@ -52,18 +52,18 @@ groups() {
 group_pkgs() { local g="$1"; [ "$g" = gdrive ] && g=onedrive; awk -v g="$g" '/^## /{ line=substr($0,4); split(line,a,"|"); n=a[1]; gsub(/^[ \t]+|[ \t]+$/,"",n); next } /^#/ || /^[ \t]*$/ { next } n==g { sub(/#.*/,""); print $1 }' "$repo/packages/optional.txt" | if [ "$g" = onedrive ]; then no_go_if sell-drive:onedrive-build.sh; else cat; fi; }
 
 SYSROOT="${SELL_SYSROOT:-}"
-HELPERS=("scripts/sddm-install.sh:$SYSROOT/usr/lib/hoangducdt/sddm-install:755"
-    "scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
+[ -z "$SYSROOT" ] || export SELL_LOGIN_ROOT="$SYSROOT"
+HELPERS=("scripts/plymouth-video.sh:$SYSROOT/usr/lib/hoangducdt/plymouth-video:755"
     "scripts/nm-dns.sh:$SYSROOT/usr/lib/hoangducdt/nm-dns:755"
     "scripts/lan-name.sh:$SYSROOT/usr/lib/hoangducdt/lan-name:755"
     "scripts/firewall.sh:$SYSROOT/usr/lib/hoangducdt/firewall:755"
-    "scripts/autologin.sh:$SYSROOT/usr/lib/hoangducdt/autologin:755"
     "scripts/lid.sh:$SYSROOT/usr/lib/hoangducdt/lid:755"
     "scripts/drives.sh:$SYSROOT/usr/lib/hoangducdt/drives:755"
     "scripts/docker-dir.sh:$SYSROOT/usr/lib/hoangducdt/docker-dir:755"
     "scripts/printers.sh:$SYSROOT/usr/lib/hoangducdt/printers:755"
     "scripts/login-ctl.sh:$SYSROOT/usr/lib/hoangducdt/login-ctl:755"
     "packages/polkit/org.hoangducdt.sell.policy:$SYSROOT/usr/share/polkit-1/actions/org.hoangducdt.sell.policy:644")
+RETIRED=("$SYSROOT/usr/lib/hoangducdt/sddm-install" "$SYSROOT/usr/lib/hoangducdt/autologin")
 LEDRULE_SRC="packages/udev/90-hoangducdt-kbd-leds.rules" LEDRULE="$SYSROOT/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 FOX_SRC="${XDG_DATA_HOME:-$HOME/.local/share}/hoangducdt/get/extension.xpi" FOX_APP="$SYSROOT/usr/lib/firefox/browser"
 FOX_XPI="$FOX_APP/extensions/sell-get@hoangducdt.github.io.xpi"
@@ -156,9 +156,9 @@ if [ "$MODE" = uninstall ]; then
     sys="${SELL_SYSROOT:-}"
     dockerdir="$(sed -n 's|^What=\(.*\)/docker$|\1|p' "$sys/etc/systemd/system/var-lib-docker.mount" 2>/dev/null)" || true
     [ -z "$dockerdir" ] || say "$(t "Dữ liệu Docker vẫn ở %1, gắn bằng /etc/systemd/system/var-lib-docker.mount: giữ nguyên để Docker chạy tiếp" "$dockerdir")"
-    if [ -x "$sys/usr/lib/hoangducdt/sddm-install" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
+    if [ -x "$sys/usr/lib/hoangducdt/login-ctl" ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -e "$sys/etc/sddm.conf.d/zz-hoangducdt-autologin.conf" ] || [ -d "$sys/usr/share/sddm/themes/hoangducdt" ]; } \
         && ask "$(t "Trả màn hình đăng nhập về như trước khi dùng theme của shell? (cần sudo)")"; then
-        run sudo "$sys/usr/lib/hoangducdt/sddm-install" restore || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
+        run sudo "$sys/usr/lib/hoangducdt/login-ctl" tidy now || echo "$(t "Cảnh báo: không trả lại được màn hình đăng nhập")" >&2
     fi
     if [ -d "$sys/usr/lib/hoangducdt/login" ] && [ -x "$sys/usr/lib/hoangducdt/login-ctl" ]; then
         if [ "$(basename -- "$(readlink "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)" 2>/dev/null)" = sell-login.service ] || ! run sudo "$sys/usr/lib/hoangducdt/login-ctl" remove; then
@@ -167,7 +167,7 @@ if [ "$MODE" = uninstall ]; then
         fi
     fi
     left=()
-    for h in autologin:etc/sddm.conf.d/zz-hoangducdt-autologin.conf lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
+    for h in lid:etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf \
         nm-dns:etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf lan-name:etc/systemd/network/10-lan.link; do
         if [ -x "$sys/usr/lib/hoangducdt/${h%%:*}" ] && [ -e "$sys/${h#*:}" ]; then left+=("$h"); fi
     done
@@ -178,7 +178,7 @@ if [ "$MODE" = uninstall ]; then
             for h in "${left[@]}"; do say "$(t "Vẫn còn hiệu lực: /%1" "${h#*:}")"; done
         fi
     fi
-    helpers=("$sys/usr/lib/hoangducdt/sddm-install" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/autologin" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
+    helpers=("${RETIRED[@]}" "$sys/usr/lib/hoangducdt/plymouth-video" "$sys/usr/lib/hoangducdt/nm-dns" "$sys/usr/lib/hoangducdt/lan-name" "$sys/usr/lib/hoangducdt/firewall" "$sys/usr/lib/hoangducdt/lid" "$sys/usr/lib/hoangducdt/drives" "$sys/usr/lib/hoangducdt/printers" "$sys/usr/share/polkit-1/actions/org.hoangducdt.sell.policy")
     [ -n "${loginctl_left:-}" ] || helpers+=("$sys/usr/lib/hoangducdt/login-ctl")
     [ -n "$dockerdir" ] || helpers+=("$sys/usr/lib/hoangducdt/docker-dir")
     if [ -e "$LEDRULE" ]; then
@@ -235,7 +235,10 @@ if [ "$LINK_ONLY" = 0 ]; then case "$(bash "$repo/scripts/cpu-power.sh" status 2
 FOX_DO=0
 if [ -d "$FOX_APP" ]; then FOX_DO=1; total=$((total + 1)); fi
 HELPERS_DO=0
-if [[ " ${chosen[*]} " == *" login "* || " ${chosen[*]} " == *" loginmanager "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
+LOGIN_DO=""
+if [[ " ${chosen[*]} " == *" login "* ]]; then LOGIN_DO=new; total=$((total + 1))
+elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$repo/scripts/login-setup.sh" --check 2>/dev/null)" = stale ]; then LOGIN_DO=--update; total=$((total + 1)); fi
 OD_DO=0 OD_ON=()
 for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi
@@ -297,8 +300,23 @@ if [ "$HELPERS_DO" = 1 ]; then
         IFS=: read -r src dst mode <<< "$h"
         run sudo install -Dm"$mode" "$repo/$src" "$dst" || HELPER_FAIL+=("$dst")
     done
+    for h in "${RETIRED[@]}"; do [ ! -e "$h" ] || run sudo rm -f -- "$h"; done
     if [ -f "$SYSROOT/etc/systemd/system/var-lib-docker.mount" ]; then
         run sudo "$SYSROOT/usr/lib/hoangducdt/docker-dir" refresh || HELPER_FAIL+=("$SYSROOT/etc/systemd/system/docker.service.d")
+    fi
+fi
+
+LOGIN_FAIL=""
+if [ -n "$LOGIN_DO" ]; then
+    progress "$(t "Màn đăng nhập của Sell: biên dịch và cài")"
+    login_args=(); [ "$LOGIN_DO" = new ] || login_args=("$LOGIN_DO")
+    if [ ${#HELPER_FAIL[@]} -gt 0 ]; then LOGIN_FAIL="$(t "chưa cài được trợ giúp hệ thống")"
+    elif [ "$DRY" = 1 ]; then run bash "$repo/scripts/login-setup.sh" "${login_args[@]}"
+    else
+        login_err="$(mktemp)"
+        if ! bash "$repo/scripts/login-setup.sh" "${login_args[@]}" 2> "$login_err"; then LOGIN_FAIL="$(tail -n 1 "$login_err")"; LOGIN_FAIL="${LOGIN_FAIL:-login-setup}"; fi
+        cat -- "$login_err" >&2
+        rm -f -- "$login_err"
     fi
 fi
 
@@ -442,6 +460,7 @@ rc=0
 if [ ${#REQ_MISSING[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được: %1 — cài tay rồi chạy lại install.sh" "${REQ_MISSING[*]}")" >&2; rc=1; fi
 if [ -n "${NIRI_WARN:-}" ]; then echo; echo "!! $(t "Shell chưa tự chạy cùng niri: %1" "$NIRI_WARN")" >&2; rc=1; fi
 if [ ${#HELPER_FAIL[@]} -gt 0 ]; then echo; echo "!! $(t "Chưa cài được trợ giúp hệ thống (màn đăng nhập / khởi động): %1 — chạy lại install.sh" "${HELPER_FAIL[*]}")" >&2; rc=1; fi
+if [ -n "$LOGIN_FAIL" ]; then echo; echo "!! $(t "Chưa đổi sang màn đăng nhập của Sell, máy giữ màn đăng nhập đang dùng: %1 — chạy lại: %2" "$LOGIN_FAIL" "scripts/install.sh --groups login")" >&2; rc=1; fi
 if [ -n "$POWER_FAIL" ]; then echo; echo "!! $(t "Chưa cài được dịch vụ đo công suất CPU: chạy lại install.sh")" >&2; rc=1; fi
 if [ -n "$LED_FAIL" ]; then echo; echo "!! $(t "Chưa cài được quy tắc udev đèn bàn phím: %1 — chạy lại install.sh" "$LED_FAIL")" >&2; rc=1; fi
 if [ -n "$FOX_FAIL" ]; then echo; echo "!! $(t "Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại install.sh" "$FOX_FAIL")" >&2; rc=1; fi

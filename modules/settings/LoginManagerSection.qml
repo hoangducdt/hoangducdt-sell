@@ -10,17 +10,17 @@ ColumnLayout {
     spacing: Theme.spacing.small
     readonly property var labels: ({
         install: LoginManager.state === "absent" ? I18n.tr("Biên dịch và cài") : I18n.tr("Cài bản mới"),
-        look: I18n.tr("Đưa giao diện lên"),
+        look: I18n.tr("Áp dụng"),
         previous: I18n.tr("Về bản trước"),
         on: I18n.tr("Bật"), off: I18n.tr("Tắt"), remove: I18n.tr("Gỡ")
     })
     readonly property var icons: ({ install: "download", look: "palette", previous: "history", on: "power", off: "power_off", remove: "delete" })
     onVisibleChanged: if (visible) LoginManager.refresh()
 
-    SectionTitle { text: "Trình đăng nhập của Sell (thử nghiệm)" }
+    SectionTitle { text: "Màn đăng nhập" }
     StyledText {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-        text: I18n.tr("Thay cho SDDM: màn chào giống màn khoá, chuyển người dùng không cần đăng xuất, có màn cứu hộ khi hỏng. Biên dịch trên máy (cần go, gcc, jq). Cài xong chưa đổi gì cho tới khi bấm Bật.")
+        text: I18n.tr("Giống màn khoá, chuyển người dùng không cần đăng xuất, có màn cứu hộ khi hỏng. Biên dịch trên máy (cần go, gcc, jq).") + "\n" + I18n.tr("Màn khoá dùng chung bố cục này (áp dụng ngay); màn đăng nhập đổi khi bấm Áp dụng (cần xác thực).")
     }
     SettingRow {
         icon: "login"; title: LoginManager.stateText
@@ -36,6 +36,11 @@ ColumnLayout {
                 onConfirmed: LoginManager.run(modelData)
             }
         }
+    }
+    StyledText {
+        visible: LoginManager.pending && LoginManager.busy === ""
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
+        text: I18n.tr("Có thay đổi chưa đưa lên màn đăng nhập (màn khoá đã đổi) — bấm Áp dụng")
     }
     SettingRow {
         visible: LoginManager.status.version > 0
