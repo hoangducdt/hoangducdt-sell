@@ -158,7 +158,7 @@ func TestSeveralPartsMakeTheSameFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, filepath.Join(dir, "tep.bin"), o.data)
-	if len(o.asked) != 4 || len(left(t, dir)) != 1 {
+	if len(o.asked) < 4 || len(left(t, dir)) != 1 {
 		t.Fatalf("asked %v, left %v", o.asked, left(t, dir))
 	}
 }

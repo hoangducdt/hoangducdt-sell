@@ -27,8 +27,11 @@ func TestCookiesFollowARedirectOnlyWhereTheBrowserWouldSendThem(t *testing.T) {
 	}))
 	defer s.Close()
 	client := NewClient()
-	client.Transport.(*http.Transport).DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+	dial := func(ctx context.Context, network, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, s.Listener.Addr().String())
+	}
+	for _, tr := range []http.RoundTripper{client.Transport.(*lanes).one, client.Transport.(*lanes).many} {
+		tr.(*http.Transport).DialContext = dial
 	}
 	all := "own=1; shared=2"
 	ownCookies := "=www.example.com\t/private\t\troom=5\n=www.example.com\t/\t1\tsafe=4\n=www.example.com\t/\t\town=1\nexample.com\t/\t\tshared=2"

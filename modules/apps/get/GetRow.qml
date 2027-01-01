@@ -11,6 +11,10 @@ StyledRect {
 
     property var job: ({})
     property bool chosen: false
+    property bool opened: false
+    property var detail: null
+    property string look: "map"
+    signal styled(string look)
     signal asked(string what)
     signal picked()
     readonly property real part: D.part(job)
@@ -35,10 +39,10 @@ StyledRect {
         if (j.state === "waiting") return I18n.tr("Mất kết nối, tự thử lại sau ít phút") + "  ·  " + amount;
         if (j.state === "failed") return I18n.tr(D.troubleText(j.trouble));
         const left = D.clock(D.secondsLeft(j));
-        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "") + peers;
+        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "") + (j.lines > 0 ? "  ·  " + I18n.tr("%1 kết nối").arg(j.lines) : "") + peers;
     }
 
-    MouseArea { anchors.fill: parent; onClicked: root.picked(); onDoubleClicked: if (root.done) root.asked("open") }
+    MouseArea { anchors.fill: parent; cursorShape: D.splits(root.job) ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.picked(); onDoubleClicked: if (root.done) root.asked("open") }
     ColumnLayout {
         id: body
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.padding.large; rightMargin: Theme.padding.normal }
@@ -69,7 +73,7 @@ StyledRect {
             }
         }
         Rectangle {
-            visible: !root.done
+            visible: !root.done && !(root.opened && root.look !== "bars")
             Layout.fillWidth: true
             implicitHeight: 4
             radius: 2
@@ -81,6 +85,13 @@ StyledRect {
                 opacity: root.job.size > 0 ? 1 : 0.35
                 color: root.bad ? Theme.colors.m3error : root.live ? Theme.colors.m3primary : Theme.colors.m3outline
             }
+        }
+        Loader {
+            active: root.opened
+            visible: active
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.padding.small
+            sourceComponent: GetParts { job: root.job; detail: root.detail; look: root.look; onStyled: l => root.styled(l) }
         }
     }
 }

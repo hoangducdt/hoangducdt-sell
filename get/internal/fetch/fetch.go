@@ -42,6 +42,7 @@ type Trouble struct {
 	Code   string
 	Detail string
 	again  bool
+	full   bool
 	after  time.Duration
 }
 
@@ -220,7 +221,7 @@ type Tuning struct {
 
 func (t Tuning) filled() Tuning {
 	if t.Parts < 1 {
-		t.Parts = 4
+		t.Parts = 8
 	}
 	if t.SmallPart <= 0 {
 		t.SmallPart = 4 << 20
@@ -245,6 +246,9 @@ type Task struct {
 	bucket *Bucket
 	tune   Tuning
 	moved  func()
+	busy   map[int]*meter
+	alive  int
+	gained bool
 }
 
 func NewTask(f File, client *http.Client, bucket *Bucket, tune Tuning, changed func()) *Task {
@@ -353,14 +357,7 @@ func (f File) Drop() {
 
 func NewClient() *http.Client { return ProxyClient("") }
 func ProxyClient(proxy string) *http.Client {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	if proxy != "" {
-		u, _ := url.Parse(proxy)
-		tr.Proxy = http.ProxyURL(u)
-	}
-	tr.DisableCompression = true
-	tr.ResponseHeaderTimeout = 45 * time.Second
-	tr.MaxIdleConnsPerHost = 8
+	tr := newLanes(proxy)
 	return &http.Client{Transport: tr, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
 			return errors.New("too many redirects")
@@ -392,6 +389,9 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 	}
 	if FTP(link) {
 		return ftpResponse(ctx, link, f.Proxy, from, to)
+	}
+	if t.tune.Parts > 1 {
+		ctx = apart(ctx)
 	}
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
@@ -444,6 +444,7 @@ func judge(res *http.Response) *Trouble {
 		return fault(Gone, res.Status)
 	case c == 408 || c == 425 || c == 429 || c >= 500:
 		p := passing(res.Status)
+		p.full = true
 		if n, err := strconv.Atoi(res.Header.Get("Retry-After")); err == nil && n > 0 {
 			p.after = time.Duration(min(n, 120)) * time.Second
 		}
@@ -487,15 +488,20 @@ func (t *Task) Run(ctx context.Context) error {
 			out.Close()
 		}
 	}()
-	n := len(t.File().Parts)
+	n := t.lines()
 	errs := make(chan error, n)
-	for i := range n {
+	t.mu.Lock()
+	t.busy, t.alive = map[int]*meter{}, n
+	t.gained = false
+	t.mu.Unlock()
+	for w := range n {
 		var res *http.Response
-		if i == 0 {
+		if w == 0 {
 			res = first
 		}
+		i := t.take(res != nil)
 		go func() {
-			err := t.part(ctx, i, res)
+			err := t.work(ctx, i, res)
 			if err != nil {
 				cancel()
 			}
@@ -512,6 +518,121 @@ func (t *Task) Run(ctx context.Context) error {
 		return worst
 	}
 	return t.finish(ctx)
+}
+
+func (t *Task) lines() int {
+	f := t.File()
+	if !f.Ranged || !proven(f) || FTP(f.URL) {
+		return 1
+	}
+	return t.tune.Parts
+}
+
+func (t *Task) work(ctx context.Context, i int, res *http.Response) error {
+	turned := 0
+	for i >= 0 {
+		err := t.part(ctx, i, res)
+		res = nil
+		t.mu.Lock()
+		delete(t.busy, i)
+		if err != nil {
+			leave := t.alive > 1 && ctx.Err() == nil && refused(err)
+			if leave {
+				t.alive--
+			}
+			early := !leave && t.gained && turned < 3 && denied(err)
+			if early {
+				t.start(i, false)
+				t.busy[i].waits = true
+			}
+			t.mu.Unlock()
+			if early && sleep(ctx, t.tune.Backoff<<turned) == nil {
+				turned++
+				continue
+			}
+			if leave {
+				return nil
+			}
+			return err
+		}
+		turned = 0
+		if i = t.next(); i < 0 {
+			t.alive--
+		}
+		t.mu.Unlock()
+	}
+	return nil
+}
+
+func (t *Task) Lines() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return len(t.busy)
+}
+
+func denied(err error) bool {
+	var tr *Trouble
+	return errors.As(err, &tr) && tr.Code == Denied
+}
+
+func refused(err error) bool {
+	var tr *Trouble
+	return errors.As(err, &tr) && slices.Contains([]string{Denied, Gone, Status, Network}, tr.Code)
+}
+
+func (t *Task) take(first bool) int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if first {
+		t.start(0, false)
+		return 0
+	}
+	i := t.next()
+	if i < 0 {
+		t.alive--
+	}
+	return i
+}
+
+func (t *Task) start(i int, split bool) {
+	now := time.Now()
+	t.busy[i] = &meter{began: now, mark: now, split: split}
+}
+
+func (t *Task) waits(i int, on bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if m := t.busy[i]; m != nil {
+		m.waits, m.rate, m.bytes, m.mark = on, 0, 0, time.Now()
+	}
+}
+
+func (t *Task) next() int {
+	widest, room := -1, 2*max(t.tune.SmallPart, piece)-1
+	for i, p := range t.f.Parts {
+		if t.busy[i] == nil && (p.To < 0 || p.At < p.To) {
+			t.start(i, false)
+			return i
+		}
+		if t.busy[i] != nil && p.To-p.At > room {
+			widest, room = i, p.To-p.At
+		}
+	}
+	if widest < 0 {
+		return -1
+	}
+	p := t.f.Parts[widest]
+	half := p.At + (p.To-p.At)/2
+	t.f.Parts = append(t.f.Parts, Part{From: half, To: p.To, At: half})
+	t.f.Parts[widest].To = half
+	t.start(len(t.f.Parts)-1, true)
+	return len(t.f.Parts) - 1
+}
+
+func (t *Task) end(i int) int64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.f.Parts[i].To
 }
 
 func (t *Task) begin(ctx context.Context) (*http.Response, error) {
@@ -665,7 +786,7 @@ func (t *Task) persist(ctx context.Context, try func() (progress bool, err error
 		if progress {
 			fails = 0
 		}
-		if fails++; fails >= t.tune.Tries {
+		if fails++; fails >= t.tune.Tries || tr.full && fails > 1 && t.helped() {
 			return err
 		}
 		if err := sleep(ctx, max(tr.after, t.tune.Backoff<<min(fails-1, 5))); err != nil {
@@ -674,8 +795,20 @@ func (t *Task) persist(ctx context.Context, try func() (progress bool, err error
 	}
 }
 
+func (t *Task) helped() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.alive > 1
+}
+
 func (t *Task) part(ctx context.Context, i int, res *http.Response) error {
-	return t.persist(ctx, func() (bool, error) {
+	return t.persist(ctx, func() (moved bool, err error) {
+		t.waits(i, false)
+		defer func() {
+			if err != nil {
+				t.waits(i, true)
+			}
+		}()
 		t.mu.Lock()
 		p, ranged := t.f.Parts[i], t.f.Ranged
 		t.mu.Unlock()
@@ -722,7 +855,10 @@ func (t *Task) again(ctx context.Context, i int) (bool, error) {
 	return false, err
 }
 
-const overlap = 64 << 10
+const (
+	overlap = 64 << 10
+	piece   = 64 << 10
+)
 
 func (t *Task) resume(ctx context.Context, i int, p Part) (bool, error) {
 	f := t.File()
@@ -784,9 +920,13 @@ func (t *Task) drain(ctx context.Context, i int, res *http.Response, back int64)
 	p := t.f.Parts[i]
 	t.mu.Unlock()
 	at := p.At - back
-	buf, old := make([]byte, 64<<10), make([]byte, 64<<10)
+	buf, old := make([]byte, piece), make([]byte, piece)
 	progress := false
-	for p.To < 0 || at < p.To {
+	for {
+		p.To = t.end(i)
+		if p.To >= 0 && at >= p.To {
+			break
+		}
 		want := len(buf)
 		if back > 0 {
 			want = int(min(int64(want), p.At-at))
@@ -815,6 +955,10 @@ func (t *Task) drain(ctx context.Context, i int, res *http.Response, back int64)
 				progress = true
 				t.mu.Lock()
 				t.f.Parts[i].At = at
+				t.gained = true
+				if m := t.busy[i]; m != nil {
+					m.add(n, time.Now())
+				}
 				t.mu.Unlock()
 			}
 		}

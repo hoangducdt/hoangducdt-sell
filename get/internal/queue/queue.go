@@ -46,6 +46,7 @@ type Settings struct {
 	GitHub   string            `json:"github,omitempty"`
 	Hugging  string            `json:"hugging,omitempty"`
 	Classify bool              `json:"classify,omitempty"`
+	Look     string            `json:"look,omitempty"`
 	Watch    bool              `json:"watch,omitempty"`
 	Dir      string            `json:"dir"`
 	Active   int               `json:"active"`
@@ -55,12 +56,17 @@ type Settings struct {
 	Torrent  torrent.Settings  `json:"torrent"`
 }
 
+var looks = []string{"", "map", "bars", "grid"}
+
 func (s *Settings) mend() {
+	if !slices.Contains(looks, s.Look) {
+		s.Look = ""
+	}
 	if s.Active < 1 || s.Active > 10 {
 		s.Active = 3
 	}
-	if s.Parts < 1 || s.Parts > 8 {
-		s.Parts = 4
+	if s.Parts < 1 || s.Parts > 32 {
+		s.Parts = 8
 	}
 	if !fetch.Endpoint(s.Proxy, true) {
 		s.Proxy = ""
@@ -700,6 +706,7 @@ type View struct {
 	Pick    bool     `json:"pick,omitempty"`
 	Peers   int      `json:"peers,omitempty"`
 	Seeds   int      `json:"seeds,omitempty"`
+	Lines   int      `json:"lines,omitempty"`
 	Up      int64    `json:"up,omitempty"`
 	Sent    int64    `json:"sent,omitempty"`
 }
@@ -716,6 +723,11 @@ func (q *Queue) view(j *Job) View {
 	}
 	v := View{ID: j.ID, State: j.State, Trouble: j.Trouble, Detail: j.Detail, URL: fetch.Shown(f.URL), Dir: f.Dir, Name: f.Name, Size: f.Size, Got: got,
 		Rate: int64(rate), Ranged: f.Ranged, Added: j.Added, Ended: j.Ended, Media: j.Media != nil, Missed: f.Missed}
+	if r := q.live[j.ID]; r != nil {
+		if t, ok := r.task.(*fetch.Task); ok {
+			v.Lines = t.Lines()
+		}
+	}
 	if f.Donkey != nil {
 		v.Donkey = true
 		if r := q.live[j.ID]; r != nil {
@@ -735,6 +747,21 @@ func (q *Queue) view(j *Job) View {
 		}
 	}
 	return v
+}
+
+func (q *Queue) Parts(id int64) (fetch.Detail, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j := q.find(id)
+	if j == nil || j.Media != nil || j.Torrent != nil || j.Donkey != nil {
+		return fetch.Detail{}, ErrNone
+	}
+	if r := q.live[id]; r != nil {
+		if t, ok := r.task.(*fetch.Task); ok {
+			return t.Detail(), nil
+		}
+	}
+	return fetch.Still(j.File, q.settings.Parts), nil
 }
 
 func (q *Queue) List() ([]View, Settings) {

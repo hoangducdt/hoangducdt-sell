@@ -21,6 +21,12 @@ FloatingWindow {
     property bool seeking: false
     property string lastCopied: ""
     property int chosen: 0
+    property int opened: 0
+    property var partDetail: null
+    readonly property var openedJob: opened ? link.jobs.find(j => j.id === opened) ?? null : null
+    readonly property string look: link.settings.look || "map"
+    onOpenedJobChanged: if (opened && !D.splits(openedJob)) openParts(0)
+    function openParts(id: int): void { opened = id; partDetail = null; if (id) link.send({ op: "parts", id: id }); }
     property string note: ""
     property string sheet: ""
     property int relinking: 0
@@ -160,7 +166,9 @@ FloatingWindow {
         onLooked: m => { if (m.ask !== win.turn || m.url !== win.lookingAt) return; win.found = m.found || null; win.lookTrouble = m.trouble || ""; win.picked = (win.found?.entries ?? []).map(e => e.url); }
         onFiled: m => detail.filed(m)
         onDetailed: m => detail.detailed(m)
+        onParted: m => { if (m.id === win.opened) win.partDetail = m; }
     }
+    Timer { running: win.openedJob !== null; interval: 1000; repeat: true; onTriggered: link.send({ op: "parts", id: win.opened }) }
     Timer { id: lookSoon; interval: 600; onTriggered: win.look() }
     Timer { id: noteTimer; interval: 3500; onTriggered: win.note = "" }
     Process {
@@ -189,6 +197,7 @@ FloatingWindow {
         function torrentTab(tab: string): string { detail.tab = tab; detail.ask(); return "ok"; }
         function all(what: string): string { link.send({ op: what === "pause" ? "pauseAll" : "resumeAll" }); return "ok"; }
         function after(how: string): string { link.send({ op: "after", name: how }); return "ok"; }
+        function parts(id: int, look: string): string { if (look) link.send({ op: "set", style: look }); win.openParts(id); return "ok"; }
         function find(text: string): string { win.seekNow(); seek.text = text; return "ok"; }
         function extra(name: string, lines: string): string { win.more = true; rename.text = name; headers.text = lines; return "ok"; }
         function sheet(name: string): string { win.sheet = name; return "ok"; }
@@ -287,7 +296,11 @@ FloatingWindow {
                 width: list.width
                 job: win.rows[index] ?? ({ state: "queued", size: -1, got: 0 })
                 chosen: job.id === win.chosen
-                onPicked: { win.chosen = job.id; keys.forceActiveFocus(); }
+                opened: win.opened !== 0 && job.id === win.opened
+                detail: opened ? win.partDetail : null
+                look: win.look
+                onStyled: l => link.send({ op: "set", style: l })
+                onPicked: { win.chosen = job.id; keys.forceActiveFocus(); if (D.splits(job)) win.openParts(win.opened === job.id ? 0 : job.id); }
                 onAsked: what => win.ask(job, what)
             }
         }
@@ -397,7 +410,7 @@ FloatingWindow {
             onClosed: win.leaveSheet()
             GetChoice { title: I18n.tr("Giới hạn tốc độ"); choices: D.LIMITS; value: link.settings.limit; nameOf: v => v ? Sys.formatBytes(v) + "/s" : I18n.tr("Không giới hạn"); onChosen: v => link.send({ op: "set", limit: v }) }
             GetChoice { title: I18n.tr("Số tệp tải cùng lúc"); choices: D.ACTIVE; value: link.settings.active; onChosen: v => link.send({ op: "set", active: v }) }
-            GetChoice { title: I18n.tr("Số phần của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
+            GetChoice { title: I18n.tr("Số kết nối của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
             Chip { text: I18n.tr("Mạng và phân loại"); onClicked: {
                 win.classifyFiles = !!link.settings.classify;
                 proxy.text = link.settings.proxy || "";

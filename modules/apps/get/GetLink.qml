@@ -9,7 +9,7 @@ Item {
     id: root
 
     property var jobs: []
-    property var settings: ({ dir: "", active: 3, parts: 4, limit: 0, torrent: {} })
+    property var settings: ({ dir: "", active: 3, parts: 8, limit: 0, torrent: {} })
     property string failure: ""
     property bool ready: false
     property bool unsaved: false
@@ -22,6 +22,7 @@ Item {
     signal looked(var m)
     signal filed(var m)
     signal detailed(var m)
+    signal parted(var m)
 
     function send(o: var): void {
         const line = JSON.stringify(o);
@@ -46,6 +47,7 @@ Item {
                 else if (m.ev === "looked") root.looked(m);
                 else if (m.ev === "files") root.filed(m);
                 else if (m.ev === "detail") root.detailed(m);
+                else if (m.ev === "parts") root.parted(m);
                 else if (m.ev === "refused") root.refused(m.why, m.op || "");
             }
         }

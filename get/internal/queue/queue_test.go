@@ -210,7 +210,7 @@ func TestADamagedRecordIsKeptAside(t *testing.T) {
 func TestSettingsAreMended(t *testing.T) {
 	_, _, _, q := setup(t)
 	q.Set(func(s *Settings) { *s = Settings{Dir: "x", Active: 99, Parts: -1, Limit: -5} })
-	if _, s := q.List(); s.Active != 3 || s.Parts != 4 || s.Limit != 0 || !filepath.IsAbs(s.Dir) {
+	if _, s := q.List(); s.Active != 3 || s.Parts != 8 || s.Limit != 0 || !filepath.IsAbs(s.Dir) {
 		t.Errorf("%+v", s)
 	}
 }
