@@ -26,7 +26,7 @@ want_content=$(bash "$here/login-build.sh" --want)
 moving=${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/login-moving
 fail() { echo "login-setup: $*" >&2; exit 1; }
 
-content="" broken_content="" installed=0 broken=0 on=0 look=0 running=0
+content="" broken_content="" installed=0 broken=0 on=0 off=0 look=0 running=0
 read_status() {
     local k v
     while IFS='=' read -r k v; do
@@ -35,7 +35,7 @@ read_status() {
             continue
         fi
         [[ "$v" =~ ^[0-9]{1,9}$ ]] || continue
-        case $k in version) installed=$v ;; broken) broken=$v ;; on) on=$v ;; look) look=$v ;; running) running=$v ;; esac
+        case $k in version) installed=$v ;; broken) broken=$v ;; on) on=$v ;; off) off=$v ;; look) look=$v ;; running) running=$v ;; esac
     done < <("$ctl" status 2>/dev/null)
 }
 setting() { jq -r "$1 // empty | strings" "$config" 2>/dev/null | head -n1 || true; }
@@ -46,7 +46,7 @@ newer() {
 leftovers() { [ "$on$running" = 11 ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$old_theme" ]; }; }
 
 on_old_theme() {
-    { [ "$installed" = 0 ] || { [ "$on" = 0 ] && [ -e "$moving" ]; }; } && [ -d "$old_theme" ] && [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] \
+    { [ "$installed" = 0 ] || { [ "$on$off" = 00 ] && [ -e "$moving" ]; }; } && [ -d "$old_theme" ] && [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] \
         && [ "$(basename -- "$(readlink -- "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)")" = sddm.service ]
 }
 sealed() {

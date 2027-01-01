@@ -255,6 +255,58 @@ test("install: a system file that cannot be written leaves the program and the f
     }
 });
 
+test("install: when systemd does not take the files, a first install leaves none and a later one puts the old ones back", t => {
+    const s = sandbox(t), list = () => fs.readdirSync(s.R, { recursive: true }).filter(f => /^etc\/.*(sell-|DisplayManager)/.test(f)).sort();
+    fs.writeFileSync(path.join(s.R, "fails"), "daemon-reload\n");
+    assert.equal(s.ctl(["install", s.stage(1)]).status, 1);
+    assert.deepEqual(list(), []);
+    assert.ok(!fs.existsSync(path.join(s.lib, "login")));
+    fs.rmSync(path.join(s.R, "fails"));
+    s.ok("install", s.stage(1));
+    assert.ok(list().length > 5 && !list().some(f => /\.sell-(new|old)$/.test(f)));
+});
+
+test("going back: a system file that cannot be written leaves the version in use whole, and the next try works", t => {
+    const unit = s => path.join(s.R, "etc/systemd/system/sell-login.service");
+    for (const [name, breaks, mend] of [
+        ["write", s => { fs.rmSync(path.join(s.R, "etc/polkit-1/rules.d"), { recursive: true }); fs.writeFileSync(path.join(s.R, "etc/polkit-1/rules.d"), ""); }, s => fs.rmSync(path.join(s.R, "etc/polkit-1/rules.d"))],
+        ["reload", s => fs.writeFileSync(path.join(s.R, "fails"), "daemon-reload\n"), s => fs.rmSync(path.join(s.R, "fails"))],
+    ]) {
+        const s = sandbox(t), put = (n, text) => { const d = s.stage(n); fs.writeFileSync(path.join(d, "system/units/sell-login.service"), text); s.ok("install", d); };
+        put(1, "# one\n"); s.good(); put(2, "# two\n");
+        s.ok("failed");
+        breaks(s);
+        assert.notEqual(s.ctl(["failed"]).status, 0, name);
+        assert.deepEqual([s.status().version, s.status().previous, s.status().broken], ["2", "1", "0"], name);
+        assert.equal(fs.readFileSync(unit(s), "utf8"), "# two\n", name);
+        mend(s);
+        s.ok("failed");
+        assert.deepEqual([s.status().version, s.status().broken], ["1", "2"], name);
+        assert.equal(fs.readFileSync(unit(s), "utf8"), "# one\n", name);
+    }
+});
+
+test("a change that lost power between the program and its system files is finished by the next command", t => {
+    const s = sandbox(t), unit = path.join(s.R, "etc/systemd/system/sell-login.service");
+    s.ok("install", s.stage(1));
+    const want = fs.readFileSync(unit, "utf8");
+    fs.writeFileSync(unit, "# of another version\n");
+    fs.writeFileSync(path.join(s.keep, "swapping"), "");
+    s.ok("tidy");
+    assert.equal(fs.readFileSync(unit, "utf8"), want);
+    assert.ok(!fs.existsSync(path.join(s.keep, "swapping")));
+});
+
+test("turning it off on purpose is remembered until it is turned on again", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    assert.equal(s.status().off, "0", "installed, not turned on yet");
+    s.ok("on"); s.ok("off");
+    assert.equal(s.status().off, "1");
+    s.ok("on");
+    assert.equal(s.status().off, "0");
+});
+
 test("tidy: what Sell wrote for SDDM goes only after a session has lasted here, other files stay", t => {
     const s = sandbox(t), at = f => path.join(s.R, f), theme = at("usr/share/sddm/themes/hoangducdt"), conf = at("etc/sddm.conf.d/hoangducdt.conf");
     oldMachine(s, "niri.desktop");

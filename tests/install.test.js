@@ -735,15 +735,16 @@ test("install.sh update: a computer SDDM signs in with Sell's old theme moves to
 test("install.sh update: a move that was cut off between install and on is finished next time; one turned off on purpose is not", t => {
     const want = Number(fs.readFileSync(path.join(root, "login/VERSION"), "utf8"));
     const same = spawnSync("bash", [path.join(root, "scripts/login-build.sh"), "--want"], { encoding: "utf8" }).stdout.trim();
-    for (const cut of [true, false]) {
-        const m = loginMachine(t, { status: `version=${want}\ncontent=${same}\non=0\nlook=0\nrunning=0` }), mark = path.join(m.d, "state/hoangducdt/login-moving");
+    for (const [marked, off] of [[true, 0], [false, 0], [true, 1]]) {
+        const cut = marked && !off;
+        const m = loginMachine(t, { status: `version=${want}\ncontent=${same}\non=0\noff=${off}\nlook=0\nrunning=0` }), mark = path.join(m.d, "state/hoangducdt/login-moving");
         oldTheme(m);
         fs.mkdirSync(path.join(m.sys, "usr/lib/hoangducdt"), { recursive: true });
         fs.copyFileSync(m.ctl, path.join(m.sys, "usr/lib/hoangducdt/login-ctl"));
-        if (cut) { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, ""); }
+        if (marked) { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, ""); }
         assert.equal(m.runWith({ XDG_STATE_HOME: path.join(m.d, "state") }, "--groups", "none").status, 0);
         assert.deepEqual(m.steps(), cut ? ["look", "on"] : []);
-        assert.ok(!fs.existsSync(mark));
+        if (!off) assert.ok(!fs.existsSync(mark));
     }
 });
 

@@ -126,10 +126,12 @@ system_list() {
     echo "polkit/50-sell-login.rules etc/polkit-1/rules.d/50-sell-login.rules"
     echo "sysusers.conf etc/sysusers.d/sell-login.conf"
 }
-system_drop() { local to; while read -r _ to; do rm -f -- "$R/$to.sell-new"; done < <(system_list); }
+system_drop() { local to; while read -r _ to; do rm -f -- "$R/$to.sell-new" "$R/$to.sell-old"; done < <(system_list); }
 system_ready() {
     local from to
+    system_drop
     while read -r from to; do
+        if [ -f "$R/$to" ]; then cp -p -- "$R/$to" "$R/$to.sell-old" || { system_drop; return 1; }; fi
         [ -f "$1/system/$from" ] || continue
         mkdir -p -- "$(dirname -- "$R/$to")" && install -m644 -- "$1/system/$from" "$R/$to.sell-new" || { system_drop; return 1; }
     done < <(system_list)
@@ -143,7 +145,17 @@ system_swap() {
     sys daemon-reload || return 1
     sys reload dbus.service || true
 }
-system_files() { system_ready "$1" && system_swap; }
+system_undo() {
+    local to rc=0
+    while read -r _ to; do
+        if [ -e "$R/$to.sell-new" ]; then rm -f -- "$R/$to.sell-new"
+        elif [ -e "$R/$to.sell-old" ]; then mv -fT -- "$R/$to.sell-old" "$R/$to" || rc=1
+        elif [ ! -d "$R/$to" ]; then rm -f -- "$R/$to" || rc=1; fi
+    done < <(system_list)
+    [ "$rc" != 0 ] || system_drop
+    sys daemon-reload || true
+    return "$rc"
+}
 exchange() { if [ -e "$2" ]; then mv -T --exchange -- "$1" "$2"; else mv -T -- "$1" "$2"; fi; }
 floor() { local a b; a=$(number "$KEEP/oldest"); b=$(number "$LIB/login/OLDEST"); echo $((a > b ? a : b)); }
 settle() {
@@ -158,6 +170,11 @@ alone() {
     install -d -m700 -- "$KEEP"
     exec 9> "$KEEP/lock"
     flock -w 5 9 || die "another change is running"
+    if [ -e "$KEEP/swapping" ]; then
+        if [ -d "$LIB/login" ]; then { system_ready "$LIB/login" && system_swap; } || die "a change that was cut off could not be finished"; fi
+        system_drop
+        rm -f -- "$KEEP/swapping"
+    fi
     settle
 }
 go_back() {
@@ -165,11 +182,22 @@ go_back() {
     [ -d "$LIB/login-previous" ] || { echo "there is no previous version" >&2; return 1; }
     missing=$(good_version "$LIB/login-previous") || { echo "the previous version is incomplete: $missing" >&2; return 1; }
     [ "$(number "$LIB/login-previous/VERSION")" -ge "$(floor)" ] || { echo "the previous version is too old to be safe" >&2; return 1; }
-    rm -f -- "$KEEP/failures"
+    system_ready "$LIB/login-previous" || { echo "could not write the system files of the previous version; nothing was changed" >&2; return 1; }
     stat -c %i -- "$LIB/login" > "$KEEP/leaving"
+    : > "$KEEP/swapping"
     exchange "$LIB/login-previous" "$LIB/login"
+    if ! system_swap; then
+        exchange "$LIB/login-previous" "$LIB/login"
+        rm -f -- "$KEEP/leaving"
+        system_undo || { echo "could not put the system files back: run it again" >&2; return 1; }
+        rm -f -- "$KEEP/swapping"
+        echo "could not put the system files of the previous version in place; nothing was changed" >&2
+        return 1
+    fi
+    system_drop
+    rm -f -- "$KEEP/swapping"
     settle
-    system_files "$LIB/login"
+    rm -f -- "$KEEP/failures"
     sys reset-failed sell-login.service || true
     sys "$then" --no-block sell-login.service
 }
@@ -185,18 +213,17 @@ install)
     install -d -m700 -- "$KEEP"
     oldest=$(number "$new/OLDEST")
     system_ready "$new" || { rm -rf -- "$new"; die "could not write its system files; the version from before stays"; }
+    : > "$KEEP/swapping"
     exchange "$new" "$LIB/login"
     if ! system_swap; then
-        system_drop
-        if [ -d "$new" ]; then
-            exchange "$new" "$LIB/login"
-            system_files "$LIB/login" || { rm -rf -- "$new"; die "could not put its system files in place, nor those from before back: run it again"; }
-        else
-            mv -T -- "$LIB/login" "$new"
-        fi
+        if [ -d "$new" ]; then exchange "$new" "$LIB/login"; else mv -T -- "$LIB/login" "$new"; fi
         rm -rf -- "$new"
+        system_undo || die "could not put its system files in place, nor those from before back: run it again"
+        rm -f -- "$KEEP/swapping"
         die "could not put its system files in place; the version from before stays"
     fi
+    system_drop
+    rm -f -- "$KEEP/swapping"
     [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
     if [ -d "$new" ]; then
         if [ -e "$KEEP/good" ]; then
@@ -286,8 +313,10 @@ on)
         sys enable --force "${UNITS[@]}"
         carry_autologin
     fi
+    rm -f -- "$LIB/login-off"
     ;;
 off)
+    : > "$LIB/login-off"
     sys disable "${UNITS[@]}"
     old=$(cat -- "$KEEP/replaced" 2>/dev/null || true)
     if is_manager "$old"; then
@@ -336,7 +365,7 @@ remove)
     for f in "${SYS_PAM[@]}"; do rm -f -- "$R/etc/pam.d/$f"; done
     for f in "${SYS_UNITS[@]}"; do rm -f -- "$R/etc/systemd/system/$f"; done
     rm -f -- "$R/etc/dbus-1/system.d/org.freedesktop.DisplayManager.conf" "$R/etc/polkit-1/rules.d/50-sell-login.rules" "$R/etc/sysusers.d/sell-login.conf" "$CONF"
-    rm -rf -- "$LIB"/login "$LIB"/login-{previous,broken} "$LIB/login.new" "$LOOK" "$LOOK.new" "$KEEP" "$R/var/lib/sell-login" "$R/var/lib/sell-greeter"
+    rm -rf -- "$LIB"/login "$LIB"/login-{previous,broken,off} "$LIB/login.new" "$LOOK" "$LOOK.new" "$KEEP" "$R/var/lib/sell-login" "$R/var/lib/sell-greeter"
     sys daemon-reload
     if [ -z "$R" ]; then for u in sell-login sell-greeter; do userdel -- "$u" 2>/dev/null || true; done; fi
     ;;
@@ -347,6 +376,7 @@ status)
     echo "content=$(content "$LIB/login/CONTENT")"
     echo "brokencontent=$(content "$LIB/login-broken/CONTENT")"
     if is_on; then echo on=1; else echo on=0; fi
+    if [ -e "$LIB/login-off" ]; then echo off=1; else echo off=0; fi
     if is_manager "$(front_manager)"; then echo other=1; else echo other=0; fi
     if [ -f "$LOOK/config.json" ]; then echo look=1; else echo look=0; fi
     if [ -f "$CONF" ]; then echo "autologin=$(sed -n 's/^AutoLoginUser=//p' "$CONF" | head -n1)"; fi

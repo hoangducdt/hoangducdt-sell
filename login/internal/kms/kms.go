@@ -54,7 +54,7 @@ type crtc struct {
 	mode                                mode
 }
 
-type cursor struct{ flags, crtc, _, _, _, _, image uint32 }
+type cursor struct{ flags, crtc, _, _, _, _, _ uint32 }
 
 type dumb struct {
 	height, width, bpp, _, handle, pitch uint32
