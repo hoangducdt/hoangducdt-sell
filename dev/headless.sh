@@ -38,13 +38,26 @@ start)
     grep -q 'Configuration Loaded' "$base/log" 2>/dev/null || { tail -n 20 "$base/log" "$base/compositor.log" >&2; exit 1; }
     echo "eval \"\$($0 env)\""
     ;;
-env) cat "$base/env" ;;
+env)
+    if [ -f "$base/env" ] && kill -0 "$(cat "$base/pid" 2>/dev/null)" 2>/dev/null; then cat "$base/env"; exit 0; fi
+    printf 'echo "the separate session is not running: stopped here so nothing reaches the real one" >&2; exit 1\n'
+    exit 1
+    ;;
+close)
+    [ -n "${2:-}" ] && [ -f "$base/env" ] || { echo "usage: $0 close <app_id>   (only inside the separate session)" >&2; exit 2; }
+    # shellcheck source=/dev/null
+    . "$base/env"
+    case "$NIRI_SOCKET" in "$base"/run/*) ;; *) echo "not the separate session: nothing closed" >&2; exit 1 ;; esac
+    niri msg -j windows | jq -r --arg a "$2" '.[] | select(.app_id == $a) | .id' | while read -r id; do niri msg action close-window --id "$id"; done
+    ;;
 stop)
     [ -f "$base/pid" ] || { echo "not running" >&2; exit 1; }
     kill -- "-$(cat "$base/pid")" 2>/dev/null
     sleep 1
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
-    rm -rf "${base:?}"
+    for _ in $(seq 20); do rm -rf "${base:?}" 2>/dev/null; [ -e "$base" ] || exit 0; sleep 0.25; done
+    echo "could not remove $base" >&2
+    exit 1
     ;;
-*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once; SELL_HEADLESS_APP=app-greeter.qml with SELL_LOGIN_RUN=dir of dev/login-fake.py: the sign-in screen)" >&2; exit 2 ;;
+*) echo "usage: $0 start | env | close <app_id> | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once; SELL_HEADLESS_APP=app-greeter.qml with SELL_LOGIN_RUN=dir of dev/login-fake.py: the sign-in screen)" >&2; exit 2 ;;
 esac
