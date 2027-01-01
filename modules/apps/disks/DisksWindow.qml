@@ -10,6 +10,7 @@ import "../../../lib/sysinfo.js" as Sys
 
 FloatingWindow {
     id: win
+    FocusKeeper {}
 
     property var snap: null
     property string diskPath: ""
@@ -38,6 +39,7 @@ FloatingWindow {
     readonly property bool writable: !!disk && !disk.protected && !disk.readOnly && !empty
     readonly property bool mounted: !!block && (block.mountPoints ?? []).length > 0
     readonly property var job: D.jobPart(snap)
+    readonly property bool modal: dialog.open
     readonly property bool busy: tool.running !== ""
 
     title: I18n.tr("Quản lý ổ đĩa")
@@ -65,6 +67,7 @@ FloatingWindow {
         id: tool
         onSnapReceived: s => {
             win.snap = s;
+            if (dialog.open && dialog.mode !== "newImage" && D.gone(dialog.block, dialog.drive, s)) { dialog.quit(); win.say(I18n.tr("Ổ hoặc phân vùng này không còn nữa, chưa làm gì"), true); }
             if (!win.diskPath && win.view) win.diskPath = win.view.block.path;
             if (win.image && s) { const file = win.image; win.image = ""; tool.ask("loopAttach", null, { file, readOnly: true }); }
         }
@@ -86,6 +89,7 @@ FloatingWindow {
     }
 
     RowLayout {
+        enabled: !win.modal
         anchors { fill: parent; margins: Theme.padding.normal }
         spacing: Theme.spacing.normal
 
@@ -171,7 +175,7 @@ FloatingWindow {
                         }
                     }
                     IconButton { visible: tool.failure !== ""; icon: "refresh"; tooltip: I18n.tr("Thử lại"); onClicked: tool.restart() }
-                    IconButton { visible: tool.failure === ""; icon: "close"; tooltip: win.busy ? I18n.tr("Huỷ việc đang chạy") : I18n.tr("Đóng"); onClicked: win.busy ? tool.ask("cancel", null, null) : win.note = "" }
+                    IconButton { visible: tool.failure === ""; icon: win.busy ? "stop" : "close"; tooltip: win.busy ? I18n.tr("Huỷ việc đang chạy") : I18n.tr("Đóng"); onClicked: win.busy ? tool.ask("cancel", null, null) : win.note = "" }
                 }
             }
 

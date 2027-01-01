@@ -214,7 +214,7 @@ test("loadState: a folder given on the command line opens alone; the view settin
 });
 
 test("loadState: nothing saved, broken or odd files fall back to home in a grid, sorted by name", () => {
-    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), group: "none", pins: [], hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const plain = { tabSet: B.tabs("/h"), grid: true, view: "large", ext: true, compact: false, cols: B.COLS.slice(), group: "none", pins: [], hidden: false, preview: false, check: false, card: true, sort: { key: "name", desc: false } };
     for (const text of ["", "{", "null", "[]", '{"v":9,"tabs":["/a"]}', '{"v":1,"tabs":[]}', '{"v":1,"tabs":["rel", 5]}'])
         assert.deepEqual(B.loadState(text, "/h", ""), plain, text);
     const odd = B.loadState('{"v":1,"tabs":["/a","nope","/b"],"current":7,"grid":"yes","hidden":1,"sort":{"key":"evil","desc":"x"}}', "/h", "");
@@ -335,7 +335,7 @@ test("viewMenu: the view modes as radios, then the panes and the shown things as
     const m = B.viewMenu({ view: "details", preview: true, ext: false, hidden: true, compact: false });
     assert.deepEqual(m.filter(i => i.radio).map(i => i.key), ["view:xl", "view:large", "view:medium", "view:small", "view:list", "view:details"]);
     assert.deepEqual(m.filter(i => i.check === 1).map(i => i.key), ["view:details", "toggle:preview", "toggle:hidden"]);
-    assert.deepEqual(m.filter(i => i.key && !i.radio).map(i => i.key), ["toggle:preview", "toggle:compact", "toggle:ext", "toggle:hidden"]);
+    assert.deepEqual(m.filter(i => i.key && !i.radio).map(i => i.key), ["toggle:preview", "toggle:compact", "toggle:ext", "toggle:hidden", "toggle:check"]);
 });
 
 test("applyMenu: a picked key changes the matching setting and nothing else", () => {
@@ -482,7 +482,7 @@ test("mimeFilesArgv / parseMimeFiles: one read for many types, odd type names ne
 });
 
 test("loadState keeps the four column widths when they look sane, the defaults otherwise", () => {
-    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, check: false, card: true, sort: { key: "name", desc: false } };
     const text = B.saveState(B.tabs("/a"), Object.assign({ cols: [300, 140, 200, 80] }, base));
     assert.deepEqual(B.loadState(text, "/h", "").cols, [300, 140, 200, 80]);
     assert.deepEqual(B.loadState("", "/h", "").cols, B.COLS);
@@ -528,7 +528,7 @@ test("Sort menu offers Group by; applyMenu and the saved state keep a known grou
     assert.deepEqual(keys.filter(i => i.check === 1).map(i => i.key), ["group:date"]);
     assert.equal(B.applyMenu(st, "group:type").group, "type");
     assert.strictEqual(B.applyMenu(st, "group:bogus"), st);
-    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, check: false, card: true, sort: { key: "name", desc: false } };
     assert.equal(B.loadState(B.saveState(B.tabs("/a"), Object.assign({ group: "size" }, base)), "/h", "").group, "size");
     assert.equal(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], group: "x" }), "/h", "").group, "none");
 });
@@ -566,7 +566,7 @@ test("menuItems offers pin for a folder that is not pinned, unpin for one that i
 });
 
 test("loadState keeps the pinned folders: absolute, unique, at most MAX_PINS", () => {
-    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, sort: { key: "name", desc: false } };
+    const base = { view: "details", ext: true, compact: false, hidden: false, preview: false, check: false, card: true, sort: { key: "name", desc: false } };
     assert.deepEqual(B.loadState(B.saveState(B.tabs("/a"), Object.assign({ pins: ["/x", "/y"] }, base)), "/h", "").pins, ["/x", "/y"]);
     assert.deepEqual(B.loadState(JSON.stringify({ v: 1, tabs: ["/a"], pins: ["/x", "rel", 3, "/x", "/z"] }), "/h", "").pins, ["/x", "/z"]);
     assert.deepEqual(B.loadState("", "/h", "").pins, []);
@@ -820,17 +820,22 @@ test("helperArgv: a build that went fine says nothing on stderr, so a later cras
     fs.rmSync(d, { recursive: true });
 });
 
-test("the name-clash box takes the keyboard while it is up: Esc stops, Enter skips, nothing reaches the files behind it", () => {
+test("the name-clash box takes the keyboard while it is up: Esc stops, Enter does what the lit button says, nothing reaches the files behind it", () => {
     const fs = require("node:fs"), path = require("node:path");
     const c = fs.readFileSync(path.join(__dirname, "../modules/apps/files/ClashDialog.qml"), "utf8");
-    assert.match(c, /Keys\.onPressed: e => \{\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\("skip", all\);/);
+    assert.match(c, /Keys\.onPressed: e => \{\n[^\n]*Key_Backtab\) \{ e\.accepted = false; return; \}\n\s*e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;\n\s*if \(e\.key === Qt\.Key_Escape\) answered\("stop", false\);\n\s*else if \(e\.key === Qt\.Key_Return \|\| e\.key === Qt\.Key_Enter\) answered\(main, all\);/);
     const w = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FilesWindow.qml"), "utf8");
     assert.match(w, /readonly property bool modal: shareDialog\.visible \|\| packDialog\.visible \|\| archiveDialog\.visible \|\| fileJobs\.locked !== null \|\| nameDialog\.visible \|\| fileJobs\.clash !== null/);
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
-    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; forceActiveFocus\(\); \} else done\(\)/);
+    assert.match(c, /onClashChanged: if \(clash\) \{ all = false; onlyNewer = false; keep = ""; forceActiveFocus\(\); .* \} else done\(\)/);
     assert.match(w, /onDone: view\.focusView\(\)/);
     assert.match(c, /e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;/);
+});
+
+test("the computer in the file window is not called a calculator in other languages", () => {
+    const fs = require("node:fs"), dir = require("node:path").join(__dirname, "../modules/apps/files");
+    for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(dir + "/" + f, "utf8"), /I18n\.tr\("Máy tính"\)/, f);
 });
 
 test("pathAt: the path of an item by index, empty for headers and out of range", () => {
@@ -898,4 +903,12 @@ test("a folder shown again keeps its cloud marks until the new ones arrive", () 
     assert.deepEqual(now.map(e => e.c), ["online", "pinned", undefined]);
     assert.equal(B.withMarks(now, [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }]), now, "nothing changed: the same list, so the view is not rebuilt");
     assert.deepEqual(B.withMarks(now, [{ p: "/a", c: "available" }]).map(e => [e.c, !!e.k]), [["available", false], [undefined, false], [undefined, false]]);
+});
+
+test("a new or just arrived item takes the keyboard cursor together with the selection", () => {
+    const read = f => require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/files", f), "utf8");
+    assert.match(read("EntryView.qml"), /function stand\(path: string\): void \{ curPath = path; Qt\.callLater\(follow\); \}/);
+    const w = read("FilesWindow.qml");
+    assert.match(w, /win\.pickState = \{ sel: \[win\.wantPick\], anchor: -1 \}; view\.stand\(win\.wantPick\);/);
+    assert.match(w, /if \(there\.length\) \{ win\.pickState = \{ sel: there, anchor: -1 \}; view\.stand\(there\[0\]\); \}/);
 });

@@ -3,6 +3,10 @@
 #define OWN_SESSIONS "own"
 #define KEEP "keep"
 #define MODE "mode"
+#define CARDS "cards"
+#define MODPROBE "./modprobe"
+#define GRAPHICS_SECONDS 1
+#define LASTING 1
 #include "../../login/pam/sell-login-pam.c"
 #undef main
 
@@ -16,6 +20,13 @@ static int ask(int style, const char *text) {
 
 int main(int argc, char **argv) {
     if (argc < 2) return 64;
+    if (!strcmp(argv[1], "lasts")) {
+        int status;
+        pid_t child = fork();
+        if (!child) { usleep((unsigned)atoi(argv[2]) * 1000); _exit(0); }
+        puts(lasts(child, &status) ? "lasted" : "ended");
+        return 0;
+    }
     if (!strcmp(argv[1], "session")) {
         struct session s;
         if (!find_session(argv[2], &s)) { puts("refused"); return 0; }
@@ -34,6 +45,8 @@ int main(int argc, char **argv) {
         printf("%d%d\n", stamp(argv[2], argv[3]), stamp(argv[2], argv[3]));
     } else if (!strcmp(argv[1], "trouble")) {
         printf("%d\n", trouble());
+    } else if (!strcmp(argv[1], "graphics")) {
+        printf("%d\n", prepare_graphics());
     } else if (!strcmp(argv[1], "good")) {
         mark_good();
     } else if (!strcmp(argv[1], "cores")) {

@@ -59,7 +59,7 @@ StyledRect {
                 StyledText { visible: !!card.game; Layout.fillWidth: true; text: card.key; size: "small"; color: Theme.colors.m3outline; elide: Text.ElideRight }
             }
             StyledText { visible: card.live; text: I18n.tr("Đang áp dụng"); size: "small"; color: Theme.colors.m3primary }
-            IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); onClicked: GameProfiles.set(card.key, null) }
+            IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); confirm: I18n.tr("Bấm lần nữa để xoá"); onClicked: GameProfiles.set(card.key, null) }
         }
 
         Repeater {
@@ -114,7 +114,7 @@ StyledRect {
                     color: "#" + modelData
                     border.width: card.prof.rgb?.colors?.[0] === modelData ? 3 : 1
                     border.color: card.prof.rgb?.colors?.[0] === modelData ? Theme.colors.m3primary : Theme.colors.m3outline
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.put("rgb", Object.assign({}, card.prof.rgb, { colors: [parent.modelData] })) }
+                    StateLayer { onActivated: card.put("rgb", Object.assign({}, card.prof.rgb, { colors: [parent.modelData] })) }
                 }
             }
         }

@@ -166,7 +166,7 @@ ColumnLayout {
                 CfgSlider { from: 100; to: 150; stepSize: 5; suffix: "%"; key: "audio.maxPct"; def: 100 }
             }
             SettingRow {
-                icon: "linear_scale"; title: I18n.tr("Bước âm lượng"); description: I18n.tr("Mỗi nấc cuộn chuột trên bar hoặc mỗi lần bấm phím âm lượng")
+                icon: "linear_scale"; title: I18n.tr("Bước âm lượng"); description: I18n.tr("Mỗi nấc cuộn chuột trên thanh trạng thái hoặc mỗi lần bấm phím âm lượng")
                 CfgSlider { from: 1; to: 20; suffix: "%"; key: "audio.stepPct"; def: 5 }
             }
             SettingRow {
@@ -174,7 +174,7 @@ ColumnLayout {
                 CfgSwitch { key: "audio.invertScroll"; def: false }
             }
             SettingRow {
-                icon: "graphic_eq"; title: I18n.tr("Hiện âm lượng bằng dB"); description: I18n.tr("Trên bar: 0 dB = 100 %")
+                icon: "graphic_eq"; title: I18n.tr("Hiện âm lượng bằng dB"); description: I18n.tr("Trên thanh trạng thái: 0 dB = 100 %")
                 CfgSwitch { key: "audio.showDb"; def: false }
             }
             SettingRow {
@@ -203,7 +203,7 @@ ColumnLayout {
             }
 
             SettingRow {
-                icon: "equalizer"; title: I18n.tr("Equalizer 10 băng"); description: Equalizer.enabled ? "Preset: " + Equalizer.preset + I18n.tr(" · chỉnh trong trình phát nhạc (bấm bài hát trên bar)") : I18n.tr("Tắt")
+                icon: "equalizer"; title: I18n.tr("Equalizer 10 băng"); description: Equalizer.enabled ? "Preset: " + Equalizer.preset + I18n.tr(" · chỉnh trong trình phát nhạc (bấm bài hát trên thanh trạng thái)") : I18n.tr("Tắt")
                 StyledSwitch { checked: Equalizer.enabled; onToggled: Equalizer.setEnabled(checked) }
             }
 
@@ -314,7 +314,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Hiệu ứng âm thanh" }
             SettingRow {
-                icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng click, bật/tắt, kết nối, thông báo")
+                icon: "volume_up"; title: I18n.tr("Âm thanh giao diện"); description: I18n.tr("Tiếng bấm, bật/tắt, kết nối, thông báo")
                 ValueSlider { from: 0; to: 100; stepSize: 5; decimals: 0; suffix: "%"; value: Config.get("sounds.volume", 0.5) * 100; onMoved: v => Config.set("sounds.volume", Math.round(v) / 100) }
                 CfgSwitch { key: "sounds.enabled"; def: true }
             }

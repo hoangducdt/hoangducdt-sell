@@ -133,3 +133,11 @@ esac
         assert.deepStrictEqual(go("del", "22\n"), ["22\n", "v6\n"]);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("a list that QML hands over, which is not a true array, still closes and opens ports", () => {
+    const fromQml = l => Object.assign(Object.create({ every: l.every.bind(l) }), l, { length: l.length });
+    assert.deepStrictEqual(F.helperArgv("del", fromQml(["8080/tcp/any", "8080/udp/any"])), ["pkexec", F.HELPER, "del", "8080/tcp/any", "8080/udp/any"]);
+    assert.strictEqual(F.helperArgv("del", fromQml(["bad"])), null);
+    assert.strictEqual(F.helperArgv("del", "22/tcp/any"), null);
+    assert.strictEqual(F.helperArgv("del", null), null);
+});

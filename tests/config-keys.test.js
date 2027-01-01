@@ -7,7 +7,7 @@ const root = path.join(__dirname, "..");
 function qmlFiles(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
         const p = path.join(dir, e.name);
-        if (e.isDirectory()) return ["node_modules", ".git", "temp", "tests", "docs", "sddm"].includes(e.name) ? [] : qmlFiles(p);
+        if (e.isDirectory()) return ["node_modules", ".git", "temp", "tests", "docs"].includes(e.name) ? [] : qmlFiles(p);
         return e.name.endsWith(".qml") ? [p] : [];
     });
 }

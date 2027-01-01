@@ -35,10 +35,11 @@
 ## 4. Features
 
 - [ ] `6.182` `HIGH` Full features for the apps that replace Ghost Downloader, VLC, pavucontrol, Ark, Meld, Mission Center → `docs/6.182-full-replacements.En.md`
+- [ ] `6.185` `MEDIUM` Review of the whole Sell interface: buttons, accidental deletes, keyboard, Settings layout → `docs/6.185-ui-review.En.md`
 - [ ] `6.160` `MEDIUM` Sell's own Google Drive integration reusing the OneDrive daemon (runs for real beside OneDrive; the Google app ships with it; left: token check from 2026-12-28; audit F and the reruns by reviewers 1 and 3 are complete, 77 / 77 findings fixed, 0 CRITICAL / HIGH open, the `gdrive` group listed in the installer: [`6.160.8`](docs/6.160.8-gdrive-audit.En.md)) → `docs/6.160-google-drive.En.md`
 - [ ] `6.175.1` `MEDIUM` Prebuilt `-bin` package for the AUR: waiting for the first release → `docs/6.175.1-prebuilt-bin.En.md`
 - [ ] `6.179` `MEDIUM` Sell's download manager as the replacement for `ghost-downloader-git`: every sub-item is built; still to try: a real signed-in browser account and the public eD2k network → `docs/6.179-download-manager.En.md`
-- [ ] `6.172` `LOW` Sell's own login manager (security review done, waiting for a trial on a real computer, service + Quickshell greeter, fast user switching) sharing the lock screen's code; no third party, SDDM goes once it is done → `docs/6.172-greeter.En.md`
+- [ ] `6.172` `HIGH` Sell's own login manager (tried on a real computer, has replaced SDDM in Sell; the dot installer and a clean install in a virtual machine passed; the release remains) sharing the lock screen's code; no third party → `docs/6.172.9-replace-sddm.En.md`
 
 ## 5. Audit fixes
 

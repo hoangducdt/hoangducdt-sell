@@ -104,7 +104,7 @@ test("system files the shell set are undone on --uninstall by each helper's clea
     fs.mkdirSync(bin); fs.mkdirSync(home);
     fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\n", { mode: 0o755 });
-    const files = { autologin: "etc/sddm.conf.d/zz-hoangducdt-autologin.conf", lid: "etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf", "nm-dns": "etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf", "lan-name": "etc/systemd/network/10-lan.link" };
+    const files = { lid: "etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf", "nm-dns": "etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf", "lan-name": "etc/systemd/network/10-lan.link" };
     fs.mkdirSync(path.join(sys, "usr/lib/hoangducdt"), { recursive: true });
     for (const [h, f] of Object.entries(files)) {
         assert.ok(read(`scripts/${h}.sh`).includes("/" + f), h);
@@ -115,7 +115,7 @@ test("system files the shell set are undone on --uninstall by each helper's clea
     }
     const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall", "--yes"], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), SELL_SYSROOT: sys } });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(fs.readFileSync(log, "utf8"), "autologin clear\nlid clear\nnm-dns clear\n");
+    assert.equal(fs.readFileSync(log, "utf8"), "lid clear\nnm-dns clear\n");
     assert.ok(!fs.existsSync(path.join(sys, "usr/lib/hoangducdt/lid")));
 });
 
@@ -220,13 +220,10 @@ test("a page that says 'press Install' has the button (S4#1)", () => {
 });
 
 test("light mode: what stands on the background without a card uses the desktop palette, like the clock (S4#2, S4#3)", () => {
-    const lock = read("modules/lock/LockSurface.qml"), sddm = read("sddm/hoangducdt/Main.qml");
+    const lock = read("modules/lock/LockSurface.qml");
     const tint = s => /function tint\([^\n]*/.exec(s)[0];
     assert.doesNotMatch(tint(lock), /Theme\.colors/);
-    assert.match(tint(sddm), /deskPal\.primary.*deskPal\.onSurface/);
     assert.match(lock, /GradientStop \{ position: 1; color: Theme\.deskColors\.m3surface \}/);
-    assert.match(sddm, /GradientStop \{ position: 1; color: root\.cDesk \}/);
-    assert.match(read("services/LoginTheme.qml"), /deskSurface: _hex\(d\.m3surface\)/);
     assert.match(read("modules/background/Background.qml"), /color: Theme\.deskColors\.m3surfaceDim/);
 });
 
@@ -236,7 +233,7 @@ test("hidden Wi-Fi: busy is not called bad data (S4#4)", () => {
 });
 
 test("the default lock clock is centred over the date (S4#7)", () => {
-    const L = require("../sddm/hoangducdt/layout.js");
+    const L = require("../lib/login-layout.js");
     assert.equal(L.normalize(L.fromLegacy({})).widgets.find(w => w.type === "clock").opts.align, "center");
 });
 

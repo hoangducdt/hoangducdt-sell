@@ -35,10 +35,11 @@
 ## 4. Tính năng
 
 - [ ] `6.182` `HIGH` Đủ tính năng cho các app thay Ghost Downloader, VLC, pavucontrol, Ark, Meld, Mission Center → `docs/6.182-full-replacements.md`
+- [ ] `6.185` `MEDIUM` Soát giao diện toàn bộ Sell: nút, xoá nhầm, bàn phím, sắp lại Cài đặt → `docs/6.185-ui-review.md`
 - [ ] `6.160` `MEDIUM` Google Drive riêng của Sell, dùng lại daemon OneDrive (đã chạy thật cùng OneDrive; ứng dụng Google kèm sẵn; còn kiểm token từ 2026-12-28; audit F và lần chạy lại reviewer 1, 3 đã chạy, đã sửa 77 / 77 phát hiện, 0 CRITICAL / HIGH mở, nhóm `gdrive` đã liệt kê trong bộ cài: [`6.160.8`](docs/6.160.8-gdrive-audit.md)) → `docs/6.160-google-drive.md`
 - [ ] `6.175.1` `MEDIUM` Gói `-bin` dựng sẵn cho AUR: chờ bản phát hành đầu tiên → `docs/6.175.1-prebuilt-bin.md`
 - [ ] `6.179` `MEDIUM` Trình tải xuống của Sell thay `ghost-downloader-git`: đã làm đủ các mục con; còn thử với tài khoản thật trên trình duyệt và mạng eD2k công cộng → `docs/6.179-download-manager.md`
-- [ ] `6.172` `LOW` Trình đăng nhập riêng của Sell (đã rà bảo mật, chờ thử máy thật; dịch vụ + màn chào Quickshell, chuyển người dùng nhanh), dùng chung mã với màn khoá; không dùng bên thứ ba, xong thì bỏ SDDM → `docs/6.172-greeter.md`
+- [ ] `6.172` `HIGH` Trình đăng nhập riêng của Sell (đã thử trên máy thật, đã thay SDDM trong Sell; bộ cài dot và cài sạch trong máy ảo đã đạt; còn phát hành), dùng chung mã với màn khoá; không dùng bên thứ ba → `docs/6.172.9-replace-sddm.md`
 
 ## 5. Sửa lỗi audit
 

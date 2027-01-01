@@ -11,7 +11,7 @@ import qs.components
 import "../../lib/niri.js" as N
 import "../../lib/wallpaper.js" as W
 import "../../lib/lock.js" as LK
-import "../../sddm/hoangducdt/layout.js" as LL
+import "../../lib/login-layout.js" as LL
 import "../../lib/locknotifs.js" as LN
 import "../../lib/session.js" as Sx
 import "../widgets"
@@ -312,6 +312,8 @@ Item {
                         enabled: root.interactive
                         Component.onCompleted: if (root.interactive) forceActiveFocus()
                         onAccepted: { root.ctl.submit(text); text = ""; }
+                        Keys.onTabPressed: {}
+                        Keys.onBacktabPressed: {}
                         Keys.onEscapePressed: { if (root.preview) root.closePreview(); else if (text) text = ""; else root.ctl.leave?.(); }
                         StyledText {
                             visible: !pw.text

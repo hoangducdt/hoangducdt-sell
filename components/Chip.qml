@@ -61,6 +61,7 @@ StyledRect {
     StateLayer {
         id: hover
         acceptedButtons: Qt.LeftButton
+        says: root.text !== "" ? I18n.tr(root.text) : root.tooltip
         onActivated: {
             Sounds.play("tick");
             root.clicked();

@@ -86,7 +86,7 @@ ColumnLayout {
                         description: [net.modelData.active ? I18n.tr("Đang kết nối") : "", net.busy ? I18n.tr("Đang kết nối…") : "", net.saved ? I18n.tr("Đã lưu") : "",
                                       net.modelData.secure ? I18n.tr("Có mật khẩu") : I18n.tr("Mở"), net.modelData.signal + "%"].filter(x => x).join(" · ")
                         MaterialIcon { visible: net.modelData.secure; icon: "lock"; color: Theme.colors.m3onSurfaceVariant }
-                        IconButton { visible: net.saved; icon: "delete"; padding: 4; onClicked: Network.forget(net.modelData.ssid) }
+                        IconButton { visible: net.saved; icon: "delete"; padding: 4; tooltip: I18n.tr("Quên mạng này"); confirm: I18n.tr("Bấm lần nữa để quên mạng này"); subject: net.modelData.ssid; onClicked: Network.forget(net.modelData.ssid) }
                         Chip {
                             visible: !net.modelData.active && !net.busy
                             text: I18n.tr("Kết nối")
@@ -184,13 +184,7 @@ ColumnLayout {
                 visible: NetUsage.hasData
                 icon: "bar_chart"; title: I18n.tr("Dữ liệu đã đếm")
                 description: I18n.tr("Hôm nay") + ": " + NU.human(NetUsage.today.rx + NetUsage.today.tx) + " · " + I18n.tr("Tháng này") + ": " + NU.human(NetUsage.month.rx + NetUsage.month.tx)
-                Chip {
-                    property bool armed: false
-                    text: armed ? I18n.tr("Bấm lần nữa để xoá") : I18n.tr("Xoá hết")
-                    icon: "delete_sweep"
-                    selected: armed
-                    onClicked: { if (armed) NetUsage.clear(); armed = !armed; }
-                }
+                ConfirmChip { label: I18n.tr("Xoá hết"); confirmLabel: I18n.tr("Bấm lần nữa để xoá"); idleIcon: "delete_sweep"; onConfirmed: NetUsage.clear() }
             }
         }
         ColumnLayout {
@@ -371,7 +365,7 @@ ColumnLayout {
             }
             StyledText { id: wolMsg; visible: text !== ""; size: "small"; color: Theme.colors.m3error }
 
-            SectionTitle { text: "Desktop từ xa" }
+            SectionTitle { text: "Màn hình từ xa" }
             SettingRow {
                 icon: "lan"
                 title: I18n.tr("Cho máy khác trong mạng kết nối")
@@ -393,7 +387,7 @@ ColumnLayout {
             SettingRow {
                 icon: "badge"
                 title: I18n.tr("Tên máy khi chia sẻ")
-                description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = một tên Linux-XXXXXX (không lộ tên máy). Gửi tệp: gõ /lan trong launcher")
+                description: I18n.tr("Tên thiết bị LocalSend khác thấy. Trống = một tên Linux-XXXXXX (không lộ tên máy). Gửi tệp: gõ /lan trong trình mở ứng dụng")
                 InputPill {
                     implicitWidth: 200; implicitHeight: 36; fontSize: Theme.fontSize.normal
                     text: Config.get("localsend.alias", "")
@@ -453,8 +447,8 @@ ColumnLayout {
                         disabled: BtSend.busy
                         onClicked: BtSend.send(modelData.address, modelData.name || modelData.address)
                     }
-                    IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; onClicked: modelData.trusted = !modelData.trusted }
-                    IconButton { icon: "delete"; padding: 4; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
+                    IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; tooltip: modelData.trusted ? I18n.tr("Bỏ tin cậy") : I18n.tr("Tin cậy"); onClicked: modelData.trusted = !modelData.trusted }
+                    IconButton { icon: "delete"; padding: 4; tooltip: I18n.tr("Quên thiết bị này"); confirm: I18n.tr("Bấm lần nữa để quên thiết bị này"); subject: modelData.address; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
                     Chip {
                         text: modelData.connected ? I18n.tr("Ngắt") : I18n.tr("Kết nối")
                         onClicked: {

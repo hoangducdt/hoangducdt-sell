@@ -346,8 +346,8 @@ StyledRect {
                             required property var modelData
                             label: modelData.label
                             confirmLabel: I18n.tr("Bấm lần nữa để ghi đè")
-                            onClicked: if (!modelData.over) { armed = false; root.change(D.copyFileArgv(modelData.from, modelData.to)); }
-                            onConfirmed: if (modelData.over) root.change(D.copyFileArgv(modelData.from, modelData.to))
+                            needed: modelData.over === true
+                            onConfirmed: root.change(D.copyFileArgv(modelData.from, modelData.to))
                         }
                     }
                     IconButton { visible: D.onlyAt(pairRow.modelData, root.dirs) !== ""; icon: "delete"; padding: 4; tooltip: I18n.tr("Bỏ vào thùng rác"); onClicked: root.change(["gio", "trash", "--", D.onlyAt(pairRow.modelData, root.dirs)]) }
@@ -478,7 +478,7 @@ StyledRect {
                     spacing: 6
                     StyledText { Layout.fillWidth: true; elide: Text.ElideMiddle; size: "small"; text: I18n.tr("Xung đột dòng ") + (clashRow.modelData.start + 1) + " (" + clashRow.modelData.leftLabel + " ↔ " + clashRow.modelData.rightLabel + ")" }
                     Chip { text: I18n.tr("Chọn trái"); onClicked: win.replaceDocLines(root.target, D.resolveConflict(root.target.buf.lines, clashRow.modelData, "left")) }
-                    Chip { visible: Array.isArray(clashRow.modelData.base); text: I18n.tr("Chọn gốc"); onClicked: win.replaceDocLines(root.target, D.resolveConflict(root.target.buf.lines, clashRow.modelData, "base")) }
+                    Chip { visible: D.hasBase(clashRow.modelData); text: I18n.tr("Chọn gốc"); onClicked: win.replaceDocLines(root.target, D.resolveConflict(root.target.buf.lines, clashRow.modelData, "base")) }
                     Chip { text: I18n.tr("Chọn phải"); onClicked: win.replaceDocLines(root.target, D.resolveConflict(root.target.buf.lines, clashRow.modelData, "right")) }
                     Chip { text: I18n.tr("Chọn cả hai"); onClicked: win.replaceDocLines(root.target, D.resolveConflict(root.target.buf.lines, clashRow.modelData, "both")) }
                 }

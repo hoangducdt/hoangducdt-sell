@@ -16,7 +16,7 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    function openSettings(): void { ShellState.settingsPage = "Ngày giờ & khởi động › " + drive.name; ShellState.settingsOpen = true; }
+    function openSettings(): void { ShellState.settingsPage = "Ổ đĩa & sao lưu › " + drive.name; ShellState.settingsOpen = true; }
 
     MaterialIcon {
         anchors.centerIn: parent

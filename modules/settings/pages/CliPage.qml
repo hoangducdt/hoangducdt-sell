@@ -136,7 +136,7 @@ ColumnLayout {
             SectionTitle { text: "GitHub" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Chip trên bar (thêm mô-đun \"GitHub\" trong Cài đặt → Thanh trạng thái): số PR đang mở của bạn, đỏ khi check lỗi hoặc có cảnh báo code scanning, vàng khi check đang chạy. Dùng đăng nhập của GitHub CLI (gh), không lưu token.")
+                text: I18n.tr("Chip trên thanh trạng thái (thêm mô-đun \"GitHub\" trong Cài đặt → Thanh trạng thái): số PR đang mở của bạn, đỏ khi check lỗi hoặc có cảnh báo code scanning, vàng khi check đang chạy. Dùng đăng nhập của GitHub CLI (gh), không lưu token.")
             }
             SettingRow {
                 icon: GitHub.ready ? "check_circle" : "error"

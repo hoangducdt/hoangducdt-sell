@@ -73,7 +73,7 @@ ColumnLayout {
             Layout.preferredWidth: 260
             implicitHeight: 38
             fontSize: Theme.fontSize.normal
-            placeholder: I18n.tr("Dịch vụ, vd. sddm")
+            placeholder: I18n.tr("Dịch vụ, vd. sell-login")
             text: Journal.source
             onAccepted: Journal.source = text.trim()
         }

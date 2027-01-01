@@ -62,7 +62,7 @@ ColumnLayout {
         visible: root.scoped
         spacing: Theme.spacing.small
         Chip {
-            text: root.section === "dock" ? I18n.tr("Hiện dock trên màn này") : I18n.tr("Hiện bar trên màn này")
+            text: root.section === "dock" ? I18n.tr("Hiện dock trên màn này") : I18n.tr("Hiện thanh trạng thái trên màn này")
             icon: root.shownOn(root.scope) ? "check_box" : "check_box_outline_blank"
             selected: root.shownOn(root.scope)
             onClicked: root.setShownOn(root.scope, !root.shownOn(root.scope))

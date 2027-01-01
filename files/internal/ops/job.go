@@ -6,11 +6,14 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -23,6 +26,7 @@ type Clash struct {
 	From, To   string
 	Dir        bool
 	CanReplace bool
+	Old, New   fs.FileInfo
 }
 
 type Choice struct {
@@ -33,6 +37,7 @@ type Choice struct {
 const (
 	Skip    = "skip"
 	Replace = "replace"
+	Newer   = "newer"
 	Both    = "both"
 	Stop    = "stop"
 )
@@ -41,6 +46,7 @@ type Progress struct {
 	Bytes, AllBytes int64
 	Files, AllFiles int64
 	Name            string
+	Flushing        bool
 }
 
 type Failure struct {
@@ -60,9 +66,13 @@ type Result struct {
 type Job struct {
 	Ask    func(context.Context, Clash) Choice
 	Report func(Progress)
+	Short  func(ctx context.Context, need, free int64) bool
+	Check  bool
 	Names  map[string]string
 
 	ctx     context.Context
+	quit    context.CancelFunc
+	mu      sync.Mutex
 	now     Progress
 	res     Result
 	always  *Choice
@@ -73,12 +83,29 @@ type Job struct {
 	landed  func(to string)
 	flush   func(fd int) error
 	fresh   []string
-	wrote   int
+	touched map[string]bool
+	root    string
+	hands   int
+	crew    *crew
+	alone   bool
+	halted  atomic.Bool
+	closing []folder
 	loose   func(dir string) bool
 	settle  func(*os.File) error
+	apart   func(src, dir string) bool
+	counted bool
+	free    func(dir string) int64
 }
 
 const settleFrom = 1 << 20
+
+const sameTime = 2 * time.Second
+
+type folder struct {
+	src, to string
+	info    fs.FileInfo
+	over    bool
+}
 
 type copiedItem struct {
 	path string
@@ -88,7 +115,11 @@ type copiedItem struct {
 }
 
 func (j *Job) begin(ctx context.Context) {
-	j.ctx, j.swept = ctx, map[string]bool{}
+	j.ctx, j.quit = context.WithCancel(ctx)
+	j.swept, j.touched = map[string]bool{}, map[string]bool{}
+	if j.free == nil {
+		j.free = freeIn
+	}
 	if j.crossed == nil {
 		j.crossed = renameNew
 	}
@@ -101,23 +132,37 @@ func (j *Job) begin(ctx context.Context) {
 	if j.settle == nil {
 		j.settle = settle
 	}
+	if j.apart == nil {
+		j.apart = otherDisk
+	}
 }
 
 func (j *Job) Copy(ctx context.Context, src []string, dir string) Result {
 	j.begin(ctx)
+	defer j.quit()
 	disk, unread := os.Open(dir)
 	if unread == nil {
 		defer disk.Close()
 	}
+	j.hire(src, dir)
+	defer j.dismiss()
 	for _, s := range src {
-		j.scan(s)
+		j.count(s, 1)
+	}
+	j.counted = true
+	if !j.roomy(src, dir) {
+		j.res.Cancelled = true
+		return j.res
 	}
 	for _, s := range src {
 		if !j.each(s, dir, func(to string) error { return j.copyAny(s, to, true) }) {
 			break
 		}
 	}
+	_ = j.finish()
+	j.inOrder(src)
 	if !j.res.Cancelled && unread == nil {
+		j.tell(func(p *Progress) { p.Flushing = true })
 		j.reached(j.flush(int(disk.Fd())))
 	}
 	return j.res
@@ -138,10 +183,23 @@ func (j *Job) reached(err error) {
 
 func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 	j.begin(ctx)
+	defer j.quit()
+	far := map[string]bool{}
+	for _, s := range src {
+		if !sameFile(filepath.Dir(s), dir) && j.apart(s, dir) {
+			far[s] = true
+			j.count(s, 1)
+		}
+	}
+	if !j.roomy(slices.Collect(maps.Keys(far)), dir) {
+		j.res.Cancelled = true
+		return j.res
+	}
 	for _, s := range src {
 		if sameFile(filepath.Dir(s), dir) {
 			continue
 		}
+		j.counted = far[s]
 		if !j.each(s, dir, func(to string) error { return j.moveAny(s, to, true) }) {
 			break
 		}
@@ -150,16 +208,14 @@ func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 }
 
 func (j *Job) each(src, dir string, do func(to string) error) bool {
-	err, wrote := inside(src, dir), j.wrote
+	j.root = src
+	err := inside(src, dir)
 	if err == nil {
 		name := filepath.Base(src)
 		if n, ok := j.Names[src]; ok {
 			name = n
 		}
 		err = do(filepath.Join(dir, name))
-	}
-	if j.wrote != wrote {
-		j.fresh = append(j.fresh, src)
 	}
 	return j.note(src, err)
 }
@@ -175,8 +231,34 @@ func (j *Job) note(src string, err error) bool {
 		j.res.Cancelled = true
 		return false
 	}
+	if stops(err) {
+		if j.halted.Swap(true) {
+			return false
+		}
+	}
 	j.res.Failed = append(j.res.Failed, Failure{src, Code(err)})
 	return !stops(err)
+}
+
+func (j *Job) wrote(root string) {
+	if !j.touched[root] {
+		j.touched[root] = true
+		j.fresh = append(j.fresh, root)
+	}
+}
+
+func (j *Job) inOrder(src []string) {
+	at := make(map[string]int, len(src))
+	for i, s := range src {
+		at[s] = i
+	}
+	slices.SortStableFunc(j.res.Made, func(a, b Pair) int { return at[a.From] - at[b.From] })
+	slices.SortStableFunc(j.fresh, func(a, b string) int { return at[a] - at[b] })
+}
+
+func otherDisk(src, dir string) bool {
+	var a, b unix.Stat_t
+	return unix.Lstat(src, &a) == nil && unix.Stat(dir, &b) == nil && a.Dev != b.Dev
 }
 
 func sameFile(a, b string) bool {
@@ -209,7 +291,8 @@ func inside(src, dir string) error {
 	}
 }
 
-func (j *Job) scan(p string) {
+func (j *Job) count(p string, sign int64) {
+	var bytes, files int64
 	_ = filepath.WalkDir(p, func(_ string, d fs.DirEntry, err error) error {
 		if j.ctx.Err() != nil {
 			return filepath.SkipAll
@@ -219,17 +302,24 @@ func (j *Job) scan(p string) {
 		}
 		if d.Type().IsRegular() {
 			if fi, err := d.Info(); err == nil {
-				j.now.AllBytes += fi.Size()
+				bytes += fi.Size()
 			}
 		}
 		if !d.IsDir() {
-			j.now.AllFiles++
+			files++
 		}
 		return nil
 	})
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.now.AllBytes += sign * bytes
+	j.now.AllFiles += sign * files
 }
 
-func (j *Job) report() {
+func (j *Job) tell(change func(*Progress)) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	change(&j.now)
 	if j.Report != nil {
 		j.Report(j.now)
 	}
@@ -262,21 +352,28 @@ func (j *Job) resolve(src, to string, fi fs.FileInfo) (string, bool, error) {
 		}
 		return "", false, errSame
 	}
-	c := Clash{From: src, To: to, Dir: fi.IsDir() && old.IsDir(), CanReplace: fi.IsDir() == old.IsDir()}
+	c := Clash{From: src, To: to, Dir: fi.IsDir() && old.IsDir(), CanReplace: fi.IsDir() == old.IsDir(), Old: old, New: fi}
 	pick := Choice{Do: Skip}
-	if j.always != nil && (c.CanReplace || j.always.Do != Replace) {
+	if j.always != nil && (c.CanReplace || (j.always.Do != Replace && j.always.Do != Newer)) {
 		pick = *j.always
 	} else if j.Ask != nil {
 		pick = j.Ask(j.ctx, c)
 		if pick.All {
-			j.always = &pick
+			kept := pick
+			j.always = &kept
 		}
 	}
 	if err := j.ctx.Err(); err != nil {
 		return "", false, err
 	}
+	if pick.Do == Newer && c.CanReplace {
+		pick.Do = Skip
+		if c.Dir || fi.ModTime().Sub(old.ModTime()) > sameTime {
+			pick.Do = Replace
+		}
+	}
 	switch pick.Do {
-	case Replace:
+	case Replace, Newer:
 		if !c.CanReplace {
 			return "", false, errType
 		}
@@ -284,9 +381,13 @@ func (j *Job) resolve(src, to string, fi fs.FileInfo) (string, bool, error) {
 	case Both:
 		return FreeName(to), false, nil
 	case Stop:
+		j.quit()
 		return "", false, context.Canceled
 	}
 	j.res.Skipped++
+	if j.counted {
+		j.count(src, -1)
+	}
 	return "", false, nil
 }
 
@@ -297,6 +398,9 @@ func (j *Job) made(top bool, from, to string) {
 }
 
 func (j *Job) copyAny(src, want string, top bool) error {
+	if j.halted.Load() {
+		return errStopped
+	}
 	if err := j.ctx.Err(); err != nil {
 		return err
 	}
@@ -304,10 +408,16 @@ func (j *Job) copyAny(src, want string, top bool) error {
 	if err != nil {
 		return err
 	}
+	if j.underway(want) {
+		_ = j.drain()
+	}
 	for {
 		to, over, err := j.resolve(src, want, fi)
 		if err != nil || to == "" {
 			return err
+		}
+		if fi.Mode().IsRegular() && fi.Size() < settleFrom && !over && to == want && j.hand(src, to, top) {
+			return nil
 		}
 		switch mode := fi.Mode(); {
 		case mode.IsDir():
@@ -338,28 +448,48 @@ func (j *Job) copyDir(src, to string, fi fs.FileInfo, over bool) error {
 		if err := os.Mkdir(to, 0o700); err != nil {
 			return err
 		}
-		j.wrote++
-		defer func() {
-			_ = os.Chmod(to, fi.Mode()&(fs.ModePerm|fs.ModeSticky))
-			_ = os.Chtimes(to, time.Time{}, fi.ModTime())
-		}()
+		j.wrote(j.root)
 	}
+	defer func() { j.closing = append(j.closing, folder{src, to, fi, over}) }()
 	for _, d := range list {
 		p := filepath.Join(src, d.Name())
 		if !j.note(p, j.copyAny(p, filepath.Join(to, d.Name()), false)) {
 			return errStopped
 		}
 	}
-	if j.durable {
-		if err := settleDir(to); err != nil {
-			return err
-		}
-		if err := settleDir(filepath.Dir(to)); err != nil {
-			return err
-		}
-		j.copied = append(j.copied, copiedItem{path: src, info: fi, to: to})
-	}
 	return nil
+}
+
+func (j *Job) closeFolder(f folder, whole bool) error {
+	if !f.over {
+		defer func() {
+			_ = os.Chmod(f.to, f.info.Mode()&(fs.ModePerm|fs.ModeSticky))
+			_ = os.Chtimes(f.to, time.Time{}, f.info.ModTime())
+		}()
+	}
+	if !j.durable || !whole {
+		return nil
+	}
+	if err := settleDir(f.to); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := settleDir(filepath.Dir(f.to)); err != nil {
+		return err
+	}
+	j.copied = append(j.copied, copiedItem{path: f.src, info: f.info, to: f.to})
+	return nil
+}
+
+func (j *Job) finish() error {
+	first := j.drain()
+	whole := j.ctx.Err() == nil && !j.halted.Load()
+	for _, f := range j.closing {
+		if err := j.closeFolder(f, whole); err != nil && first == nil {
+			first = err
+		}
+	}
+	j.closing = nil
+	return first
 }
 
 func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
@@ -385,8 +515,8 @@ func (j *Job) copyLink(src, to string, over bool, fi fs.FileInfo) error {
 	}
 	ts := unix.NsecToTimespec(fi.ModTime().UnixNano())
 	_ = unix.UtimesNanoAt(unix.AT_FDCWD, to, []unix.Timespec{ts, ts}, unix.AT_SYMLINK_NOFOLLOW)
-	j.now.Files++
-	j.wrote++
+	j.tell(func(p *Progress) { p.Files++ })
+	j.wrote(j.root)
 	if j.durable {
 		made, err := os.Lstat(to)
 		if err != nil {
@@ -482,59 +612,122 @@ func unchanged(a, b fs.FileInfo) bool {
 	return os.SameFile(a, b) && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime()) && a.Mode() == b.Mode()
 }
 
-func (j *Job) copyFile(src, to string, over bool) (err error) {
-	in, err := os.OpenFile(src, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+func (j *Job) copyFile(src, to string, over bool) error {
+	j.tidy(filepath.Dir(to))
+	c, err := j.carry(src, to, over)
 	if err != nil {
 		return err
 	}
-	defer in.Close()
-	fi, err := in.Stat()
-	if err != nil {
-		return err
-	}
-	if !fi.Mode().IsRegular() {
-		return errSpecial
-	}
-	dir := filepath.Dir(to)
+	j.landedFile(c, j.root)
+	return nil
+}
+
+func (j *Job) tidy(dir string) {
 	if !j.swept[dir] {
 		j.swept[dir] = true
 		sweep(dir)
 	}
-	out, err := newPart(dir)
+}
+
+func (j *Job) reread(src string, out *os.File, was fs.FileInfo) error {
+	now, err := out.Stat()
 	if err != nil {
 		return err
 	}
-	base := j.now.Bytes
+	_ = unix.Fadvise(int(out.Fd()), 0, 0, unix.FADV_DONTNEED)
+	if sameBytes(j.ctx, src, out.Name(), was, now) {
+		return nil
+	}
+	if err := j.ctx.Err(); err != nil {
+		return err
+	}
+	return errDiffers
+}
+
+func (j *Job) roomy(src []string, dir string) bool {
+	if j.Short == nil || len(src) == 0 || (sharesBlocks(dir) && !slices.ContainsFunc(src, func(s string) bool { return otherDisk(s, dir) })) {
+		return true
+	}
+	free := j.free(dir)
+	return free < 0 || j.now.AllBytes <= free || j.Short(j.ctx, j.now.AllBytes, free)
+}
+
+func freeIn(dir string) int64 {
+	var sf unix.Statfs_t
+	if unix.Statfs(dir, &sf) != nil || sf.Blocks == 0 {
+		return -1
+	}
+	return int64(sf.Bavail) * sf.Bsize
+}
+
+func sharesBlocks(dir string) bool {
+	var sf unix.Statfs_t
+	return unix.Statfs(dir, &sf) == nil && (sf.Type == unix.BTRFS_SUPER_MAGIC || sf.Type == unix.XFS_SUPER_MAGIC)
+}
+
+func (j *Job) landedFile(c copiedItem, root string) {
+	if j.durable {
+		j.copied = append(j.copied, c)
+	}
+	j.wrote(root)
+}
+
+func (j *Job) carry(src, to string, over bool) (c copiedItem, err error) {
+	in, err := os.OpenFile(src, os.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
+	if err != nil {
+		return c, err
+	}
+	defer in.Close()
+	fi, err := in.Stat()
+	if err != nil {
+		return c, err
+	}
+	if !fi.Mode().IsRegular() {
+		return c, errSpecial
+	}
+	dir := filepath.Dir(to)
+	out, err := newPart(dir)
+	if err != nil {
+		return c, err
+	}
+	var mine int64
 	defer func() {
 		out.Close()
 		if err != nil {
 			_ = os.Remove(out.Name())
-			j.now.Bytes = base
+			j.tell(func(p *Progress) { p.Bytes -= mine })
 		}
 	}()
-	j.now.Name = filepath.Base(src)
-	j.report()
-	if err := copyData(j.ctx, out, in, fi.Size(), func(n int64) { j.now.Bytes += n; j.report() }); err != nil {
-		return err
+	j.tell(func(p *Progress) { p.Name = filepath.Base(src) })
+	if err := copyData(j.ctx, out, in, fi.Size(), func(n int64) {
+		mine += n
+		j.tell(func(p *Progress) { p.Bytes += n })
+	}); err != nil {
+		return c, err
 	}
 	copyAttrs(out, in)
 	if err := Unmark(out); err != nil {
-		return err
+		return c, err
 	}
 	_ = out.Chmod(fi.Mode() & fs.ModePerm)
 	_ = os.Chtimes(out.Name(), time.Time{}, fi.ModTime())
 	if j.durable {
 		if now, err := in.Stat(); err != nil || !unchanged(fi, now) {
-			return errChanged
+			return c, errChanged
 		}
 	}
-	if j.durable || over || (fi.Size() >= settleFrom && j.loose(dir)) {
+	if j.durable || over || j.Check || (fi.Size() >= settleFrom && j.loose(dir)) {
 		if err := j.settle(out); err != nil {
-			return err
+			return c, err
+		}
+	}
+	if j.Check {
+		if err := j.reread(src, out, fi); err != nil {
+			return c, err
 		}
 	}
 	if err := j.ctx.Err(); err != nil {
-		return err
+		return c, err
 	}
 	if over {
 		err = os.Rename(out.Name(), to)
@@ -542,24 +735,24 @@ func (j *Job) copyFile(src, to string, over bool) (err error) {
 		err = renameNew(out.Name(), to)
 	}
 	if err != nil {
-		return err
+		return c, err
 	}
 	if j.durable {
 		made, err := out.Stat()
 		if err != nil {
-			return err
+			return c, err
 		}
 		j.land(to)
 		if err := settleDir(dir); err != nil {
-			return err
+			return c, err
 		}
-		j.copied = append(j.copied, copiedItem{src, fi, to, made})
+		c = copiedItem{src, fi, to, made}
 	}
-	j.now.Files++
-	j.wrote++
-	j.now.Bytes = base + fi.Size()
-	j.report()
-	return nil
+	j.tell(func(p *Progress) {
+		p.Files++
+		p.Bytes += fi.Size() - mine
+	})
+	return c, nil
 }
 
 func (j *Job) moveAny(src, want string, top bool) error {
@@ -578,8 +771,10 @@ func (j *Job) moveAny(src, want string, top bool) error {
 		if over && fi.IsDir() {
 			return j.mergeMove(src, to)
 		}
-		j.now.Name = filepath.Base(src)
-		j.report()
+		j.tell(func(p *Progress) { p.Name = filepath.Base(src) })
+		if err := j.ctx.Err(); err != nil {
+			return err
+		}
 		if over {
 			err = os.Rename(src, to)
 		} else {
@@ -617,7 +812,11 @@ func (j *Job) mergeMove(src, to string) error {
 }
 
 func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
-	j.scan(src)
+	if !j.counted {
+		j.count(src, 1)
+		j.counted = true
+		defer func() { j.counted = false }()
+	}
 	failed := len(j.res.Failed)
 	j.durable, j.copied = true, nil
 	defer func() { j.durable, j.copied = false, nil }()
@@ -633,6 +832,9 @@ func (j *Job) moveAcross(src, to string, fi fs.FileInfo, over, top bool) error {
 		}
 	default:
 		err = errSpecial
+	}
+	if e := j.finish(); err == nil {
+		err = e
 	}
 	if err != nil {
 		return err

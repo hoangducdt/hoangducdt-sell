@@ -14,6 +14,7 @@ BarChip {
     fallback: !adapter?.enabled ? "󰂲" : "󰂯"
     text: !adapter?.enabled ? I18n.tr("Tắt") : connectedDevs.length > 0 ? connectedDevs[0].name : I18n.tr("Bật")
     active: !!adapter?.enabled
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
         if (m.button === Qt.RightButton && adapter) {
             Sounds.play(adapter.enabled ? "powerOff" : "powerOn");

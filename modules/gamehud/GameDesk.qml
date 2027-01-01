@@ -75,12 +75,12 @@ PanelWindow {
                     MaterialIcon { icon: "timer" }
                     StyledText { text: Stopwatch.fmt(Stopwatch.elapsed); font.family: Theme.monoFamily ?? Theme.fontFamily }
                     IconButton { icon: Stopwatch.state.running ? "pause" : "play_arrow"; onClicked: Stopwatch.toggle() }
-                    IconButton { icon: "flag"; disabled: !Stopwatch.state.running; onClicked: Stopwatch.lap() }
+                    IconButton { icon: "flag"; tooltip: I18n.tr("Ghi vòng"); disabled: !Stopwatch.state.running; onClicked: Stopwatch.lap() }
                     IconButton { icon: "restart_alt"; onClicked: Stopwatch.reset() }
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    IconButton { icon: Audio.icon(); onClicked: Audio.toggleMute() }
+                    IconButton { icon: Audio.icon(); tooltip: Audio.muted ? I18n.tr("Bật tiếng") : I18n.tr("Tắt tiếng"); onClicked: Audio.toggleMute() }
                     ValueSlider { Layout.fillWidth: true; from: 0; to: Audio.maxVolume * 100; suffix: "%"; value: Audio.volume * 100; onMoved: v => Audio.setVolume(v / 100) }
                 }
                 RowLayout {

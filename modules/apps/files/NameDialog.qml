@@ -6,6 +6,8 @@ import "../../../lib/fileops.js" as O
 
 Item {
     id: root
+    FocusFence {}
+    Keys.onEscapePressed: close()
 
     property string title: ""
     property string own: ""

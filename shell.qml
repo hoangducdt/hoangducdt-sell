@@ -330,8 +330,7 @@ ShellRoot {
 
     IpcHandler {
         target: "login"
-        function preview(): void { LoginTheme.preview(); }
-        function status(): string { return JSON.stringify({ current: LoginTheme.current, installed: LoginTheme.installed, ours: LoginTheme.ours, vkb: LoginTheme.vkbAvailable, busy: LoginTheme.busy, message: LoginTheme.message }); }
+        function status(): string { return JSON.stringify({ state: LoginManager.state, version: LoginManager.status.version, pending: LoginManager.pending, busy: LoginManager.busy, message: LoginManager.message }); }
     }
 
     IpcHandler {

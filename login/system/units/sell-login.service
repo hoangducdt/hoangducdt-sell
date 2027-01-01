@@ -2,6 +2,7 @@
 Description=Sell sign-in service
 Documentation=https://github.com/hoangducdt/hoangducdt-sell
 Requires=sell-login-pam.socket
+Wants=sell-login-tidy.path
 Conflicts=getty@tty1.service
 After=getty@tty1.service dbus.socket systemd-logind.service systemd-user-sessions.service sell-login-pam.socket plymouth-quit.service
 OnFailure=sell-login-rescue.service

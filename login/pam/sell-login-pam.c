@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
@@ -29,7 +30,7 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
+enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
 
 #ifndef SESSIONS
 #define SESSIONS "/usr/share/wayland-sessions"
@@ -49,9 +50,23 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FI
 #ifndef KEEP
 #define KEEP "/var/lib/sell-login-ctl"
 #endif
+#define CONTROL_MINOR "255"
 #define SAFE "sell-safe"
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
+#endif
+
+#ifndef LASTING
+#define LASTING 10
+#endif
+#ifndef CARDS
+#define CARDS "/proc/driver/nvidia/gpus"
+#endif
+#ifndef MODPROBE
+#define MODPROBE "/usr/bin/nvidia-modprobe"
+#endif
+#ifndef GRAPHICS_SECONDS
+#define GRAPHICS_SECONDS 4
 #endif
 
 struct session {
@@ -297,16 +312,17 @@ static void mark_good(void) {
     unlink(KEEP "/failures");
 }
 
-static void remember_good(void) {
+static int from_rescue(void) {
     struct ucred who = { 0 };
     socklen_t size = sizeof who;
     char link[64], program[LINE];
-    if (peer < 0 || getsockopt(peer, SOL_SOCKET, SO_PEERCRED, &who, &size)) return;
+    if (peer < 0) return 0;
+    if (getsockopt(peer, SOL_SOCKET, SO_PEERCRED, &who, &size)) return 1;
     snprintf(link, sizeof link, "/proc/%d/exe", (int)who.pid);
     ssize_t n = readlink(link, program, sizeof program - 1);
-    if (n < 0) return;
+    if (n < 0) return 1;
     program[n] = 0;
-    if (!strstr(program, "sell-login-rescue")) mark_good();
+    return !!strstr(program, "sell-login-rescue");
 }
 
 static int lasts(pid_t child, int *status) {
@@ -315,7 +331,7 @@ static int lasts(pid_t child, int *status) {
         if (waitpid(child, status, WNOHANG) == child) return 0;
         nanosleep(&moment, NULL);
     }
-    return 1;
+    return waitpid(child, status, WNOHANG) != child;
 }
 
 static void hide_memory(void) {
@@ -505,16 +521,15 @@ static int sign_in(const char *service, const char *user, const char *session) {
     signal(SIGHUP, SIG_IGN);
     signal(SIGINT, SIG_IGN);
     activate(number, 0);
-    int by_itself = peer < 0;
-    if (child > 0) remember_good();
+    int rescued = from_rescue();
     say(child < 0 ? "failed" : "done", child < 0 ? "the session did not start" : pam_getenv(pam, "XDG_SESSION_ID"));
     if (peer >= 0) { shutdown(peer, SHUT_RDWR); dup2(tty, 0); peer = -1; }
     sd_notify(1, "READY=1");
     close(tty);
     int status = 0, over = 0;
-    if (child > 0 && by_itself) {
-        if (lasts(child, &status)) mark_good();
-        else over = 1;
+    if (child > 0) {
+        if (!lasts(child, &status)) over = 1;
+        else if (!rescued) mark_good();
     }
     while (child > 0 && !over && waitpid(child, &status, 0) < 0 && errno == EINTR) { }
     if (status) fprintf(stderr, "sell-login-pam: the session ended with status %d\n", status);
@@ -600,6 +615,52 @@ static int from_socket(void) {
     return sign_in("sell-login", user, session);
 }
 
+static void make_device_files(const char *option, const char *minor, time_t until) {
+    time_t left = until - time(NULL);
+    if (left <= 0) return;
+    pid_t child = fork();
+    if (!child) {
+        char *const none[] = { NULL };
+        alarm((unsigned)left);
+        execle(MODPROBE, MODPROBE, option, minor, (char *)NULL, none);
+        _exit(127);
+    }
+    while (child > 0 && waitpid(child, NULL, 0) < 0 && errno == EINTR);
+}
+
+static int card_minor(const char *card, char *out) {
+    char path[LINE], line[LINE];
+    unsigned minor;
+    int found = 0;
+    if (snprintf(path, sizeof path, CARDS "/%s/information", card) >= (int)sizeof path) return 0;
+    FILE *f = fopen(path, "re");
+    if (!f) return 0;
+    while (!found && fgets(line, sizeof line, f)) found = sscanf(line, "Device Minor: %3u", &minor) == 1;
+    fclose(f);
+    if (found) snprintf(out, 16, "%u", minor);
+    return found;
+}
+
+static int prepare_graphics(void) {
+    DIR *cards = opendir(CARDS);
+    if (!cards) return 0;
+    time_t until = time(NULL) + GRAPHICS_SECONDS;
+    struct dirent *card;
+    char minor[16];
+    int found = 0;
+    while ((card = readdir(cards))) {
+        if (card->d_name[0] == '.' || !card_minor(card->d_name, minor)) continue;
+        make_device_files("-c", minor, until);
+        found++;
+    }
+    closedir(cards);
+    if (found) {
+        make_device_files("-c", CONTROL_MINOR, until);
+        make_device_files("-m", NULL, until);
+    }
+    return found;
+}
+
 int main(int argc, char **argv) {
     hide_memory();
     umask(022);
@@ -608,6 +669,7 @@ int main(int argc, char **argv) {
     if (argc == 1) return from_socket();
     if (argc != 2) return 64;
     if (!strcmp(argv[1], "boot")) return at_boot();
+    if (!strcmp(argv[1], "graphics")) { prepare_graphics(); return 0; }
     if (!strcmp(argv[1], "front")) return !to_front(trouble());
     if (!strcmp(argv[1], "front-for-repair")) return !to_front(1);
     if (!strcmp(argv[1], "reset")) return !reset_greeter_vt();

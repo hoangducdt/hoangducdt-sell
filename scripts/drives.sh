@@ -3,7 +3,7 @@ set -euo pipefail
 umask 022
 usage() {
     cat <<'EOF'
-Data drives mounted at every start, from Settings → Ngày giờ & khởi động → Ổ đĩa (6.157.8; lib/fstab.js).
+Data drives mounted at every start, from Settings → Ổ đĩa & sao lưu → Ổ đĩa (6.157.8; lib/fstab.js).
   drives.sh add <uuid> <mount point>   (root, via pkexec) appends to /etc/fstab, in hoangducdt-dot's form:
       UUID=<uuid> <mount point> auto nosuid,nodev,nofail,x-gvfs-show,x-systemd.device-timeout=10s 0 0
       (checked first: the drive exists, not in fstab yet, the folder free, /mnt/<name> or /media/<name>, and

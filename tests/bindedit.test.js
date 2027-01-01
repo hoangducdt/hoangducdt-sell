@@ -5,7 +5,7 @@ const E = require("../lib/bindedit.js");
 const K = require("../lib/kdl.js");
 
 const SELL = `binds {
-    Mod+Space hotkey-overlay-title="Launcher" { spawn "qs" "-c" "hoangducdt" "ipc" "call" "launcher" "toggle"; }
+    Mod+Space hotkey-overlay-title="Trình mở ứng dụng" { spawn "qs" "-c" "hoangducdt" "ipc" "call" "launcher" "toggle"; }
     Mod+V { spawn "qs" "-c" "hoangducdt" "ipc" "call" "clipboard" "toggle"; }
 }`;
 const USER = `binds {
@@ -14,7 +14,7 @@ const USER = `binds {
 
 test("shellBinds with keys: a remapped bind gets its new key, \"\" turns it off", () => {
     const r = B.shellBinds(SELL, USER, K.parse, { keys: { "Mod+Space": "Mod+D", "Mod+V": "" } });
-    assert.match(r.text, /^\s+Mod\+D hotkey-overlay-title="Launcher" \{ spawn "qs"/m);
+    assert.match(r.text, /^\s+Mod\+D hotkey-overlay-title="Trình mở ứng dụng" \{ spawn "qs"/m);
     assert.doesNotMatch(r.text, /Mod\+Space|Mod\+V /);
     assert.deepEqual(r.applied, ["Mod+D"]);
     assert.deepEqual(r.disabled, ["Mod+V"]);
@@ -80,7 +80,7 @@ test("shellBinds bỏ khoá mới có `{ } ; \" =` hoặc xuống dòng", () => 
     for (const k of evil) {
         const r = B.shellBinds(SELL, USER, K.parse, { keys: { "Mod+Space": k } });
         assert.doesNotMatch(r.text, /injected|allow-when-locked|spawn "x"/, JSON.stringify(k));
-        assert.match(r.text, /^\s+Mod\+Space hotkey-overlay-title="Launcher"/m, JSON.stringify(k));
+        assert.match(r.text, /^\s+Mod\+Space hotkey-overlay-title="Trình mở ứng dụng"/m, JSON.stringify(k));
         assert.equal(r.text.split("\n").filter(l => /^\s+Mod\+/.test(l)).length, 2, JSON.stringify(k));
         assert.ok(r.invalid.includes("Mod+Space"), JSON.stringify(k));
     }

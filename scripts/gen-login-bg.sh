@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-out="${1:-$(dirname "$0")/../sddm/hoangducdt/default.mp4}"
+out="${1:-$(dirname "$0")/../assets/login/default.mp4}"
 L=20
 P="(2*PI*T/$L)"
 V="(sin(X/55+2*sin($P))+sin(Y/40-1.5*cos($P))+sin((X+Y)/85+$P))"

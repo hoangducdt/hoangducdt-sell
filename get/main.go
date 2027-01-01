@@ -61,6 +61,7 @@ type order struct {
 	GitHub   *string           `json:"github"`
 	Hugging  *string           `json:"hugging"`
 	Classify *bool             `json:"classify"`
+	Style    *string           `json:"style"`
 	Op       string            `json:"op"`
 	ID       int64             `json:"id"`
 	URL      string            `json:"url"`
@@ -229,6 +230,11 @@ func (h *hub) obey(o order) any {
 		if err = bad; err == nil {
 			return map[string]any{"ev": "detail", "id": o.ID, "trackers": r.Trackers, "peers": r.Peers, "health": r.Health}
 		}
+	case "parts":
+		d, bad := h.q.Parts(o.ID)
+		if err = bad; err == nil {
+			return map[string]any{"ev": "parts", "id": o.ID, "parts": d.Parts, "lines": d.Lines, "why": d.Why}
+		}
 	case "look":
 		if !fetch.ValidLink(o.URL) || !o.Visit.Valid() || !o.Media.Valid() {
 			err = queue.ErrLink
@@ -293,6 +299,9 @@ func (h *hub) obey(o order) any {
 			}
 			if o.Active != nil {
 				s.Active = *o.Active
+			}
+			if o.Style != nil {
+				s.Look = *o.Style
 			}
 			if o.Parts != nil {
 				s.Parts = *o.Parts

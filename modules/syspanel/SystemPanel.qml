@@ -333,7 +333,7 @@ DrawerWindow {
                         QuickToggle {
                             avail: RemoteDesktop.available
                             icon: "screen_share"
-                            label: I18n.tr("Desktop từ xa")
+                            label: I18n.tr("Màn hình từ xa")
                             sublabel: RemoteDesktop.error === "noauth" ? I18n.tr("Cần mật khẩu trong cấu hình wayvnc")
                                     : RemoteDesktop.error === "exit" ? I18n.tr("Không chạy được wayvnc")
                                     : RemoteDesktop.running ? "VNC " + RemoteDesktop.where : I18n.tr("Tắt")
@@ -507,7 +507,7 @@ DrawerWindow {
                                 win.close();
                                 if (Config.get("updates.inShell", true)) {
                                     Software.upgradeSystem();
-                                    ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true;
+                                    ShellState.settingsPage = "Phần mềm & cập nhật › Cập nhật hệ thống"; ShellState.settingsOpen = true;
                                 } else Updates.upgrade(I18n.tr("Xong — Enter để đóng cửa sổ này."));
                             }
                         }
@@ -678,11 +678,12 @@ DrawerWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         StyledText { Layout.fillWidth: true; text: I18n.tr("Điểm phát Wi-Fi"); size: "larger"; font.weight: Font.DemiBold }
-                        StyledSwitch { real: Hotspot.active; enabled: !Hotspot.busy; onToggled: Hotspot.toggle() }
+                        StyledSwitch { real: Hotspot.active; enabled: !Hotspot.busy && (Hotspot.active || !!Hotspot.ifname); onToggled: Hotspot.toggle() }
                     }
                     StyledText {
                         Layout.fillWidth: true
                         text: Hotspot.active ? I18n.tr("Đang phát · %1 thiết bị đã kết nối").arg(Hotspot.clients)
+                                             : !Hotspot.ifname ? I18n.tr("Máy này không có card Wi-Fi nên không phát được.")
                                              : I18n.tr("Chia sẻ kết nối hiện tại qua Wi-Fi (%1). Wi-Fi của máy sẽ rời mạng đang nối.").arg(Hotspot.ifname)
                         size: "small"; color: Theme.colors.m3onSurfaceVariant; wrapMode: Text.Wrap
                     }

@@ -79,7 +79,7 @@ DrawerWindow {
     function installNeeded(names: var): void {
         if (!Software.installPackages(names))
             Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không cài được %1").arg(names.join(", ")), I18n.tr("Đang có việc cài / cập nhật khác."), { icon: "dialog-warning" }));
-        else { ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
+        else { ShellState.settingsPage = "Phần mềm & cập nhật › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
     }
     function startView(): string {
         const d = Config.get("launcher.defaultView", "all");
@@ -116,7 +116,7 @@ DrawerWindow {
             { title: I18n.tr("Chụp toàn màn hình"), subtitle: "niri screenshot-screen", icon: "fullscreen", run: () => Screenshot.later("screen") },
             { title: I18n.tr("Chụp cửa sổ"), subtitle: "niri screenshot-window", icon: "web_asset", run: () => Screenshot.later("window") },
             { title: I18n.tr("Chỉnh sửa ảnh chụp gần nhất"), subtitle: I18n.tr("Mũi tên, chữ, làm mờ, cắt — đổi trình ở Cài đặt → Ứng dụng mặc định"), icon: "edit", run: () => Screenshot.editLatest() },
-            { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Copy mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
+            { title: I18n.tr("Lấy màu trên màn hình"), subtitle: I18n.tr("Chép mã hex"), icon: "colorize", run: () => Screenshot.later("color") },
             { title: I18n.tr("Kính lúp"), subtitle: I18n.tr("Phóng to ảnh màn hình đóng băng · Mod+Alt+Z"), icon: "zoom_in", run: () => Magnifier.later() },
             { title: NightLight.enabled ? I18n.tr("Tắt ánh sáng đêm") : I18n.tr("Bật ánh sáng đêm"), subtitle: NightLight.temperature + " K", icon: "nightlight", run: () => NightLight.toggle() },
             { title: Idle.caffeine ? I18n.tr("Tắt giữ màn hình sáng") : I18n.tr("Giữ màn hình sáng"), subtitle: I18n.tr("Chặn tắt màn hình"), icon: "coffee", run: () => Idle.setCaffeine(!Idle.caffeine, 0) },
@@ -134,12 +134,12 @@ DrawerWindow {
             list.push({ title: I18n.tr("Kiểu giao diện: ") + s, subtitle: s === Theme.styleName ? I18n.tr("Đang dùng") : I18n.tr("Đổi kiểu giao diện"), icon: "palette",
                         run: () => Config.set("appearance.style", s) });
         for (const f of ["default", "classic", "stacked", "badge"])
-            list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên bar"), icon: "schedule",
+            list.push({ title: I18n.tr("Đồng hồ: ") + f, subtitle: I18n.tr("Kiểu đồng hồ trên thanh trạng thái"), icon: "schedule",
                         run: () => win.setScoped("bar", "clock.face", f) });
         if (Screenshot.canQr)
-            list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → copy nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
+            list.push({ title: I18n.tr("Quét mã QR trên màn hình"), subtitle: I18n.tr("Chọn vùng → chép nội dung (zbarimg)"), icon: "qr_code_scanner", run: () => Screenshot.later("qr") });
         if (Screenshot.canOcr)
-            list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → copy chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
+            list.push({ title: I18n.tr("Nhận dạng chữ trên màn hình (OCR)"), subtitle: I18n.tr("Chọn vùng → chép chữ (tesseract)"), icon: "document_scanner", run: () => Screenshot.later("ocr") });
         list.push({ title: I18n.tr("Terminal tại thư mục này"), subtitle: I18n.tr("Thư mục của cửa sổ đang dùng · Mod+Alt+Return"), icon: "terminal", run: () => WindowCwd.terminal() });
         list.push({ title: I18n.tr("Bàn công cụ chơi game"), subtitle: I18n.tr("Âm lượng từng app, mic / Discord, đồng hồ bấm giờ, ghi chú — nổi trên game"), icon: "sports_esports", run: () => { GameHud.deskOpen = true; } });
         if (Screenshot.canOcr && Ai.enabled)
@@ -159,12 +159,12 @@ DrawerWindow {
             for (const d of V.DNS_PRESETS.concat(Config.get("network.dnsCustom", "") ? [V.DNS_CUSTOM] : []))
                 list.push({ title: I18n.tr("DNS: ") + I18n.tr(d.label), subtitle: VpnExtra.dnsChoice === d.id ? I18n.tr("Đang dùng") : (VpnExtra.dnsGlobalMode ? I18n.tr("Đổi DNS của mọi kết nối") : I18n.tr("Đổi DNS của kết nối đang dùng")), icon: "dns",
                             run: () => VpnExtra.switchDns(d.id) });
-        list.push({ title: I18n.tr("Chat với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
+        list.push({ title: I18n.tr("Trò chuyện với AI"), subtitle: I18n.tr("Mở trợ lý AI"), icon: "smart_toy", run: () => ShellState.toggle("ai", "") });
         list.push({ title: I18n.tr("Cài đặt"), subtitle: I18n.tr("Cài đặt shell và hệ thống"), icon: "settings", run: () => ShellState.settingsOpen = true });
         list.push({ title: I18n.tr("Tạo mã QR / mã vạch"), subtitle: I18n.tr("QR, Code 128, EAN-13, Data Matrix, PDF417 (zint)"), icon: "qr_code_2",
                     run: () => { ShellState.quickTab = 5; ShellState.toggle("quickactions", ""); } });
         list.push({ title: I18n.tr("Công cụ nhanh"), subtitle: I18n.tr("Máy tính, ghi chú, hẹn giờ, tài nguyên, vẽ"), icon: "construction", run: () => ShellState.toggle("quickactions", "") });
-        list.push({ title: I18n.tr("Dashboard"), subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
+        list.push({ title: I18n.tr("Bảng điều khiển"), subtitle: I18n.tr("Media, hiệu năng, thời tiết, lịch"), icon: "dashboard", run: () => ShellState.toggle("dashboard", "") });
         for (const f of ["pills", "sliding", "numbers", "dots", "pacman", "morph", "trace", "columns", "apps"])
             list.push({ title: I18n.tr("Workspace: ") + f, subtitle: I18n.tr("Kiểu hiển thị workspace"), icon: "view_week",
                         run: () => win.setScoped("bar", "workspaces.face", f) });
@@ -264,7 +264,7 @@ DrawerWindow {
                     if (!Software.install(p))
                         Quickshell.execDetached(Proc.notifyArgv(I18n.tr("Không cài được %1").arg(p.name),
                             p.src === "aur" && !Updates.result.helper ? I18n.tr("Cần paru hoặc yay để cài gói AUR.") : I18n.tr("Đang có việc cài / cập nhật khác."), { icon: "dialog-warning" }));
-                    else if (p.src !== "aur") { ShellState.settingsPage = "Hệ thống › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
+                    else if (p.src !== "aur") { ShellState.settingsPage = "Phần mềm & cập nhật › Cập nhật hệ thống"; ShellState.settingsOpen = true; }
                 } }));
         }
         if (mode === "agenda") {
@@ -288,7 +288,7 @@ DrawerWindow {
             const sp = scriptProvs.find(p => p.mode === mode);
             if (!sp) return [];
             const done = ScriptSearch.shown === ScriptSearch.keyOf(sp, term);
-            const rows = done ? ScriptSearch.results.map(r => ({ title: r.title, subtitle: r.subtitle || (sp.run ? "" : I18n.tr("Enter để copy")),
+            const rows = done ? ScriptSearch.results.map(r => ({ title: r.title, subtitle: r.subtitle || (sp.run ? "" : I18n.tr("Enter để chép")),
                                                                   icon: r.icon || sp.icon, run: () => ScriptSearch.run(sp, r.value) })) : [];
             if (rows.length) return rows;
             return [{ title: !done ? I18n.tr("Đang chạy…") : ScriptSearch.error === "timeout" ? I18n.tr("Lệnh chạy quá 5 giây, đã dừng")
@@ -447,7 +447,7 @@ DrawerWindow {
             const rows = [];
             for (const g of Dict.groups)
                 for (const d of g.defs)
-                    rows.push({ title: d.text, subtitle: g.language + (g.pos ? " · " + g.pos : "") + (d.example ? "  ·  “" + d.example + "”" : "") + "  ·  " + I18n.tr("Enter để copy"),
+                    rows.push({ title: d.text, subtitle: g.language + (g.pos ? " · " + g.pos : "") + (d.example ? "  ·  “" + d.example + "”" : "") + "  ·  " + I18n.tr("Enter để chép"),
                                 icon: "dictionary", run: () => Clipboard.copyText(d.text) });
             return rows.concat([page]);
         }
@@ -458,11 +458,11 @@ DrawerWindow {
                           subtitle: I18n.tr("Enter: thêm trong Cài đặt → Trình mở ứng dụng → Đoạn văn mẫu"), icon: "text_snippet", keep: !!Snippets.list.length,
                           run: () => { if (!Snippets.list.length) { ShellState.settingsPage = "Trình mở ứng dụng"; ShellState.settingsOpen = true; } } }];
             return hits.map(x => ({ title: (x.label || x.key) + "   ·   " + Sn.preview(x.text, 80),
-                                    subtitle: "&" + x.key + "  ·  " + I18n.tr("Enter để copy"), icon: "text_snippet", run: () => Snippets.copy(x) }));
+                                    subtitle: "&" + x.key + "  ·  " + I18n.tr("Enter để chép"), icon: "text_snippet", run: () => Snippets.copy(x) }));
         }
         if (mode === "emoji") {
             Emoji.ensure();
-            return Em.pick(Emoji.list, term, emojiGroup, Emoji.recent).map(e => ({ title: gridMode ? e[1] : e[0] + "   " + e[1], subtitle: I18n.tr("Enter để copy"), icon: "mood", emoji: e[0], run: () => Emoji.copy(e[0]) }));
+            return Em.pick(Emoji.list, term, emojiGroup, Emoji.recent).map(e => ({ title: gridMode ? e[1] : e[0] + "   " + e[1], subtitle: I18n.tr("Enter để chép"), icon: "mood", emoji: e[0], run: () => Emoji.copy(e[0]) }));
         }
         if (mode === "clipboard") {
             if (!Clipboard.available)
@@ -504,7 +504,7 @@ DrawerWindow {
                        run: () => { if (confirm && !win.armPress("sess:" + id, false)) return; win.close(); Session.run(id); } });
         }
         if (calcOn && Calc.result !== "" && Calc.query === text)
-            out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để copy"), icon: "calculate",
+            out.push({ title: Calc.result, subtitle: Calc.expr + I18n.tr("  ·  Enter để chép"), icon: "calculate",
                        run: () => Clipboard.copyText(Calc.result) });
         for (const a of Apps.query(term).slice(0, 60)) out.push(appRow(a));
         if (term.trim().length >= 2) {
@@ -761,6 +761,16 @@ DrawerWindow {
             anchors.top: parent.top
             anchors.margins: Theme.padding.large
             spacing: Theme.spacing.normal
+            Keys.onPressed: e => {
+                if (search.field.activeFocus) { e.accepted = false; return; }
+                if (e.key === Qt.Key_Escape) win.close();
+                else if (e.text !== "" && e.text >= " " && e.key !== Qt.Key_Delete && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                    search.field.forceActiveFocus();
+                    search.field.insert(search.field.cursorPosition, e.text);
+                } else if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Up || e.key === Qt.Key_Down) search.field.forceActiveFocus();
+                else { e.accepted = false; return; }
+                e.accepted = true;
+            }
 
             SearchField {
                 id: search
@@ -1105,7 +1115,7 @@ DrawerWindow {
                         }
                     }
                     MaterialIcon { visible: !!cell.modelData.pinned; anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6; icon: "push_pin"; fill: 1; font.pixelSize: 14; color: Theme.colors.m3primary }
-                    StateLayer { radius: cell.radius; onActivated: { win.sel = cell.index; win.activate(cell.index); } }
+                    StateLayer { tabStop: false; radius: cell.radius; onActivated: { win.sel = cell.index; win.activate(cell.index); } }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: win.openMenu(cell.index) }
                 }
             }
@@ -1151,7 +1161,7 @@ DrawerWindow {
                         StyledText { Layout.fillWidth: true; text: appMenu.e?.name ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         IconButton { icon: "close"; padding: 2; onClicked: win.menuEntry = null }
                     }
-                    MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi launcher") : I18n.tr("Ghim vào launcher"); onActivated: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
+                    MenuRow { icon: "push_pin"; label: Apps.pinned.indexOf(appMenu.e?.id) >= 0 ? I18n.tr("Bỏ ghim khỏi trình mở ứng dụng") : I18n.tr("Ghim vào trình mở ứng dụng"); onActivated: { Apps.togglePin(appMenu.e.id); win.menuEntry = null; } }
                     MenuRow { icon: "dock_to_bottom"; label: appMenu.inDock ? I18n.tr("Bỏ khỏi dock") : I18n.tr("Ghim vào dock"); onActivated: { Config.setForScreen("dock", appMenu.pinScreen, "pinned", L.togglePin(appMenu.dockPinned, appMenu.dockId)); win.menuEntry = null; } }
                     Repeater {
                         model: appMenu.e?.actions ?? []

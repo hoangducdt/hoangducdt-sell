@@ -102,8 +102,28 @@ func peer(c net.Conn) (uint32, error) {
 	return cred.Uid, nil
 }
 
+func (s *server) listening(g *greeter) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.greeter == g
+}
+
+func (s *server) from(g *greeter, step func(*desk.Desk) []desk.Action) {
+	s.act(func(d *desk.Desk) []desk.Action {
+		if s.greeter != g {
+			return nil
+		}
+		return step(d)
+	})
+}
+
 func (s *server) serve(g *greeter) {
 	s.mu.Lock()
+	if s.stopping > 0 {
+		s.mu.Unlock()
+		g.c.Close()
+		return
+	}
 	old := s.greeter
 	s.greeter = g
 	s.mu.Unlock()
@@ -113,18 +133,18 @@ func (s *server) serve(g *greeter) {
 	s.tellState()
 	in := bufio.NewScanner(g.c)
 	in.Buffer(make([]byte, maxLine), maxLine)
-	for in.Scan() {
+	for in.Scan() && s.listening(g) {
 		var m struct{ Type, User, Session, Reason string }
 		if json.Unmarshal(in.Bytes(), &m) != nil {
 			break
 		}
 		switch m.Type {
 		case "drawn":
-			s.act(func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
+			s.from(g, func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
 		case "answered":
-			s.act(func(d *desk.Desk) []desk.Action { d.Answered(); return nil })
+			s.from(g, func(d *desk.Desk) []desk.Action { d.Answered(); return nil })
 		case "retry":
-			s.act((*desk.Desk).Retry)
+			s.from(g, (*desk.Desk).Retry)
 		case "chosen":
 			s.mu.Lock()
 			g.user, g.chosen = m.User, m.Session
@@ -138,15 +158,10 @@ func (s *server) serve(g *greeter) {
 }
 
 func (s *server) gone(g *greeter, why string) {
-	s.mu.Lock()
-	mine := s.greeter == g
-	if mine {
+	s.from(g, func(d *desk.Desk) []desk.Action {
 		s.greeter = nil
-	}
-	s.mu.Unlock()
-	if mine {
-		s.act(func(d *desk.Desk) []desk.Action { return d.Broken(why) })
-	}
+		return d.Broken(why)
+	})
 }
 
 func (s *server) tellState() {

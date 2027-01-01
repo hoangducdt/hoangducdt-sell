@@ -83,7 +83,7 @@ DrawerWindow {
                 }
             }
             if (Ai.usableProviders.length < Object.keys(A.PROVIDERS).length)
-                out.push({ group: I18n.tr("Thêm nhà cung cấp"), label: I18n.tr("Nhập API key trong Cài đặt → Trợ lý AI"), icon: "key", settings: true });
+                out.push({ group: I18n.tr("Thêm nhà cung cấp"), label: I18n.tr("Nhập khoá API trong Cài đặt → Trợ lý AI"), icon: "key", settings: true });
             return out;
         }
         case "mode": return A.MODES.map(m => ({ label: I18n.tr(m.label), hint: I18n.tr(A.modeDesc(Ai.provider, m.id)), icon: m.id === Ai.mode ? "check" : m.icon, mode: m.id }));
@@ -227,7 +227,7 @@ DrawerWindow {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: (A.PROVIDERS[Ai.provider]?.label ?? Ai.provider) + (Ai.model ? " · " + (Ai.modelInfo[Ai.provider]?.[Ai.model]?.name || Ai.model) : "")
-                            + (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider] ? I18n.tr(" · chưa có key") : "")
+                            + (A.PROVIDERS[Ai.provider]?.needsKey && !Ai.keys[Ai.provider] ? I18n.tr(" · chưa có khoá") : "")
                             + (!Ai.canLoad ? "" : Ai.loadError !== "" ? " · " + Ai.loadError
                                : Ai.loadBusy === "load" ? I18n.tr(" · đang nạp…") : Ai.loadBusy === "unload" ? I18n.tr(" · đang giải phóng…")
                                : Ai.currentLoaded ? I18n.tr(" · đã nạp") + (Ai.currentLoaded.vram > 0 ? " (" + (Ai.currentLoaded.vram / 1073741824).toFixed(1) + " GiB VRAM)" : "")
@@ -422,7 +422,7 @@ DrawerWindow {
                                 StyledText { text: parent.parent.modelData.label; font.weight: Font.DemiBold; elide: Text.ElideMiddle; Layout.maximumWidth: 260 }
                                 StyledText { Layout.fillWidth: true; text: parent.parent.modelData.hint ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight }
                             }
-                            StateLayer { radius: parent.radius; onActivated: win.pick(parent.index) }
+                            StateLayer { tabStop: false; radius: parent.radius; onActivated: win.pick(parent.index) }
                         }
                     }
                 }
@@ -519,6 +519,11 @@ DrawerWindow {
                                 }
                                 EmacsKeys.handle(input, e, [], false);
                                 if (e.accepted) return;
+                                if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
+                                    input.nextItemInFocusChain(e.key === Qt.Key_Tab)?.forceActiveFocus(Qt.TabFocusReason);
+                                    e.accepted = true;
+                                    return;
+                                }
                                 if (e.matches(StandardKey.Paste)) {
                                     Ai.pasteClipboard(() => input.paste());
                                     e.accepted = true;

@@ -64,6 +64,7 @@ Item {
                             color: tab.shown ? "transparent" : Theme.colors.m3onSurface
                             onPressed: m => { tab.startX = mapToItem(root, m.x, 0).x; tab.dragX = 0; tab.dragged = false; }
                             onPositionChanged: m => { if (pressed && (m.buttons & Qt.LeftButton)) tab.dragX = mapToItem(root, m.x, 0).x - tab.startX; }
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                             onActivated: m => {
                                 if (tab.dragged) return;
                                 if (m.button === Qt.MiddleButton) root.closing(tab.index);

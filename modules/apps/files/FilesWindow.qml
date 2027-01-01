@@ -65,6 +65,8 @@ FloatingWindow {
     Timer { interval: 5000; repeat: true; running: win.cloudDrive !== null && win.visible; onTriggered: win.askCloud() }
     readonly property var viewKeys: [Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_Exclam, Qt.Key_At, Qt.Key_NumberSign, Qt.Key_Dollar, Qt.Key_Percent, Qt.Key_AsciiCircum]
     property bool preview: false
+    property bool checkCopies: false
+    property bool jobCard: true
     property var sort: ({ key: "name", desc: false })
     property string group: "none"
     property var pins: []
@@ -85,12 +87,13 @@ FloatingWindow {
         tplReader.command = O.templatesArgv(real);
         tplReader.running = true;
     }
-    function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
+    function newFile(): void { renaming = ""; namingIn = here; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
     property string wantPick: ""
+    property string namingIn: ""
     property var toShow: FB.showList(Quickshell.env("SELL_SHOW") || "")
     readonly property var takenNames: entries.map(e => e.n)
     function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
-    function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
+    function newFolder(): void { renaming = ""; namingIn = here; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
     function renameOne(e: var): void {
         if (!e) return;
         renaming = e.p;
@@ -145,7 +148,7 @@ FloatingWindow {
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
-    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
+    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính này") : info.name) + " — " + I18n.tr("Tệp")
     implicitWidth: 1180
     implicitHeight: 760
     minimumSize: Qt.size(560, 360)
@@ -162,7 +165,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
+    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, check: checkCopies, card: jobCard, sort, group, pins }; }
     function picked(key: string): void {
         if (typeCmds.some(c => c.key === key)) { command(key, pickedOne); return; }
         if (key === "new:folder") { newFolder(); return; }
@@ -181,7 +184,7 @@ FloatingWindow {
         if (key === "terminal") { if (dir) Quickshell.execDetached(FB.unpicked(FB.inDirArgv(dir, [L.terminalOf(userConfig)]))); return; }
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
-        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
+        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; checkCopies = st.check; sort = st.sort; group = st.group;
     }
     property var askedPlace: null
     function placeMenu(place: var, at: point): void { askedPlace = place; dropDown.show(FB.placeMenu(place), at); }
@@ -214,6 +217,8 @@ FloatingWindow {
         cols = st.cols;
         hidden = st.hidden;
         preview = st.preview;
+        checkCopies = st.check;
+        jobPane.wanted = st.card;
         sort = st.sort;
         group = st.group;
         if (askedArchive) Qt.callLater(() => archiveDialog.openArchive(FB.encode(askedArchive), here));
@@ -228,6 +233,8 @@ FloatingWindow {
     onColsChanged: if (restored) saving.restart()
     onHiddenChanged: if (restored) saving.restart()
     onPreviewChanged: if (restored) saving.restart()
+    onCheckCopiesChanged: if (restored) saving.restart()
+    onJobCardChanged: if (restored) saving.restart()
     onGroupChanged: if (restored) saving.restart()
     onPinsChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
@@ -289,11 +296,11 @@ FloatingWindow {
             if (partial) win.say(I18n.tr("Không đọc hết được thư mục này: danh sách có thể thiếu mục"));
             if (win.wantPick) {
                 const i = list.findIndex(x => x.p === win.wantPick);
-                if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
+                if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; view.stand(win.wantPick); win.wantPick = ""; }
             }
             if (win.toShow.length) {
                 const there = win.toShow.filter(p => list.some(x => x.p === p));
-                if (there.length) win.pickState = { sel: there, anchor: -1 };
+                if (there.length) { win.pickState = { sel: there, anchor: -1 }; view.stand(there[0]); }
                 if (!partial || there.length) win.toShow = [];
             }
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
@@ -320,6 +327,8 @@ FloatingWindow {
     FileJobs {
         id: fileJobs
         backend: helper
+        check: win.checkCopies
+        front: statusBar.Window.active
         onSaid: text => win.say(text)
         onMade: path => { win.wantPick = path; refresh.restart(); }
         onTouched: { refresh.restart(); rethumb.restart(); }
@@ -338,6 +347,14 @@ FloatingWindow {
     Item {
         anchors.fill: parent
         focus: true
+        FocusKeeper {
+            id: keeper
+            home: () => { if (!win.modal) view.focusView(); }
+            Component.onCompleted: Qt.callLater(() => {
+                const held = keeper.held;
+                if (!win.modal && (!held || held.cursorPosition === undefined)) view.focusView();
+            })
+        }
         Keys.onPressed: e => {
             if (win.modal) return;
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
@@ -369,6 +386,7 @@ FloatingWindow {
 
         TabStrip {
             id: strip
+            enabled: !win.modal
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.spacing.small; rightMargin: Theme.spacing.small }
             tabSet: win.tabSet
             home: win.home
@@ -381,6 +399,7 @@ FloatingWindow {
 
         StyledRect {
             id: body
+            enabled: !win.modal
             anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom }
             color: Theme.colors.m3surfaceContainer
 
@@ -466,23 +485,13 @@ FloatingWindow {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: Theme.spacing.small
                     StyledText {
-                        visible: fileJobs.busy
+                        visible: fileJobs.busy && !jobPane.shown
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 220)
-                        text: fileJobs.progress ? fileJobs.progress.name : I18n.tr("Đang làm…")
+                        text: I18n.tr("Đang làm…")
                         size: "small"
-                        elide: Text.ElideMiddle
                         marquee: false
                         color: Theme.colors.m3onSurfaceVariant
                     }
-                    Rectangle {
-                        visible: fileJobs.busy
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 140; height: 4; radius: 2
-                        color: Theme.colors.m3surfaceContainerHighest
-                        Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
-                    }
-                    IconButton { visible: fileJobs.busy; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
                     Row {
                         visible: win.cloudSync !== null && !fileJobs.busy
                         anchors.verticalCenter: parent.verticalCenter
@@ -561,6 +570,17 @@ FloatingWindow {
                     onBoxed: (indices, add, base) => win.pickState = FB.boxPick(base, win.shown, indices, add)
                     onCleared: win.pickState = FB.pickNone()
                 }
+                StyledText {
+                    id: opening
+                    property bool late: false
+                    readonly property bool waiting: win.shownDir !== win.here && win.problem === "" && helper.failure === ""
+                    onWaitingChanged: late = false
+                    Timer { interval: 400; running: opening.waiting; onTriggered: opening.late = true }
+                    anchors.centerIn: view
+                    visible: waiting && late && win.shown.length === 0
+                    text: I18n.tr("Đang mở…")
+                    color: Theme.colors.m3onSurfaceVariant
+                }
                 Column {
                     anchors.centerIn: view
                     spacing: Theme.spacing.normal
@@ -599,7 +619,7 @@ FloatingWindow {
     }
     NameDialog {
         id: nameDialog
-        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
+        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.namingIn, name); else fileJobs.mkdir(win.namingIn, name); }
         onClosed: view.focusView()
     }
     PackDialog {
@@ -632,8 +652,21 @@ FloatingWindow {
         onSaid: text => win.say(text)
         onClosed: view.focusView()
     }
+    JobStack {
+        id: jobPane
+        enabled: !win.modal
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: Theme.spacing.large; bottomMargin: statusBar.height + Theme.spacing.large }
+        width: Math.min(400, parent.width - Theme.spacing.large * 2)
+        height: Math.min(contentHeight, parent.height * 0.6)
+        jobs: fileJobs
+        home: win.home
+        onWantedChanged: win.jobCard = wanted
+    }
     ClashDialog {
         clash: fileJobs.clash
+        thumbs: win.thumbs
+        home: win.home
+        onWantThumbs: list => helper.thumbs(list)
         onAnswered: (how, all) => fileJobs.answer(how, all)
         onDone: view.focusView()
     }

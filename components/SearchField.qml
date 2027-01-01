@@ -36,6 +36,7 @@ StyledRect {
 
             TextInput {
                 id: input
+                activeFocusOnTab: true
 
                 anchors.fill: parent
                 verticalAlignment: TextInput.AlignVCenter

@@ -53,7 +53,7 @@ Item {
         else if (m.ev === "changed") dirChanged(m.dir);
         else if (m.ev === "done") jobDone(m);
         else if (m.ev === "progress") jobProgress(m);
-        else if (m.ev === "clash") jobClash(m);
+        else if (m.ev === "clash" || m.ev === "short") jobClash(m);
         else if (m.ev === "link") jobLink(m);
         else if (m.ev === "cloudstate") cloudState(m);
         else if (m.ev === "lstat") statted(m.id, m.kinds || []);

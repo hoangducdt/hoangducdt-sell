@@ -17,7 +17,7 @@ test("refreshes that can be asked while running use RerunProcess.rerun() (screen
     const root = path.join(__dirname, "..");
     const want = { "config/Config.qml": ["outputsProc"], "services/Network.qml": ["devProc", "radioProc", "knownProc", "wifiProc"],
                    "services/SysTime.qml": ["show"], "services/Presets.qml": ["lister"], "services/BootSplash.qml": ["lister"],
-                   "services/LoginTheme.qml": ["status"] };
+                   "services/LoginManager.qml": ["reader"] };
     for (const [f, ids] of Object.entries(want)) {
         const src = fs.readFileSync(path.join(root, f), "utf8");
         for (const id of ids) {

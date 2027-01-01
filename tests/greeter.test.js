@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const G = require("../lib/greeter.js");
 const LL = {};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../sddm/hoangducdt/layout.js"), "utf8").replace(/^\.pragma.*$/m, ""), LL);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../lib/login-layout.js"), "utf8").replace(/^\.pragma.*$/m, ""), LL);
 
 test("password: opens the talk, answers the first question with it, ends", () => {
     let r = G.submit(G.START, "an", "niri", "mk");
@@ -74,8 +74,8 @@ test("a damaged state is refused, missing parts get defaults", () => {
 
 test("the layout keeps only what needs no signed-in user", () => {
     const l = { widgets: [{ type: "clock" }, { type: "notifs" }, { type: "media" }, { type: "weather" }, { type: "card" }] };
-    assert.deepEqual(G.layoutFor(l, LL.SDDM_TYPES).widgets.map(w => w.type), ["clock", "card"]);
-    assert.deepEqual(G.layoutFor(null, LL.SDDM_TYPES), { widgets: [] });
+    assert.deepEqual(G.layoutFor(l, LL.GREETER_TYPES).widgets.map(w => w.type), ["clock", "card"]);
+    assert.deepEqual(G.layoutFor(null, LL.GREETER_TYPES), { widgets: [] });
 });
 
 test("a question that shows what is typed waits for the user; the password typed up front only answers a hidden question", () => {

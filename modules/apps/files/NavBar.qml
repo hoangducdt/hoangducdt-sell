@@ -27,7 +27,7 @@ Item {
     function findHere(): void { input.forceActiveFocus(); }
     readonly property string placeName: {
         const last = parts[parts.length - 1];
-        return !last ? "" : last.kind === "home" ? I18n.tr("Thư mục nhà") : last.kind === "root" ? I18n.tr("Máy tính") : last.name;
+        return !last ? "" : last.kind === "home" ? I18n.tr("Thư mục nhà") : last.kind === "root" ? I18n.tr("Máy tính này") : last.name;
     }
 
     Row {
@@ -83,10 +83,10 @@ Item {
                             StyledText {
                                 id: label
                                 anchors.centerIn: parent
-                                text: crumb.modelData.kind === "home" ? I18n.tr("Thư mục nhà") : crumb.modelData.kind === "root" ? I18n.tr("Máy tính") : crumb.modelData.name
+                                text: crumb.modelData.kind === "home" ? I18n.tr("Thư mục nhà") : crumb.modelData.kind === "root" ? I18n.tr("Máy tính này") : crumb.modelData.name
                                 marquee: false
                             }
-                            StateLayer { onActivated: m => m.button === Qt.MiddleButton ? root.going(crumb.modelData.path, true) : root.going(crumb.modelData.path, false) }
+                            StateLayer { acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onActivated: m => m.button === Qt.MiddleButton ? root.going(crumb.modelData.path, true) : root.going(crumb.modelData.path, false) }
                         }
                     }
                 }

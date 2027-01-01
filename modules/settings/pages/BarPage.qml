@@ -94,18 +94,18 @@ ColumnLayout {
     readonly property var actMenu: (page.barActions[page.actMod] ?? {}).menu ?? []
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Module"), icon: "view_module" }, { label: I18n.tr("Mô-đun tuỳ biến"), icon: "terminal" }, { label: I18n.tr("Chuột"), icon: "mouse" }, { label: I18n.tr("Ngăn kéo & khay"), icon: "inventory_2" }]
+        tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Mô-đun"), icon: "view_module" }, { label: I18n.tr("Mô-đun tuỳ biến"), icon: "terminal" }, { label: I18n.tr("Chuột"), icon: "mouse" }, { label: I18n.tr("Ngăn kéo & khay"), icon: "inventory_2" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
             SectionTitle { text: "Thanh trạng thái" }
             ScreenScope { id: sc; section: "bar" }
             SettingRow {
-                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "toolbar"; title: I18n.tr("Hiện bar")
+                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "toolbar"; title: I18n.tr("Hiện thanh trạng thái")
                 CfgSwitch { key: "bar.enabled"; def: true }
             }
             StyledText { text: I18n.tr("Kiểu giao diện"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
-            StyledText { text: I18n.tr("Style — hình dáng: bo góc, khoảng cách, bar nổi/dính mép, trong suốt"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
+            StyledText { text: I18n.tr("Kiểu — hình dáng: bo góc, khoảng cách, thanh trạng thái nổi/dính mép, trong suốt"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
             TilePicker {
                 enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
                 tileWidth: 170
@@ -117,7 +117,7 @@ ColumnLayout {
             }
             SettingRow {
                 enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "crop_free"; title: I18n.tr("Khung quanh màn hình")
-                description: I18n.tr("Bar và viền bao quanh màn, panel mọc ra từ khung; Theo kiểu = như style đang chọn")
+                description: I18n.tr("Thanh trạng thái và viền bao quanh màn, bảng mọc ra từ khung; Theo kiểu = như kiểu đang chọn")
                 Segmented {
                     options: [{ value: null, label: I18n.tr("Theo kiểu") }, { value: true, label: I18n.tr("Bật") }, { value: false, label: I18n.tr("Tắt") }]
                     value: Config.get("appearance.frame", null)
@@ -125,31 +125,31 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "visibility_off"; title: I18n.tr("Tự ẩn bar"); description: I18n.tr("Trượt khỏi màn hình, đưa chuột chạm mép để hiện (không áp dụng style Khung)")
+                icon: "visibility_off"; title: I18n.tr("Tự ẩn thanh trạng thái"); description: I18n.tr("Trượt khỏi màn hình, đưa chuột chạm mép để hiện (không áp dụng kiểu Khung)")
                 StyledSwitch { checked: sc.get("autoHide", false); onToggled: sc.put("autoHide", checked) }
             }
             SettingRow {
                 enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4
-                icon: "auto_awesome_motion"; title: I18n.tr("Tự ẩn thông minh"); description: I18n.tr("Hiện khi không có cửa sổ nào che chỗ bar, ẩn khi có (cần bật Tự ẩn)")
+                icon: "auto_awesome_motion"; title: I18n.tr("Tự ẩn thông minh"); description: I18n.tr("Hiện khi không có cửa sổ nào che chỗ thanh trạng thái, ẩn khi có (cần bật Tự ẩn)")
                 StyledSwitch { checked: sc.get("smartHide", false); onToggled: sc.put("smartHide", checked) }
             }
             SettingRow {
-                enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Ẩn sau khi chuột rời bar")
+                enabled: sc.get("autoHide", false); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Ẩn sau khi chuột rời thanh trạng thái")
                 ValueSlider { from: 0; to: 3000; stepSize: 100; suffix: " ms"; value: sc.get("autoHideDelay", 600); onMoved: v => sc.put("autoHideDelay", Math.round(v)) }
             }
             SettingRow {
-                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở panel")
-                description: I18n.tr("Dừng chuột trên module là mở panel của nó (trừ tìm ứng dụng, lấy màu); rời khỏi module và panel thì tự đóng; bấm vào module để giữ panel mở")
+                enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở bảng")
+                description: I18n.tr("Dừng chuột trên mô-đun là mở bảng của nó (trừ tìm ứng dụng, lấy màu); rời khỏi mô-đun và bảng thì tự đóng; bấm vào mô-đun để giữ bảng mở")
                 CfgSwitch { key: "bar.hoverOpen"; def: true }
             }
             SettingRow {
-                enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở panel")
+                enabled: !sc.scoped && Config.get("bar.hoverOpen", true); opacity: enabled ? 1 : 0.4; icon: "timer"; title: I18n.tr("Chờ trước khi mở bảng")
                 CfgSlider { from: 0; to: 1000; stepSize: 20; suffix: " ms"; key: "bar.hoverOpenDelay"; def: 220 }
             }
             StyledText { text: I18n.tr("Nhóm giữa: tai thỏ / đảo"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Tai thỏ: nhóm giữa dính vào mép màn. Đảo: viên thuốc nổi. Chỉ bar ngang, không áp dụng khi bật khung quanh màn hay style Phẳng")
+                text: I18n.tr("Tai thỏ: nhóm giữa dính vào mép màn. Đảo: viên thuốc nổi. Chỉ thanh trạng thái ngang, không áp dụng khi bật khung quanh màn hay kiểu Phẳng")
             }
             TilePicker {
                 tileWidth: 170
@@ -168,13 +168,13 @@ ColumnLayout {
             StyledText { text: I18n.tr("Vị trí"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             EdgePicker { which: "bar"; screen: sc.scope }
             Repeater {
-                model: [{ key: "thickness", icon: "height", title: I18n.tr("Độ dày bar"), from: 20, to: 64, base: Theme.styleBar.height },
-                        { key: "iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên bar"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
+                model: [{ key: "thickness", icon: "height", title: I18n.tr("Độ dày thanh trạng thái"), from: 20, to: 64, base: Theme.styleBar.height },
+                        { key: "iconSize", icon: "format_size", title: I18n.tr("Cỡ icon trên thanh trạng thái"), from: 10, to: 28, base: Theme.styleBar.iconSize }]
                 SettingRow {
                     required property var modelData
                     readonly property var own: sc.get(modelData.key, null)
                     icon: modelData.icon; title: modelData.title
-                    description: own === null ? I18n.tr("Theo style") : I18n.tr("Style: ") + modelData.base + " px"
+                    description: own === null ? I18n.tr("Theo kiểu") : I18n.tr("Kiểu: ") + modelData.base + " px"
                     RowLayout {
                         spacing: Theme.spacing.small
                         IconButton {
@@ -206,25 +206,25 @@ ColumnLayout {
                 ValueSlider { from: 0; to: 10; stepSize: 1; value: sc.get("workspaces.count", 0); onMoved: v => sc.put("workspaces.count", Math.round(v)) }
             }
             SettingRow {
-                icon: "music_note"; title: I18n.tr("Module nhạc: hiện tên bài")
+                icon: "music_note"; title: I18n.tr("Mô-đun nhạc: hiện tên bài")
                 StyledSwitch { checked: sc.get("media.showTitle", true); onToggled: sc.put("media.showTitle", checked) }
             }
             SettingRow {
-                enabled: sc.get("media.showTitle", true); opacity: enabled ? 1 : 0.4; icon: "width"; title: I18n.tr("Module nhạc: độ rộng tối đa của tên bài")
+                enabled: sc.get("media.showTitle", true); opacity: enabled ? 1 : 0.4; icon: "width"; title: I18n.tr("Mô-đun nhạc: độ rộng tối đa của tên bài")
                 ValueSlider { from: 80; to: 600; stepSize: 10; suffix: " px"; value: sc.get("media.maxWidth", 260); onMoved: v => sc.put("media.maxWidth", Math.round(v)) }
             }
             SettingRow {
                 enabled: sc.get("media.showTitle", true) && Config.get("media.lyrics", true); opacity: enabled ? 1 : 0.4
-                icon: "lyrics"; title: I18n.tr("Module nhạc: lời bài hát từng dòng")
+                icon: "lyrics"; title: I18n.tr("Mô-đun nhạc: lời bài hát từng dòng")
                 description: I18n.tr("Khi đang phát, thay tên bài bằng dòng lời đang hát (lrclib.net, cần bật lời bài hát ở Media)")
                 StyledSwitch { checked: sc.get("media.lyrics", false); onToggled: sc.put("media.lyrics", checked) }
             }
             SettingRow {
-                icon: "pause_circle"; title: I18n.tr("Module nhạc: ẩn khi tạm dừng")
+                icon: "pause_circle"; title: I18n.tr("Mô-đun nhạc: ẩn khi tạm dừng")
                 StyledSwitch { checked: sc.get("media.hideWhenIdle", false); onToggled: sc.put("media.hideWhenIdle", checked) }
             }
             SettingRow {
-                icon: "graphic_eq"; title: I18n.tr("Module sóng nhạc: kiểu")
+                icon: "graphic_eq"; title: I18n.tr("Mô-đun sóng nhạc: kiểu")
                 Repeater {
                     model: [{ value: "centered", label: I18n.tr("Đối xứng") }, { value: "bars", label: I18n.tr("Cột") }, { value: "wave", label: I18n.tr("Sóng") }]
                     StyleSwatch {
@@ -236,7 +236,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "width"; title: I18n.tr("Module sóng nhạc: độ rộng")
+                icon: "width"; title: I18n.tr("Mô-đun sóng nhạc: độ rộng")
                 ValueSlider { from: 40; to: 400; stepSize: 10; suffix: " px"; value: sc.get("visualiser.width", 110); onMoved: v => sc.put("visualiser.width", Math.round(v)) }
             }
             SettingRow {
@@ -249,13 +249,13 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "title"; title: I18n.tr("Thanh tác vụ: hiện tên cửa sổ"); description: I18n.tr("Chỉ trên bar ngang")
+                icon: "title"; title: I18n.tr("Thanh tác vụ: hiện tên cửa sổ"); description: I18n.tr("Chỉ trên thanh trạng thái ngang")
                 StyledSwitch { checked: sc.get("taskbar.titles", true); onToggled: sc.put("taskbar.titles", checked) }
             }
             SettingRow {
                 enabled: !sc.scoped; opacity: enabled ? 1 : 0.4
                 icon: "preview"; title: I18n.tr("Thanh tác vụ: xem trước cửa sổ khi rê")
-                description: I18n.tr("Thay cho chú thích tên: cửa sổ mọc ra từ bar; Alt+Tab dùng ảnh gần nhất đã xem trước")
+                description: I18n.tr("Thay cho chú thích tên: cửa sổ mọc ra từ thanh trạng thái; Alt+Tab dùng ảnh gần nhất đã xem trước")
                 CfgSwitch { key: "bar.taskbar.previews"; def: true }
             }
             SettingRow {
@@ -264,10 +264,10 @@ ColumnLayout {
             }
             SettingRow {
                 readonly property bool onBar: BM.SIDES.some(sd => (page.groups[sd] ?? []).includes("sysmon"))
-                icon: "monitoring"; title: I18n.tr("Module tài nguyên")
-                description: onBar ? I18n.tr("CPU, GPU, RAM, ổ đĩa… trên bar; không giữ mục nào = ẩn module")
-                                   : I18n.tr("Module chưa có trên bar — thêm vào để thấy thay đổi")
-                Chip { visible: !parent.onBar; text: I18n.tr("Thêm vào bar"); icon: "add"; onClicked: page.setGroup("right", (page.groups.right ?? []).concat(["sysmon"])) }
+                icon: "monitoring"; title: I18n.tr("Mô-đun tài nguyên")
+                description: onBar ? I18n.tr("CPU, GPU, RAM, ổ đĩa… trên thanh trạng thái; không giữ mục nào = ẩn mô-đun")
+                                   : I18n.tr("Mô-đun chưa có trên thanh trạng thái — thêm vào để thấy thay đổi")
+                Chip { visible: !parent.onBar; text: I18n.tr("Thêm vào thanh trạng thái"); icon: "add"; onClicked: page.setGroup("right", (page.groups.right ?? []).concat(["sysmon"])) }
             }
             WidgetOptions {
                 Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large
@@ -277,7 +277,7 @@ ColumnLayout {
                 onRowsSet: rows => sc.put("sysmon.items", rows.reduce((a, r) => a.concat(r), []))
             }
             SettingRow {
-                icon: "warning"; title: I18n.tr("Module tài nguyên: ngưỡng cảnh báo")
+                icon: "warning"; title: I18n.tr("Mô-đun tài nguyên: ngưỡng cảnh báo")
                 description: I18n.tr("Vượt ngưỡng thì mục đổi màu (cảnh báo / nghiêm trọng); nhiệt độ tính bằng °C, 0 = tắt. Ổ đĩa dùng ngưỡng ở Thông báo & nguồn")
             }
             Repeater {
@@ -296,7 +296,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "show_chart"; title: I18n.tr("Module tài nguyên: đồ thị nhỏ")
+                icon: "show_chart"; title: I18n.tr("Mô-đun tài nguyên: đồ thị nhỏ")
                 description: I18n.tr("Đường hoặc cột của khoảng 40 giây gần nhất, hoặc vòng theo mức hiện tại; mạng tính theo đỉnh của chính nó")
                 Repeater {
                     model: [{ value: "off", label: I18n.tr("Chỉ số") }, { value: "line", label: I18n.tr("Đường") }, { value: "bar", label: I18n.tr("Cột") }, { value: "gauge", label: I18n.tr("Vòng") }]
@@ -318,7 +318,7 @@ ColumnLayout {
                 StyledSwitch { checked: sc.get("workspaces.windowCount", false); onToggled: sc.put("workspaces.windowCount", checked) }
             }
             SettingRow {
-                icon: "linear_scale"; title: I18n.tr("Độ dài thanh trượt trên bar")
+                icon: "linear_scale"; title: I18n.tr("Độ dài thanh trượt trên thanh trạng thái")
                 description: I18n.tr("Cho các mô-đun Thanh trượt âm lượng / micro / độ sáng / đèn bàn phím")
                 ValueSlider { from: 40; to: 240; stepSize: 10; suffix: " px"; value: Config.get("bar.sliderLength", 90); onMoved: v => Config.set("bar.sliderLength", Math.round(v)) }
             }
@@ -373,11 +373,11 @@ ColumnLayout {
             }
             SettingRow {
                 enabled: !sc.scoped; opacity: enabled ? 1 : 0.4;
-                icon: "timer"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
+                icon: "timer"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (thanh trạng thái, màn hình nền, bảng điều khiển)")
                 Segmented { options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]; value: Theme.hour12; onPicked: v => Config.set("time.hour12", v) }
             }
             SettingRow {
-                icon: "avg_pace"; title: I18n.tr("Hiện giây"); description: I18n.tr("Bar được vẽ lại mỗi giây — tốn thêm khoảng 2 % CPU")
+                icon: "avg_pace"; title: I18n.tr("Hiện giây"); description: I18n.tr("Thanh trạng thái được vẽ lại mỗi giây — tốn thêm khoảng 2 % CPU")
                 StyledSwitch { checked: sc.get("clock.seconds", false); onToggled: sc.put("clock.seconds", checked) }
             }
             SettingRow {
@@ -392,7 +392,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Module" }
+            SectionTitle { text: "Mô-đun" }
             StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
 
 
@@ -667,8 +667,8 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Hành động chuột" }
             SettingRow {
-                icon: "mouse"; title: I18n.tr("Module")
-                description: I18n.tr("Chọn module trên bar để đặt lệnh riêng cho bấm / cuộn; ô trống = giữ hành động sẵn có")
+                icon: "mouse"; title: I18n.tr("Mô-đun")
+                description: I18n.tr("Chọn mô-đun trên thanh trạng thái để đặt lệnh riêng cho bấm / cuộn; ô trống = giữ hành động sẵn có")
                 Flow {
                     Layout.preferredWidth: 460
                     spacing: Theme.spacing.small
@@ -700,7 +700,7 @@ ColumnLayout {
                     InputPill {
                         id: actField
                         implicitWidth: 300; implicitHeight: 36; fontSize: Theme.fontSize.normal
-                        placeholder: I18n.tr("Lệnh sh · trống = mặc định của module")
+                        placeholder: I18n.tr("Lệnh sh · trống = mặc định của mô-đun")
                         text: (page.barActions[page.actMod] ?? {})[actRow.modelData.slot] ?? ""
                     }
                     Connections {
@@ -715,7 +715,7 @@ ColumnLayout {
             SettingRow {
                 visible: page.actMod !== ""
                 icon: "menu"; title: I18n.tr("Menu bấm phải")
-                description: I18n.tr("Danh sách lệnh hiện khi bấm phải module (khi ô Bấm phải để trống); bỏ trống lệnh = xoá mục")
+                description: I18n.tr("Danh sách lệnh hiện khi bấm phải mô-đun (khi ô Bấm phải để trống); bỏ trống lệnh = xoá mục")
                 Chip {
                     text: I18n.tr("Thêm mục")
                     icon: "add"
@@ -767,7 +767,7 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: I18n.tr("Một nút trên bar giữ các mô-đun khác: bấm (hoặc rê chuột, nếu bật) để mở. Đặt ngăn kéo lên bar ở phần Mô-đun phía trên như mọi mô-đun khác")
+                text: I18n.tr("Một nút trên thanh trạng thái giữ các mô-đun khác: bấm (hoặc rê chuột, nếu bật) để mở. Đặt ngăn kéo lên thanh trạng thái ở phần Mô-đun phía trên như mọi mô-đun khác")
                 size: "small"; color: Theme.colors.m3onSurfaceVariant
             }
             Repeater {
@@ -848,14 +848,14 @@ ColumnLayout {
                 CfgSwitch { key: "bar.tray.showPassive"; def: true }
             }
             SettingRow {
-                icon: "low_priority"; title: I18n.tr("Thứ tự và icon ẩn sau nút …"); description: I18n.tr("Mũi tên đổi thứ tự; tắt công tắc để icon chỉ hiện khi bấm nút … trên bar")
+                icon: "low_priority"; title: I18n.tr("Thứ tự và icon ẩn sau nút …"); description: I18n.tr("Mũi tên đổi thứ tự; tắt công tắc để icon chỉ hiện khi bấm nút … trên thanh trạng thái")
             }
             TrayOrderEditor { Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large }
 
             SectionTitle { text: "Bảng điều khiển · Hiệu năng" }
             SettingRow {
                 icon: "monitoring"; title: I18n.tr("Tài nguyên trên tab Hiệu năng")
-                description: I18n.tr("Như widget Tài nguyên trên desktop: kéo chip để xếp hàng và thứ tự, bấm một chip để chọn kiểu hoặc ổ đĩa của nó; đồ thị vẽ các mục đã chọn")
+                description: I18n.tr("Như widget Tài nguyên trên màn hình nền: kéo chip để xếp hàng và thứ tự, bấm một chip để chọn kiểu hoặc ổ đĩa của nó; đồ thị vẽ các mục đã chọn")
             }
             WidgetOptions {
                 Layout.fillWidth: true; Layout.leftMargin: Theme.padding.large

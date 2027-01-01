@@ -225,3 +225,22 @@ test("a link given from outside carries nothing of the form that is open", () =>
     assert.match(src, /function add\(url: string\): string \{ return win\.give\(url\) \? "ok" : "no"; \}/);
     assert.match(src, /function give\(text: string\): int \{\s*const l = D\.links\(text\);\s*if \(!l\.length\) say\([^\n]*\);\s*for \(const m of D\.plainAdds\(l, "", ""\)\) link\.send\(m\);\s*return l\.length;\s*\}/);
 });
+
+test("the parts of a download: who gets the view, and what each part is called", () => {
+    assert.deepEqual([{ state: "running" }, { state: "paused" }, { state: "done" }, { state: "running", torrent: true }, { state: "running", media: true }, { state: "running", donkey: true }, null].map(D.splits), [true, true, false, false, false, false, false]);
+    const m = { parts: [{ from: 0, to: 100, at: 100, state: "done" }, { from: 100, to: 300, at: 150, rate: 9, state: "run" }, { from: 300, to: 400, at: 300, state: "idle" }] };
+    assert.deepEqual(D.pieces(m, "running").map(p => [p.n, p.got, p.size, p.rate, p.state]), [[1, 100, 100, 0, "done"], [2, 50, 200, 9, "run"], [3, 0, 100, 0, "idle"]]);
+    assert.deepEqual(["paused", "failed", "queued"].map(s => D.pieces(m, s)[2].state), ["paused", "failed", "idle"]);
+    assert.deepEqual(D.pieces({ parts: [{ from: 0, to: -1, at: 5, state: "run" }] }, "running")[0].size, -1);
+    assert.deepEqual(D.pieces(null, "running"), []);
+    assert.deepEqual(D.listedPieces(D.pieces(m, "running"), false).map(p => p.n), [2, 3]);
+    assert.deepEqual(D.listedPieces(D.pieces(m, "running"), true).map(p => p.n), [2, 3, 1]);
+    for (const s of ["done", "run", "slow", "new", "wait", "idle", "paused", "failed"]) assert.ok(D.PART_TEXTS[s], s);
+});
+
+test("the map joins finished parts that touch and marks where each line writes; the grid covers the file once", () => {
+    const list = D.pieces({ parts: [{ from: 0, to: 100, at: 100, state: "done" }, { from: 100, to: 200, at: 200, state: "done" }, { from: 200, to: 300, at: 250, state: "run" }, { from: 300, to: 400, at: 300, state: "wait" }] }, "running");
+    assert.deepEqual(D.spans(list, 400), [{ x: 0, w: 0.5, state: "done" }, { x: 0.5, w: 0.125, state: "run" }]);
+    assert.deepEqual(D.cells(list, 400, 8).map(c => [c.state, c.part]), [["done", 0], ["done", 0], ["done", 1], ["done", 1], ["run", 2], ["run", 2], ["left", 3], ["left", 3]]);
+    assert.deepEqual([D.spans(list, -1), D.cells(list, 0, 8)], [[], []]);
+});

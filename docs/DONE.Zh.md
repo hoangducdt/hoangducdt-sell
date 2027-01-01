@@ -573,3 +573,4 @@
 - [x] `6.155` 从 Sell 打开的 Steam 游戏不再黑屏：先在 Steam 中打开该游戏的页面，再启动游戏（2027-01-01；真机，从启动器：Steam 未启动时 5/5，运行中 10/10；属于规避办法，根源在 Steam 叠加层） → `docs/6.155-steam-cold-black-screen.Zh.md`
 - [x] `6.171` `MEDIUM` Sell 的文件管理器取代 Nautilus：浏览文件、云盘、文件选择框、压缩包、屏幕共享门户（2027-01-01；测试 + 虚拟机 + 干净安装）→ `docs/6.171-file-manager.Zh.md`
 - [x] `6.183` Game HUD：Steam 与非 Steam 游戏自动显示 FPS（Vulkan、Proton、X11 和 Wayland 上的 OpenGL）、CPU 功耗、配置中的游戏名称（2027-01-01；真机，四款游戏） → `docs/6.183-hud-every-game.Zh.md`
+- [x] `6.184` 复制文件：同时复制多个小文件、显示速度和剩余时间的卡片、暂停、空间不足时询问、回读校验（2027-01-01；测试 + 真实 USB 盘，未试中途拔出） → `docs/6.184-faster-copy.Zh.md`

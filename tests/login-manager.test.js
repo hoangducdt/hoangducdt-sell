@@ -12,7 +12,18 @@ test("the status of login-ctl becomes one state", () => {
     assert.equal(st("version=1\non=0\nrunning=1"), "offNext");
     assert.equal(st("version=1\non=1\nrunning=1", 2), "outdated");
     assert.equal(st("version=1\nbroken=2\non=1", 2), "reverted");
+    const a = "a".repeat(64), b = "b".repeat(64);
+    assert.equal(st(`version=1\non=1\nrunning=1\ncontent=${a}\nwant=${b}`), "outdated", "the same number, other files");
+    assert.equal(st(`version=1\non=1\nrunning=1\ncontent=${a}\nwant=${a}`), "on");
+    assert.equal(st(`version=2\non=1\nrunning=1\ncontent=${a}\nwant=${b}`), "on", "never an older one");
     assert.equal(M.parseStatus("autologin=an\n").autologin, "an");
+    assert.deepEqual(["byhand=1", "byhand=0", ""].map(t => M.parseStatus(t).byhand), [true, false, false]);
+});
+
+test("a command that worked but warned still says so, except what the state already tells", () => {
+    assert.equal(M.warning("Removed '/etc/x'.\nlogin-ctl: could not note that it was turned off; an update may turn it on again\n"), "could not note that it was turned off; an update may turn it on again");
+    assert.equal(M.warning("login-ctl: no other login manager here, the next start has a text sign-in\n"), "");
+    assert.equal(M.warning("Removed '/etc/x'.\n"), "");
 });
 
 test("actions: removing only when it is off and not running", () => {

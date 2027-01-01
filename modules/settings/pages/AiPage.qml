@@ -25,7 +25,7 @@ ColumnLayout {
         spacing: Theme.spacing.small
         SectionTitle { text: "Nhà cung cấp" }
         SettingRow {
-            icon: "hub"; title: "Provider"
+            icon: "hub"; title: I18n.tr("Dịch vụ AI")
             Segmented {
                 options: Object.keys(A.PROVIDERS).map(k => ({ value: k, label: ({ openai: "OpenAI", anthropic: "Claude", gemini: "Gemini", ollama: "Ollama", "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" })[k] ?? k }))
                 value: page.p
@@ -40,7 +40,7 @@ ColumnLayout {
         }
         SettingRow {
             visible: !A.isCli(page.p)
-            icon: "link"; title: "Endpoint"; description: page.p === "openai" ? I18n.tr("Dùng được cho OpenRouter, LM Studio, Groq… (API tương thích OpenAI)") : A.PROVIDERS[page.p].label
+            icon: "link"; title: I18n.tr("Địa chỉ dịch vụ"); description: page.p === "openai" ? I18n.tr("Dùng được cho OpenRouter, LM Studio, Groq… (API tương thích OpenAI)") : A.PROVIDERS[page.p].label
             TextBox { boxWidth: 360; text: Config.get("ai.providers." + page.p + ".endpoint", A.PROVIDERS[page.p].endpoint); onCommitted: t => Config.set("ai.providers." + page.p + ".endpoint", t.trim() || A.PROVIDERS[page.p].endpoint) }
         }
         SettingRow {
@@ -50,8 +50,8 @@ ColumnLayout {
         }
         SettingRow {
             visible: A.PROVIDERS[page.p].needsKey
-            icon: "key"; title: "API key"
-            description: Ai.keys[page.p] ? I18n.tr("Đã lưu trong ví khoá của hệ thống. Nhập key mới để thay.") : I18n.tr("Chưa có key. Key được lưu trong ví khoá của hệ thống, không ghi vào tệp cài đặt.")
+            icon: "key"; title: I18n.tr("Khoá API")
+            description: Ai.keys[page.p] ? I18n.tr("Đã lưu trong ví khoá của hệ thống. Nhập khoá mới để thay.") : I18n.tr("Chưa có khoá. Khoá được lưu trong ví khoá của hệ thống, không ghi vào tệp cài đặt.")
             StyledRect {
                 implicitWidth: 300; implicitHeight: 36; radius: Theme.rounding.full
                 color: Theme.tint(Theme.colors.m3surfaceContainerHighest)
@@ -96,13 +96,13 @@ ColumnLayout {
         }
 
         SettingRow {
-            icon: "width"; title: I18n.tr("Độ rộng panel AI")
+            icon: "width"; title: I18n.tr("Độ rộng bảng AI")
             CfgSlider { from: 380; to: 1000; stepSize: 10; suffix: " px"; key: "ai.panelWidth"; def: 640 }
         }
 
         SettingRow {
             icon: "translate"; title: I18n.tr("Dịch chữ trên màn hình sang")
-            description: I18n.tr("Tự chọn: chữ Việt → English, còn lại → tiếng Việt · mở bằng launcher")
+            description: I18n.tr("Tự chọn: chữ Việt → English, còn lại → tiếng Việt · mở bằng trình mở ứng dụng")
             Segmented {
                 options: [{ value: "auto", label: I18n.tr("Tự chọn") }, { value: "vi", label: I18n.tr("Tiếng Việt") }, { value: "en", label: "English" }, { value: "zh", label: "中文" }, { value: "ja", label: "日本語" }, { value: "ko", label: "한국어" }]
                 value: String(Config.get("screenshot.translateTo", "auto")); onPicked: v => Config.set("screenshot.translateTo", v)
@@ -115,11 +115,11 @@ ColumnLayout {
             TextBox { boxWidth: 200; placeholder: "Default"; text: Config.get("screenshot.ankiDeck", "Default"); onCommitted: t => Config.set("screenshot.ankiDeck", t.trim() || "Default") }
         }
 
-        SectionTitle { text: "Hạn mức AI trên bar" }
+        SectionTitle { text: "Hạn mức AI trên thanh trạng thái" }
         SettingRow {
             visible: !!AiUsage.have.claude
             icon: "data_usage"; title: I18n.tr("Chip Claude Code")
-            description: I18n.tr("Mô-đun bar \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), hỏi bằng claude /usage — không cần mở phiên")
+            description: I18n.tr("Mô-đun thanh trạng thái \"Hạn mức AI\": % cửa sổ căng nhất (5 giờ / tuần), hỏi bằng claude /usage — không cần mở phiên")
             CfgSwitch { key: "aiUsage.claude"; def: true }
         }
         SettingRow {
@@ -153,7 +153,7 @@ ColumnLayout {
         SectionTitle { text: "Giọng nói" }
         SettingRow {
             icon: "record_voice_over"; title: I18n.tr("Nhận giọng nói bằng")
-            description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper.cpp — bấm Cài (có thể hỏi mật khẩu)")) : I18n.tr("OpenAI Whisper API (dùng API key OpenAI đã lưu)")
+            description: Voice.engine === "local" ? (Voice.hasWhisper ? I18n.tr("whisper.cpp trên máy (riêng tư, không cần mạng)") : I18n.tr("Chưa cài whisper.cpp — bấm Cài (có thể hỏi mật khẩu)")) : I18n.tr("OpenAI Whisper API (dùng khoá API OpenAI đã lưu)")
             InstallChip { visible: Voice.engine === "local" && !Voice.hasWhisper; packages: ["whisper-cpp"]; onInstalled: Voice.check() }
             Segmented { options: [{ value: "local", label: I18n.tr("Trên máy") }, { value: "openai", label: "OpenAI API" }]; value: Voice.engine; onPicked: v => Config.set("ai.voice.engine", v) }
         }
@@ -169,7 +169,7 @@ ColumnLayout {
             Chip { visible: !Voice.hasModel; text: Voice.state === "downloading" ? I18n.tr("Đang tải…") : I18n.tr("Tải model"); icon: "download"; onClicked: Voice.download() }
         }
         SettingRow {
-            icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong"); description: I18n.tr("Trong khung chat với AI")
+            icon: "send"; title: I18n.tr("Tự gửi sau khi nói xong"); description: I18n.tr("Trong khung trò chuyện với AI")
             CfgSwitch { key: "ai.voice.autoSend"; def: false }
         }
         SettingRow {

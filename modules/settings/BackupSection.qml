@@ -35,7 +35,7 @@ ColumnLayout {
         description: Backup.error || (sec.st.running ? I18n.tr("Đang sao lưu…")
             : (sec.st.failed ? I18n.tr("Lần chạy cuối bị lỗi") : I18n.tr("Lần cuối: %1").arg(sec.when(sec.st.last)))
               + (sec.st.enabled ? " · " + I18n.tr("Lần tới: %1").arg(sec.when(sec.st.next)) : " · " + I18n.tr("Đang tắt")))
-        Chip { visible: sec.st.failed; text: I18n.tr("Xem log"); icon: "description"; onClicked: Backup.showLog() }
+        Chip { visible: sec.st.failed; text: I18n.tr("Xem nhật ký"); icon: "description"; onClicked: Backup.showLog() }
         Chip { text: sec.st.running ? I18n.tr("Dừng") : I18n.tr("Sao lưu ngay"); icon: sec.st.running ? "stop" : "play_arrow"; enabled: !Backup.busy; onClicked: Backup.unit(sec.st.running ? "stop" : "start") }
         StyledSwitch { real: sec.st.enabled; enabled: !Backup.busy; onToggled: Backup.unit(checked ? "enable" : "disable") }
     }

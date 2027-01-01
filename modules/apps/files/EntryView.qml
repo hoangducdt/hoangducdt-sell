@@ -68,6 +68,7 @@ Item {
         if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one");
     }
     function follow(): void { currentIndex = FB.follow(entries, curPath, pickState.sel); }
+    function stand(path: string): void { curPath = path; Qt.callLater(follow); }
     onEntriesChanged: { Qt.callLater(follow); thumbTimer.restart(); }
     function moveKey(view: var, e: var): bool {
         if (!pickState.sel.length && FB.isMoveKey(e.key) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && view.count > 0) {
@@ -123,6 +124,7 @@ Item {
         flow: root.wide ? GridView.FlowTopToBottom : GridView.FlowLeftToRight
         clip: true
         focus: root.grid
+        activeFocusOnTab: root.grid
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: 400
@@ -200,6 +202,7 @@ Item {
                 }
                 Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse && !root.covered; text: root.tipText(cell.modelData) }
                 StateLayer {
+                    tabStop: false
                     id: cellLayer
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.CopyAction
@@ -208,6 +211,7 @@ Item {
                     Drag.onDragStarted: root.dragging(O.dragPaths(cell.modelData.p, root.pickState.sel))
                     Drag.onDragFinished: root.dragging([])
                     DragHandler { id: cellDrag; target: null }
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
@@ -226,6 +230,7 @@ Item {
         onCurrentIndexChanged: gridView.currentIndex = currentIndex
         clip: true
         focus: !root.grid
+        activeFocusOnTab: !root.grid
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
         Keys.onReturnPressed: root.openKey()
@@ -329,6 +334,7 @@ Item {
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[3] - Theme.spacing.normal * 2; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
+                tabStop: false
                 anchors.fill: undefined
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: Math.min(parent.width, Theme.padding.normal + 20 + Theme.spacing.normal + root.cols.reduce((a, b) => a + b, 0))
@@ -339,6 +345,7 @@ Item {
                 Drag.onDragStarted: root.dragging(O.dragPaths(line.modelData.p, root.pickState.sel))
                 Drag.onDragFinished: root.dragging([])
                 DragHandler { id: lineDrag; target: null }
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }

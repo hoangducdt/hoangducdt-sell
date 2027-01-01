@@ -24,6 +24,7 @@ BarChip {
         return c + " " + p.repo + "#" + p.number + (p.draft ? " (" + I18n.tr("nháp") + ")" : "") + " — " + p.title
             + (a > 0 ? " · " + I18n.tr("%1 cảnh báo code scanning").arg(a) : "");
     }
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
         if (m.button === Qt.RightButton) { GitHub.refresh(); return; }
         const f = s.first;

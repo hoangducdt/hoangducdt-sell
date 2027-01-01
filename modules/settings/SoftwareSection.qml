@@ -89,7 +89,7 @@ ColumnLayout {
             icon: Software.data.updates.indexOf(modelData.id) >= 0 ? "upgrade" : "deployed_code"
             title: modelData.name
             description: modelData.id + (modelData.version ? " · " + modelData.version : "") + " · " + (modelData.installation === "user" ? I18n.tr("người dùng") : I18n.tr("hệ thống"))
-            IconButton { icon: "delete"; padding: 4; enabled: !Software.busy; onClicked: Software.removeFlatpak(modelData) }
+            IconButton { icon: "delete"; padding: 4; enabled: !Software.busy; tooltip: I18n.tr("Gỡ"); confirm: I18n.tr("Bấm lần nữa để gỡ"); subject: modelData.id; onClicked: Software.removeFlatpak(modelData) }
         }
     }
 

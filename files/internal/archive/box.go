@@ -128,12 +128,7 @@ func (n *notes) verdict(failed bool) error {
 
 func typeable(password string) bool { return !strings.ContainsAny(password, "\n\r\x00") }
 
-func secret(password string) io.Reader {
-	if password == "" {
-		return nil
-	}
-	return strings.NewReader(password + "\n")
-}
+func secret(password string) io.Reader { return strings.NewReader(password + "\n") }
 
 func space(at *os.File, reserve int64) error {
 	_, err := room(at, reserve)

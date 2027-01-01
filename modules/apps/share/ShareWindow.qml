@@ -56,6 +56,7 @@ FloatingWindow {
     Item {
         anchors.fill: parent
         focus: true
+        FocusKeeper {}
         Keys.onEscapePressed: Qt.quit()
         Keys.onReturnPressed: e => { if (!e.isAutoRepeat) win.accept(); }
         Keys.onEnterPressed: e => { if (!e.isAutoRepeat) win.accept(); }

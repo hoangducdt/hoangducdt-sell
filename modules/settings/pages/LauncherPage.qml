@@ -44,7 +44,7 @@ ColumnLayout {
                 CfgSlider { from: 480; to: 1100; stepSize: 10; suffix: " px"; key: "launcher.width"; def: 680 }
             }
             SettingRow {
-                icon: "grid_view"; title: I18n.tr("Dạng hiển thị"); description: I18n.tr("Cũng đổi được bằng nút ở góc phải launcher")
+                icon: "grid_view"; title: I18n.tr("Dạng hiển thị"); description: I18n.tr("Cũng đổi được bằng nút ở góc phải trình mở ứng dụng")
                 Segmented { options: [{ value: false, label: I18n.tr("Danh sách") }, { value: true, label: I18n.tr("Lưới icon") }]; value: Config.get("launcher.grid", false); onPicked: v => Config.set("launcher.grid", v) }
             }
             SettingRow {
@@ -59,7 +59,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "history"; title: I18n.tr("Nhớ lệnh đã chạy")
-                description: I18n.tr("Lệnh gõ sau $ trong launcher; tắt thì xoá lịch sử. Lệnh có thêm một dấu cách đầu không bao giờ được lưu")
+                description: I18n.tr("Lệnh gõ sau $ trong trình mở ứng dụng; tắt thì xoá lịch sử. Lệnh có thêm một dấu cách đầu không bao giờ được lưu")
                 CfgSwitch { key: "launcher.runHistory"; def: true }
             }
             SettingRow {
@@ -104,7 +104,7 @@ ColumnLayout {
             SectionTitle { text: "Ứng dụng đã ghim" }
             StyledText {
                 visible: Apps.pinned.length === 0
-                text: I18n.tr("Chưa có. Chuột phải vào một ứng dụng trong launcher (hoặc Shift+Enter) → Ghim vào launcher.")
+                text: I18n.tr("Chưa có. Chuột phải vào một ứng dụng trong trình mở ứng dụng (hoặc Shift+Enter) → Ghim vào trình mở ứng dụng.")
                 color: Theme.colors.m3onSurfaceVariant
                 size: "small"
                 wrapMode: Text.Wrap
@@ -141,7 +141,7 @@ ColumnLayout {
                 CfgSwitch { key: "clipboard.paused"; def: false }
             }
             SettingRow {
-                icon: "password"; title: I18n.tr("Không ghi khi app này đang focus")
+                icon: "password"; title: I18n.tr("Không ghi khi app này đang được dùng")
                 description: I18n.tr("Chọn ứng dụng bên dưới hoặc gõ mẫu * ? rồi Enter; mặc định: trình quản lý mật khẩu") + (Clipboard.skipping ? " · " + I18n.tr("đang bỏ qua") : "")
             }
             AppListPicker {
@@ -171,7 +171,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "delete_forever"; title: I18n.tr("Xác nhận trước khi xoá")
-                description: I18n.tr("Trong launcher: nhấn Delete (hoặc Enter ở lệnh xoá lịch sử) hai lần")
+                description: I18n.tr("Trong trình mở ứng dụng: nhấn Delete (hoặc Enter ở lệnh xoá lịch sử) hai lần")
                 CfgSwitch { key: "clipboard.confirmDelete"; def: false }
             }
             SettingRow {
@@ -255,7 +255,7 @@ ColumnLayout {
             SectionTitle { text: "Đoạn văn mẫu" }
             SettingRow {
                 icon: "text_snippet"; title: I18n.tr("Thêm và sửa đoạn mẫu")
-                description: I18n.tr("Gõ & trong launcher, Enter để chép vào clipboard. Trong nội dung: {date} {time} {datetime} {date:yyyy-MM-dd} {clipboard}; {{ }} = dấu ngoặc")
+                description: I18n.tr("Gõ & trong trình mở ứng dụng, Enter để chép vào clipboard. Trong nội dung: {date} {time} {datetime} {date:yyyy-MM-dd} {clipboard}; {{ }} = dấu ngoặc")
                 Chip {
                     text: I18n.tr("Thêm đoạn"); icon: "add"
                     enabled: Snippets.list.length < Sn.MAX
@@ -336,7 +336,7 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Nguồn tìm kiếm (tiền tố)" }
             StyledText {
-                text: I18n.tr("Gõ / trong launcher để xem các nguồn theo thứ tự này. Nguồn đã tắt: tiền tố thành chữ thường khi gõ; phím tắt mở thẳng nguồn đó vẫn dùng được.")
+                text: I18n.tr("Gõ / trong trình mở ứng dụng để xem các nguồn theo thứ tự này. Nguồn đã tắt: tiền tố thành chữ thường khi gõ; phím tắt mở thẳng nguồn đó vẫn dùng được.")
                 color: Theme.colors.m3onSurfaceVariant
                 size: "small"
                 wrapMode: Text.Wrap

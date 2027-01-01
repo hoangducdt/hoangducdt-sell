@@ -86,3 +86,6 @@ Chưa cài được tiện ích tải xuống cho Firefox: %1 — chạy lại i
 Gỡ tiện ích tải xuống khỏi Firefox — cần sudo	Removing the download extension from Firefox — needs sudo	从 Firefox 移除下载扩展——需要 sudo
 Cửa sổ đang mở không trả lời	The open window does not answer	已打开的窗口没有响应
 Đóng cửa sổ đó rồi mở lại tệp hoặc liên kết	Close that window, then open the file or link again	请关闭该窗口，然后重新打开文件或链接
+Màn đăng nhập của Sell: biên dịch và cài	Sell's login screen: building and installing	Sell 登录界面：编译并安装
+chưa cài được trợ giúp hệ thống	the system helpers were not installed	未能安装系统辅助程序
+Chưa đổi sang màn đăng nhập của Sell, máy giữ màn đăng nhập đang dùng: %1 — chạy lại: %2	Not switched to Sell's login screen, the computer keeps the one it uses now: %1 — run again: %2	尚未切换到 Sell 登录界面，电脑保留当前使用的登录界面：%1 —— 请重新运行：%2

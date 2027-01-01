@@ -33,7 +33,7 @@ ColumnLayout {
                 color: modelData
                 border.width: root.pen === modelData ? 3 : 0
                 border.color: Theme.colors.m3onSurface
-                MouseArea { anchors.fill: parent; onClicked: root.pen = parent.modelData }
+                StateLayer { onActivated: root.pen = parent.modelData }
             }
         }
         Item { Layout.fillWidth: true }

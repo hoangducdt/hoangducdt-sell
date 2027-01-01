@@ -16,6 +16,7 @@ StyledRect {
     property string text: ""
     property bool active: false
     property bool interactive: true
+    property int buttons: Qt.LeftButton
     property color foreground: Theme.colors.m3onPrimary
     property int maxTextWidth: 140
     property Component trailing: null
@@ -73,7 +74,9 @@ StyledRect {
     }
 
     StateLayer {
+        tabStop: false
         disabled: !root.interactive
+        acceptedButtons: root.buttons
         color: root.active ? root.foreground : Theme.colors.m3onSurface
         onActivated: m => {
             Sounds.play("click");

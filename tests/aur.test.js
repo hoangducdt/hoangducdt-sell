@@ -13,7 +13,8 @@ test("aur: depends = required.txt, optdepends from optional.txt with their group
     const { req, opt } = require("../scripts/gen-aur.js");
     assert.ok(req.includes("quickshell") && req.includes("niri"));
     const o = new Map(opt);
-    assert.match(o.get("sddm"), /SDDM/);
+    assert.match(o.get("go"), /login screen/);
+    assert.ok(!o.has("sddm"));
     assert.ok(!opt.some(([p]) => req.includes(p)), "a required package is not optional too");
     assert.equal(new Set(opt.map(([p]) => p)).size, opt.length);
 });
@@ -22,7 +23,7 @@ test("aur: the package leaves the repo's tooling out and ships what the shell ru
     const { files } = require("../scripts/gen-aur.js");
     const skip = /case "\$\{f\}" in ([^)]*)\)/.exec(files.PKGBUILD)[1].split("|");
     for (const d of ["docs", "tests", "dev", ".git", ".github"]) assert.ok(skip.includes(d), d);
-    for (const d of ["shell.qml", "modules", "lib", "services", "scripts", "assets", "sddm", "config", "LICENSE"]) assert.ok(!skip.includes(d), d);
+    for (const d of ["shell.qml", "modules", "lib", "services", "scripts", "assets", "login", "config", "LICENSE"]) assert.ok(!skip.includes(d), d);
 });
 
 test("PKGBUILD: a package outside Arch's repos is an optdepends, not a depends (audit 5 R3#8)", () => {
@@ -110,13 +111,13 @@ test("release workflow: a published release gets the binaries for both arches an
     assert.doesNotMatch(w, /user\.(name|email) "[^"$]/, "the AUR commit is signed by whoever runs the release, no name or address written in");
 });
 
-test("aur: both packages ship sell-drive, so go is optional only for the login manager, which is built on the machine", () => {
+test("aur: both packages ship sell-drive, so go is optional only for the login screen, which is built on the machine", () => {
     const { files, binFiles } = require("../scripts/gen-aur.js");
     const sums = { source: "a".repeat(64), x86_64: "b".repeat(64), aarch64: "c".repeat(64) };
     for (const p of [files.PKGBUILD, binFiles("1.2.3", sums).PKGBUILD]) {
         const go = /^ {4}'go: (.*)'$/m.exec(p);
         assert.ok(go, "go is an optdepends");
-        assert.match(go[1], /^the Sell login manager/);
+        assert.match(go[1], /^the Sell login screen/);
         assert.doesNotMatch(go[1], /OneDrive/);
     }
 });

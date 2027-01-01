@@ -9,7 +9,7 @@ case "${1:-}" in
         for v in WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS HOME PATH XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SYSTEM_BUS_ADDRESS; do
             printf 'export %s=%q\n' "$v" "${!v:-}"
         done
-        printf 'export SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
+        printf 'export DISPLAY= SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
     } > "$SELL_HEADLESS/env.new"
     mv "$SELL_HEADLESS/env.new" "$SELL_HEADLESS/env"
     exec qs -n -p "$repo/${SELL_HEADLESS_APP:-shell.qml}" > "$SELL_HEADLESS/log" 2>&1
@@ -38,13 +38,33 @@ start)
     grep -q 'Configuration Loaded' "$base/log" 2>/dev/null || { tail -n 20 "$base/log" "$base/compositor.log" >&2; exit 1; }
     echo "eval \"\$($0 env)\""
     ;;
-env) cat "$base/env" ;;
+env)
+    vars="$(cat "$base/env" 2>/dev/null)"
+    if kill -0 "$(cat "$base/pid" 2>/dev/null)" 2>/dev/null; then
+        case "$vars" in *"export NIRI_SOCKET=$base/run/"*"SELL_HEADLESS="*) printf '%s\n' "$vars"; exit 0 ;; esac
+    fi
+    printf 'echo "the separate session is not running: stopped here so nothing reaches the real one" >&2; exit 1\n'
+    exit 1
+    ;;
+close)
+    [ -n "${2:-}" ] && [ -f "$base/env" ] || { echo "usage: $0 close <app_id>   (only inside the separate session)" >&2; exit 2; }
+    # shellcheck source=/dev/null
+    . "$base/env"
+    case "$NIRI_SOCKET" in "$base"/run/*) ;; *) echo "not the separate session: nothing closed" >&2; exit 1 ;; esac
+    niri msg -j windows | jq -r --arg a "$2" '.[] | select(.app_id == $a) | .id' | while read -r id; do niri msg action close-window --id "$id"; done
+    ;;
 stop)
     [ -f "$base/pid" ] || { echo "not running" >&2; exit 1; }
     kill -- "-$(cat "$base/pid")" 2>/dev/null
+    for e in /proc/[0-9]*/environ; do
+        p="${e#/proc/}"; p="${p%/environ}"
+        [ "$p" != "$$" ] && grep -qzxF "HOME=$base/home" "$e" 2>/dev/null && kill "$p" 2>/dev/null
+    done
     sleep 1
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
-    rm -rf "${base:?}"
+    for _ in $(seq 20); do rm -rf "${base:?}" 2>/dev/null; [ -e "$base" ] || exit 0; sleep 0.25; done
+    echo "could not remove $base" >&2
+    exit 1
     ;;
-*) echo "usage: $0 start | env | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once; SELL_HEADLESS_APP=app-greeter.qml with SELL_LOGIN_RUN=dir of dev/login-fake.py: the sign-in screen)" >&2; exit 2 ;;
+*) echo "usage: $0 start | env | close <app_id> | stop   (SELL_HEADLESS_CONFIG='{…}' = the shell's config.json; SELL_HEADLESS=dir to run two at once; SELL_HEADLESS_APP=app-greeter.qml with SELL_LOGIN_RUN=dir of dev/login-fake.py: the sign-in screen)" >&2; exit 2 ;;
 esac

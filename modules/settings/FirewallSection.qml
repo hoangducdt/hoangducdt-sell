@@ -43,6 +43,12 @@ ColumnLayout {
 
     SectionTitle { text: "Cổng đang mở" }
     StyledText {
+        readonly property string why: sec.msg || Firewall.error
+        visible: why !== ""
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3error
+        text: why
+    }
+    StyledText {
         visible: !Firewall.readable || Firewall.groups.length === 0
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: Firewall.readable ? I18n.tr("Chưa mở cổng nào.") : I18n.tr("Không đọc được danh sách luật tường lửa.")
@@ -54,7 +60,7 @@ ColumnLayout {
             icon: modelData.app ? "apps" : "lan"
             title: (modelData.app ? modelData.app : I18n.tr("Cổng %1").arg(modelData.port)) + " · " + modelData.protos.map(p => p === "any" ? "TCP + UDP" : p.toUpperCase()).join(", ")
             description: modelData.srcs.indexOf("any") >= 0 ? I18n.tr("Từ mọi nơi") : modelData.lan ? I18n.tr("Chỉ trong mạng LAN") : modelData.srcs.join(", ")
-            IconButton { icon: "delete"; padding: 4; enabled: !Firewall.busy && Firewall.helper; onClicked: sec.go("del", modelData.specs) }
+            IconButton { icon: "delete"; padding: 4; enabled: !Firewall.busy && Firewall.helper; tooltip: I18n.tr("Xoá quy tắc"); confirm: I18n.tr("Bấm lần nữa để xoá"); subject: modelData; onClicked: sec.go("del", modelData.specs) }
         }
     }
     SettingRow {

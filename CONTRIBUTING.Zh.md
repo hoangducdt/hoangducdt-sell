@@ -28,7 +28,7 @@ scripts/readme-shots.sh             # 在嵌套 niri 中重新截取 README 截�
 ## 检查
 
 ```sh
-node --test 'tests/*.test.js'     # 纯逻辑（lib/*.js）、SDDM 布局、使用假系统命令的脚本
+node --test 'tests/*.test.js'     # 纯逻辑（lib/*.js）、登录界面布局、使用假系统命令的脚本
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # 在无头合成器（cage）中启动外壳，独立总线：能加载、无 QML 错误
 scripts/smoke-tour.sh               # 与 CI 相同：外壳在无头 niri 中运行，打开每个面板 / 设置页 / 样式（约 90 秒）

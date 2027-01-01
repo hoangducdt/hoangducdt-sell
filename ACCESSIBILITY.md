@@ -41,7 +41,7 @@ Orca. Độ tương phản có test tự động; các phần khác kiểm bằn
 - Bật / tắt Orca và bàn phím ảo mới thử với bản giả của `orca` và `wtype`, **chưa kiểm chứng** với bản thật.
 - Tương phản cao chỉ áp dụng cho shell, không đổi ứng dụng khác. Ứng dụng Qt có thể không theo cỡ chữ lớn.
 - Kính lúp phóng ảnh tĩnh, không theo màn hình đang chạy.
-- **Màn đăng nhập (SDDM, trình đăng nhập riêng của Sell) và màn khoá** cũng chưa khai báo tên, vai trò cho trình đọc màn hình, và trình đọc màn hình không chạy ở đó: người cần Orca để đăng nhập nên giữ trình đăng nhập mặc định của hệ thống và tắt khoá màn hình tự động. Bàn phím ảo của SDDM bật được trong Cài đặt → Đăng nhập.
+- **Màn đăng nhập của Sell và màn khoá** cũng chưa khai báo tên, vai trò cho trình đọc màn hình, và trình đọc màn hình không chạy ở đó: người cần Orca để đăng nhập nên giữ trình đăng nhập mặc định của hệ thống và tắt khoá màn hình tự động. Nút bàn phím ảo bật được trong Cài đặt → Đăng nhập.
 
 ## Báo rào cản
 

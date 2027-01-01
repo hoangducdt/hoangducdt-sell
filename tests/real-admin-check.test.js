@@ -12,7 +12,7 @@ test("real-admin-check: reads every helper of install.sh and reports a missing o
         const run = () => spawnSync("bash", [path.join(repo, "scripts/real-admin-check.sh"), repo], { env: { ...process.env, SYSROOT: root }, encoding: "utf8" });
         let r = run();
         const want = (fs.readFileSync(path.join(repo, "scripts/install.sh"), "utf8").match(/:\$SYSROOT\/[^"]+:[0-7]+"/g) || []).length;
-        assert.ok(want >= 12);
+        assert.ok(want >= 10);
         assert.equal(r.status, 1);
         assert.match(r.stdout, new RegExp(want + " checked, " + want + " not current"));
         fs.mkdirSync(path.join(root, "usr/lib/hoangducdt"), { recursive: true });

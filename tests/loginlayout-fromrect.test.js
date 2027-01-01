@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const LL = require("../sddm/hoangducdt/layout.js");
+const LL = require("../lib/login-layout.js");
 const E = require("../lib/widgetedit.js");
 
 const SW = 1920, SH = 1080;
@@ -56,8 +56,8 @@ test("fromRect: unknown id, bad box or screen → the layout unchanged", () => {
     assert.deepEqual(LL.fromRect(l, "card", { x: 1, y: 1, w: 9, h: 9 }, { x: 0, y: 0, w: 9, h: 9 }, 0, 0), l);
 });
 
-test("fromRect keeps the format the login screen reads (encode / decode)", () => {
+test("fromRect keeps the format the login screen reads", () => {
     const n = LL.fromRect(base(), "clock", { x: 104, y: 56, w: 424, h: 200 }, { x: 0, y: 0, w: 1, h: 1 }, SW, SH);
-    assert.deepEqual(LL.decode(LL.encode(n)), n);
+    assert.deepEqual(LL.normalize(n), n);
     for (const w of n.widgets) assert.deepEqual(Object.keys(w).sort(), LL.isDesk(w.type) ? ["h", "id", "opts", "type", "w", "x", "y"] : ["id", "opts", "scale", "type", "x", "y"]);
 });

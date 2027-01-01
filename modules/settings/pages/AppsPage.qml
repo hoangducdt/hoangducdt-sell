@@ -19,7 +19,7 @@ ColumnLayout {
 
     SectionTitle { text: "Ứng dụng mặc định" }
     SettingRow {
-        icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho mọi lệnh mở terminal của shell, kể cả launcher")
+        icon: "terminal"; title: "Terminal"; description: I18n.tr("Dùng cho mọi lệnh mở terminal của shell, kể cả trình mở ứng dụng")
         TextBox { boxWidth: 200; text: Config.terminal(); onCommitted: t => Config.set("general.terminal", t.trim() || "kitty") }
     }
     SettingRow {
@@ -31,7 +31,6 @@ ColumnLayout {
             onPicked: v => Config.set("screenshot.editor", v)
         }
     }
-    MagnifierSection {}
     SettingRow {
         icon: "vertical_align_top"; title: I18n.tr("Terminal thả xuống")
         description: I18n.tr("Bật/tắt bằng góc nóng. Đổi tuỳ chọn: đóng terminal (Ctrl+D) rồi mở lại")
@@ -52,7 +51,7 @@ ColumnLayout {
     }
     SettingRow {
         icon: "visibility_off"; title: I18n.tr("Ẩn khi bấm ra ngoài")
-        description: I18n.tr("Terminal thả xuống tự ẩn khi mất focus")
+        description: I18n.tr("Terminal thả xuống tự ẩn khi chuyển sang cửa sổ khác")
         CfgSwitch { key: "scratchTerminal.hideOnFocusLoss"; def: false }
     }
     DefaultAppRow {

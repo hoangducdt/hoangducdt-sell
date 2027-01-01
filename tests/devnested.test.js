@@ -234,7 +234,11 @@ test("dev-nested --vinput: asks the nested niri for the whole layout size on eve
         fs.writeFileSync(path.join(bin, "niri"), `#!/bin/sh\n[ "$1 $2 $3" = "msg -j outputs" ] || exit 9\ncat <<'J'\n${JSON.stringify(outputs)}\nJ\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(D, "vinput"), "#!/bin/sh\necho \"$*\"\n", { mode: 0o755 });
         const env = { ...process.env, XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: D, PATH: bin + ":" + process.env.PATH };
-        const r = spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), "--vinput", "m", "1", "2"], { encoding: "utf8", env });
+        const nested = (...args) => spawnSync("bash", [path.join(__dirname, "../scripts/dev-nested.sh"), ...args], { encoding: "utf8", env });
+        assert.equal(nested("--vinput", "m", "1", "2").stdout, "", "no session: no click anywhere");
+        const R = /XDG_RUNTIME_DIR=(\S+)/.exec(nested("--env").stdout)[1];
+        fs.mkdirSync(R); fs.writeFileSync(path.join(R, "niri.x.sock"), ""); fs.writeFileSync(path.join(D, "display"), "x");
+        const r = nested("--vinput", "m", "1", "2");
         assert.equal(r.stdout.trim(), "4480 1080 m 1 2", r.stderr);
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });

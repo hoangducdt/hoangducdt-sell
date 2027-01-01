@@ -5,6 +5,8 @@ import qs.components
 
 Item {
     id: root
+    FocusFence {}
+    Keys.onEscapePressed: closed()
 
     property bool open: false
     property string title: ""

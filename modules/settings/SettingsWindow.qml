@@ -15,6 +15,7 @@ import "pages"
 
 PanelWindow {
     ScaleRepaint {}
+    FocusKeeper { active: win.open && !win.yielded }
     id: win
 
     property int page: 0
@@ -36,6 +37,10 @@ PanelWindow {
         { label: "Thông báo & Nguồn", icon: "notifications", comp: notifC },
         { label: "Gaming", icon: "sports_esports", comp: gamingC },
         { label: "Ứng dụng mặc định", icon: "apps", comp: appsC },
+        { label: "Trợ năng", icon: "accessibility_new", comp: accessC },
+        { label: "Ổ đĩa & sao lưu", icon: "hard_drive", comp: storageC },
+        { label: "Máy in", icon: "print", comp: printC },
+        { label: "Phần mềm & cập nhật", icon: "system_update", comp: softwareC },
         { label: "Ngày giờ & khởi động", icon: "event", comp: systemC },
         { label: "Đăng nhập", icon: "login", comp: loginC },
         { label: "Trợ lý AI", icon: "smart_toy", comp: aiC },
@@ -64,7 +69,7 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === (pinnedOutput || focusedOutput)) ?? Quickshell.screens[0]
     color: "transparent"
     WlrLayershell.namespace: "sell-settings"
-    readonly property bool yielded: FilePicker.busy || LoginTheme.previewing
+    readonly property bool yielded: FilePicker.busy
     WlrLayershell.layer: win.yielded ? WlrLayer.Bottom : Niri.fullscreen ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: open && !win.yielded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -218,7 +223,7 @@ PanelWindow {
 
         Item {
             Layout.fillHeight: true
-            Layout.preferredWidth: 250
+            Layout.preferredWidth: Math.round(250 * Math.max(1, Math.min(1.4, Theme.fontScale)))
             Rectangle {
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -230,11 +235,27 @@ PanelWindow {
                 opacity: 0.6
             }
 
+            ColumnLayout {
+                id: railHead
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.large }
+                spacing: 2
+                StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
+                SearchField {
+                    id: search
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Theme.spacing.normal
+                    implicitHeight: 40
+                    placeholder: I18n.tr("Tìm cài đặt…")
+                    field.Keys.onPressed: e => {
+                        if (e.key === Qt.Key_Escape && search.text !== "") { search.text = ""; e.accepted = true; }
+                        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.results.length) { win.goTo(win.results[0]); e.accepted = true; }
+                    }
+                }
+            }
             Flickable {
                 id: railFlick
                 SmoothWheel { view: railFlick }
-                anchors.fill: parent
-                anchors.margins: Theme.padding.large
+                anchors { left: parent.left; right: parent.right; top: railHead.bottom; bottom: parent.bottom; margins: Theme.padding.large; topMargin: 0 }
                 contentHeight: railCol.implicitHeight
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
@@ -252,18 +273,6 @@ PanelWindow {
                 id: railCol
                 width: railFlick.width
                 spacing: 2
-                StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
-                SearchField {
-                    id: search
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: Theme.spacing.normal
-                    implicitHeight: 40
-                    placeholder: I18n.tr("Tìm cài đặt…")
-                    field.Keys.onPressed: e => {
-                        if (e.key === Qt.Key_Escape && search.text !== "") { search.text = ""; e.accepted = true; }
-                        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.results.length) { win.goTo(win.results[0]); e.accepted = true; }
-                    }
-                }
                 Repeater {
                     model: win.pages
                     ColumnLayout {
@@ -438,6 +447,10 @@ PanelWindow {
     Component { id: dockerC; DockerPage {} }
     Component { id: cliC; CliPage {} }
     Component { id: systemC; SystemPage {} }
+    Component { id: accessC; AccessPage {} }
+    Component { id: storageC; StoragePage {} }
+    Component { id: printC; PrintPage {} }
+    Component { id: softwareC; SoftwarePage {} }
     Component { id: loginC; LoginPage {} }
     Component { id: aiC; AiPage {} }
     Component { id: keysC; ShortcutsPage {} }

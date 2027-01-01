@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const E = require("../lib/widgetedit.js");
 const W = require("../lib/widgets.js");
-const LL = require("../sddm/hoangducdt/layout.js");
+const LL = require("../lib/login-layout.js");
 
 const R = { x: 100, y: 200, w: 300, h: 150 };
 

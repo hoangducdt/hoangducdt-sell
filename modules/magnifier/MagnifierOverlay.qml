@@ -120,7 +120,7 @@ PanelWindow {
         onEntered: win.point(mouseX, mouseY)
         onPositionChanged: m => win.point(m.x, m.y)
         onClicked: m => { if (m.button === Qt.RightButton) Magnifier.close(); }
-        WheelStepper { onStep: dir => Magnifier.zoom = M.step(Magnifier.zoom, dir) }
+        Item { anchors.fill: parent; WheelStepper { onStep: dir => Magnifier.zoom = M.step(Magnifier.zoom, dir) } }
     }
 
     StyledRect {

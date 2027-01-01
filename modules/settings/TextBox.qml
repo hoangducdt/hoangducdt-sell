@@ -22,6 +22,7 @@ StyledRect {
 
     TextInput {
         id: input
+        activeFocusOnTab: true
         anchors.fill: parent
         anchors.leftMargin: Theme.padding.large
         anchors.rightMargin: Theme.padding.large

@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: Theme.spacing.small
 
     SettingTabs {
-        tabs: [{ label: "Dock", icon: "dock_to_bottom" }, { label: I18n.tr("Widget desktop"), icon: "widgets" }, { label: I18n.tr("Góc màn hình"), icon: "picture_in_picture" }]
+        tabs: [{ label: "Dock", icon: "dock_to_bottom" }, { label: I18n.tr("Widget màn hình nền"), icon: "widgets" }, { label: I18n.tr("Góc màn hình"), icon: "picture_in_picture" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -34,7 +34,7 @@ ColumnLayout {
                 ValueSlider { from: 16; to: 72; stepSize: 2; suffix: " px"; value: dsc.get("iconSize", 30); onMoved: v => dsc.put("iconSize", Math.round(v)) }
             }
             SettingRow {
-                icon: "apps"; title: I18n.tr("Nút ứng dụng"); description: I18n.tr("Mở launcher, ở đầu dock")
+                icon: "apps"; title: I18n.tr("Nút ứng dụng"); description: I18n.tr("Mở trình mở ứng dụng, ở đầu dock")
                 StyledSwitch { checked: dsc.get("launcherButton", false); onToggled: dsc.put("launcherButton", checked) }
             }
             SettingRow {
@@ -106,10 +106,10 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Widget desktop" }
+            SectionTitle { text: "Widget màn hình nền" }
             SettingRow {
-                icon: "widgets"; title: I18n.tr("Widget trên desktop")
-                description: Widgets.list.length + I18n.tr(" widget · kéo thả, đổi cỡ, thêm/xoá trong chế độ chỉnh (hoặc chuột phải desktop → Chỉnh widget)")
+                icon: "widgets"; title: I18n.tr("Widget trên màn hình nền")
+                description: Widgets.list.length + I18n.tr(" widget · kéo thả, đổi cỡ, thêm/xoá trong chế độ chỉnh (hoặc chuột phải màn hình nền → Chỉnh widget)")
                 Chip { text: I18n.tr("Chỉnh widget"); icon: "edit"; selected: true; onClicked: { ShellState.settingsOpen = false; Widgets.startEdit(Niri.focusedOutput ?? ""); } }
             }
             Repeater {
@@ -126,7 +126,7 @@ ColumnLayout {
                 icon: "partly_cloudy_day"; title: I18n.tr("Thời tiết"); description: Weather.city ? I18n.tr("Thành phố: ") + Weather.city : I18n.tr("Widget thời tiết cần đặt thành phố ở Cài đặt → Chung → Thời tiết")
             }
             SettingRow {
-                icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và module sóng nhạc; nhiều cột tốn CPU hơn")
+                icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và mô-đun sóng nhạc; nhiều cột tốn CPU hơn")
                 CfgSlider { from: 8; to: 256; stepSize: 4; key: "desktop.visualiser.bars"; def: 220 }
             }
         }
@@ -152,13 +152,13 @@ ColumnLayout {
                     id: hcRow
                     required property var modelData
                     readonly property var acts: ["", "overview", "launcher", "dashboard", "syspanel", "ai", "wallpaper", "session", "scratch"]
-                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), "Launcher", "Dashboard", I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
+                    readonly property var labels: [I18n.tr("Không"), I18n.tr("Tổng quan niri"), I18n.tr("Trình mở ứng dụng"), I18n.tr("Bảng điều khiển"), I18n.tr("Bảng hệ thống"), "AI", I18n.tr("Hình nền"), I18n.tr("Menu nguồn"), I18n.tr("Terminal thả xuống")]
                     readonly property bool blocked: ["top", "bottom", "left", "right"].includes(modelData.k)
                         && Quickshell.screens.every(s => (Theme.barOnScreen(s.name) && Theme.barEdgeFor(s.name) === modelData.k) || (Theme.dockOnScreen(s.name) && Theme.dockEdgeFor(s.name) === modelData.k))
                     enabled: !blocked
                     opacity: blocked ? 0.5 : 1
                     icon: modelData.i; title: I18n.tr("Góc nóng: ") + modelData.t
-                    description: blocked ? I18n.tr("Không dùng được: bar hoặc dock đang ở cạnh này") : I18n.tr("Đưa chuột vào góc để kích hoạt")
+                    description: blocked ? I18n.tr("Không dùng được: thanh trạng thái hoặc dock đang ở cạnh này") : I18n.tr("Đưa chuột vào góc để kích hoạt")
                     ChipPicker {
                         readonly property var icons: ["block", "grid_view", "search", "dashboard", "tune", "smart_toy", "wallpaper", "power_settings_new", "terminal"]
                         options: hcRow.acts.map((a, i) => ({ value: a, label: hcRow.labels[i], icon: icons[i] }))

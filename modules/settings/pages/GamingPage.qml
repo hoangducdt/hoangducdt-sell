@@ -92,7 +92,7 @@ ColumnLayout {
                             stat: page.sampleStat; hw: page.sampleHw
                         }
                         StyledText { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; text: styleCard.modelData.l; size: "small" }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tick"); page.put("style", styleCard.modelData.v); } }
+                        StateLayer { onActivated: { Sounds.play("tick"); page.put("style", styleCard.modelData.v); } }
                     }
                 }
             }
@@ -161,7 +161,7 @@ ColumnLayout {
             ValueSlider { from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(page.cfg.opacity * 100); onMoved: v => page.put("opacity", Math.round(v) / 100) }
         }
         SettingRow {
-            icon: "blur_on"; title: I18n.tr("Làm mờ phía sau"); description: I18n.tr("Kính mờ như các panel của shell — chỉ khi có nền (độ đục trên 0%)")
+            icon: "blur_on"; title: I18n.tr("Làm mờ phía sau"); description: I18n.tr("Kính mờ như các bảng của shell — chỉ khi có nền (độ đục trên 0%)")
             CfgSwitch { key: "gameHud.blur"; def: false }
         }
         Repeater {
@@ -270,7 +270,7 @@ ColumnLayout {
         SectionTitle { text: "Kiểm tra tay cầm" }
         GamepadTester { Layout.fillWidth: true }
         SettingRow {
-            icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên bar"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
+            icon: "battery_horiz_050"; title: I18n.tr("Chip tay cầm trên thanh trạng thái"); description: I18n.tr("Khi có tay cầm: biểu tượng + pin thấp nhất (đỏ khi ≤ 15 %); bấm mở bàn công cụ chơi game")
             CfgSwitch { key: "gamepad.chip"; def: true }
         }
         SettingRow {
@@ -334,7 +334,7 @@ ColumnLayout {
                         color: modelData
                         border.width: page.xStyle.color === modelData ? 3 : 1
                         border.color: page.xStyle.color === modelData ? Theme.colors.m3primary : Theme.colors.m3outline
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.putX(C.withValue(page.xStyle, "color", parent.modelData)) }
+                        StateLayer { onActivated: page.putX(C.withValue(page.xStyle, "color", parent.modelData)) }
                     }
                 }
             }

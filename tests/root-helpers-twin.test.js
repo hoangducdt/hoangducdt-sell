@@ -11,10 +11,6 @@ const block = f => {
     return s.slice(i, j + 3);
 };
 
-test("sddm-install.sh and plymouth-video.sh: copy_as_caller (+ ARCHIVE_REGULAR) byte for byte the same", () => {
-    assert.equal(block("sddm-install.sh"), block("plymouth-video.sh"));
-});
-
-test("login-ctl.sh: copy_as_caller (+ ARCHIVE_REGULAR) byte for byte the same as sddm-install.sh (F6)", () => {
-    assert.equal(block("login-ctl.sh"), block("sddm-install.sh"));
+test("login-ctl.sh and plymouth-video.sh: copy_as_caller (+ ARCHIVE_REGULAR) byte for byte the same (F6)", () => {
+    assert.equal(block("login-ctl.sh"), block("plymouth-video.sh"));
 });

@@ -21,12 +21,13 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true }
     margins.bottom: Theme.insetsFor(screen ? screen.name : "").bottom + 24
-    implicitWidth: pill.implicitWidth
+    implicitWidth: Math.min(screen ? screen.width : 640, Math.round(640 * Math.max(1, Theme.fontScale)))
     implicitHeight: pill.implicitHeight
     mask: Region { item: pill }
 
     StyledRect {
         id: pill
+        anchors.centerIn: parent
         implicitWidth: row.implicitWidth + Theme.padding.large * 2
         implicitHeight: 48
         radius: height / 2

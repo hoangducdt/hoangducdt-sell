@@ -459,3 +459,74 @@ test("the trash queue keeps the paths as they were given, so a name like a%2520b
     assert.deepEqual(O.undoPart({ left: 1, ok: false }, true), { left: 0, ok: false }, "a group that failed earlier keeps the run failed");
     assert.match(w, /if \(r\.left === 0 && r\.ok\) said\(I18n\.tr\("Đã hoàn tác"\)\);/);
 });
+
+const prog = (bytes, files, more) => Object.assign({ bytes, allBytes: 1000e6, files, allFiles: 100, name: "x" }, more);
+test("track: speed over the last seconds, time left once it is steady, the speed over the last half minute", () => {
+    let t = null;
+    for (let i = 0; i <= 50; i++) t = O.track(t, prog(i * 10e6, i), 1000 + i * 100);
+    assert.equal(Math.round(t.rate / 1e6), 100);
+    assert.equal(Math.round(t.left), 5);
+    assert.equal(t.trail.length, 10, "one sample every half second");
+    assert.ok(t.trail.every(v => Math.round(v / 1e6) === 100));
+    for (let i = 51; i <= 500; i++) t = O.track(t, prog(i * 1e6 + 450e6, 50), 1000 + i * 100);
+    assert.equal(t.trail.length, O.TRAIL, "only the last half minute");
+    for (let i = 0; i <= 50; i++) t = O.track(i ? t : null, prog(i * 10e6, i), 1000 + i * 100);
+    assert.deepEqual([t.share, t.worked, t.files, t.allFiles], [0.5, 5000, 50, 100]);
+    const pts = O.trailPoints(t, 300, 60);
+    assert.deepEqual([pts[0].x, pts[pts.length - 1].x], [0, 300]);
+    assert.ok(pts.every(p => p.y >= 0 && p.y <= 60));
+    assert.deepEqual(O.trailPoints(null, 300, 60), []);
+    assert.equal(O.track(null, prog(0, 0), 5).left, -1);
+});
+test("track: a pause or a question does not count as slow work", () => {
+    let t = null;
+    for (let i = 0; i <= 20; i++) t = O.track(t, prog(i * 10e6, i), i * 100);
+    t = O.rested(t);
+    for (let i = 21; i <= 40; i++) t = O.track(t, prog(i * 10e6, i), 600000 + i * 100);
+    assert.equal(Math.round(t.rate / 1e6), 100);
+    assert.equal(t.worked, 3900);
+});
+test("track: empty files are timed by their number, the last write to the disk has no time left, an amount that goes back is not a speed", () => {
+    let t = null;
+    for (let i = 0; i <= 50; i++) t = O.track(t, { bytes: 0, allBytes: 0, files: i, allFiles: 100, name: "e" }, i * 100);
+    assert.equal(Math.round(t.left), 5);
+    assert.equal(O.track(t, { bytes: 0, allBytes: 0, files: 100, allFiles: 100, flushing: true }, 5100).left, -1);
+    t = O.track(O.track(null, prog(50e6, 1), 0), prog(10e6, 1), 1000);
+    assert.equal(t.rate, 0);
+});
+test("worthTelling: only long work, only when the window is not in front", () => {
+    assert.equal(O.worthTelling({ op: "copy" }, { worked: 20000 }, false), true);
+    assert.equal(O.worthTelling({ op: "copy" }, { worked: 20000 }, true), false);
+    assert.equal(O.worthTelling({ op: "copy" }, { worked: 2000 }, false), false);
+    assert.equal(O.worthTelling({ op: "mkdir" }, { worked: 20000 }, false), false);
+    assert.equal(O.worthTelling({ op: "copy" }, undefined, false), false);
+});
+test("copyLine asks for a check only when wanted, pauseLine stops and goes on", () => {
+    assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/a"], "/b", null, true)), { id: 3, op: "copy", src: ["/a"], dir: "/b", check: true });
+    assert.equal(JSON.parse(O.pauseLine(4, true)).op + JSON.parse(O.pauseLine(4, false)).op, "pauseresume");
+});
+
+test("each piece of work has its own card, its own pause and its own stop", () => {
+    const fs = require("node:fs"), path = require("node:path"), at = f => fs.readFileSync(path.join(__dirname, "../modules/apps/files", f), "utf8");
+    const jobs = at("FileJobs.qml"), card = at("JobCard.qml"), stack = at("JobStack.qml");
+    assert.match(jobs, /function pause\(id: int, on: bool\): void/);
+    assert.match(jobs, /function cancel\(id: int\): void \{ if \(jobs\[id\]\) backend\.send\(O\.cancelLine\(id\)\); \}/);
+    assert.doesNotMatch(jobs, /for \(const id in jobs\)/);
+    assert.match(card, /root\.jobs\.pause\(root\.jobId, !root\.paused\)/);
+    assert.match(card, /root\.jobs\.cancel\(root\.jobId\)/);
+    assert.match(stack, /model: ScriptModel \{ values: root\.jobs\.ids \}/);
+    assert.deepEqual(["copy", "move", "pack", "mkdir"].map(O.pausable), [true, true, false, false]);
+});
+test("leftText: seconds, then minutes, then hours, never zero", () => {
+    assert.deepEqual([0, 0.2, 3, 9.1, 11, 31, 58, 61, 3599, 3600, 3700, 7300].map(O.leftText), [
+        ["còn %1 giây", 1], ["còn %1 giây", 1], ["còn %1 giây", 3], ["còn %1 giây", 10], ["còn %1 giây", 15], ["còn %1 giây", 35],
+        ["còn %1 phút", 1], ["còn %1 phút", 2], ["còn %1 giờ", 1], ["còn %1 giờ", 1], ["còn %1 giờ %2 phút", 1, 2], ["còn %1 giờ %2 phút", 2, 2]]);
+    assert.equal(O.leftText(-1), null);
+    for (const k of ["còn %1 giây", "còn %1 phút", "còn %1 giờ", "còn %1 giờ %2 phút"]) assert.ok(require("../lib/i18n.js").DICT[k], k);
+});
+test("jobPlaces: where the work comes from and goes to, read from its own request", () => {
+    assert.deepEqual(O.jobPlaces(O.copyLine(1, "copy", ["/a/b/x", "/a/b/y"], "/m/USB")), { from: "/a/b", to: "/m/USB" });
+    assert.deepEqual(O.jobPlaces(O.copyLine(1, "copy", ["/x"], "/m")), { from: "/", to: "/m" });
+    assert.deepEqual(O.jobPlaces(O.mkdirLine(1, "/m", "n")), { from: "", to: "/m" });
+    assert.deepEqual(O.jobPlaces(""), { from: "", to: "" });
+});

@@ -85,7 +85,7 @@ Scope {
                         { i: "skip_next", t: I18n.tr("Hình nền tiếp theo"), f: () => Wallpaper.next() },
                         { i: "terminal", t: I18n.tr("Mở terminal"), f: () => Quickshell.execDetached([Config.terminal()]) },
                         { i: "apps", t: I18n.tr("Ứng dụng…"), f: () => ShellState.openLauncher("") },
-                        { i: "dashboard", t: "Dashboard", f: () => ShellState.toggle("dashboard", "") },
+                        { i: "dashboard", t: I18n.tr("Bảng điều khiển"), f: () => ShellState.toggle("dashboard", "") },
                         { i: "settings", t: "Settings", f: () => { ShellState.settingsOpen = true; } },
                         { i: "refresh", t: I18n.tr("Tải lại shell"), f: () => Quickshell.reload(false) }
                     ]

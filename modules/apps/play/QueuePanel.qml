@@ -78,9 +78,9 @@ StyledRect {
                         elide: Text.ElideMiddle
                         color: row.now ? Theme.colors.m3onSecondaryContainer : Theme.colors.m3onSurface
                     }
-                    IconButton { visible: over.hovered; padding: 4; iconSize: 18; icon: "arrow_upward"; disabled: row.index === 0; tooltip: I18n.tr("Lên trên"); onClicked: root.moved(row.index, -1) }
-                    IconButton { visible: over.hovered; padding: 4; iconSize: 18; icon: "arrow_downward"; disabled: row.index === root.entries.length - 1; tooltip: I18n.tr("Xuống dưới"); onClicked: root.moved(row.index, 1) }
-                    IconButton { visible: over.hovered; padding: 4; iconSize: 18; icon: "close"; tooltip: I18n.tr("Bỏ khỏi danh sách"); onClicked: root.dropped(row.index) }
+                    IconButton { opacity: over.hovered ? (disabled ? 0.4 : 1) : 0.35; padding: 4; iconSize: 18; icon: "arrow_upward"; disabled: row.index === 0; tooltip: I18n.tr("Lên trên"); onClicked: root.moved(row.index, -1) }
+                    IconButton { opacity: over.hovered ? (disabled ? 0.4 : 1) : 0.35; padding: 4; iconSize: 18; icon: "arrow_downward"; disabled: row.index === root.entries.length - 1; tooltip: I18n.tr("Xuống dưới"); onClicked: root.moved(row.index, 1) }
+                    IconButton { opacity: over.hovered ? (disabled ? 0.4 : 1) : 0.35; padding: 4; iconSize: 18; icon: "close"; tooltip: I18n.tr("Bỏ khỏi danh sách"); onClicked: root.dropped(row.index) }
                 }
             }
         }

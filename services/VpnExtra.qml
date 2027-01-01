@@ -171,7 +171,7 @@ Singleton {
         if (dnsBusy) return I18n.tr("Đang đổi DNS…");
         if (dnsGlobalMode) return _switchGlobal(id);
         const servers = V.dnsServersOf(id, dnsCustom);
-        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng & Bluetooth)") : "auto | cloudflare | google | quad9 | adguard | custom";
         const argv = V.dnsApplyArgv(dnsDev, servers);
         if (!argv) return I18n.tr("Không có kết nối mạng");
         dnsError = "";
@@ -182,14 +182,14 @@ Singleton {
     function _switchGlobal(id: string): string {
         if (NetProfiles.perProfile) {
             const servers = G.next(id, NetProfiles.shared.servers, dnsCustom);
-            if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
+            if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng & Bluetooth)") : "auto | cloudflare | google | quad9 | adguard | custom";
             dnsError = "";
             return NetProfiles.setShared(servers, NetProfiles.shared.dot);
         }
         if (!dnsHelper) return I18n.tr("Chưa cài trợ giúp hệ thống — chạy: %1 --groups login").arg(Quickshell.shellDir + "/scripts/install.sh");
         if (!dnsGlobal.ours) return I18n.tr("%1 không do shell hay bộ cài ghi: sửa tay tệp đó").arg(G.PATH);
         const servers = G.next(id, dnsGlobal.servers, dnsCustom);
-        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng)") : "auto | cloudflare | google | quad9 | adguard | custom";
+        if (servers === null) return id === "custom" ? I18n.tr("Chưa đặt DNS tuỳ chỉnh hợp lệ (Cài đặt → Mạng & Bluetooth)") : "auto | cloudflare | google | quad9 | adguard | custom";
         dnsError = "";
         _runGlobal(G.argv(servers, dnsGlobal.dot));
         return "";

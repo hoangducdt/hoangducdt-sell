@@ -183,3 +183,30 @@ test("volume: a slider above the video controls and two menu rows", () => {
     assert.match(read("scripts/player-volume.lua"), /MAX, SNAP = 56, 200, 4/);
     assert.match(E.confFile({ font: "x", colors: {}, langs: [], pictures: "" }), /volume-max=%3%200/);
 });
+
+test("sending HDR to the screen is offered only where the compositor can take it, and says why not", () => {
+    const row = hdr => E.menuFile(s => s, hdr).split("\n").find(l => l.includes("Gửi HDR ra màn hình")).trim();
+    assert.match(row(true), /^Gửi HDR ra màn hình\tset target-colorspace-hint yes\tchecked=/);
+    assert.equal(row(false), "Gửi HDR ra màn hình (niri chưa hỗ trợ)\tignore\tdisabled=true");
+});
+
+test("the compositor is asked for a colour protocol; not being able to ask is not a no", async t => {
+    const net = require("node:net"), { spawn } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-hdr-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const message = (who, what, body) => { const h = Buffer.alloc(8); h.writeUInt32LE(who, 0); h.writeUInt16LE(what, 4); h.writeUInt16LE(8 + body.length, 6); return Buffer.concat([h, body]); };
+    const offer = (n, name) => { const size = name.length + 1, b = Buffer.alloc(8 + Math.ceil(size / 4) * 4 + 4); b.writeUInt32LE(n, 0); b.writeUInt32LE(size, 4); b.write(name, 8); return message(2, 0, b); };
+    const ask = async (name, offered) => {
+        const server = offered && net.createServer(c => c.once("data", () => {
+            const all = Buffer.concat([...offered.map((o, i) => offer(i + 1, o)), message(3, 0, Buffer.alloc(4))]);
+            c.write(all.subarray(0, 13)); setTimeout(() => c.write(all.subarray(13)), 20);
+        }).on("error", () => {}));
+        if (server) await new Promise(r => server.listen(path.join(d, name), r));
+        const code = await new Promise(r => spawn(path.join(__dirname, "../scripts/wayland-hdr.py"), { env: { PATH: process.env.PATH, XDG_RUNTIME_DIR: d, WAYLAND_DISPLAY: name } }).on("exit", r));
+        if (server) server.close();
+        return code;
+    };
+    assert.equal(await ask("with", ["wl_compositor", "wp_color_manager_v1", "xdg_wm_base"]), 0);
+    assert.equal(await ask("without", ["wl_compositor", "xdg_wm_base"]), 1);
+    assert.equal(await ask("nobody", null), 2);
+});

@@ -30,7 +30,7 @@ things in a real session through IPC (`qs -c hoangducdt ipc show`) and screensho
 ## Checks
 
 ```sh
-node --test 'tests/*.test.js'     # pure logic (lib/*.js), SDDM layout, scripts with fake system commands
+node --test 'tests/*.test.js'     # pure logic (lib/*.js), the login screen layout, scripts with fake system commands
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # the shell in a headless compositor (cage), own buses: it loads, no QML errors
 scripts/smoke-tour.sh               # as CI: the shell in a headless niri, every panel / Settings page / style opened (~90 s)

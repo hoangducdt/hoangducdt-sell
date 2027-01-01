@@ -10,6 +10,7 @@ BarChip {
     icon: b.icon
     text: b.text
     active: Notifs.dnd
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
         if (m.button === Qt.RightButton) Notifs.toggleDnd("bell");
         else ShellState.openSyspanel("notifs");

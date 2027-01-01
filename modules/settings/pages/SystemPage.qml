@@ -12,17 +12,15 @@ import "../../../lib/launcher.js" as L
 import "../../../lib/plymouth.js" as P
 import "../../../lib/timezones.js" as TZ
 import "../../../lib/icsremote.js" as R
-import "../../../lib/onedrivesell.js" as S
-import "../../../lib/diskwarn.js" as D
 
 ColumnLayout {
     id: page
 
     spacing: Theme.spacing.small
-    Component.onCompleted: { SysTime.refresh(); DriveHealth.refresh(); NetDrives.listRemotes(); }
+    Component.onCompleted: { SysTime.refresh(); }
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Ổ mạng & đám mây"), icon: "cloud" }, { label: I18n.tr("Ổ đĩa"), icon: "hard_drive" }, { label: I18n.tr("Sao lưu"), icon: "backup", visible: Backup.installed }, { label: I18n.tr("Máy in"), icon: "print", visible: Printers.available }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Phần mềm"), icon: "deployed_code" }, { label: I18n.tr("Firmware"), icon: "memory" }]
+        tabs: [{ label: I18n.tr("Ngày & giờ"), icon: "event" }, { label: I18n.tr("Hình khởi động"), icon: "movie" }, { label: I18n.tr("Tự khởi động"), icon: "rocket_launch" }, { label: I18n.tr("Hệ thống"), icon: "settings_applications" }, { label: I18n.tr("Cảnh báo & nhật ký"), icon: "warning" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -57,122 +55,11 @@ ColumnLayout {
                 color: Theme.colors.m3outline
             }
             SettingRow {
-                icon: "system_update"; title: I18n.tr("Kiểm tra bản cập nhật gói"); description: I18n.tr("checkupdates (+ paru/yay cho AUR); chấm nhỏ trên nút điều khiển khi có bản mới")
-                StyledSwitch { checked: Updates.enabled; onToggled: Config.set("updates.check", checked) }
-            }
-            SettingRow {
-                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "schedule"; title: I18n.tr("Kiểm tra mỗi")
-                CfgSlider { from: 1; to: 48; stepSize: 1; suffix: I18n.tr(" giờ"); key: "updates.intervalHours"; def: 6 }
-            }
-            SettingRow {
-                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "campaign"; title: I18n.tr("Tin Arch trước khi cập nhật")
-                description: I18n.tr("Cùng lần kiểm, tải tin từ archlinux.org; hiện các tin từ lần cập nhật trước (có tin cần làm tay)")
-                CfgSwitch { key: "updates.news"; def: true }
-            }
-            SettingRow {
-                enabled: Updates.enabled; opacity: enabled ? 1 : 0.4; icon: "terminal"; title: I18n.tr("Cập nhật ngay trong shell")
-                description: I18n.tr("Ô Cập nhật cập nhật ngay trong shell (hỏi mật khẩu bằng hộp thoại), tiến trình ở thẻ Phần mềm; tắt thì mở terminal")
-                CfgSwitch { key: "updates.inShell"; def: true }
-            }
-            SettingRow {
-                enabled: Updates.enabled && Config.get("updates.inShell", true); opacity: enabled ? 1 : 0.4; icon: "construction"; title: I18n.tr("Cập nhật cả gói AUR trong shell")
-                description: I18n.tr("Build không xem PKGBUILD; tắt thì phần AUR làm trong terminal")
-                CfgSwitch { key: "updates.aurInShell"; def: false }
-            }
-            SettingRow {
-                icon: "deployed_code"; title: I18n.tr("Tìm cả gói AUR trong launcher (+)")
-                description: I18n.tr("Gửi từ khoá tới aur.archlinux.org; gói AUR cài trong terminal để xem PKGBUILD")
-                CfgSwitch { key: "software.searchAur"; def: true }
-            }
-            SettingRow {
-                icon: "usb"; title: I18n.tr("Báo khi cắm ổ USB / thẻ nhớ"); description: I18n.tr("Thông báo có nút Mở; gắn, mở, tháo ổ ở Bảng hệ thống")
-                CfgSwitch { key: "drives.notify"; def: true }
-            }
-            SettingRow {
-                icon: "memory"; title: I18n.tr("Báo khi bộ nhớ căng (PSI)")
-                description: MemPressure.missing ? I18n.tr("Kernel không có /proc/pressure/memory")
-                    : I18n.tr("Chỉ báo khi nghẽn kéo dài và RAM khả dụng dưới 2 GB (máy ít RAM: dưới 15 %); kèm 3 tiến trình dùng nhiều RAM nhất, báo lại sau khi đã dịu và qua 10 phút")
-                CfgSwitch { key: "memPressure.warn"; def: true }
-            }
-            SettingRow {
-                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Cảnh báo khi phải chờ bộ nhớ")
-                description: I18n.tr("Phần thời gian có tác vụ chờ bộ nhớ trong 1 phút (some avg60)")
-                CfgSlider { from: 5; to: 80; stepSize: 1; suffix: " %"; key: "memPressure.warnPct"; def: 20 }
-            }
-            SettingRow {
-                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Nghiêm trọng khi mọi tác vụ phải chờ")
-                description: I18n.tr("Phần thời gian mọi tác vụ đều chờ bộ nhớ trong 1 phút (full avg60)")
-                CfgSlider { from: 1; to: 60; stepSize: 1; suffix: " %"; key: "memPressure.critPct"; def: 10 }
-            }
-            SettingRow {
-                icon: "receipt_long"; title: I18n.tr("Số dòng nhật ký đọc mỗi lần")
-                description: I18n.tr("Bảng điều khiển → Nhật ký: các dòng mới nhất khớp bộ lọc")
-                CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
-            }
-            SettingRow {
-                visible: Crashes.available
-                icon: "bug_report"; title: I18n.tr("Báo khi ứng dụng bị sập")
-                description: I18n.tr("Mỗi ứng dụng nhiều nhất một thông báo mỗi giờ, kèm số lần; bỏ qua chương trình chạy từ thư mục mã nguồn của bạn")
-                CfgSwitch { key: "crash.notify"; def: true }
-            }
-            Repeater {
-                model: Crashes.available && Crashes.on ? Crashes.ignored : []
-                SettingRow {
-                    id: quietApp
-                    required property string modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "notifications_off"; title: Crashes.nameOf([modelData]).name
-                    description: I18n.tr("Không báo khi bị sập")
-                    IconButton { icon: "close"; padding: 4; tooltip: I18n.tr("Báo lại ứng dụng này"); onClicked: Crashes.unignore(quietApp.modelData) }
-                }
-            }
-            SettingRow {
-                icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
-                description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
-                CfgSwitch { key: "disks.warn"; def: true }
-            }
-            SettingRow {
-                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Ngưỡng cảnh báo")
-                CfgSlider { from: 50; to: 99; stepSize: 1; suffix: " %"; key: "disks.warnPct"; def: 90 }
-            }
-            SettingRow {
-                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Ngưỡng nghiêm trọng")
-                CfgSlider { from: 50; to: 100; stepSize: 1; suffix: " %"; key: "disks.critPct"; def: 97 }
-            }
-            SettingRow {
-                enabled: DiskWarn.on; opacity: enabled ? 1 : 0.4; icon: "create_new_folder"; title: I18n.tr("Theo dõi thêm ổ / thư mục")
-                Chip {
-                    text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
-                    enabled: !FilePicker.busy
-                    onClicked: FilePicker.pick({ folder: true, start: "/" }, p => {
-                        const list = Config.get("disks.watch", []);
-                        if (p && p !== "/" && list.indexOf(p) < 0) Config.set("disks.watch", list.concat([p]));
-                    })
-                }
-            }
-            Repeater {
-                model: Config.get("disks.watch", [])
-                SettingRow {
-                    id: watchDir
-                    required property string modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "folder"; title: modelData
-                    description: DiskWarn.disks[modelData] ? I18n.tr("Đã dùng %1%, còn trống %2.").arg(Math.round(DiskWarn.disks[modelData].usage * 100)).arg(D.gb(DiskWarn.disks[modelData].avail)) : ""
-                    IconButton { icon: "close"; padding: 4; onClicked: Config.set("disks.watch", L.togglePin(Config.get("disks.watch", []), watchDir.modelData)) }
-                }
-            }
-            SettingRow {
-                visible: DriveHealth.drives.length > 0
-                icon: "monitor_heart"; title: I18n.tr("Báo khi ổ đĩa sắp hỏng (SMART)")
-                description: I18n.tr("Báo một lần cho mỗi ổ; tình trạng từng ổ ở Bảng điều khiển → Ổ đĩa")
-                CfgSwitch { key: "drives.healthNotify"; def: true }
-            }
-            SettingRow {
                 icon: "sync"; title: I18n.tr("Tự đồng bộ giờ qua Internet (NTP)")
                 StyledSwitch { real: SysTime.ntp; onToggled: SysTime.setNtp(checked) }
             }
             SettingRow {
-                icon: "schedule"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (bar, desktop, dashboard)")
+                icon: "schedule"; title: I18n.tr("Định dạng giờ"); description: I18n.tr("Áp dụng cho mọi đồng hồ (thanh trạng thái, màn hình nền, bảng điều khiển)")
                 Segmented {
                     options: [{ value: false, label: I18n.tr("24 giờ") }, { value: true, label: I18n.tr("12 giờ") }]
                     value: Theme.hour12
@@ -202,7 +89,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "event"; title: I18n.tr("Lịch cục bộ (.ics)")
-                description: I18n.tr("Sự kiện hiện trên lịch ở dashboard và desktop; chỉ đọc tệp, không đồng bộ mạng") + " · " + I18n.tr("đã đọc %1 sự kiện").arg(Events.events.length)
+                description: I18n.tr("Sự kiện hiện trên lịch ở bảng điều khiển và màn hình nền; chỉ đọc tệp, không đồng bộ mạng") + " · " + I18n.tr("đã đọc %1 sự kiện").arg(Events.events.length)
                 Chip {
                     text: I18n.tr("Thêm thư mục"); icon: "create_new_folder"
                     enabled: !FilePicker.busy
@@ -466,78 +353,49 @@ ColumnLayout {
             StyledText { text: I18n.tr("Mọi dòng của file (nâng cao)"); font.weight: Font.DemiBold; Layout.topMargin: Theme.spacing.small }
             NiriTree { file: "misc"; root: [] }
         }
+        SysCfgSection { Layout.fillWidth: true }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Ổ mạng & đám mây" }
-            StyledText {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Thư mục chia sẻ trên mạng (máy Windows, NAS, máy chủ SFTP / FTP / WebDAV) hiện trong trình quản lý tệp; mật khẩu nhập một lần khi mở lần đầu. Ổ đám mây bạn đã thêm qua tài khoản trực tuyến (Dropbox, Nextcloud…) hiện ở ~/Cloud/<tên>; OneDrive và Google Drive của Sell có mục riêng bên dưới. Gắn / ngắt từ bảng hệ thống.")
+            SectionTitle { text: "Cảnh báo & nhật ký" }
+            SettingRow {
+                icon: "memory"; title: I18n.tr("Báo khi bộ nhớ căng (PSI)")
+                description: MemPressure.missing ? I18n.tr("Kernel không có /proc/pressure/memory")
+                    : I18n.tr("Chỉ báo khi nghẽn kéo dài và RAM khả dụng dưới 2 GB (máy ít RAM: dưới 15 %); kèm 3 tiến trình dùng nhiều RAM nhất, báo lại sau khi đã dịu và qua 10 phút")
+                CfgSwitch { key: "memPressure.warn"; def: true }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "warning"; title: I18n.tr("Cảnh báo khi phải chờ bộ nhớ")
+                description: I18n.tr("Phần thời gian có tác vụ chờ bộ nhớ trong 1 phút (some avg60)")
+                CfgSlider { from: 5; to: 80; stepSize: 1; suffix: " %"; key: "memPressure.warnPct"; def: 20 }
+            }
+            SettingRow {
+                enabled: MemPressure.on; opacity: enabled ? 1 : 0.4; icon: "error"; title: I18n.tr("Nghiêm trọng khi mọi tác vụ phải chờ")
+                description: I18n.tr("Phần thời gian mọi tác vụ đều chờ bộ nhớ trong 1 phút (full avg60)")
+                CfgSlider { from: 1; to: 60; stepSize: 1; suffix: " %"; key: "memPressure.critPct"; def: 10 }
+            }
+            SettingRow {
+                icon: "receipt_long"; title: I18n.tr("Số dòng nhật ký đọc mỗi lần")
+                description: I18n.tr("Bảng điều khiển → Nhật ký: các dòng mới nhất khớp bộ lọc")
+                CfgSlider { from: 50; to: 1000; stepSize: 50; key: "journal.limit"; def: 300 }
+            }
+            SettingRow {
+                visible: Crashes.available
+                icon: "bug_report"; title: I18n.tr("Báo khi ứng dụng bị sập")
+                description: I18n.tr("Mỗi ứng dụng nhiều nhất một thông báo mỗi giờ, kèm số lần; bỏ qua chương trình chạy từ thư mục mã nguồn của bạn")
+                CfgSwitch { key: "crash.notify"; def: true }
             }
             Repeater {
-                model: NetDrives.list
+                model: Crashes.available && Crashes.on ? Crashes.ignored : []
                 SettingRow {
-                    required property var modelData
-                    icon: modelData.url.indexOf("rclone:") === 0 ? "cloud" : "lan"
-                    title: modelData.name
-                    description: modelData.url
-                    IconButton {
-                        icon: "delete"; padding: 4
-                        onClicked: {
-                            const d = modelData, i = NetDrives.list.findIndex(x => x.url === d.url);
-                            NetDrives.remove(d.url);
-                            Undo.push(I18n.tr("Đã xoá ổ %1").arg(d.name), () => Config.set("netdrives", Un.putBack(NetDrives.list, d, i, x => x.url)));
-                        }
-                    }
+                    id: quietApp
+                    required property string modelData
+                    Layout.leftMargin: Theme.padding.extraLarge
+                    icon: "notifications_off"; title: Crashes.nameOf([modelData]).name
+                    description: I18n.tr("Không báo khi bị sập")
+                    IconButton { icon: "close"; padding: 4; tooltip: I18n.tr("Báo lại ứng dụng này"); onClicked: Crashes.unignore(quietApp.modelData) }
                 }
             }
-            SettingRow {
-                icon: "add"; title: I18n.tr("Thêm ổ"); description: I18n.tr("Tên (tuỳ chọn) và địa chỉ, vd smb://nas/chung · sftp://tôi@máy/thư-mục · rclone:tên-remote:")
-                TextBox { id: ndName; boxWidth: 120; placeholder: I18n.tr("Tên") }
-                TextBox { id: ndUrl; boxWidth: 240; placeholder: "smb://… · rclone:…"; onCommitted: ndAdd.clicked() }
-                Chip { id: ndAdd; text: I18n.tr("Thêm"); icon: "add"; onClicked: { if (NetDrives.add(ndName.text, ndUrl.text)) { ndName.text = ""; ndUrl.text = ""; } } }
-            }
-            Flow {
-                visible: NetDrives.remotes.some(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
-                Layout.fillWidth: true
-                spacing: Theme.spacing.small
-                StyledText { text: I18n.tr("Remote rclone:"); size: "small"; color: Theme.colors.m3onSurfaceVariant; height: 32 }
-                Repeater {
-                    model: NetDrives.remotes.filter(r => !NetDrives.list.some(d => d.url === "rclone:" + r + ":"))
-                    Chip { required property string modelData; text: modelData; icon: "add"; onClicked: NetDrives.add(modelData, "rclone:" + modelData + ":") }
-                }
-            }
-
-            SettingRow {
-                visible: OneDriveSell.installed && (OneDriveSell.build === "stale" || OneDriveSell.updating || OneDriveSell.updateFailed)
-                icon: "system_update"; title: I18n.tr("Có bản OneDrive / Google Drive mới")
-                description: OneDriveSell.updating ? I18n.tr("Đang cập nhật…")
-                    : OneDriveSell.updateFailed ? I18n.tr("Chưa cập nhật được, thử lại sau")
-                    : I18n.tr("Bản đang chạy cũ hơn giao diện; cập nhật để mọi phần chạy đúng")
-                Chip { enabled: !OneDriveSell.updating; text: I18n.tr("Cập nhật"); icon: "download"; onClicked: OneDriveSell.update() }
-            }
-            CloudDriveSection { Layout.fillWidth: true; drive: OneDriveSell }
-            SettingRow {
-                id: reinstallRow
-                readonly property var drives: S.reinstallTargets({ onedrive: OneDriveSell.pendingInstall, gdrive: GoogleDriveSell.pendingInstall })
-                                                .map(a => a === "gdrive" ? GoogleDriveSell : OneDriveSell)
-                readonly property bool busy: drives.some(d => d.reinstalling || d.updating)
-                readonly property string names: drives.map(d => d.name).join(", ")
-                function run(list: var): void { if (list.length) list[0].reinstall(() => run(list.slice(1))); }
-                visible: (OneDriveSell.buildFailed || busy) && drives.some(d => !d.installed || d.pendingInstall !== null)
-                icon: "cloud_off"; title: I18n.tr("%1 chưa cài xong").arg(names)
-                description: busy ? I18n.tr("Đang cài…")
-                    : drives.some(d => d.updateFailed) ? I18n.tr("Chưa cài được, thử lại sau")
-                    : I18n.tr("Lần cài trước bị gián đoạn; cài lại để dùng %1").arg(names)
-                Chip { enabled: !reinstallRow.busy; text: I18n.tr("Cài lại"); icon: "refresh"; onClicked: reinstallRow.run(reinstallRow.drives) }
-            }
-            CloudDriveSection { Layout.fillWidth: true; drive: GoogleDriveSell }
         }
-        DataDrivesSection { Layout.fillWidth: true }
-        BackupSection { Layout.fillWidth: true }
-        PrintersSection { Layout.fillWidth: true }
-        SysCfgSection { Layout.fillWidth: true }
-        SoftwareSection { Layout.fillWidth: true }
-        FirmwareSection { Layout.fillWidth: true }
     }
 }

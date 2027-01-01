@@ -29,7 +29,7 @@ IPC (`qs -c hoangducdt ipc show`) và ảnh chụp màn hình.
 ## Kiểm tra
 
 ```sh
-node --test 'tests/*.test.js'     # logic thuần (lib/*.js), layout SDDM, script với lệnh hệ thống giả
+node --test 'tests/*.test.js'     # logic thuần (lib/*.js), bố cục màn đăng nhập, script với lệnh hệ thống giả
 scripts/lint.sh                     # qmllint
 scripts/smoke-headless.sh           # shell trong compositor headless (cage), bus riêng: nạp được, không lỗi QML
 scripts/smoke-tour.sh               # như CI: shell trong niri headless, mở mọi panel / trang Cài đặt / kiểu giao diện (~90 giây)

@@ -24,6 +24,7 @@ Switch {
         color: root.checked ? Theme.colors.m3primary : Theme.tint(Theme.colors.m3surfaceContainerHighest)
         border.width: root.checked ? 0 : 2
         border.color: Theme.colors.m3outline
+        Rectangle { visible: root.visualFocus; anchors.fill: parent; anchors.margins: -3; radius: height / 2; color: "transparent"; border.width: 2; border.color: Theme.colors.m3primary }
 
         StyledRect {
             property real size: root.checked ? 24 : (root.pressed ? 28 : 16)

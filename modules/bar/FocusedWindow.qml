@@ -67,6 +67,7 @@ Item {
                 StateLayer {
                     id: layer
                     radius: item.radius
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onActivated: m => {
                         if (m.button === Qt.RightButton) {
                             ShellState.barPreview = null;

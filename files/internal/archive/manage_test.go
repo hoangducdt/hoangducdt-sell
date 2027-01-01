@@ -493,3 +493,49 @@ func TestADiscImageHasNoNoteOfItsOwn(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestLockedArchiveWithoutPasswordAsksForIt(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
+	ctx := context.Background()
+	for _, kind := range []struct {
+		name, ext string
+		names     bool
+	}{{"zip", ".zip", false}, {"7z", ".7z", false}, {"7z with hidden names", ".7z", true}} {
+		t.Run(kind.name, func(t *testing.T) {
+			dir := t.TempDir()
+			f := filepath.Join(dir, "a.txt")
+			if err := os.WriteFile(f, []byte("một"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			res := (&Task{}).CreateWithOpts(ctx, []string{f}, dir, "khoá", kind.ext, "mk", CreateOpts{Level: 5, EncryptNames: kind.names})
+			if len(res.Failed) != 0 || len(res.Made) != 1 {
+				t.Fatalf("create: %+v", res)
+			}
+			out := filepath.Join(dir, "ra")
+			if err := os.Mkdir(out, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			at := res.Made[0].To
+			for _, password := range []string{"", "sai"} {
+				b := &Book{Path: at, Password: password}
+				_, previewed := b.Preview(ctx, "a.txt", 64)
+				_, unwrapped := b.Unwrap(ctx, []string{"a.txt"}, out)
+				whole := (&Task{}).Extract(ctx, at, out, password)
+				for op, err := range map[string]error{"test": b.Test(ctx), "preview": previewed, "open": unwrapped, "extract some": b.Extract(ctx, []string{"a.txt"}, out, "")} {
+					if err != ErrPassword {
+						t.Errorf("%s with password %q: %v", op, password, err)
+					}
+				}
+				if len(whole.Failed) != 1 || whole.Failed[0].Code != "password" {
+					t.Errorf("whole archive with password %q: %+v", password, whole)
+				}
+				if left, err := os.ReadDir(out); err != nil || len(left) != 0 {
+					t.Errorf("left behind with password %q: %v %v", password, left, err)
+				}
+			}
+			if err := (&Book{Path: at, Password: "mk"}).Extract(ctx, []string{"a.txt"}, out, ""); err != nil {
+				t.Errorf("right password: %v", err)
+			}
+		})
+	}
+}

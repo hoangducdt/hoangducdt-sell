@@ -18,7 +18,7 @@ module.exports = [
         },
     },
     {
-        files: ["lib/**/*.js", "sddm/**/*.js", "scripts/settingsindex.tail.js"],
+        files: ["lib/**/*.js", "scripts/settingsindex.tail.js"],
         languageOptions: { sourceType: "script", globals: { Qt: "readonly", console: "readonly", module: "writable" } },
         rules: { "no-unused-vars": ["error", { vars: "local", args: "none", caughtErrors: "none" }] },
     },

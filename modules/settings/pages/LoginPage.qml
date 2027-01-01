@@ -11,42 +11,23 @@ ColumnLayout {
     spacing: Theme.spacing.small
     readonly property var o: LoginTheme.opts
 
-    Component.onCompleted: LoginTheme.refresh()
-
     SettingTabs {
         tabs: [{ label: I18n.tr("Màn đăng nhập"), icon: "login" }, { label: I18n.tr("Tài khoản"), icon: "person" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Màn hình đăng nhập (SDDM)" }
-            StyledText {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Theme đăng nhập theo màu, phông chữ và ngôn ngữ của shell. Chỉnh xong bấm Áp dụng (cần xác thực); các theme khác không bị đụng tới.") + " " + I18n.tr("Màn khoá dùng chung bố cục này (áp dụng ngay).")
-                    + "\n" + I18n.tr("Đang dùng: ") + (LoginTheme.current || I18n.tr("mặc định của SDDM"))
-            }
+            LoginManagerSection { Layout.fillWidth: true }
             SettingRow {
                 icon: "dashboard_customize"; title: I18n.tr("Widget màn đăng nhập / khoá")
                 description: I18n.tr("Mở màn xem trước toàn màn hình: kéo để đổi chỗ, bấm vào widget để chỉnh, thêm widget ở thanh trên")
                 Chip { text: I18n.tr("Chỉnh widget"); icon: "edit"; onClicked: ShellState.editLockLayout() }
             }
-            SettingRow {
-                icon: "login"; title: I18n.tr("Đưa lên màn đăng nhập"); description: I18n.tr("Cần nhập mật khẩu; các theme khác không bị đụng tới")
-                Chip { visible: LoginTheme.ours || LoginTheme.installed; text: I18n.tr("Trả về theme cũ"); icon: "undo"; enabled: !LoginTheme.busy; onClicked: LoginTheme.restore() }
-                Chip { text: I18n.tr("Xem trước"); icon: "visibility"; enabled: !LoginTheme.busy; onClicked: LoginTheme.preview() }
-                Chip { text: I18n.tr("Áp dụng"); icon: "check"; selected: true; enabled: !LoginTheme.busy; onClicked: LoginTheme.apply() }
-            }
-            StyledText {
-                visible: LoginTheme.pending && !LoginTheme.busy
-                Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
-                text: I18n.tr("Có thay đổi chưa đưa lên màn đăng nhập (màn khoá đã đổi) — bấm Áp dụng")
-            }
-            StyledText { visible: LoginTheme.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: LoginTheme.message; size: "small"; color: LoginTheme.messageOk ? Theme.colors.m3primary : Theme.colors.m3error }
 
             SectionTitle { text: "Hình nền đăng nhập" }
             TilePicker {
                 tileWidth: 170; previewHeight: 90; translate: false
                 value: page.o.background
-                options: [{ value: "wallpaper", label: I18n.tr("Hình nền hiện tại") }, { value: "file", label: I18n.tr("Tệp khác") }, { value: "default", label: I18n.tr("Mặc định của theme") }, { value: "color", label: I18n.tr("Màu theme") }]
+                options: [{ value: "wallpaper", label: I18n.tr("Hình nền hiện tại") }, { value: "file", label: I18n.tr("Tệp khác") }, { value: "default", label: I18n.tr("Video mặc định") }, { value: "color", label: I18n.tr("Màu theme") }]
                 preview: LoginPreview { playing: parent.optPlaying; background: parent.optValue; clock: "none"; width: parent.availWidth; height: parent.availHeight }
                 onPicked: v => LoginTheme.set("background", v)
             }
@@ -57,7 +38,7 @@ ColumnLayout {
             }
             SettingRow {
                 visible: page.o.background === "file"
-                icon: "folder_open"; title: I18n.tr("Tệp hình nền"); description: I18n.tr("Đường dẫn ảnh hoặc video (mp4, webm…); được chép vào thư mục theme khi áp dụng")
+                icon: "folder_open"; title: I18n.tr("Tệp hình nền"); description: I18n.tr("Đường dẫn ảnh hoặc video (mp4, webm…); được chép cho màn đăng nhập khi áp dụng")
                 PathBox { boxWidth: 320; filters: [I18n.tr("Ảnh / video") + " | *.jpg *.jpeg *.png *.webp *.mp4 *.webm *.mkv *.mov"]; text: page.o.file; placeholder: "~/Pictures/login.jpg"; onCommitted: t => LoginTheme.set("file", t.trim().replace(/^~(?=\/|$)/, Paths.home)) }
             }
             SettingRow {
@@ -73,8 +54,8 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "keyboard"; title: I18n.tr("Bàn phím ảo")
-                description: LoginTheme.vkbAvailable ? I18n.tr("Bàn phím trên màn hình (Qt Virtual Keyboard)") : I18n.tr("Cần cài gói qt6-virtualkeyboard")
-                StyledSwitch { checked: page.o.buttons.keyboard; enabled: LoginTheme.vkbAvailable || checked; onToggled: LoginTheme.setButton("keyboard", checked) }
+                description: I18n.tr("Nút mở bàn phím trên màn hình")
+                StyledSwitch { checked: page.o.buttons.keyboard; onToggled: LoginTheme.setButton("keyboard", checked) }
             }
             SettingRow {
                 icon: "bedtime"; title: I18n.tr("Ngủ")
@@ -88,7 +69,6 @@ ColumnLayout {
                 icon: "power_settings_new"; title: I18n.tr("Tắt máy")
                 StyledSwitch { checked: page.o.buttons.power; onToggled: LoginTheme.setButton("power", checked) }
             }
-            LoginManagerSection { Layout.fillWidth: true }
         }
         AccountSection { Layout.fillWidth: true }
     }

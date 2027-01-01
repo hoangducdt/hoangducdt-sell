@@ -58,6 +58,7 @@ type request struct {
 	Note         string   `json:"note,omitempty"`
 	Conflict     string   `json:"conflict,omitempty"`
 	Into         string   `json:"into,omitempty"`
+	Check        bool     `json:"check,omitempty"`
 }
 
 type reply map[string]any
@@ -65,6 +66,52 @@ type reply map[string]any
 type job struct {
 	cancel context.CancelFunc
 	answer chan ops.Choice
+	mu     sync.Mutex
+	gate   chan struct{}
+}
+
+func (j *job) pause(on bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if on == (j.gate != nil) {
+		return
+	}
+	if on {
+		j.gate = make(chan struct{})
+		return
+	}
+	close(j.gate)
+	j.gate = nil
+}
+
+func (j *job) hold(ctx context.Context) {
+	j.mu.Lock()
+	gate := j.gate
+	j.mu.Unlock()
+	if gate == nil {
+		return
+	}
+	select {
+	case <-gate:
+	case <-ctx.Done():
+	}
+}
+
+func (j *job) asked(ctx context.Context, ask func()) ops.Choice {
+	select {
+	case <-j.answer:
+	default:
+	}
+	ask()
+	select {
+	case a := <-j.answer:
+		if a.Do == ops.Stop {
+			j.cancel()
+		}
+		return a
+	case <-ctx.Done():
+		return ops.Choice{Do: ops.Stop}
+	}
 }
 
 type work func(ctx context.Context, j *job, report func(ops.Progress)) ops.Result
@@ -292,7 +339,7 @@ func (s *server) handle(r request) {
 		}()
 	case "cloud":
 		s.cloud(r, src, path, bad)
-	case "answer", "cancel":
+	case "answer", "cancel", "pause", "resume":
 		s.mu.Lock()
 		j := s.jobs[r.ID]
 		s.mu.Unlock()
@@ -301,6 +348,10 @@ func (s *server) handle(r request) {
 		}
 		if r.Op == "cancel" {
 			j.cancel()
+			return
+		}
+		if r.Op != "answer" {
+			j.pause(r.Op == "pause")
 			return
 		}
 		select {
@@ -401,19 +452,19 @@ func transfer(s *server, r request, src []string, dir string, names map[string]s
 		run := &ops.Job{
 			Names: names,
 			Ask: func(ctx context.Context, c ops.Clash) ops.Choice {
-				select {
-				case <-j.answer:
-				default:
-				}
-				s.send(reply{"ev": "clash", "id": r.ID, "from": paths.Encode(c.From), "to": paths.Encode(c.To),
-					"name": paths.Shown(filepath.Base(c.To)), "folder": c.Dir, "replace": c.CanReplace})
-				select {
-				case a := <-j.answer:
-					return a
-				case <-ctx.Done():
-					return ops.Choice{Do: ops.Stop}
-				}
+				return j.asked(ctx, func() {
+					s.send(reply{"ev": "clash", "id": r.ID, "from": paths.Encode(c.From), "to": paths.Encode(c.To),
+						"name": paths.Shown(filepath.Base(c.To)), "folder": c.Dir, "replace": c.CanReplace,
+						"oldMime": s.types().Of(filepath.Base(c.To), c.Old.Mode()), "newMime": s.types().Of(filepath.Base(c.From), c.New.Mode()),
+						"oldSize": c.Old.Size(), "newSize": c.New.Size(), "oldTime": c.Old.ModTime().UnixMilli(), "newTime": c.New.ModTime().UnixMilli()})
+				})
 			},
+			Short: func(ctx context.Context, need, free int64) bool {
+				return j.asked(ctx, func() {
+					s.send(reply{"ev": "short", "id": r.ID, "need": need, "free": free})
+				}).Do == "go"
+			},
+			Check:  r.Check,
 			Report: report,
 		}
 		if r.Op == "move" {
@@ -439,12 +490,13 @@ func (s *server) start(r request, do work, bad func(string)) {
 		defer cancel()
 		var last time.Time
 		res := do(ctx, j, func(p ops.Progress) {
-			if time.Since(last) < 100*time.Millisecond {
+			j.hold(ctx)
+			if time.Since(last) < 100*time.Millisecond && !p.Flushing {
 				return
 			}
 			last = time.Now()
 			s.send(reply{"ev": "progress", "id": r.ID, "bytes": p.Bytes, "allBytes": p.AllBytes,
-				"files": p.Files, "allFiles": p.AllFiles, "name": paths.Shown(p.Name)})
+				"files": p.Files, "allFiles": p.AllFiles, "name": paths.Shown(p.Name), "flushing": p.Flushing})
 		})
 		s.mu.Lock()
 		delete(s.jobs, r.ID)

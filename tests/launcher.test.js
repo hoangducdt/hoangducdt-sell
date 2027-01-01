@@ -261,3 +261,7 @@ test("the engine in use falls back when it is gone; the title shows the words as
     assert.equal(L.engineOf("custom:Wiki", ["Wiki | https://w/%s"]).id, "custom:Wiki");
     assert.equal(L.webTitle("Tìm “%1” trên %2", "$& %2 100%1", "Bing"), "Tìm “$& %2 100%1” trên Bing");
 });
+
+test("categoryOf reads the category list of a desktop entry, which QML does not hand over as a true array", () => {
+    assert.equal(L.categoryOf(Object.assign(Object.create({}), ["GTK", "Network"], { length: 2 })), "internet");
+});

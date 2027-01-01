@@ -4,15 +4,23 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 rt="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR}"
 rt="${rt%/hoangducdt-nested*}"
 if [ "$rt" != "$XDG_RUNTIME_DIR" ]; then export XDG_RUNTIME_DIR="$rt"; unset DBUS_SESSION_BUS_ADDRESS; fi
-D="${SELL_NESTED_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-nested}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+D="${SELL_NESTED_DIR:-${cache%/hoangducdt-nested/cache}/hoangducdt-nested}"
 sfx=""; [ -z "${SELL_NESTED_DIR:-}" ] || sfx="-$(printf '%s' "$D" | md5sum | cut -c1-8)"
 R="$rt/hoangducdt-nested$sfx"
 UNIT="hoangducdt-nested$sfx.scope"
+[ "${XDG_CONFIG_HOME:-}" != "$D/config" ] || unset XDG_CONFIG_HOME
+[ "${XDG_STATE_HOME:-}" != "$D/state" ] || unset XDG_STATE_HOME
+[ "${XDG_CACHE_HOME:-}" != "$D/cache" ] || unset XDG_CACHE_HOME
 
 if [ "${1:-}" = --env ]; then
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
   printf 'export SELL_REPO=%q SELL_NESTED=%q SELL_NESTED_UNIT=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$UNIT" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
   printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
+  printf 'export DISPLAY= XDG_CONFIG_HOME=%q XDG_STATE_HOME=%q XDG_CACHE_HOME=%q\n' "$D/config" "$D/state" "$D/cache"
+  if [ -z "$sock" ] || [ ! -s "$D/display" ]; then
+    printf 'echo "the nested session is not running: stopped here so nothing reaches the real one" >&2; exit 1\n'
+  fi
   exit 0
 fi
 if [ "${1:-}" = --vinput ]; then

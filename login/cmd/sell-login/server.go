@@ -45,6 +45,7 @@ type server struct {
 	desk       *desk.Desk
 	units      sync.Mutex
 	greeter    *greeter
+	stopping   int
 	prefer     string
 	seat       string
 	logind     string
@@ -268,9 +269,22 @@ func (s *server) checkFront() {
 	})
 }
 
+func (s *server) released() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopping--
+	s.greeter = nil
+}
+
 func (s *server) act(step func(*desk.Desk) []desk.Action) {
 	s.mu.Lock()
 	actions := step(s.desk)
+	for _, a := range actions {
+		if a == desk.StopGreeter || a == desk.StopRescue {
+			s.stopping++
+			s.greeter = nil
+		}
+	}
 	wait, mode, reason := s.desk.Wait, s.desk.Mode(), s.desk.Reason
 	s.mu.Unlock()
 	if len(actions) > 0 {
@@ -294,8 +308,10 @@ func (s *server) runUnits(actions []desk.Action, wait int, mode desk.Mode, reaso
 				log.Print("sign-in screen: ", reason)
 			}
 			s.stopUnit(greeterUnit)
+			s.released()
 		case desk.StopRescue:
 			s.stopUnit(rescueUnit)
+			s.released()
 		case desk.StartGreeter:
 			if !s.current(wait) {
 				return

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const L = require("../sddm/hoangducdt/layout.js");
+const L = require("../lib/login-layout.js");
 
 test("fromLegacy: the old card position / clock style become widgets", () => {
     const c = L.fromLegacy({ position: "center", clock: "large" });
@@ -31,15 +31,6 @@ test("place: a widget's centre at (x, y) of the screen, kept inside it", () => {
     assert.deepEqual(L.place({ x: 1, y: 0 }, 1920, 1080, 400, 200), { x: 1520, y: 0 });
 });
 
-test("encode/decode: survives theme.conf (base64, no commas or quotes), any text", () => {
-    const lay = L.setOpt(L.add(L.fromLegacy({ position: "left", clock: "minimal" }), "text"), "text1", "text", "Chào buổi sáng ☀ — 你好");
-    const s = L.encode(lay);
-    assert.match(s, /^[A-Za-z0-9+/=]+$/);
-    assert.deepEqual(L.decode(s), L.normalize(lay));
-    assert.deepEqual(L.decode("garbage!!"), null);
-    assert.deepEqual(L.decode(""), null);
-});
-
 test("addable: widgets that can be added (one each), the card never removable", () => {
     const lay = L.normalize({ widgets: [{ type: "card", x: 0.5, y: 0.5 }] });
     assert.deepEqual(L.addable(lay).sort(), ["buttons", "date", "notifs"].concat(L.DESK).sort());
@@ -52,13 +43,9 @@ test("addable: widgets that can be added (one each), the card never removable", 
     assert.ok(!L.remove(added, "date").widgets.some(w => w.type === "date"));
 });
 
-test("userConf carries the encoded layout; the config merge keeps a saved layout", () => {
-    const S = require("../lib/sddm.js"), M = require("../lib/merge.js"), { DEFAULTS } = require("../lib/defaults.js");
+test("the config merge keeps a saved layout", () => {
+    const S = require("../lib/login-look.js"), M = require("../lib/merge.js"), { DEFAULTS } = require("../lib/defaults.js");
     const lay = L.fromLegacy({ position: "right", clock: "stacked" });
-    const conf = S.userConf({}, { name: "", kind: "color" }, {}, { layout: L.encode(lay) });
-    const m = /^layout="([^"]*)"$/m.exec(conf);
-    assert.ok(m);
-    assert.deepEqual(L.decode(m[1]), L.normalize(lay));
     const data = M.deepMerge(DEFAULTS, { sddm: { layout: lay } });
     assert.deepEqual(S.normalize(M.getPath(data, "sddm", {})).layout, lay);
     assert.equal(S.normalize(M.getPath(DEFAULTS, "sddm", {})).layout, null);
@@ -69,12 +56,6 @@ test("fromLegacy: big clocks bring their date line along as a date widget below 
     const c = l.widgets.find(w => w.type === "clock"), d = l.widgets.find(w => w.type === "date");
     assert.ok(d && d.y > c.y && d.x === c.x);
     assert.ok(!L.fromLegacy({ position: "center", clock: "minimal" }).widgets.some(w => w.type === "date"));
-});
-
-test("userConf: the preview flag only when staged for the preview (an applied theme must log in)", () => {
-    const S = require("../lib/sddm.js");
-    assert.match(S.userConf({}, null, {}, { preview: true }), /^preview="true"$/m);
-    assert.match(S.userConf({}, null, {}, {}), /^preview="false"$/m);
 });
 
 test("place: the scaled box stays on screen (items scale around their centre)", () => {
@@ -229,7 +210,7 @@ test("lift: nothing moves when there is room, beside the card, or once the perso
     assert.deepEqual(L.lift(null, 1272, 688, {}), zero);
 });
 
-test("the lock screen and the SDDM theme both place the clock, date and card through lift", () => {
+test("the lock screen, which the sign-in screen draws too, places the clock, date and card through lift", () => {
     const fs = require("node:fs"), path = require("node:path");
-    for (const f of ["modules/lock/LockSurface.qml", "sddm/hoangducdt/Main.qml"]) assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /LL\.lift\(/, f);
+    for (const f of ["modules/lock/LockSurface.qml"]) assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /LL\.lift\(/, f);
 });

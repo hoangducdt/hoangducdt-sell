@@ -163,7 +163,6 @@ test("install.sh --uninstall: every sell-*.kdl include and the lines added to ki
         assert.doesNotMatch(r.stderr, /awk:/);
         assert.doesNotMatch(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /sell-theme/, r.stderr);
         assert.match(fs.readFileSync(path.join(c, "kitty/kitty.conf"), "utf8"), /font_size 11/);
-        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);
         assert.match(s.calls(), /niri validate|niri/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
@@ -177,12 +176,14 @@ test("install.sh update (--groups none): root helpers already installed but olde
         assert.equal(r.status, 0, r.stderr + r.stdout);
         assert.ok(!fs.existsSync(lib), "never installed → not installed by an update");
         fs.mkdirSync(lib, { recursive: true });
-        fs.writeFileSync(path.join(lib, "sddm-install"), "#!/bin/sh\n# old\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(lib, "login-ctl"), "#!/bin/sh\n# old\n", { mode: 0o755 });
+        for (const gone of ["sddm-install", "autologin"]) fs.writeFileSync(path.join(lib, gone), "#!/bin/sh\n", { mode: 0o755 });
         fs.copyFileSync(path.join(root, "scripts/plymouth-video.sh"), path.join(lib, "plymouth-video"));
         r = run("--yes", "--groups", "none", "--no-services");
         assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.equal(fs.readFileSync(path.join(lib, "sddm-install"), "utf8"), fs.readFileSync(path.join(root, "scripts/sddm-install.sh"), "utf8"));
-        assert.equal(fs.statSync(path.join(lib, "sddm-install")).mode & 0o777, 0o755);
+        assert.equal(fs.readFileSync(path.join(lib, "login-ctl"), "utf8"), fs.readFileSync(path.join(root, "scripts/login-ctl.sh"), "utf8"));
+        for (const gone of ["sddm-install", "autologin"]) assert.ok(!fs.existsSync(path.join(lib, gone)), gone);
+        assert.equal(fs.statSync(path.join(lib, "login-ctl")).mode & 0o777, 0o755);
         assert.ok(fs.existsSync(path.join(sys, "usr/share/polkit-1/actions/org.hoangducdt.sell.policy")));
         fs.writeFileSync(s.log, "");
         r = run("--yes", "--groups", "none", "--no-services");
@@ -221,13 +222,12 @@ test("install.sh --uninstall: the shell's login screen is put back by the root h
     try {
         fs.mkdirSync(lib, { recursive: true }); fs.mkdirSync(path.join(sys, "etc/sddm.conf.d"), { recursive: true });
         fs.writeFileSync(path.join(sys, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
-        fs.writeFileSync(path.join(lib, "sddm-install"), `#!/bin/sh\necho "helper $*" >> "${log}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(lib, "login-ctl"), `#!/bin/sh\necho "helper $*" >> "${log}"\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(lib, "plymouth-video"), "x");
         const r = spawnSync("bash", [path.join(root, "scripts/install.sh"), "--uninstall", "--yes"], { encoding: "utf8", env: { ...process.env, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home, XDG_CONFIG_HOME: path.join(s.home, ".config"), SELL_SYSROOT: sys } });
         assert.equal(r.status, 0, r.stderr + r.stdout);
-        assert.equal(fs.readFileSync(log, "utf8"), "helper restore\n");
+        assert.equal(fs.readFileSync(log, "utf8"), "helper tidy now\n");
         assert.ok(!fs.existsSync(lib), "helpers gone after");
-        assert.doesNotMatch(r.stdout, /sudo bash .*sddm-install\.sh restore/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
@@ -656,8 +656,147 @@ test("install.sh: go is not installed when the package carries the binaries buil
         assert.ok(list("required", d).includes("quickshell"));
         assert.ok(!list("onedrive", d).includes("go"));
         assert.ok(!list("gdrive", d).includes("go"));
-        assert.ok(list("loginmanager", d).includes("go"));
+        assert.ok(list("login", d).includes("go"), "the login screen is always built here");
         fs.rmSync(path.join(d, "sell-clip"));
         assert.ok(list("required", d).includes("go"), "one binary missing: go is needed to build it");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+function loginMachine(t, { build = "", status = "version=0\non=0\nlook=0\nrunning=0", fails = "" } = {}) {
+    const s = sandbox(), sys = path.join(s.d, "sys"), log = path.join(s.d, "ctl.log"), ctl = path.join(s.d, "bin/fake-ctl");
+    t.after(() => fs.rmSync(s.d, { recursive: true }));
+    fs.writeFileSync(ctl, `#!/bin/sh\ncase "$1" in status) printf '${status}\\n'; exit 0 ;; esac\necho "$1" >> '${log}'\n[ "$1" != '${fails}' ] || { echo "ctl: broken" >&2; exit 1; }\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\ncase "$*" in "install -Dm755 "*login-ctl) for to; do :; done; mkdir -p "$(dirname "$to")"; exec cp '${ctl}' "$to" ;; esac\nexec "$@"\n`, { mode: 0o755 });
+    const make = path.join(s.d, "bin/fake-build");
+    fs.writeFileSync(make, `#!/bin/sh\necho build >> '${log}'\n${build}\nmkdir -p "$1"\n`, { mode: 0o755 });
+    const run = (...a) => runWith({}, ...a);
+    const runWith = (env, ...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--no-services", ...a], { encoding: "utf8",
+        env: { ...process.env, ...s.builds, SELL_LOGIN_BUILD: make, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home,
+            XDG_CONFIG_HOME: path.join(s.home, ".config"), XDG_CACHE_HOME: path.join(s.home, ".cache"), SELL_SYSROOT: sys, SELL_FILE_PORTAL: path.join(s.d, "bin/file-portal"), ...env } });
+    return { d: s.d, sys, ctl, run, runWith, steps: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
+}
+
+test("install.sh --groups login: build, install, look, and only then on", t => {
+    const m = loginMachine(t), r = m.run("--groups", "login");
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(m.steps(), ["build", "install", "look", "on"]);
+});
+
+test("install.sh --groups login: a failed step never turns the new sign-in screen on, is said, rc 1", t => {
+    for (const [how, steps, why] of [[{ build: "echo 'build failed: no network'; exit 5" }, ["build"], /build failed: no network/], [{ fails: "install" }, ["build", "install"], /ctl: broken/]]) {
+        const m = loginMachine(t, how), r = m.run("--groups", "login");
+        assert.equal(r.status, 1);
+        assert.deepEqual(m.steps(), steps);
+        assert.match(r.stderr, /Chưa đổi sang màn đăng nhập của Sell/);
+        assert.match(r.stderr, why);
+    }
+});
+
+test("install.sh update: an installed sign-in screen gets the newer version, one that is not installed or was given up stays so", t => {
+    const want = Number(fs.readFileSync(path.join(root, "login/VERSION"), "utf8"));
+    const same = spawnSync("bash", [path.join(root, "scripts/login-build.sh"), "--want"], { encoding: "utf8" }).stdout.trim(), other = "0".repeat(64);
+    assert.match(same, /^[0-9a-f]{64}$/);
+    const steps = status => {
+        const m = loginMachine(t, { status });
+        fs.mkdirSync(path.join(m.sys, "usr/lib/hoangducdt"), { recursive: true });
+        fs.copyFileSync(m.ctl, path.join(m.sys, "usr/lib/hoangducdt/login-ctl"));
+        const r = m.run("--groups", "none");
+        assert.equal(r.status, 0, r.stderr);
+        return m.steps().filter(x => x);
+    };
+    assert.deepEqual(steps(`version=${want - 1}\non=1\nlook=1\nrunning=1`), ["build", "install"]);
+    assert.deepEqual(steps(`version=${want}\ncontent=${same}\non=1\nlook=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\non=1\nlook=1\nrunning=1`), ["build", "install"], "the number was not raised, the files changed");
+    assert.deepEqual(steps(`version=${want + 1}\ncontent=${other}\non=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\nbroken=${want}\nbrokencontent=${same}\non=1\nrunning=1`), []);
+    assert.deepEqual(steps(`version=${want}\ncontent=${other}\nbroken=${want}\nbrokencontent=${"1".repeat(64)}\non=1\nrunning=1`), ["build", "install"], "what came after the broken one is tried");
+    assert.deepEqual(steps("version=0\non=0"), []);
+    assert.deepEqual(steps(`version=${want - 1}\nbroken=${want}\non=1\nrunning=1`), []);
+});
+
+function oldTheme(m, front = "sddm.service") {
+    for (const d of ["usr/share/sddm/themes/hoangducdt", "etc/sddm.conf.d", "etc/systemd/system"]) fs.mkdirSync(path.join(m.sys, d), { recursive: true });
+    fs.writeFileSync(path.join(m.sys, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
+    fs.symlinkSync("/usr/lib/systemd/system/" + front, path.join(m.sys, "etc/systemd/system/display-manager.service"));
+}
+
+test("install.sh update: a computer SDDM signs in with Sell's old theme moves to Sell's sign-in screen; another login manager stays", t => {
+    let m = loginMachine(t);
+    oldTheme(m);
+    const r = m.run("--groups", "none");
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(m.steps(), ["build", "install", "look", "on"]);
+    m = loginMachine(t);
+    oldTheme(m, "gdm.service");
+    assert.equal(m.run("--groups", "none").status, 0);
+    assert.deepEqual(m.steps(), []);
+});
+
+test("install.sh update: a move that was cut off between install and on is finished next time; one turned off on purpose is not", t => {
+    const want = Number(fs.readFileSync(path.join(root, "login/VERSION"), "utf8"));
+    const same = spawnSync("bash", [path.join(root, "scripts/login-build.sh"), "--want"], { encoding: "utf8" }).stdout.trim();
+    for (const [marked, off] of [[true, 0], [false, 0], [true, 1]]) {
+        const cut = marked && !off;
+        const m = loginMachine(t, { status: `version=${want}\ncontent=${same}\non=0\noff=${off}\nlook=0\nrunning=0` }), mark = path.join(m.d, "state/hoangducdt/login-moving");
+        oldTheme(m);
+        fs.mkdirSync(path.join(m.sys, "usr/lib/hoangducdt"), { recursive: true });
+        fs.copyFileSync(m.ctl, path.join(m.sys, "usr/lib/hoangducdt/login-ctl"));
+        if (marked) { fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, ""); }
+        assert.equal(m.runWith({ XDG_STATE_HOME: path.join(m.d, "state") }, "--groups", "none").status, 0);
+        assert.deepEqual(m.steps(), cut ? ["look", "on"] : []);
+        if (!off) assert.ok(!fs.existsSync(mark));
+    }
+});
+
+test("login-setup.sh: the first look has NumLock when niri or the SDDM screen from before had it", t => {
+    const keys = prepare => {
+        const m = loginMachine(t), home = path.join(m.d, "cfg");
+        fs.mkdirSync(path.join(home, "niri"), { recursive: true });
+        fs.writeFileSync(path.join(home, "niri/config.kdl"), "");
+        prepare(m, home);
+        fs.writeFileSync(path.join(m.d, "bin/sudo"), fs.readFileSync(path.join(m.d, "bin/sudo"), "utf8").replace('exec "$@"', `[ "$2" != look ] || cp "$3/input.txt" '${m.d}/keys'\nexec "$@"`), { mode: 0o755 });
+        const r = m.runWith({ XDG_CONFIG_HOME: home }, "--groups", "login");
+        assert.equal(r.status, 0, r.stderr);
+        return /^numlock=1$/m.test(fs.readFileSync(path.join(m.d, "keys"), "utf8"));
+    };
+    const put = (f, text) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+    assert.equal(keys(() => {}), false);
+    assert.equal(keys((m, h) => put(path.join(h, "niri/cfg/input.kdl"), "input {\n    keyboard {\n        // numlock\n    }\n}\n")), false);
+    assert.equal(keys((m, h) => put(path.join(h, "niri/cfg/input.kdl"), "input {\n    keyboard {\n        numlock\n    }\n}\n")), true);
+    assert.equal(keys(m => put(path.join(m.sys, "etc/xdg/weston/weston.ini"), "# Written by Hoàng Đức Sell (Settings → Login): NumLock on the login screen. Delete to turn it off.\n[keyboard]\nnumlock-on=true\n")), true);
+});
+
+test("outside the tests, the variables made for them point nothing root runs somewhere else", t => {
+    const m = loginMachine(t), ctl = path.join(m.sys, "usr/lib/hoangducdt/login-ctl"), seen = path.join(m.d, "seen");
+    fs.mkdirSync(path.dirname(ctl), { recursive: true });
+    fs.writeFileSync(ctl, `#!/bin/sh\necho used >> '${seen}'\n`, { mode: 0o755 });
+    const ask = env => { fs.rmSync(seen, { force: true }); spawnSync("bash", [path.join(root, "scripts/login-setup.sh"), "--check"], { env: { PATH: process.env.PATH, HOME: m.d, SELL_SYSROOT: m.sys, ...env } }); return fs.existsSync(seen); };
+    assert.equal(ask({ NODE_TEST_CONTEXT: "child-v8" }), true);
+    assert.equal(ask({}), false);
+    for (const f of ["login-setup.sh", "install.sh"]) {
+        const src = fs.readFileSync(path.join(root, "scripts", f), "utf8"), gate = src.indexOf("|| unset SELL_SYSROOT SELL_LOGIN_ROOT SELL_LOGIN_BUILD SELL_LOGIN_SEALED SELL_LOGIN_TMP");
+        assert.ok(gate > 0 && !/\$\{?SELL_(SYSROOT|LOGIN_(ROOT|BUILD|SEALED|TMP))/.test(src.slice(0, gate)), f);
+    }
+});
+
+test("the sign-in programs use nothing from outside: root may build them", () => {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, "login/go.mod"), "utf8"), /^\s*require\b/m);
+    assert.ok(!fs.existsSync(path.join(root, "login/go.sum")));
+});
+
+test("install.sh: SELL_LOGIN_SCREEN=skip leaves the sign-in screen to the installer that called it", t => {
+    const m = loginMachine(t);
+    oldTheme(m);
+    assert.equal(m.runWith({ SELL_LOGIN_SCREEN: "skip" }, "--groups", "login").status, 0);
+    assert.deepEqual(m.steps(), []);
+    assert.ok(fs.existsSync(path.join(m.sys, "usr/lib/hoangducdt/login-ctl")), "the helper is there for that installer");
+});
+
+test("login-setup.sh: from a folder only root can write, the build never passes through the person's own folders", t => {
+    const m = loginMachine(t, { build: `echo "$1" > "$(dirname "$0")/../where"; [ -z "$XDG_RUNTIME_DIR" ] || exit 9` }), tmp = path.join(m.d, "tmp");
+    fs.mkdirSync(tmp);
+    const r = m.runWith({ SELL_LOGIN_SEALED: "1", SELL_LOGIN_TMP: tmp, XDG_RUNTIME_DIR: "/run/user/x" }, "--groups", "login");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(fs.readFileSync(path.join(m.d, "where"), "utf8"), new RegExp("^" + tmp + "/sell-login\\.\\w{6}/login-stage\n$"));
+    assert.deepEqual(fs.readdirSync(tmp), [], "nothing is left behind");
 });

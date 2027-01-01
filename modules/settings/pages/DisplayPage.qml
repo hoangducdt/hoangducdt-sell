@@ -306,7 +306,7 @@ ColumnLayout {
             icon: modelData === DisplayProfiles.key ? "check_circle" : "desktop_windows"
             title: modelData
             description: Object.keys(p).map(k => k + ": " + (p[k].on ? (p[k].mode || "") + " ×" + (p[k].scale ?? 1) : I18n.tr("tắt"))).join(" · ")
-            Chip { text: I18n.tr("Xoá"); icon: "delete"; onClicked: DisplayProfiles.forget(modelData) }
+            ConfirmChip { label: I18n.tr("Xoá"); idleIcon: "delete"; confirmLabel: I18n.tr("Bấm lần nữa để xoá"); subject: modelData; onConfirmed: DisplayProfiles.forget(modelData) }
         }
     }
 

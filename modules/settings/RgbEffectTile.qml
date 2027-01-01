@@ -73,5 +73,5 @@ StyledRect {
         text: tile.mode
         color: tile.selected ? Theme.colors.m3onPrimaryContainer : Theme.colors.m3onSurface
     }
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
+    StateLayer { onActivated: tile.clicked() }
 }

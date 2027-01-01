@@ -20,15 +20,16 @@ break)
     ;;
 previous)
     ctl=/usr/lib/hoangducdt/login-ctl
-    echo 2 > /tmp/login-stage/VERSION
+    good=$("$ctl" status | sed -n 's/^version=//p')
+    echo $((good + 1)) > /tmp/login-stage/VERSION
     printf '#!/bin/sh\nexit 1\n' > /tmp/login-stage/sell-greeter
     touch /var/lib/sell-login-ctl/good
     "$ctl" install /tmp/login-stage
     fresh
-    check "version 2 is broken: the rescue screen comes" "$(until_is 'is sell-login-rescue' active 600)" active
-    check "version 1 is kept" "$("$ctl" status | grep previous)" previous=1
+    check "the new version is broken: the rescue screen comes" "$(until_is 'is sell-login-rescue' active 600)" active
+    check "the good version is kept" "$("$ctl" status | grep previous)" "previous=$good"
     fresh
-    check "the second time version 1 comes back" "$(until_is "$ctl status | grep ^version" version=1 600)" version=1
+    check "the second time the good version comes back" "$(until_is "$ctl status | grep ^version" "version=$good" 600)" "version=$good"
     check "and its sign-in screen draws" "$(until_is 'journalctl -b -u sell-greeter -o cat -n 1 >/dev/null; is sell-greeter' active 300)" active
     sleep 25
     check "and stays" "$(is sell-greeter) $(is sell-login-rescue)" "active inactive" ;;

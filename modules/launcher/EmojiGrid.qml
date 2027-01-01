@@ -73,14 +73,14 @@ ColumnLayout {
             radius: Theme.rounding.normal
             color: GridView.isCurrentItem ? Theme.tint(Theme.colors.m3secondaryContainer) : "transparent"
             StyledText { anchors.centerIn: parent; text: cell.row?.emoji ?? ""; font.pixelSize: 30 }
-            StateLayer { radius: cell.radius; onActivated: root.picked(cell.index) }
+            StateLayer { tabStop: false; radius: cell.radius; onActivated: root.picked(cell.index) }
             HoverHandler { onHoveredChanged: if (hovered) root.under = cell.index; else if (root.under === cell.index) root.under = -1 }
         }
     }
     StyledText {
         Layout.fillWidth: true
         visible: root.gridMode && root.rows.length > 0
-        text: (root.named?.emoji ?? "") + "   " + (root.named?.title ?? "") + (root.under < 0 ? "  ·  " + I18n.tr("Enter để copy") : "")
+        text: (root.named?.emoji ?? "") + "   " + (root.named?.title ?? "") + (root.under < 0 ? "  ·  " + I18n.tr("Enter để chép") : "")
         size: "small"
         elide: Text.ElideRight
         color: Theme.colors.m3onSurfaceVariant

@@ -8,6 +8,7 @@ BarChip {
     visible: shown
     icon: "delete"
     text: String(Trash.count)
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
         if (m.button === Qt.RightButton) { ShellState.settingsPage = "Chung"; ShellState.settingsOpen = true; }
         else Trash.open();

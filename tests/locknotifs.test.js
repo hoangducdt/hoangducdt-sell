@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const N = require("../lib/locknotifs.js");
-const LL = require("../sddm/hoangducdt/layout.js");
+const LL = require("../lib/login-layout.js");
 
 const H = [
     { id: 5, appName: "Mail", appIcon: "mail", summary: "Bill due", body: "Pay 300k <b>today</b>", time: 5000 },

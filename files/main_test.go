@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,11 +10,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
 	"golang.org/x/sys/unix"
 	"sell-files/internal/cloud"
+	"sell-files/internal/ops"
 	"sell-files/internal/paths"
 )
 
@@ -318,4 +321,74 @@ func TestAStampOfATreeTooBigToReadWholeIsNoStamp(t *testing.T) {
 	if s := stampUpTo(d, 10); s == "" {
 		t.Fatal("a small tree got no stamp")
 	}
+}
+
+func TestAPausedCopyWaitsUntilItIsResumedOrCancelled(t *testing.T) {
+	d := t.TempDir()
+	_ = os.Mkdir(filepath.Join(d, "to"), 0o700)
+	src := []string{}
+	for i := range 300 {
+		p := filepath.Join(d, "f"+strconv.Itoa(i))
+		_ = os.WriteFile(p, []byte("x"), 0o600)
+		src = append(src, paths.Encode(p))
+	}
+	_ = os.WriteFile(filepath.Join(d, "to", "f0"), []byte("old"), 0o600)
+	r := start(t)
+	defer r.in.Close()
+	for _, end := range []string{"resume", "cancel"} {
+		r.ask(map[string]any{"id": 1, "op": "copy", "src": src, "dir": paths.Encode(filepath.Join(d, "to"))})
+		if c := r.until("clash"); c["oldSize"] != 3.0 || c["newSize"] != 1.0 || c["oldTime"].(float64) < 1 {
+			t.Fatal(c)
+		}
+		r.ask(map[string]any{"id": 1, "op": "pause"})
+		r.ask(map[string]any{"id": 1, "op": "answer", "do": "skip", "all": true})
+		select {
+		case m := <-r.out:
+			if m["ev"] == "done" {
+				t.Fatal("it went on while paused")
+			}
+		case <-time.After(300 * time.Millisecond):
+		}
+		r.ask(map[string]any{"id": 1, "op": end})
+		if e := r.until("done"); e["cancelled"] != (end == "cancel") {
+			t.Fatal(e)
+		}
+		for i := 1; i < 300; i++ {
+			_ = os.Remove(filepath.Join(d, "to", "f"+strconv.Itoa(i)))
+		}
+	}
+}
+
+func TestStopInADialogAlsoFreesWhatIsPaused(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	j := &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
+	j.pause(true)
+	j.asked(ctx, func() { j.answer <- ops.Choice{Do: ops.Stop} })
+	freed := make(chan struct{})
+	go func() { j.hold(ctx); close(freed) }()
+	select {
+	case <-freed:
+	case <-time.After(time.Second):
+		t.Fatal("still waiting")
+	}
+}
+
+func TestAClashTellsTheTypeOfBothSides(t *testing.T) {
+	d, share := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_DATA_HOME", share)
+	_ = os.Mkdir(filepath.Join(share, "mime"), 0o700)
+	_ = os.WriteFile(filepath.Join(share, "mime", "globs2"), []byte("50:image/png:*.png\n"), 0o600)
+	_ = os.Mkdir(filepath.Join(d, "to"), 0o700)
+	for _, p := range []string{"a.png", "to/a.png"} {
+		_ = os.WriteFile(filepath.Join(d, p), []byte("x"), 0o600)
+	}
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 1, "op": "copy", "src": []string{paths.Encode(filepath.Join(d, "a.png"))}, "dir": paths.Encode(filepath.Join(d, "to"))})
+	if c := r.until("clash"); c["newMime"] != "image/png" || c["oldMime"] != "image/png" {
+		t.Fatal(c)
+	}
+	r.ask(map[string]any{"id": 1, "op": "answer", "do": "skip"})
+	r.until("done")
 }

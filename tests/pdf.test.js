@@ -292,3 +292,24 @@ test("PdfReader: drawing and printing share one deadline, neither stops it for t
     c.answer({ ev: "failed", op: "paper" });
     assert.equal(c.on, false, "a failed printout leaves no deadline on a healthy reader");
 });
+
+test("a print job belongs to the document its dialog was opened for, and opening another one cancels it", () => {
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/pdf/PdfWindow.qml"), "utf8");
+    const part = (a, b) => w.slice(w.indexOf(a), w.indexOf(b, w.indexOf(a)));
+    assert.match(part("function show(path", "function clearDoc"), /dropPrint\(\);[\s\S]*file = path;/);
+    assert.match(w, /onFileChanged: \{ win\.stale = true; win\.dropPrint\(\); changed\.restart\(\); \}/, "at once, not after the reload delay");
+    assert.match(part("function dropPrint", "\n    }"), /printCard\.open = false;[\s\S]*printJob = null;/);
+    assert.match(w, /printJob = \{ printer: name, range, copies, file: printCard\.doc \};/);
+    assert.match(part("function sendPrint", "\n    }"), /V\.nameOf\(j\.file\)/);
+    assert.match(w, /else win\.sendPrint\(printCard\.doc\);/);
+});
+
+test("a file that changed on disk cannot be printed until its new pages are on screen", () => {
+    const w = fs.readFileSync(path.join(__dirname, "../modules/apps/pdf/PdfWindow.qml"), "utf8");
+    const part = (a, b) => w.slice(w.indexOf(a), w.indexOf(b, w.indexOf(a)));
+    assert.match(w, /onFileChanged: \{ win\.stale = true; win\.dropPrint\(\); changed\.restart\(\); \}/);
+    assert.match(part("function printOut", "\n    }"), /if \(stale\) \{ say\([^\n]*return; \}\n[^\n]*printCard\.begin/);
+    assert.match(part("function begin(doc", "\n    }"), /stale = changed\.running \|\| feed\.wanted;/);
+    assert.match(part("function refused(", "\n    }"), /stale = changed\.running \|\| feed\.wanted;/);
+    assert.match(part("function clearDoc", "\n    }"), /stale = false;/);
+});

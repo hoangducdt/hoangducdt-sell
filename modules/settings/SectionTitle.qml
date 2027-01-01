@@ -64,5 +64,5 @@ Item {
         }
         MaterialIcon { icon: root.collapsed ? "chevron_right" : "expand_more"; font.pixelSize: Theme.fontSize.large; color: Theme.colors.m3primary }
     }
-    StateLayer { anchors.fill: parent; radius: Theme.rounding.small; onActivated: root.toggle() }
+    StateLayer { anchors.fill: parent; radius: Theme.rounding.small; says: t.text; onActivated: root.toggle() }
 }

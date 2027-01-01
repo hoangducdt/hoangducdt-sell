@@ -28,6 +28,10 @@ test("the harness builds with warnings as errors", { skip }, () => {
     assert.equal(r.status, 0, r.stderr);
 });
 
+test("a session that ends in the very last moment of the wait did not last", { skip }, () => {
+    assert.deepEqual(["0", "950", "3000"].map(ms => run("lasts", ms)), ["ended", "ended", "lasted"]);
+});
+
 test("a session is a file name in the session folders, never a path or a command", { skip }, () => {
     entry("sessions", "niri", "[Desktop Entry]\nName=Niri\nExec=niri-session\nDesktopNames=niri;GNOME;\n");
     assert.equal(run("session", "niri"), "niri-session|niri:GNOME");
@@ -135,4 +139,33 @@ test("a version that signed somebody in is marked and its failures are forgotten
 test("passwords stay out of core files and off the console; the session gets its own limit back", { skip }, () => {
     assert.equal(run("cores"), "0 0 1");
     assert.equal(run("silent"), "1 0");
+});
+
+test("the NVIDIA device files are made before the sign-in screen, for every card and without hanging", { skip }, () => {
+    const tool = path.join(dir, "modprobe"), calls = path.join(dir, "modprobe-calls");
+    const asked = () => { const t = fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n") : []; fs.rmSync(calls, { force: true }); return t.sort(); };
+    const card = (name, text) => {
+        fs.mkdirSync(path.join(dir, "cards", name), { recursive: true });
+        fs.writeFileSync(path.join(dir, "cards", name, "information"), text);
+    };
+    fs.writeFileSync(tool, '#!/bin/sh\necho "$* LD_PRELOAD=${LD_PRELOAD-}" >> modprobe-calls\n', { mode: 0o755 });
+    assert.equal(run("graphics"), "0");
+    assert.deepEqual(asked(), []);
+    card("0000:08:00.0", "Model: \t\t RTX\nDevice Minor: \t 0\n");
+    card("0000:09:00.0", "Model: \t\t RTX\nDevice Minor: \t 12\n");
+    card("0000:0a:00.0", "Device Minor: \t x; id\n");
+    assert.equal(run("graphics"), "2");
+    assert.deepEqual(asked(), ["-c 0 LD_PRELOAD=", "-c 12 LD_PRELOAD=", "-c 255 LD_PRELOAD=", "-m LD_PRELOAD="]);
+    fs.writeFileSync(tool, "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+    const before = Date.now();
+    run("graphics");
+    assert.ok(Date.now() - before < 5000);
+    fs.rmSync(tool);
+    assert.equal(run("graphics"), "2");
+});
+
+test("the sign-in screen and the rescue screen never depend on that step", () => {
+    const unit = fs.readFileSync(path.join(__dirname, "..", "login", "system", "units", "sell-greeter.service"), "utf8");
+    assert.match(unit, /^ExecStartPre=\+-\/usr\/lib\/hoangducdt\/login\/sell-login-pam graphics$/m);
+    assert.match(unit, /^NoNewPrivileges=yes$/m);
 });
