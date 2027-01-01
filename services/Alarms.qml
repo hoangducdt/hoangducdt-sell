@@ -32,7 +32,12 @@ Singleton {
     function add(time: string, days: var, label: string): void {
         save(list.concat([{ id: String(Date.now()), time: time, days: days, on: true, label: label }]));
     }
-    function remove(id: string): void { save(list.filter(a => a.id !== id)); }
+    function remove(id: string): void {
+        const gone = list.find(a => a.id === id);
+        if (!gone) return;
+        save(list.filter(a => a.id !== id));
+        Undo.push(I18n.tr("Đã xoá báo thức %1").arg(gone.time), () => root.save(root.list.filter(a => a.id !== id).concat([gone])));
+    }
     function setOn(id: string, on: bool): void { save(list.map(a => a.id === id ? Object.assign({}, a, { on: on }) : a)); }
 
     Timer {

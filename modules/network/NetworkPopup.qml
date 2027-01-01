@@ -709,7 +709,7 @@ DrawerWindow {
             wrapMode: Text.Wrap
             text: win.showInfo && win.wifi && Network.connected ? Network.detailLines.map(l => l[0] + ": " + l[1]).join("\n")
                 : win.audio ? I18n.tr("Bấm thiết bị/ứng dụng để chỉnh âm lượng · giữ thiết bị để dùng làm mặc định · bấm vòng giữa để tắt tiếng")
-                : win.wifi && Network.lastError ? Network.lastError : (win.canDisconnect ? I18n.tr("Bấm mạng/thiết bị đang nối để đưa vào giữa · giữ vòng giữa để ngắt · bấm thẻ khác để kết nối") : I18n.tr("Bấm một thẻ để kết nối"))
+                : win.wifi && Network.lastError ? Network.lastError : (win.canDisconnect ? I18n.tr("Bấm mạng/thiết bị đang nối để đưa vào giữa · giữ vòng giữa để ngắt · bấm thẻ khác để kết nối") : !win.poweredOn ? I18n.tr("Bấm vòng giữa để bật") : I18n.tr("Bấm một thẻ để kết nối"))
             color: win.wifi && Network.lastError ? Theme.colors.m3error : Theme.colors.m3outline
             size: "small"
         }

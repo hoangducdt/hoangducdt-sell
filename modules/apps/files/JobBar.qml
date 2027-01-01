@@ -1,5 +1,6 @@
 import QtQuick
 import qs.theme
+import qs.components
 
 Rectangle {
     id: root
@@ -12,6 +13,6 @@ Rectangle {
         height: parent.height
         radius: height / 2
         color: root.idle ? Theme.colors.m3outline : Theme.colors.m3primary
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on width { Anim { kind: "effects" } }
     }
 }

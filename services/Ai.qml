@@ -238,9 +238,18 @@ Singleton {
         save();
     }
     function deleteChat(id: string): void {
+        const at = chats.findIndex(c => c.id === id);
+        if (at < 0) return;
+        const gone = chats[at];
         chats = chats.filter(c => c.id !== id);
         if (currentId === id) currentId = chats[0]?.id ?? "";
         save();
+        Undo.push(I18n.tr("Đã xoá cuộc trò chuyện “%1”").arg(gone.title), () => {
+            const list = root.chats.filter(c => c.id !== id);
+            list.splice(Math.min(at, list.length), 0, gone);
+            root.chats = list;
+            root.save();
+        });
     }
     function updateCurrent(fn: var): void {
         updateChat(currentId, fn);

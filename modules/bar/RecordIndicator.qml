@@ -63,6 +63,7 @@ StyledRect {
             size: root.thick - 2; iconSize: root.barS.iconSize; tint: root.tint
             icon: "delete"
             tooltip: I18n.tr("Huỷ bản ghi")
+            confirm: I18n.tr("Bấm lần nữa để xoá bản đang quay")
             onClicked: Recorder.discard()
         }
         BarChip {

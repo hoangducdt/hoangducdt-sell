@@ -36,9 +36,9 @@ ColumnLayout {
                         size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight
                     }
                 }
-                IconButton { visible: row.modelData.online; icon: "notifications_active"; padding: 4; onClicked: KdeConnect.act(row.modelData.id, "ping", "") }
-                IconButton { visible: row.modelData.online; icon: "ring_volume"; padding: 4; onClicked: KdeConnect.act(row.modelData.id, "ring", "") }
-                IconButton { visible: row.modelData.online; icon: "upload_file"; padding: 4; onClicked: KdeConnect.share(row.modelData.id) }
+                IconButton { visible: row.modelData.online; icon: "notifications_active"; padding: 4; tooltip: I18n.tr("Gửi thông báo thử"); onClicked: KdeConnect.act(row.modelData.id, "ping", "") }
+                IconButton { visible: row.modelData.online; icon: "ring_volume"; padding: 4; tooltip: I18n.tr("Đổ chuông điện thoại"); onClicked: KdeConnect.act(row.modelData.id, "ring", "") }
+                IconButton { visible: row.modelData.online; icon: "upload_file"; padding: 4; tooltip: I18n.tr("Gửi tệp"); onClicked: KdeConnect.share(row.modelData.id) }
                 IconButton { visible: row.modelData.online; icon: "content_paste_go"; padding: 4; tooltip: I18n.tr("Gửi nội dung clipboard (chữ / link)"); onClicked: KdeConnect.sendClipboard(row.modelData.id) }
             }
         }

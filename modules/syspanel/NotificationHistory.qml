@@ -15,7 +15,7 @@ ColumnLayout {
         Layout.fillWidth: true
         StyledText { text: I18n.tr("Thông báo"); size: "larger"; font.weight: Font.DemiBold; Layout.fillWidth: true }
         IconButton { icon: Notifs.dnd ? "notifications_off" : "notifications_active"; tooltip: I18n.tr("Không làm phiền"); toggled: Notifs.dnd; padding: 4; onClicked: Notifs.toggleDnd("list") }
-        IconButton { icon: "clear_all"; padding: 4; onClicked: Notifs.clear() }
+        IconButton { icon: "clear_all"; padding: 4; tooltip: I18n.tr("Xoá lịch sử và đóng mọi thông báo"); confirm: I18n.tr("Bấm lần nữa để xoá"); onClicked: Notifs.clear() }
     }
     StyledRect {
         visible: Notifs.silenced

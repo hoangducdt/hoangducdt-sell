@@ -242,6 +242,7 @@ Item {
                             StyledText { visible: !!row.share; anchors { left: label.left; right: parent.right; rightMargin: Theme.padding.normal; top: track.bottom; topMargin: 2 } text: row.sp ? I18n.tr("%1 trống / %2").arg(LS.sizeText(row.sp.avail)).arg(LS.sizeText(row.sp.size)) : ""; size: "small"; elide: Text.ElideRight; marquee: false; color: Theme.colors.m3onSurfaceVariant }
                             MaterialIcon { anchors { right: parent.right; rightMargin: Theme.padding.small; verticalCenter: parent.verticalCenter } visible: !!row.place.pin; icon: "keep"; font.pixelSize: 14; color: Theme.colors.m3onSurfaceVariant }
                             StateLayer {
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                                 onActivated: m => {
                                     if (m.button === Qt.RightButton) root.menu(row.place, mapToItem(null, m.x, m.y));
                                     else root.visit(row.place, m.button === Qt.MiddleButton);
@@ -253,7 +254,7 @@ Item {
                                 visible: !!row.place.eject && !row.place.dev
                                 icon: ejector.running && ejector.place && ejector.place.path === row.place.path ? "progress_activity" : "eject"
                                 tooltip: I18n.tr("Tháo ổ")
-                                onClicked: m => { if (m.button === Qt.LeftButton) root.eject(row.place); }
+                                onClicked: root.eject(row.place)
                             }
                         }
                     }

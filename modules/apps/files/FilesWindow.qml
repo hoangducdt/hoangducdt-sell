@@ -559,6 +559,17 @@ FloatingWindow {
                     onBoxed: (indices, add, base) => win.pickState = FB.boxPick(base, win.shown, indices, add)
                     onCleared: win.pickState = FB.pickNone()
                 }
+                StyledText {
+                    id: opening
+                    property bool late: false
+                    readonly property bool waiting: win.shownDir !== win.here && win.problem === "" && helper.failure === ""
+                    onWaitingChanged: late = false
+                    Timer { interval: 400; running: opening.waiting; onTriggered: opening.late = true }
+                    anchors.centerIn: view
+                    visible: waiting && late && win.shown.length === 0
+                    text: I18n.tr("Đang mở…")
+                    color: Theme.colors.m3onSurfaceVariant
+                }
                 Column {
                     anchors.centerIn: view
                     spacing: Theme.spacing.normal

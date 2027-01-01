@@ -230,11 +230,27 @@ PanelWindow {
                 opacity: 0.6
             }
 
+            ColumnLayout {
+                id: railHead
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.large }
+                spacing: 2
+                StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
+                SearchField {
+                    id: search
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Theme.spacing.normal
+                    implicitHeight: 40
+                    placeholder: I18n.tr("Tìm cài đặt…")
+                    field.Keys.onPressed: e => {
+                        if (e.key === Qt.Key_Escape && search.text !== "") { search.text = ""; e.accepted = true; }
+                        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.results.length) { win.goTo(win.results[0]); e.accepted = true; }
+                    }
+                }
+            }
             Flickable {
                 id: railFlick
                 SmoothWheel { view: railFlick }
-                anchors.fill: parent
-                anchors.margins: Theme.padding.large
+                anchors { left: parent.left; right: parent.right; top: railHead.bottom; bottom: parent.bottom; margins: Theme.padding.large; topMargin: 0 }
                 contentHeight: railCol.implicitHeight
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
@@ -252,18 +268,6 @@ PanelWindow {
                 id: railCol
                 width: railFlick.width
                 spacing: 2
-                StyledText { text: I18n.tr("Cài đặt"); size: "large"; font.weight: Font.Bold; Layout.bottomMargin: Theme.spacing.small; Layout.leftMargin: Theme.padding.normal }
-                SearchField {
-                    id: search
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: Theme.spacing.normal
-                    implicitHeight: 40
-                    placeholder: I18n.tr("Tìm cài đặt…")
-                    field.Keys.onPressed: e => {
-                        if (e.key === Qt.Key_Escape && search.text !== "") { search.text = ""; e.accepted = true; }
-                        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && win.results.length) { win.goTo(win.results[0]); e.accepted = true; }
-                    }
-                }
                 Repeater {
                     model: win.pages
                     ColumnLayout {

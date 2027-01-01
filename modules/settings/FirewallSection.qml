@@ -54,7 +54,7 @@ ColumnLayout {
             icon: modelData.app ? "apps" : "lan"
             title: (modelData.app ? modelData.app : I18n.tr("Cổng %1").arg(modelData.port)) + " · " + modelData.protos.map(p => p === "any" ? "TCP + UDP" : p.toUpperCase()).join(", ")
             description: modelData.srcs.indexOf("any") >= 0 ? I18n.tr("Từ mọi nơi") : modelData.lan ? I18n.tr("Chỉ trong mạng LAN") : modelData.srcs.join(", ")
-            IconButton { icon: "delete"; padding: 4; enabled: !Firewall.busy && Firewall.helper; onClicked: sec.go("del", modelData.specs) }
+            IconButton { icon: "delete"; padding: 4; enabled: !Firewall.busy && Firewall.helper; tooltip: I18n.tr("Xoá quy tắc"); confirm: I18n.tr("Bấm lần nữa để xoá"); onClicked: sec.go("del", modelData.specs) }
         }
     }
     SettingRow {

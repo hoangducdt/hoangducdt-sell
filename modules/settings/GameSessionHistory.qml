@@ -52,7 +52,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    IconButton { icon: "delete"; tooltip: I18n.tr("Xoá lịch sử của game này"); onClicked: GameSessions.forget(card.modelData) }
+                    IconButton { icon: "delete"; tooltip: I18n.tr("Xoá lịch sử của game này"); confirm: I18n.tr("Bấm lần nữa để xoá"); onClicked: GameSessions.forget(card.modelData) }
                 }
                 StyledText {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant

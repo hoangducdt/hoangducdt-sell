@@ -10,13 +10,13 @@ MouseArea {
     property real radius: parent?.radius ?? 0
     signal activated(var mouse)
     readonly property bool hovered: hh.hovered
-    HoverHandler { id: hh; enabled: !root.disabled }
+    Item { anchors.fill: parent; HoverHandler { id: hh; enabled: !root.disabled } }
 
     anchors.fill: parent
     enabled: !disabled
     hoverEnabled: true
     cursorShape: disabled ? undefined : Qt.PointingHandCursor
-    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    acceptedButtons: Qt.LeftButton
 
     onClicked: m => activated(m)
     onPressed: m => {

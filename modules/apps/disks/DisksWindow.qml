@@ -171,7 +171,7 @@ FloatingWindow {
                         }
                     }
                     IconButton { visible: tool.failure !== ""; icon: "refresh"; tooltip: I18n.tr("Thử lại"); onClicked: tool.restart() }
-                    IconButton { visible: tool.failure === ""; icon: "close"; tooltip: win.busy ? I18n.tr("Huỷ việc đang chạy") : I18n.tr("Đóng"); onClicked: win.busy ? tool.ask("cancel", null, null) : win.note = "" }
+                    IconButton { visible: tool.failure === ""; icon: win.busy ? "stop" : "close"; tooltip: win.busy ? I18n.tr("Huỷ việc đang chạy") : I18n.tr("Đóng"); onClicked: win.busy ? tool.ask("cancel", null, null) : win.note = "" }
                 }
             }
 

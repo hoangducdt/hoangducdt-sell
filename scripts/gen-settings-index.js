@@ -65,7 +65,7 @@ function build() {
             }
         }
     }
-    return out;
+    return out.filter(e => !/%\d/.test(e.title)).map(e => /%\d/.test(e.desc) ? Object.assign(e, { desc: "" }) : e);
 }
 
 function write() {

@@ -59,7 +59,7 @@ StyledRect {
                 StyledText { visible: !!card.game; Layout.fillWidth: true; text: card.key; size: "small"; color: Theme.colors.m3outline; elide: Text.ElideRight }
             }
             StyledText { visible: card.live; text: I18n.tr("Đang áp dụng"); size: "small"; color: Theme.colors.m3primary }
-            IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); onClicked: GameProfiles.set(card.key, null) }
+            IconButton { icon: "delete"; tooltip: I18n.tr("Xoá hồ sơ"); confirm: I18n.tr("Bấm lần nữa để xoá"); onClicked: GameProfiles.set(card.key, null) }
         }
 
         Repeater {

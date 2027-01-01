@@ -100,7 +100,7 @@ ColumnLayout {
                     text: job.modelData.user + " · " + P.sizeText(job.modelData.size)
                 }
             }
-            IconButton { icon: "close"; padding: 4; tooltip: I18n.tr("Huỷ lệnh in"); onClicked: Printers.cancel(job.modelData.id) }
+            IconButton { icon: "cancel"; padding: 4; tooltip: I18n.tr("Huỷ lệnh in"); onClicked: Printers.cancel(job.modelData.id) }
         }
     }
     StyledText {

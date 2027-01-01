@@ -46,6 +46,7 @@ Item {
                         color: tab.current ? "transparent" : Theme.colors.m3onSurface
                         onPressed: m => { tab.startX = mapToItem(root, m.x, 0).x; tab.dragX = 0; tab.dragged = false; }
                         onPositionChanged: m => { if (pressed && (m.buttons & Qt.LeftButton)) tab.dragX = mapToItem(root, m.x, 0).x - tab.startX; }
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                         onActivated: m => { if (!tab.dragged) m.button === Qt.MiddleButton ? root.closing(tab.index) : root.picked(tab.index); }
                         onReleased: {
                             tab.dragged = tab.dragging;
@@ -85,7 +86,7 @@ Item {
                         icon: "close"
                         iconSize: 16
                         tooltip: I18n.tr("Đóng tab")
-                        onClicked: m => { if (m.button === Qt.LeftButton) root.closing(tab.index); }
+                        onClicked: root.closing(tab.index)
                     }
                 }
             }

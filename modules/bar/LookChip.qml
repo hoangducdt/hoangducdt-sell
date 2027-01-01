@@ -15,6 +15,7 @@ BarChip {
 
     icon: dark ? "dark_mode" : "light_mode"
     text: !item ? "" : item.kind === "palette" ? Pal.presetLabel(item.id, Config.get("appearance.userThemes", ({}))) : item.name
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => {
         if (m.button === Qt.RightButton) { ShellState.settingsPage = "Giao diện"; ShellState.settingsOpen = true; }
         else Config.set("appearance.mode", QL.toggleMode(Config.get("appearance.mode", "dark")));

@@ -13,13 +13,14 @@ Item {
     property string home: ""
     property bool all: false
     property bool onlyNewer: false
-    property string keep: "new"
-    property bool picked: false
+    property string keep: ""
     readonly property bool short: !!clash && clash.ev === "short"
     readonly property bool sides: !!clash && !short && !clash.folder && clash.replace
     readonly property bool merges: !!clash && !short && clash.folder && clash.replace
-    readonly property string main: short ? "stop" : sides && keep === "old" ? "skip" : !sides && !merges ? "both" : all && onlyNewer ? "newer" : "replace"
-    readonly property string mainText: main === "skip" ? I18n.tr("Giữ bản đang có") : main === "both" ? I18n.tr("Giữ cả hai") : merges ? I18n.tr("Gộp") : main === "newer" ? I18n.tr("Thay nếu mới hơn") : I18n.tr("Thay bằng bản mới")
+    readonly property string main: short ? "stop" : !sides && !merges ? "both" : merges || keep !== "new" ? "skip" : overwrite
+    readonly property string overwrite: all && onlyNewer ? "newer" : "replace"
+    readonly property string overwriteText: merges ? I18n.tr("Gộp") : overwrite === "newer" ? I18n.tr("Thay nếu mới hơn") : I18n.tr("Thay bằng bản mới")
+    readonly property string mainText: main === "skip" ? (keep === "old" ? I18n.tr("Giữ bản đang có") : I18n.tr("Bỏ qua")) : main === "both" ? I18n.tr("Giữ cả hai") : overwriteText
     readonly property string place: {
         if (!clash || short) return "";
         const at = FB.title(FB.parent(clash.to), home);
@@ -32,16 +33,16 @@ Item {
     visible: clash !== null
     anchors.fill: parent
     z: 50
-    onClashChanged: if (clash) { all = false; onlyNewer = false; keep = "new"; picked = false; forceActiveFocus(); if (clash.ev !== "short" && !clash.folder && clash.replace) wantThumbs([{ p: clash.from, m: clash.newMime }, { p: clash.to, m: clash.oldMime }]); } else done()
+    onClashChanged: if (clash) { all = false; onlyNewer = false; keep = ""; forceActiveFocus(); if (clash.ev !== "short" && !clash.folder && clash.replace) wantThumbs([{ p: clash.from, m: clash.newMime }, { p: clash.to, m: clash.oldMime }]); } else done()
     Keys.onPressed: e => {
         e.accepted = true;
         if (e.isAutoRepeat) return;
         if (e.key === Qt.Key_Escape) answered("stop", false);
-        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered(short ? "stop" : picked ? main : "skip", all);
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered(main, all);
         else if (sides && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) pick(e.key === Qt.Key_Left ? "new" : "old");
     }
 
-    function pick(side: string): void { keep = side; picked = true; }
+    function pick(side: string): void { keep = side; }
     function thumbOf(p: string): string { return String(thumbs[p] ?? ""); }
 
     Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.5 }
@@ -120,7 +121,7 @@ Item {
                 visible: !root.short
                 spacing: 2
                 ClashTick { text: I18n.tr("Làm vậy với mọi mục trùng còn lại"); on: root.all; onToggled: root.all = !root.all }
-                ClashTick { visible: root.all && (root.merges || (root.sides && root.keep === "new")); text: I18n.tr("Chỉ thay khi bản mới chép mới hơn"); on: root.onlyNewer; onToggled: root.onlyNewer = !root.onlyNewer }
+                ClashTick { visible: root.all && (root.merges || (root.sides && root.keep !== "old")); text: I18n.tr("Chỉ thay khi bản mới chép mới hơn"); on: root.onlyNewer; onToggled: root.onlyNewer = !root.onlyNewer }
             }
             Item {
                 width: parent.width
@@ -133,6 +134,7 @@ Item {
                     spacing: Theme.spacing.small
                     layoutDirection: Qt.RightToLeft
                     JobButton { visible: !root.short; text: root.mainText; tone: "main"; onClicked: root.answered(root.main, root.all) }
+                    JobButton { visible: root.merges || (root.sides && root.keep === ""); text: root.overwriteText; onClicked: root.answered(root.overwrite, root.all) }
                     JobButton { visible: root.short; text: I18n.tr("Vẫn chép"); onClicked: root.answered("go", false) }
                     JobButton { visible: !root.short && root.main !== "both"; text: I18n.tr("Giữ cả hai"); onClicked: root.answered("both", root.all) }
                     JobButton { visible: !root.short && root.main !== "skip"; text: I18n.tr("Bỏ qua"); onClicked: root.answered("skip", root.all) }

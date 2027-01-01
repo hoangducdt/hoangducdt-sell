@@ -27,12 +27,13 @@ StyledRect {
     readonly property bool asking: jobs.clashes.some(c => c.id === jobId)
     readonly property bool moving: !!t && !t.flushing && !paused && !asking
     readonly property string speed: moving && t.rate > 0 ? LS.sizeText(t.rate) + "/s" : ""
-    readonly property var leftParts: moving ? O.leftText(t.left) : null
+    readonly property bool ending: moving && t.share >= 1
+    readonly property var leftParts: moving && !ending ? O.leftText(t.left) : null
     readonly property string timeLeft: !leftParts ? "" : leftParts.length > 2 ? I18n.tr(leftParts[0]).arg(leftParts[1]).arg(leftParts[2]) : I18n.tr(leftParts[0]).arg(leftParts[1])
     readonly property string doing: !job ? "" : ({ copy: I18n.tr("Đang chép"), move: I18n.tr("Đang chuyển"), pack: I18n.tr("Đang nén"), extract: I18n.tr("Đang giải nén"), cloud: I18n.tr("Đang tải về") })[job.op] ?? I18n.tr("Đang làm…")
     readonly property string what: !t ? "" : t.allFiles > 1 ? I18n.tr("%1 tệp").arg(t.allFiles) : t.name
     readonly property string places: !job ? "" : [job.from, job.to].filter(p => p !== "").map(p => placeName(p)).join("  →  ")
-    readonly property string headline: asking ? I18n.tr("Đang chờ bạn trả lời") : paused ? I18n.tr("Đang tạm dừng") : t && t.flushing ? I18n.tr("Đang ghi nốt ra ổ…") : timeLeft || I18n.tr("Đang tính thời gian…")
+    readonly property string headline: asking ? I18n.tr("Đang chờ bạn trả lời") : paused ? I18n.tr("Đang tạm dừng") : t && t.flushing ? I18n.tr("Đang ghi nốt ra ổ…") : ending ? I18n.tr("Đang hoàn tất…") : timeLeft || I18n.tr("Đang tính thời gian…")
 
     function placeName(p: string): string {
         const at = FB.title(p, home);
@@ -133,7 +134,7 @@ StyledRect {
             Layout.topMargin: Theme.spacing.small
             spacing: Theme.spacing.small
             StyledRect {
-                visible: root.t !== null && root.t.rate > 0
+                visible: root.t !== null && (root.t.rate > 0 || root.showSpeed)
                 implicitWidth: pace.implicitWidth + Theme.padding.normal * 2
                 implicitHeight: 38
                 radius: Theme.rounding.full

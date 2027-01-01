@@ -86,7 +86,7 @@ ColumnLayout {
                         description: [net.modelData.active ? I18n.tr("Đang kết nối") : "", net.busy ? I18n.tr("Đang kết nối…") : "", net.saved ? I18n.tr("Đã lưu") : "",
                                       net.modelData.secure ? I18n.tr("Có mật khẩu") : I18n.tr("Mở"), net.modelData.signal + "%"].filter(x => x).join(" · ")
                         MaterialIcon { visible: net.modelData.secure; icon: "lock"; color: Theme.colors.m3onSurfaceVariant }
-                        IconButton { visible: net.saved; icon: "delete"; padding: 4; onClicked: Network.forget(net.modelData.ssid) }
+                        IconButton { visible: net.saved; icon: "delete"; padding: 4; tooltip: I18n.tr("Quên mạng này"); confirm: I18n.tr("Bấm lần nữa để quên mạng này"); onClicked: Network.forget(net.modelData.ssid) }
                         Chip {
                             visible: !net.modelData.active && !net.busy
                             text: I18n.tr("Kết nối")
@@ -453,8 +453,8 @@ ColumnLayout {
                         disabled: BtSend.busy
                         onClicked: BtSend.send(modelData.address, modelData.name || modelData.address)
                     }
-                    IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; onClicked: modelData.trusted = !modelData.trusted }
-                    IconButton { icon: "delete"; padding: 4; onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
+                    IconButton { icon: modelData.trusted ? "verified_user" : "shield"; toggled: modelData.trusted; padding: 4; tooltip: modelData.trusted ? I18n.tr("Bỏ tin cậy") : I18n.tr("Tin cậy"); onClicked: modelData.trusted = !modelData.trusted }
+                    IconButton { icon: "delete"; padding: 4; tooltip: I18n.tr("Quên thiết bị này"); confirm: I18n.tr("Bấm lần nữa để quên thiết bị này"); onClicked: { Sounds.play("disconnect"); modelData.forget(); } }
                     Chip {
                         text: modelData.connected ? I18n.tr("Ngắt") : I18n.tr("Kết nối")
                         onClicked: {

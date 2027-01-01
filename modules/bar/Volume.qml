@@ -11,6 +11,7 @@ BarChip {
     fallback: Audio.muted ? "󰝟" : "󰕾"
     text: Audio.label
     active: !Audio.muted
+    buttons: Qt.LeftButton | Qt.RightButton
     onClicked: m => m.button === Qt.RightButton ? Audio.toggleMute() : ShellState.openNetwork("audio")
 
     WheelStepper {

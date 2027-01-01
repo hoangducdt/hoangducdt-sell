@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.components
+import qs.services
+import "../../lib/binds.js" as Binds
 
 StyledRect {
     id: kr
@@ -30,7 +32,7 @@ StyledRect {
                     implicitHeight: 26
                     radius: Theme.rounding.small
                     color: Theme.tint(Theme.colors.m3secondaryContainer)
-                    StyledText { id: k; anchors.centerIn: parent; text: parent.modelData; size: "small"; font.family: Theme.monoFamily; color: Theme.colors.m3onSecondaryContainer }
+                    StyledText { id: k; anchors.centerIn: parent; text: I18n.tr(Binds.keyName(parent.modelData)); size: "small"; font.family: Theme.monoFamily; color: Theme.colors.m3onSecondaryContainer }
                 }
             }
         }

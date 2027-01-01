@@ -398,7 +398,7 @@ Item {
                         Drag.active: hand.active && root.carrying
                         Drag.onDragFinished: root.setDown()
                         DragHandler { id: hand; target: null; onActiveChanged: if (active) root.lift(line.modelData.path); else if (!root.carrying) root.held = false }
-                        onActivated: root.act(line.modelData)
+                        onActivated: m => { if (m.button === Qt.LeftButton) root.act(line.modelData); }
                     }
                     RowLayout {
                         anchors { fill: parent; leftMargin: 4; rightMargin: 8 }

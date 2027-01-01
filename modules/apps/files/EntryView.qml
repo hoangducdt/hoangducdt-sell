@@ -208,6 +208,7 @@ Item {
                     Drag.onDragStarted: root.dragging(O.dragPaths(cell.modelData.p, root.pickState.sel))
                     Drag.onDragFinished: root.dragging([])
                     DragHandler { id: cellDrag; target: null }
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onActivated: m => { root.clicked(cell.index, m); gridView.forceActiveFocus(); if (m.button === Qt.MiddleButton && cell.modelData.d) root.open(cell.index, true); else if (m.button === Qt.RightButton) root.menu(cell.modelData, mapToItem(null, m.x, m.y)); }
                     onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(cell.index, false); }
                 }
@@ -339,6 +340,7 @@ Item {
                 Drag.onDragStarted: root.dragging(O.dragPaths(line.modelData.p, root.pickState.sel))
                 Drag.onDragFinished: root.dragging([])
                 DragHandler { id: lineDrag; target: null }
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onActivated: m => { root.clicked(line.index, m); listView.forceActiveFocus(); if (m.button === Qt.MiddleButton && line.modelData.d) root.open(line.index, true); else if (m.button === Qt.RightButton) root.menu(line.modelData, mapToItem(null, m.x, m.y)); }
                 onDoubleClicked: m => { if (m.button === Qt.LeftButton) root.open(line.index, false); }
             }
