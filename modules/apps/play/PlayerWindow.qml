@@ -42,6 +42,7 @@ FloatingWindow {
     property bool direct: false
     property string gathered: ""
     property bool placed: false
+    property bool staying: false
     property bool leaving: false
     property string trouble: ""
     property string note: ""
@@ -59,7 +60,9 @@ FloatingWindow {
     readonly property string artist: s.artist
     readonly property string album: s.album
 
-    visible: !video && (wanted === "" || placed || trouble !== "")
+    visible: !video && (wanted === "" || placed || staying || trouble !== "")
+    onVisibleChanged: if (visible) staying = true
+    onVideoChanged: if (video) staying = false
     title: file ? V.nameOf(file) : I18n.tr("Trình phát")
     implicitWidth: 1100
     implicitHeight: 700
@@ -509,7 +512,7 @@ FloatingWindow {
             id: song
             anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -bar.height / 2 }
             width: Math.min(560, parent.width - Theme.spacing.large * 4)
-            visible: win.file !== "" && !win.video && win.trouble === "" && win.placed
+            visible: win.file !== "" && !win.video && win.trouble === "" && (win.placed || win.staying)
             spacing: Theme.spacing.normal
             ClippingRectangle {
                 id: frame

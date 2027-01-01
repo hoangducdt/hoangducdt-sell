@@ -145,3 +145,9 @@ test("a whole folder: songs and films below it, hidden ones left out", () => {
         assert.deepEqual(P.tree(out.stdout, require("../lib/filebrowser.js")._natural || undefined).map(p => path.relative(d, p)).sort(), ["a.mkv", "b/10.mp3", "b/2.mp3", "c\n/d.mkv", "e\nf.mp3"]);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+test("the music window stays the same window from one track to the next; only a video takes its place", () => {
+    const w = require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/play/PlayerWindow.qml"), "utf8");
+    assert.match(w, /\n {4}visible: !video && \(wanted === "" \|\| placed \|\| staying \|\| trouble !== ""\)\n {4}onVisibleChanged: if \(visible\) staying = true\n {4}onVideoChanged: if \(video\) staying = false\n/);
+    assert.match(w, /visible: win\.file !== "" && !win\.video && win\.trouble === "" && \(win\.placed \|\| win\.staying\)/);
+});
