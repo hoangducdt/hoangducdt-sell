@@ -176,3 +176,18 @@ test("a second press never confirms for another target, and only the left button
     assert.match(read("modules/apps/files/ArchiveDialog.qml"), /ConfirmChip \{[^\n]*subject: root\.selectedPaths/);
     assert.match(win, /dialog\.show\("ownAll"/);
 });
+
+test("a dialog about a drive that was pulled out, or whose name now belongs to another drive, closes and says so", () => {
+    const b = { path: "/b/sdx1", id: "by-x1", drive: "/d/x" }, y = { path: "/b/sdy", id: "by-y", drive: "/d/y" }, drives = { "/d/x": {}, "/d/y": {} };
+    const snap = { blocks: { "/b/sdx1": b, "/b/sdy": y }, drives };
+    assert.equal(D.gone(b, { path: "/d/x" }, snap), false);
+    assert.equal(D.gone(Object.assign({}, b, { idLabel: "old" }), { path: "/d/x" }, snap), false);
+    assert.equal(D.gone(b, { path: "/d/x" }, { blocks: { "/b/sdy": y }, drives: { "/d/y": {} } }), true);
+    assert.equal(D.gone(b, { path: "/d/x" }, { blocks: { "/b/sdx1": { path: "/b/sdx1", id: "by-z", drive: "/d/z" } }, drives }), true);
+    assert.equal(D.gone(null, { path: "/d/z" }, snap), true);
+    assert.equal(D.gone(null, { path: "/d/y" }, snap), false);
+    assert.equal(D.gone(null, null, snap), false);
+    assert.equal(D.gone(b, null, null), false, "a helper that stopped says nothing about the drives");
+    const w = require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/disks/DisksWindow.qml"), "utf8");
+    assert.match(w, /if \(dialog\.open && dialog\.mode !== "newImage" && D\.gone\(dialog\.block, dialog\.drive, s\)\) \{ dialog\.quit\(\); win\.say\(I18n\.tr\("Ổ hoặc phân vùng này không còn nữa, chưa làm gì"\), true\); \}/);
+});

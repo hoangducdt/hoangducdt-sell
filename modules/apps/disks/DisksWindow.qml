@@ -67,6 +67,7 @@ FloatingWindow {
         id: tool
         onSnapReceived: s => {
             win.snap = s;
+            if (dialog.open && dialog.mode !== "newImage" && D.gone(dialog.block, dialog.drive, s)) { dialog.quit(); win.say(I18n.tr("Ổ hoặc phân vùng này không còn nữa, chưa làm gì"), true); }
             if (!win.diskPath && win.view) win.diskPath = win.view.block.path;
             if (win.image && s) { const file = win.image; win.image = ""; tool.ask("loopAttach", null, { file, readOnly: true }); }
         }
