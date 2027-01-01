@@ -167,3 +167,9 @@ test("pruneSeen: the warnings told for days before today are dropped (the list k
   assert.deepEqual(W.pruneSeen(null, "2026-12-16"), {});
   assert.deepEqual(W.pruneSeen({ "heat:2026-12-16": "x" }, "2026-12-16"), {});
 });
+
+test("a view that starts showing the weather fetches after the place has settled: saving coordinates must not re-enter the place binding", () => {
+    const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Weather.qml"), "utf8");
+    assert.match(s, /if \(users === 1\) Qt\.callLater\(refreshIfStale\);/);
+    assert.match(s, /function refreshIfStale\(\): void \{\s*if \(users > 0 && /);
+});
