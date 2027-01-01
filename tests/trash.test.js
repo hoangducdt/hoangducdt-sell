@@ -96,16 +96,18 @@ test("opening the trash: a file manager that takes addresses gets trash:///, eve
             const r = spawnSync("sh", ["-c", T.OPEN_SH], { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: d, XDG_DATA_HOME: path.join(d, "data"), XDG_DATA_DIRS: path.join(d, "none"), GIO_LOG: log, ...env } });
             return [r.stdout.trim(), fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim() : ""];
         };
-        const own = ["settings", ""], outside = ["", "open trash:///"];
+        const own = ["settings", ""], outside = f => ["", `launch ${path.join(apps, f)} trash:///`];
         assert.deepEqual(open({ DIR_APP: "dev.hoangducdt.sell.files.desktop" }), own);
         assert.deepEqual(open({ DIR_APP: "kitty-open.desktop" }), own);
         assert.deepEqual(open({ DIR_APP: "plain.desktop" }), own);
         assert.deepEqual(open({ DIR_APP: "removed.desktop" }), own);
         assert.deepEqual(open({}), own);
-        assert.deepEqual(open({ DIR_APP: "org.gnome.Nautilus.desktop" }), outside);
-        assert.deepEqual(open({ DIR_APP: "kde-dolphin.desktop" }), outside);
-        assert.deepEqual(open({ SCHEME_APP: "org.gnome.Nautilus.desktop", DIR_APP: "dev.hoangducdt.sell.files.desktop" }), outside);
-        assert.deepEqual(open({ DIR_APP: "org.gnome.Nautilus.desktop", GIO_EXIT: "2" }), ["settings", "open trash:///"]);
+        assert.deepEqual(open({ DIR_APP: "org.gnome.Nautilus.desktop" }), outside("org.gnome.Nautilus.desktop"));
+        fs.writeFileSync(path.join(apps, "action.desktop"), "[Desktop Entry]\nExec=files %F\n[Desktop Action w]\nExec=files -w %U\n");
+        assert.deepEqual(open({ DIR_APP: "action.desktop" }), own, "only the main command counts");
+        assert.deepEqual(open({ DIR_APP: "kde-dolphin.desktop" }), outside("kde/dolphin.desktop"));
+        assert.deepEqual(open({ SCHEME_APP: "org.gnome.Nautilus.desktop", DIR_APP: "dev.hoangducdt.sell.files.desktop" }), outside("org.gnome.Nautilus.desktop"));
+        assert.deepEqual(open({ DIR_APP: "org.gnome.Nautilus.desktop", GIO_EXIT: "2" }), ["settings", outside("org.gnome.Nautilus.desktop")[1]]);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
@@ -127,4 +129,31 @@ test("the trash folders exist before they are watched, and emptying keeps the sa
     assert.deepEqual(fs.readdirSync(path.join(trash, "info")), []);
     assert.ok(fs.existsSync(path.join(outside, "k")), "a linked folder is not followed");
     fs.rmSync(root, { recursive: true });
+});
+
+test("what could not be deleted keeps its restore information, and a linked files folder is really emptied", () => {
+    const { root, trash, put } = tree();
+    const locked = path.join(trash, "files/locked"), names = () => [fs.readdirSync(path.join(trash, "files")).sort(), fs.readdirSync(path.join(trash, "info")).sort()];
+    try {
+        put("locked", "/x/locked", "2026-12-01T10:00:00", true);
+        fs.writeFileSync(path.join(locked, "f"), "f");
+        fs.chmodSync(locked, 0o555);
+        put("-ok 1", "/x/ok", "2026-12-01T10:00:00");
+        fs.writeFileSync(path.join(trash, "info/orphan.trashinfo"), "");
+        assert.notEqual(sh(T.emptyArgv(trash)).status, 0);
+        assert.deepEqual(names(), [["locked"], ["locked.trashinfo"]]);
+        put("b", "/x/b", "2026-12-01T10:00:00");
+        assert.notEqual(sh(T.purgeArgv(trash, ["locked", "b"])).status, 0);
+        assert.deepEqual(names(), [["locked"], ["locked.trashinfo"]]);
+        fs.chmodSync(locked, 0o755);
+        assert.equal(sh(T.emptyArgv(trash)).status, 0);
+        assert.deepEqual(names(), [[], []]);
+        const big = path.join(root, "big"); fs.mkdirSync(big);
+        fs.rmdirSync(path.join(trash, "files")); fs.symlinkSync(big, path.join(trash, "files"));
+        put("c", "/x/c", "2026-12-01T10:00:00");
+        assert.equal(sh(T.emptyArgv(trash)).status, 0);
+        assert.deepEqual(names(), [[], []]);
+        assert.deepEqual(fs.readdirSync(big), []);
+        assert.ok(fs.lstatSync(path.join(trash, "files")).isSymbolicLink());
+    } finally { if (fs.existsSync(locked)) fs.chmodSync(locked, 0o755); fs.rmSync(root, { recursive: true }); }
 });
