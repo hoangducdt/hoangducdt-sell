@@ -201,8 +201,8 @@ FloatingWindow {
     PdfReader { id: feed; onOpened: doc => win.begin(doc); onRefused: why => win.refused(why); onHeard: m => win.hear(m); onStopped: if (win.leaving) Qt.quit() }
     Timer { id: lastly; interval: 1500; onTriggered: Qt.quit() }
     FileView { id: store; path: Paths.stateDir + "/pdf.json"; blockAllReads: true; blockWrites: true; atomicWrites: true; printErrors: false }
-    FileView { path: win.file; preload: false; watchChanges: win.file !== ""; printErrors: false; onFileChanged: changed.restart() }
-    Timer { id: changed; interval: 900; onTriggered: { win.remember(); win.dropPrint(); feed.start(win.file); } }
+    FileView { path: win.file; preload: false; watchChanges: win.file !== ""; printErrors: false; onFileChanged: { win.dropPrint(); changed.restart(); } }
+    Timer { id: changed; interval: 900; onTriggered: { win.remember(); feed.start(win.file); } }
     Timer { id: keep; interval: 800; onTriggered: win.remember() }
     Timer { id: noteTimer; interval: 2500; onTriggered: win.note = "" }
     Timer { id: reading; interval: 60; onTriggered: win.fetchTexts() }
