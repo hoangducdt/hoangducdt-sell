@@ -335,16 +335,18 @@ on)
     ;;
 off)
     { : > "$LIB/login-off"; } 2>/dev/null || echo "login-ctl: could not note that it was turned off; an update may turn it on again" >&2
+    now=$(front_manager)
     sys disable "${UNITS[@]}"
     old=$(cat -- "$KEEP/replaced" 2>/dev/null || true)
-    if is_manager "$old"; then
+    if is_manager "$now"; then :
+    elif is_manager "$old"; then
         sys enable --force "$old"
     else
         sys enable getty@tty1.service
         echo "login-ctl: no other login manager here, the next start has a text sign-in" >&2
     fi
     old=$(cat -- "$KEEP/target" 2>/dev/null || true)
-    if [[ "$old" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$old"; fi
+    if ! is_manager "$now" && [[ "$old" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$old"; fi
     rm -f -- "$KEEP/replaced" "$KEEP/target"
     ;;
 autologin)

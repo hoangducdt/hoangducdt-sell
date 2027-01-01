@@ -69,6 +69,24 @@ test("two rescue screens in a row bring the previous version back, once", t => {
     assert.equal(s.status().version, "1");
 });
 
+test("off leaves alone another login manager chosen since", t => {
+    const s = sandbox(t), units = path.join(s.R, "etc/systemd/system"), front = path.join(units, "display-manager.service");
+    const choose = name => { fs.rmSync(front, { force: true }); fs.symlinkSync("/usr/lib/systemd/system/" + name, front); };
+    fs.mkdirSync(path.join(s.R, "usr/lib/systemd/system"), { recursive: true });
+    for (const n of ["sddm", "gdm"]) fs.writeFileSync(path.join(s.R, "usr/lib/systemd/system", n + ".service"), "");
+    choose("sddm.service");
+    s.ok("install", s.stage(1));
+    s.ok("on");
+    assert.equal(fs.readFileSync(path.join(s.keep, "replaced"), "utf8").trim(), "sddm.service");
+    choose("gdm.service");
+    fs.rmSync(path.join(s.R, "calls"));
+    const r = s.ctl(["off"]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(s.calls(), /^disable .*sell-login/m);
+    assert.doesNotMatch(s.calls(), /enable --force|getty|set-default/);
+    assert.ok(!fs.existsSync(path.join(s.keep, "replaced")));
+});
+
 test("status tells going back by choice from going back after two failures", t => {
     const back = (...steps) => {
         const s = sandbox(t);
