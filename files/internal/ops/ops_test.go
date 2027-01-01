@@ -1076,3 +1076,17 @@ func TestTheLastWriteToTheDiskIsTold(t *testing.T) {
 		t.Fatal("nobody knew that the disk was still writing")
 	}
 }
+
+func TestCancelRightBeforeTheRenameLeavesBothFiles(t *testing.T) {
+	for _, pick := range []string{Replace, Both} {
+		a, b := two(t)
+		src, old := put(t, filepath.Join(a, "n"), "new"), put(t, filepath.Join(b, "n"), "old")
+		ctx, cancel := context.WithCancel(t.Context())
+		j := &Job{Ask: picks(Choice{Do: pick}, new(int)), Report: func(Progress) { cancel() }}
+		r := j.Move(ctx, []string{src}, b)
+		if !r.Cancelled || len(r.Made) > 0 || body(t, src) != "new" || body(t, old) != "old" {
+			t.Fatalf("%s: %+v", pick, r)
+		}
+		gone(t, filepath.Join(b, "n (2)"))
+	}
+}

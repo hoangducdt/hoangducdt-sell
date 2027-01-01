@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -317,5 +318,37 @@ func TestAFullDiskEndsTheWholeWalkWithManyHands(t *testing.T) {
 	dirs, _ := os.ReadDir(filepath.Join(b, "d"))
 	if len(r.Failed) != 1 || len(dirs) > 150 || asked != 0 {
 		t.Fatalf("%+v, %d folders, asked %d", r.Failed, len(dirs), asked)
+	}
+}
+
+func TestStopAnsweredToAClashStopsEveryHand(t *testing.T) {
+	a, b := two(t)
+	src := []string{}
+	for i := range 20 {
+		src = append(src, put(t, filepath.Join(a, fmt.Sprintf("f%d", i)), "text"))
+	}
+	src = append(src, put(t, filepath.Join(a, "n"), "new"))
+	old := put(t, filepath.Join(b, "n"), "old")
+	answered := make(chan struct{})
+	var once sync.Once
+	j := &Job{hands: 4}
+	j.Ask = func(context.Context, Clash) Choice {
+		close(answered)
+		return Choice{Do: Stop}
+	}
+	j.Report = func(Progress) {
+		once.Do(func() {
+			<-answered
+			select {
+			case <-j.ctx.Done():
+			case <-time.After(time.Second):
+			}
+		})
+	}
+	r := j.Copy(t.Context(), src, b)
+	left, err := os.ReadDir(b)
+	must(t, err)
+	if !r.Cancelled || len(r.Made) > 0 || len(r.Failed) > 0 || len(left) != 1 || body(t, old) != "old" {
+		t.Fatalf("%d there, %+v", len(left), r)
 	}
 }

@@ -71,6 +71,7 @@ type Job struct {
 	Names  map[string]string
 
 	ctx     context.Context
+	quit    context.CancelFunc
 	mu      sync.Mutex
 	now     Progress
 	res     Result
@@ -114,7 +115,8 @@ type copiedItem struct {
 }
 
 func (j *Job) begin(ctx context.Context) {
-	j.ctx, j.swept, j.touched = ctx, map[string]bool{}, map[string]bool{}
+	j.ctx, j.quit = context.WithCancel(ctx)
+	j.swept, j.touched = map[string]bool{}, map[string]bool{}
 	if j.free == nil {
 		j.free = freeIn
 	}
@@ -137,6 +139,7 @@ func (j *Job) begin(ctx context.Context) {
 
 func (j *Job) Copy(ctx context.Context, src []string, dir string) Result {
 	j.begin(ctx)
+	defer j.quit()
 	disk, unread := os.Open(dir)
 	if unread == nil {
 		defer disk.Close()
@@ -180,6 +183,7 @@ func (j *Job) reached(err error) {
 
 func (j *Job) Move(ctx context.Context, src []string, dir string) Result {
 	j.begin(ctx)
+	defer j.quit()
 	far := map[string]bool{}
 	for _, s := range src {
 		if !sameFile(filepath.Dir(s), dir) && j.apart(s, dir) {
@@ -377,6 +381,7 @@ func (j *Job) resolve(src, to string, fi fs.FileInfo) (string, bool, error) {
 	case Both:
 		return FreeName(to), false, nil
 	case Stop:
+		j.quit()
 		return "", false, context.Canceled
 	}
 	j.res.Skipped++
@@ -767,6 +772,9 @@ func (j *Job) moveAny(src, want string, top bool) error {
 			return j.mergeMove(src, to)
 		}
 		j.tell(func(p *Progress) { p.Name = filepath.Base(src) })
+		if err := j.ctx.Err(); err != nil {
+			return err
+		}
 		if over {
 			err = os.Rename(src, to)
 		} else {

@@ -105,6 +105,9 @@ func (j *job) asked(ctx context.Context, ask func()) ops.Choice {
 	ask()
 	select {
 	case a := <-j.answer:
+		if a.Do == ops.Stop {
+			j.cancel()
+		}
 		return a
 	case <-ctx.Done():
 		return ops.Choice{Do: ops.Stop}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 
 	"golang.org/x/sys/unix"
 	"sell-files/internal/cloud"
+	"sell-files/internal/ops"
 	"sell-files/internal/paths"
 )
 
@@ -354,5 +356,20 @@ func TestAPausedCopyWaitsUntilItIsResumedOrCancelled(t *testing.T) {
 		for i := 1; i < 300; i++ {
 			_ = os.Remove(filepath.Join(d, "to", "f"+strconv.Itoa(i)))
 		}
+	}
+}
+
+func TestStopInADialogAlsoFreesWhatIsPaused(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	j := &job{cancel: cancel, answer: make(chan ops.Choice, 1)}
+	j.pause(true)
+	j.asked(ctx, func() { j.answer <- ops.Choice{Do: ops.Stop} })
+	freed := make(chan struct{})
+	go func() { j.hold(ctx); close(freed) }()
+	select {
+	case <-freed:
+	case <-time.After(time.Second):
+		t.Fatal("still waiting")
 	}
 }
