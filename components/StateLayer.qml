@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.theme
+import "../lib/focusview.js" as FocusView
 
 MouseArea {
     id: root
@@ -8,7 +9,37 @@ MouseArea {
     property bool disabled
     property color color: Theme.colors.m3onSurface
     property real radius: parent?.radius ?? 0
+    property bool tabStop: true
+    property string says: ""
+    property int role: Accessible.Button
+    property bool checked: false
     signal activated(var mouse)
+
+    function press(modifiers: int): void {
+        const at = { x: width / 2, y: height / 2, button: Qt.LeftButton, modifiers: modifiers, accepted: true };
+        ripple.x = at.x - ripple.width / 2;
+        ripple.y = at.y - ripple.height / 2;
+        rippleAnim.restart();
+        activated(at);
+    }
+    function isPress(e: var): bool {
+        return (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier));
+    }
+
+    activeFocusOnTab: tabStop && !disabled
+    Keys.onShortcutOverride: e => e.accepted = isPress(e)
+    Keys.onPressed: e => {
+        if (!isPress(e)) { e.accepted = false; return; }
+        e.accepted = true;
+        if (!e.isAutoRepeat) press(e.modifiers);
+    }
+    Accessible.ignored: !tabStop
+    Accessible.role: role
+    Accessible.name: says !== "" ? says : activeFocus ? FocusView.textOf(parent, 3) : ""
+    Accessible.focusable: tabStop
+    Accessible.checkable: role === Accessible.RadioButton
+    Accessible.checked: checked
+    Accessible.onPressAction: press(Qt.NoModifier)
     readonly property bool hovered: hh.hovered
     Item { anchors.fill: parent; HoverHandler { id: hh; enabled: !root.disabled } }
 
@@ -33,6 +64,24 @@ MouseArea {
 
         Behavior on opacity {
             Anim { kind: "effects" }
+        }
+    }
+
+    Rectangle {
+        visible: root.activeFocus
+        anchors.fill: parent
+        radius: Math.min(root.radius, width / 2, height / 2)
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.colors.m3primary
+        z: 1
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: Math.max(0, parent.radius - 2)
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.colors.m3surface
         }
     }
 

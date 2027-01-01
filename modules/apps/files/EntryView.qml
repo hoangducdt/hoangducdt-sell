@@ -200,6 +200,7 @@ Item {
                 }
                 Tooltip { target: cell; hovered: cellLayer.hovered && !checkArea.containsMouse && !root.covered; text: root.tipText(cell.modelData) }
                 StateLayer {
+                    tabStop: false
                     id: cellLayer
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.CopyAction
@@ -330,6 +331,7 @@ Item {
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: root.cols[3] - Theme.spacing.normal * 2; horizontalAlignment: Text.AlignRight; text: line.modelData.d ? "" : LS.sizeText(line.modelData.s); color: Theme.colors.m3onSurfaceVariant; marquee: false }
             }
             StateLayer {
+                tabStop: false
                 anchors.fill: undefined
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: Math.min(parent.width, Theme.padding.normal + 20 + Theme.spacing.normal + root.cols.reduce((a, b) => a + b, 0))

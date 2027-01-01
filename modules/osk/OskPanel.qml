@@ -67,7 +67,7 @@ PanelWindow {
                                 color: key.held ? Theme.colors.m3onPrimary : Theme.colors.m3onSurface
                                 font.pixelSize: Math.round(win.unit * 0.3)
                             }
-                            StateLayer { onActivated: Osk.press(key.modelData) }
+                            StateLayer { tabStop: false; onActivated: Osk.press(key.modelData) }
                         }
                     }
                 }

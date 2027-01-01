@@ -10,6 +10,7 @@ import "../../../lib/sysinfo.js" as Sys
 
 FloatingWindow {
     id: win
+    FocusKeeper {}
 
     property var snap: null
     property string diskPath: ""

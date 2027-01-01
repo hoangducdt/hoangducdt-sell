@@ -34,6 +34,7 @@ StyledRect {
         id: hover
         disabled: root.disabled
         color: label.color
+        says: I18n.tr(root.armed ? root.confirm : root.tooltip)
         onActivated: m => {
             Sounds.play("click");
             if (root.confirm === "" || ask.press()) root.clicked(m);

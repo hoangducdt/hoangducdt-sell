@@ -15,6 +15,7 @@ import "pages"
 
 PanelWindow {
     ScaleRepaint {}
+    FocusKeeper { active: win.open && !win.yielded }
     id: win
 
     property int page: 0
@@ -222,7 +223,7 @@ PanelWindow {
 
         Item {
             Layout.fillHeight: true
-            Layout.preferredWidth: 250
+            Layout.preferredWidth: Math.round(250 * Math.max(1, Math.min(1.4, Theme.fontScale)))
             Rectangle {
                 anchors.right: parent.right
                 anchors.top: parent.top

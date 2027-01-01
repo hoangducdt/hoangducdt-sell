@@ -53,6 +53,10 @@ close)
 stop)
     [ -f "$base/pid" ] || { echo "not running" >&2; exit 1; }
     kill -- "-$(cat "$base/pid")" 2>/dev/null
+    for e in /proc/[0-9]*/environ; do
+        p="${e#/proc/}"; p="${p%/environ}"
+        [ "$p" != "$$" ] && grep -qzxF "HOME=$base/home" "$e" 2>/dev/null && kill "$p" 2>/dev/null
+    done
     sleep 1
     fusermount3 -uz "$base/run/gvfs" 2>/dev/null
     for _ in $(seq 20); do rm -rf "${base:?}" 2>/dev/null; [ -e "$base" ] || exit 0; sleep 0.25; done

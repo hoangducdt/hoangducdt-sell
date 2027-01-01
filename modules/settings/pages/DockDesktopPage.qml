@@ -126,7 +126,7 @@ ColumnLayout {
                 icon: "partly_cloudy_day"; title: I18n.tr("Thời tiết"); description: Weather.city ? I18n.tr("Thành phố: ") + Weather.city : I18n.tr("Widget thời tiết cần đặt thành phố ở Cài đặt → Chung → Thời tiết")
             }
             SettingRow {
-                icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và module sóng nhạc; nhiều cột tốn CPU hơn")
+                icon: "equalizer"; title: I18n.tr("Số cột sóng nhạc"); description: I18n.tr("Cava, cho widget và mô-đun sóng nhạc; nhiều cột tốn CPU hơn")
                 CfgSlider { from: 8; to: 256; stepSize: 4; key: "desktop.visualiser.bars"; def: 220 }
             }
         }

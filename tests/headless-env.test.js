@@ -65,3 +65,19 @@ test("loading the nested environment twice keeps the same folder", () => {
 test("the separate session writes an empty DISPLAY, so X11 programs have no way to the real screen", () => {
     assert.match(fs.readFileSync(script, "utf8"), /printf 'export DISPLAY= SELL_REPO=/);
 });
+
+test("stop also ends programs of the separate session that went to the background, and no others", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "headless-stop-"));
+    const { spawn } = require("child_process");
+    const mine = spawn("sleep", ["60"], { detached: true, env: { PATH: process.env.PATH, HOME: path.join(d, "home") }, stdio: "ignore" });
+    const other = spawn("sleep", ["60"], { detached: true, env: { PATH: process.env.PATH, HOME: path.join(d, "home2") }, stdio: "ignore" });
+    try {
+        fs.writeFileSync(path.join(d, "pid"), "999999999");
+        const r = spawnSync("bash", [script, "stop"], { env: { ...real, SELL_HEADLESS: d }, encoding: "utf8" });
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(!fs.existsSync(d));
+        const state = p => { try { return fs.readFileSync(`/proc/${p}/stat`, "utf8").split(" ")[2]; } catch { return "gone"; } };
+        assert.match(state(mine.pid), /gone|Z/);
+        assert.equal(state(other.pid), "S");
+    } finally { for (const p of [mine, other]) try { process.kill(p.pid); } catch { } fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -105,6 +105,7 @@ StyledRect {
         color: Theme.colors.m3primary
     }
     StateLayer {
+        tabStop: false
         radius: root.radius
         onActivated: root.activated(root.index)
     }

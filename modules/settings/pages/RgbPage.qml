@@ -40,7 +40,7 @@ ColumnLayout {
         description: !Rgb.installed ? I18n.tr("Chưa cài OpenRGB — bấm Cài, rồi đăng xuất / đăng nhập lại để máy nhận thiết bị")
             : !Rgb.enabled ? I18n.tr("Tắt: không chạy OpenRGB. Bật: OpenRGB dò thiết bị qua USB và bus i2c / SMBus (10–30 giây)")
             : Rgb.status === "starting" ? I18n.tr("Đang dò thiết bị…")
-            : Rgb.status === "none" ? I18n.tr("OpenRGB không thấy thiết bị nào (RAM / bo mạch chủ cần module i2c-dev)")
+            : Rgb.status === "none" ? I18n.tr("OpenRGB không thấy thiết bị nào (RAM / bo mạch chủ cần mô-đun i2c-dev)")
             : Rgb.status === "error" ? I18n.tr("Không chạy được openrgb")
             : I18n.tr("%1 thiết bị").arg(Rgb.devices.length)
         RowLayout {

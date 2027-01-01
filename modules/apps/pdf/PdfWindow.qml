@@ -234,6 +234,7 @@ FloatingWindow {
         id: keys
         anchors.fill: parent
         focus: true
+        FocusKeeper {}
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier, alt = e.modifiers & Qt.AltModifier, k = e.key;
             if (k === Qt.Key_Escape) { if (win.closeAll()) return; if (win.finding) win.endFind(); else if (desk.selection) desk.selection = null; else if (win.fullscreen) win.fullscreen = false; }

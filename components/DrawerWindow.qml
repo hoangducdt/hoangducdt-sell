@@ -7,6 +7,7 @@ import qs.services
 
 PanelWindow {
     ScaleRepaint {}
+    FocusKeeper { active: dw.open }
     id: dw
 
     property bool open: false

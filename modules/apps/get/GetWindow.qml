@@ -209,6 +209,7 @@ FloatingWindow {
         id: keys
         anchors.fill: parent
         focus: true
+        FocusKeeper {}
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, k = e.key;
             if (k === Qt.Key_Escape && detail.open) detail.leave();

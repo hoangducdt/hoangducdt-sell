@@ -207,7 +207,7 @@ ColumnLayout {
             SectionTitle { text: "Tính năng" }
             StyledText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
-                text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), bảng không mở và nút trên thanh trạng thái ẩn đi. Module thanh trạng thái, widget màn hình nền, dock… bật tắt ở trang riêng của chúng.")
+                text: I18n.tr("Tắt phần không dùng: shell không tạo nó (không cửa sổ, không tiến trình, không tốn bộ nhớ), bảng không mở và nút trên thanh trạng thái ẩn đi. Mô-đun thanh trạng thái, widget màn hình nền, dock… bật tắt ở trang riêng của chúng.")
             }
             Repeater {
                 model: Features.FEATURES

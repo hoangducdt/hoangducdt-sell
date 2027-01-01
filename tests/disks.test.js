@@ -90,6 +90,9 @@ test("the chosen drive and partition are kept by path, not by place in the list"
     assert.equal(D.viewAt([other], "/b/sdy"), other);
     assert.equal(D.segmentAt(view, "part:/b/sdy1").blockPath, "/b/sdy1");
     assert.equal(D.segmentAt(view, "gone").kind, "part");
+    const gap = { kind: "free", offset: 0, size: 1048576 }, boot = { kind: "part", blockPath: "/b/p1", size: 4e9 }, root = { kind: "part", blockPath: "/b/p2", size: 4e11 };
+    assert.equal(D.segmentAt({ segments: [gap, boot, root] }, ""), root, "a disk opens on its largest partition, not on the sliver before it");
+    assert.equal(D.segmentAt({ segments: [gap] }, ""), gap);
 });
 
 test("map widths fill the row and stay readable", () => {

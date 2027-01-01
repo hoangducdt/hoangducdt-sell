@@ -39,6 +39,7 @@ Slider {
         color: Theme.colors.m3onPrimary
         border.width: 4
         border.color: Theme.colors.m3primary
+        Rectangle { visible: root.visualFocus; anchors.fill: parent; anchors.margins: -4; radius: width / 2; color: "transparent"; border.width: 2; border.color: Theme.colors.m3primary }
         Behavior on implicitWidth { enabled: Theme.animScale > 0; NumberAnimation { duration: Math.round(120 * Theme.animScale) } }
     }
 }

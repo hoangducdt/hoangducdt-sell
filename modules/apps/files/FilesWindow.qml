@@ -346,6 +346,7 @@ FloatingWindow {
     Item {
         anchors.fill: parent
         focus: true
+        FocusKeeper {}
         Keys.onPressed: e => {
             if (win.modal) return;
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;

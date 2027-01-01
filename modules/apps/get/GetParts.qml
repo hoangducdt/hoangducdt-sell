@@ -52,6 +52,7 @@ ColumnLayout {
         Repeater {
             model: D.LOOKS
             IconButton {
+                visible: root.pieces.length > 0
                 required property string modelData
                 icon: ({ map: "view_list", bars: "reorder", grid: "grid_view" })[modelData]
                 tooltip: ({ map: I18n.tr("Bản đồ và bảng"), bars: I18n.tr("Mỗi đoạn một thanh"), grid: I18n.tr("Lưới ô") })[modelData]

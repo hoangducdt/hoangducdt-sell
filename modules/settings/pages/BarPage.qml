@@ -94,7 +94,7 @@ ColumnLayout {
     readonly property var actMenu: (page.barActions[page.actMod] ?? {}).menu ?? []
 
     SettingTabs {
-        tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Module"), icon: "view_module" }, { label: I18n.tr("Mô-đun tuỳ biến"), icon: "terminal" }, { label: I18n.tr("Chuột"), icon: "mouse" }, { label: I18n.tr("Ngăn kéo & khay"), icon: "inventory_2" }]
+        tabs: [{ label: I18n.tr("Chung"), icon: "tune" }, { label: I18n.tr("Mô-đun"), icon: "view_module" }, { label: I18n.tr("Mô-đun tuỳ biến"), icon: "terminal" }, { label: I18n.tr("Chuột"), icon: "mouse" }, { label: I18n.tr("Ngăn kéo & khay"), icon: "inventory_2" }]
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
@@ -139,7 +139,7 @@ ColumnLayout {
             }
             SettingRow {
                 enabled: !sc.scoped; opacity: enabled ? 1 : 0.4; icon: "ads_click"; title: I18n.tr("Rê chuột để mở bảng")
-                description: I18n.tr("Dừng chuột trên module là mở bảng của nó (trừ tìm ứng dụng, lấy màu); rời khỏi module và bảng thì tự đóng; bấm vào module để giữ bảng mở")
+                description: I18n.tr("Dừng chuột trên mô-đun là mở bảng của nó (trừ tìm ứng dụng, lấy màu); rời khỏi mô-đun và bảng thì tự đóng; bấm vào mô-đun để giữ bảng mở")
                 CfgSwitch { key: "bar.hoverOpen"; def: true }
             }
             SettingRow {
@@ -206,25 +206,25 @@ ColumnLayout {
                 ValueSlider { from: 0; to: 10; stepSize: 1; value: sc.get("workspaces.count", 0); onMoved: v => sc.put("workspaces.count", Math.round(v)) }
             }
             SettingRow {
-                icon: "music_note"; title: I18n.tr("Module nhạc: hiện tên bài")
+                icon: "music_note"; title: I18n.tr("Mô-đun nhạc: hiện tên bài")
                 StyledSwitch { checked: sc.get("media.showTitle", true); onToggled: sc.put("media.showTitle", checked) }
             }
             SettingRow {
-                enabled: sc.get("media.showTitle", true); opacity: enabled ? 1 : 0.4; icon: "width"; title: I18n.tr("Module nhạc: độ rộng tối đa của tên bài")
+                enabled: sc.get("media.showTitle", true); opacity: enabled ? 1 : 0.4; icon: "width"; title: I18n.tr("Mô-đun nhạc: độ rộng tối đa của tên bài")
                 ValueSlider { from: 80; to: 600; stepSize: 10; suffix: " px"; value: sc.get("media.maxWidth", 260); onMoved: v => sc.put("media.maxWidth", Math.round(v)) }
             }
             SettingRow {
                 enabled: sc.get("media.showTitle", true) && Config.get("media.lyrics", true); opacity: enabled ? 1 : 0.4
-                icon: "lyrics"; title: I18n.tr("Module nhạc: lời bài hát từng dòng")
+                icon: "lyrics"; title: I18n.tr("Mô-đun nhạc: lời bài hát từng dòng")
                 description: I18n.tr("Khi đang phát, thay tên bài bằng dòng lời đang hát (lrclib.net, cần bật lời bài hát ở Media)")
                 StyledSwitch { checked: sc.get("media.lyrics", false); onToggled: sc.put("media.lyrics", checked) }
             }
             SettingRow {
-                icon: "pause_circle"; title: I18n.tr("Module nhạc: ẩn khi tạm dừng")
+                icon: "pause_circle"; title: I18n.tr("Mô-đun nhạc: ẩn khi tạm dừng")
                 StyledSwitch { checked: sc.get("media.hideWhenIdle", false); onToggled: sc.put("media.hideWhenIdle", checked) }
             }
             SettingRow {
-                icon: "graphic_eq"; title: I18n.tr("Module sóng nhạc: kiểu")
+                icon: "graphic_eq"; title: I18n.tr("Mô-đun sóng nhạc: kiểu")
                 Repeater {
                     model: [{ value: "centered", label: I18n.tr("Đối xứng") }, { value: "bars", label: I18n.tr("Cột") }, { value: "wave", label: I18n.tr("Sóng") }]
                     StyleSwatch {
@@ -236,7 +236,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "width"; title: I18n.tr("Module sóng nhạc: độ rộng")
+                icon: "width"; title: I18n.tr("Mô-đun sóng nhạc: độ rộng")
                 ValueSlider { from: 40; to: 400; stepSize: 10; suffix: " px"; value: sc.get("visualiser.width", 110); onMoved: v => sc.put("visualiser.width", Math.round(v)) }
             }
             SettingRow {
@@ -264,9 +264,9 @@ ColumnLayout {
             }
             SettingRow {
                 readonly property bool onBar: BM.SIDES.some(sd => (page.groups[sd] ?? []).includes("sysmon"))
-                icon: "monitoring"; title: I18n.tr("Module tài nguyên")
-                description: onBar ? I18n.tr("CPU, GPU, RAM, ổ đĩa… trên thanh trạng thái; không giữ mục nào = ẩn module")
-                                   : I18n.tr("Module chưa có trên thanh trạng thái — thêm vào để thấy thay đổi")
+                icon: "monitoring"; title: I18n.tr("Mô-đun tài nguyên")
+                description: onBar ? I18n.tr("CPU, GPU, RAM, ổ đĩa… trên thanh trạng thái; không giữ mục nào = ẩn mô-đun")
+                                   : I18n.tr("Mô-đun chưa có trên thanh trạng thái — thêm vào để thấy thay đổi")
                 Chip { visible: !parent.onBar; text: I18n.tr("Thêm vào thanh trạng thái"); icon: "add"; onClicked: page.setGroup("right", (page.groups.right ?? []).concat(["sysmon"])) }
             }
             WidgetOptions {
@@ -277,7 +277,7 @@ ColumnLayout {
                 onRowsSet: rows => sc.put("sysmon.items", rows.reduce((a, r) => a.concat(r), []))
             }
             SettingRow {
-                icon: "warning"; title: I18n.tr("Module tài nguyên: ngưỡng cảnh báo")
+                icon: "warning"; title: I18n.tr("Mô-đun tài nguyên: ngưỡng cảnh báo")
                 description: I18n.tr("Vượt ngưỡng thì mục đổi màu (cảnh báo / nghiêm trọng); nhiệt độ tính bằng °C, 0 = tắt. Ổ đĩa dùng ngưỡng ở Thông báo & nguồn")
             }
             Repeater {
@@ -296,7 +296,7 @@ ColumnLayout {
                 }
             }
             SettingRow {
-                icon: "show_chart"; title: I18n.tr("Module tài nguyên: đồ thị nhỏ")
+                icon: "show_chart"; title: I18n.tr("Mô-đun tài nguyên: đồ thị nhỏ")
                 description: I18n.tr("Đường hoặc cột của khoảng 40 giây gần nhất, hoặc vòng theo mức hiện tại; mạng tính theo đỉnh của chính nó")
                 Repeater {
                     model: [{ value: "off", label: I18n.tr("Chỉ số") }, { value: "line", label: I18n.tr("Đường") }, { value: "bar", label: I18n.tr("Cột") }, { value: "gauge", label: I18n.tr("Vòng") }]
@@ -392,7 +392,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
-            SectionTitle { text: "Module" }
+            SectionTitle { text: "Mô-đun" }
             StyledText { text: I18n.tr("Kéo chip để đổi chỗ hoặc chuyển sang nhóm khác · ✕ để bỏ"); size: "small"; color: Theme.colors.m3onSurfaceVariant }
 
 
@@ -667,8 +667,8 @@ ColumnLayout {
             spacing: Theme.spacing.small
             SectionTitle { text: "Hành động chuột" }
             SettingRow {
-                icon: "mouse"; title: I18n.tr("Module")
-                description: I18n.tr("Chọn module trên thanh trạng thái để đặt lệnh riêng cho bấm / cuộn; ô trống = giữ hành động sẵn có")
+                icon: "mouse"; title: I18n.tr("Mô-đun")
+                description: I18n.tr("Chọn mô-đun trên thanh trạng thái để đặt lệnh riêng cho bấm / cuộn; ô trống = giữ hành động sẵn có")
                 Flow {
                     Layout.preferredWidth: 460
                     spacing: Theme.spacing.small
@@ -700,7 +700,7 @@ ColumnLayout {
                     InputPill {
                         id: actField
                         implicitWidth: 300; implicitHeight: 36; fontSize: Theme.fontSize.normal
-                        placeholder: I18n.tr("Lệnh sh · trống = mặc định của module")
+                        placeholder: I18n.tr("Lệnh sh · trống = mặc định của mô-đun")
                         text: (page.barActions[page.actMod] ?? {})[actRow.modelData.slot] ?? ""
                     }
                     Connections {
@@ -715,7 +715,7 @@ ColumnLayout {
             SettingRow {
                 visible: page.actMod !== ""
                 icon: "menu"; title: I18n.tr("Menu bấm phải")
-                description: I18n.tr("Danh sách lệnh hiện khi bấm phải module (khi ô Bấm phải để trống); bỏ trống lệnh = xoá mục")
+                description: I18n.tr("Danh sách lệnh hiện khi bấm phải mô-đun (khi ô Bấm phải để trống); bỏ trống lệnh = xoá mục")
                 Chip {
                     text: I18n.tr("Thêm mục")
                     icon: "add"

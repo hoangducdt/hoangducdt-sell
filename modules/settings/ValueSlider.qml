@@ -53,6 +53,7 @@ RowLayout {
             spacing: 2
             TextInput {
                 id: input
+                activeFocusOnTab: true
                 text: root.value.toFixed(root.decimals)
                 color: Theme.colors.m3onSurface
                 selectionColor: Theme.colors.m3primary

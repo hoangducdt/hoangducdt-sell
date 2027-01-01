@@ -32,8 +32,8 @@ DrawerWindow {
     MouseArea { anchors.fill: parent; onClicked: win.close() }
     Shortcut { sequence: "Escape"; onActivated: win.close() }
     Shortcut { sequence: "Space"; enabled: win.open && win.tab === 1; onActivated: Media.playPause() }
-    Shortcut { sequence: "Tab"; onActivated: ShellState.dashboardTab = (win.tab + 1) % win.tabs.length }
-    Shortcut { sequence: "Backtab"; onActivated: ShellState.dashboardTab = (win.tab + win.tabs.length - 1) % win.tabs.length }
+    Shortcut { sequence: "Ctrl+Tab"; onActivated: ShellState.dashboardTab = (win.tab + 1) % win.tabs.length }
+    Shortcut { sequence: "Ctrl+Shift+Tab"; onActivated: ShellState.dashboardTab = (win.tab + win.tabs.length - 1) % win.tabs.length }
 
     EdgePanel {
         id: card

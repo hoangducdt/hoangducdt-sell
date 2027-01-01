@@ -114,6 +114,7 @@ DrawerWindow {
                         }
                     }
                     StateLayer {
+                        tabStop: false
                         radius: btn.radius
                         onActivated: win.press(btn.index, false)
                     }

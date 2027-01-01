@@ -784,6 +784,7 @@ FloatingWindow {
 
     Item {
         anchors.fill: parent
+        FocusKeeper {}
         Keys.onPressed: e => {
             if (closer.open || picker.open || menus.open || keyer.open) return;
             const k = e.key, ctrl = !!(e.modifiers & Qt.ControlModifier);

@@ -422,7 +422,7 @@ DrawerWindow {
                                 StyledText { text: parent.parent.modelData.label; font.weight: Font.DemiBold; elide: Text.ElideMiddle; Layout.maximumWidth: 260 }
                                 StyledText { Layout.fillWidth: true; text: parent.parent.modelData.hint ?? ""; size: "small"; color: Theme.colors.m3onSurfaceVariant; elide: Text.ElideRight }
                             }
-                            StateLayer { radius: parent.radius; onActivated: win.pick(parent.index) }
+                            StateLayer { tabStop: false; radius: parent.radius; onActivated: win.pick(parent.index) }
                         }
                     }
                 }
@@ -519,6 +519,11 @@ DrawerWindow {
                                 }
                                 EmacsKeys.handle(input, e, [], false);
                                 if (e.accepted) return;
+                                if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
+                                    input.nextItemInFocusChain(e.key === Qt.Key_Tab)?.forceActiveFocus(Qt.TabFocusReason);
+                                    e.accepted = true;
+                                    return;
+                                }
                                 if (e.matches(StandardKey.Paste)) {
                                     Ai.pasteClipboard(() => input.paste());
                                     e.accepted = true;

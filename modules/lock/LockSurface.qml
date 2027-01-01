@@ -312,6 +312,8 @@ Item {
                         enabled: root.interactive
                         Component.onCompleted: if (root.interactive) forceActiveFocus()
                         onAccepted: { root.ctl.submit(text); text = ""; }
+                        Keys.onTabPressed: {}
+                        Keys.onBacktabPressed: {}
                         Keys.onEscapePressed: { if (root.preview) root.closePreview(); else if (text) text = ""; else root.ctl.leave?.(); }
                         StyledText {
                             visible: !pw.text

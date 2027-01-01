@@ -95,7 +95,7 @@ ColumnLayout {
             }
             SettingRow {
                 icon: "hard_drive"; title: I18n.tr("Báo ổ đĩa gần đầy")
-                description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên module tài nguyên đổi màu")
+                description: I18n.tr("Kiểm / và các thư mục dưới mỗi 10 phút; mục ổ trên mô-đun tài nguyên đổi màu")
                 CfgSwitch { key: "disks.warn"; def: true }
             }
             SettingRow {

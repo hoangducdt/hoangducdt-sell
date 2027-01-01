@@ -74,6 +74,7 @@ StyledRect {
     }
 
     StateLayer {
+        tabStop: false
         disabled: !root.interactive
         acceptedButtons: root.buttons
         color: root.active ? root.foreground : Theme.colors.m3onSurface

@@ -116,6 +116,7 @@ FloatingWindow {
         id: keys
         anchors.fill: parent
         focus: true
+        FocusKeeper {}
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
             if (k === Qt.Key_Escape) { if (win.pickerOn) win.pickerOn = false; else if (win.fullscreen) win.fullscreen = false; else win.quit(); }

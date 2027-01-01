@@ -39,6 +39,9 @@ Row {
             }
             StateLayer {
                 enabled: !seg.off
+                says: lbl.text
+                role: Accessible.RadioButton
+                checked: seg.sel
                 onActivated: {
                     Sounds.play("tick");
                     root.picked(seg.val);

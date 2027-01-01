@@ -761,6 +761,16 @@ DrawerWindow {
             anchors.top: parent.top
             anchors.margins: Theme.padding.large
             spacing: Theme.spacing.normal
+            Keys.onPressed: e => {
+                if (search.field.activeFocus) { e.accepted = false; return; }
+                if (e.key === Qt.Key_Escape) win.close();
+                else if (e.text !== "" && e.text >= " " && e.key !== Qt.Key_Delete && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                    search.field.forceActiveFocus();
+                    search.field.insert(search.field.cursorPosition, e.text);
+                } else if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Up || e.key === Qt.Key_Down) search.field.forceActiveFocus();
+                else { e.accepted = false; return; }
+                e.accepted = true;
+            }
 
             SearchField {
                 id: search
@@ -1105,7 +1115,7 @@ DrawerWindow {
                         }
                     }
                     MaterialIcon { visible: !!cell.modelData.pinned; anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6; icon: "push_pin"; fill: 1; font.pixelSize: 14; color: Theme.colors.m3primary }
-                    StateLayer { radius: cell.radius; onActivated: { win.sel = cell.index; win.activate(cell.index); } }
+                    StateLayer { tabStop: false; radius: cell.radius; onActivated: { win.sel = cell.index; win.activate(cell.index); } }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: win.openMenu(cell.index) }
                 }
             }
