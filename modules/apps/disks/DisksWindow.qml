@@ -39,6 +39,7 @@ FloatingWindow {
     readonly property bool writable: !!disk && !disk.protected && !disk.readOnly && !empty
     readonly property bool mounted: !!block && (block.mountPoints ?? []).length > 0
     readonly property var job: D.jobPart(snap)
+    readonly property bool modal: dialog.open
     readonly property bool busy: tool.running !== ""
 
     title: I18n.tr("Quản lý ổ đĩa")
@@ -87,6 +88,7 @@ FloatingWindow {
     }
 
     RowLayout {
+        enabled: !win.modal
         anchors { fill: parent; margins: Theme.padding.normal }
         spacing: Theme.spacing.normal
 

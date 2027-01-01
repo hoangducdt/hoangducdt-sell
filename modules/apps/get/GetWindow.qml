@@ -50,6 +50,7 @@ FloatingWindow {
     onWholeChanged: relook()
     property var shownPicks: []
     readonly property var typed: sheet === "add" ? D.links(address.text) : []
+    readonly property bool modal: sheet !== "" || detail.open
     readonly property bool torrentTyped: typed.length > 0 && typed.every(D.isTorrent)
     onTypedChanged: { if (typed.length !== 1 || D.isTorrent(typed[0])) video = false; else if (D.looksVideo(typed[0])) video = true; if (typed[0] !== lookingAt) forgetLook(); }
     onVideoChanged: look()
@@ -229,94 +230,99 @@ FloatingWindow {
             else return;
             e.accepted = true;
         }
-        DropArea {
-            id: drop
+        Item {
             anchors.fill: parent
-            onDropped: d => {
-                const text = d.hasUrls ? d.urls.map(u => String(u)).join("\n") : d.text;
-                if (D.links(text).length) { d.accept(Qt.CopyAction); win.begin(D.links(text).join("\n")); }
-            }
-        }
+            enabled: !win.modal
 
-        RowLayout {
-            id: bar
-            readonly property bool tight: win.width < 720 * Theme.fontScale
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
-            spacing: Theme.spacing.small
-            Chip { icon: "add_link"; text: bar.tight ? "" : I18n.tr("Thêm liên kết"); tooltip: bar.tight ? I18n.tr("Thêm liên kết") : ""; selected: true; onClicked: win.beginPaste() }
-            Chip { icon: "file_open"; text: bar.tight ? "" : I18n.tr("Mở tệp .torrent"); tooltip: bar.tight ? I18n.tr("Mở tệp .torrent") : ""; onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp .torrent"), start: link.settings.dir + "/" }, p => { if (p && D.isTorrent(p)) win.begin(p); else if (p) win.say(I18n.tr("Không phải tệp .torrent")); }) }
-            Item { Layout.fillWidth: true }
-            Repeater {
-                model: D.VIEWS
-                Chip {
-                    required property string modelData
-                    text: modelData === "all" ? I18n.tr("Tất cả") : modelData === "active" ? I18n.tr("Đang tải") : I18n.tr("Đã xong")
-                    selected: win.view === modelData
-                    onClicked: win.view = modelData
+            DropArea {
+                id: drop
+                anchors.fill: parent
+                onDropped: d => {
+                    const text = d.hasUrls ? d.urls.map(u => String(u)).join("\n") : d.text;
+                    if (D.links(text).length) { d.accept(Qt.CopyAction); win.begin(D.links(text).join("\n")); }
                 }
             }
-            IconButton { icon: "search"; tooltip: I18n.tr("Tìm trong danh sách (Ctrl+F)"); onClicked: win.seeking ? win.leaveSeek() : win.seekNow() }
-            IconButton { icon: "pause_circle"; tooltip: I18n.tr("Tạm dừng tất cả"); enabled: D.anyToPause(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "pauseAll" }) }
-            IconButton { icon: "play_circle"; tooltip: I18n.tr("Tải tiếp tất cả"); enabled: D.anyToResume(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "resumeAll" }) }
-            IconButton { icon: "mop"; tooltip: I18n.tr("Dọn các mục đã xong khỏi danh sách, giữ tệp"); enabled: link.jobs.some(j => j.state === "done"); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "clear" }) }
-            IconButton { icon: "tune"; tooltip: I18n.tr("Cài đặt tải xuống"); onClicked: win.sheet = "tune" }
-        }
-        Column {
-            id: below
-            anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: leaving.visible || seek.visible ? Theme.padding.normal : 0 }
-            spacing: Theme.spacing.small
-            StyledRect {
-                id: leaving
-                visible: link.leaving > 0
-                width: parent.width; height: 52; radius: Theme.rounding.normal; color: Theme.colors.m3tertiaryContainer
-                RowLayout {
-                    anchors { fill: parent; leftMargin: Theme.padding.large; rightMargin: Theme.padding.normal }
-                    StyledText { Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.colors.m3onTertiaryContainer; text: I18n.tr("Đã tải xong hết. %1 sau %2 giây").arg(win.afterText(link.after)).arg(link.leaving) }
-                    Chip { icon: "close"; text: I18n.tr("Huỷ"); onClicked: link.send({ op: "after", name: "" }) }
+
+            RowLayout {
+                id: bar
+                readonly property bool tight: win.width < 720 * Theme.fontScale
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
+                spacing: Theme.spacing.small
+                Chip { icon: "add_link"; text: bar.tight ? "" : I18n.tr("Thêm liên kết"); tooltip: bar.tight ? I18n.tr("Thêm liên kết") : ""; selected: true; onClicked: win.beginPaste() }
+                Chip { icon: "file_open"; text: bar.tight ? "" : I18n.tr("Mở tệp .torrent"); tooltip: bar.tight ? I18n.tr("Mở tệp .torrent") : ""; onClicked: FilePicker.pick({ title: I18n.tr("Chọn tệp .torrent"), start: link.settings.dir + "/" }, p => { if (p && D.isTorrent(p)) win.begin(p); else if (p) win.say(I18n.tr("Không phải tệp .torrent")); }) }
+                Item { Layout.fillWidth: true }
+                Repeater {
+                    model: D.VIEWS
+                    Chip {
+                        required property string modelData
+                        text: modelData === "all" ? I18n.tr("Tất cả") : modelData === "active" ? I18n.tr("Đang tải") : I18n.tr("Đã xong")
+                        selected: win.view === modelData
+                        onClicked: win.view = modelData
+                    }
                 }
+                IconButton { icon: "search"; tooltip: I18n.tr("Tìm trong danh sách (Ctrl+F)"); onClicked: win.seeking ? win.leaveSeek() : win.seekNow() }
+                IconButton { icon: "pause_circle"; tooltip: I18n.tr("Tạm dừng tất cả"); enabled: D.anyToPause(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "pauseAll" }) }
+                IconButton { icon: "play_circle"; tooltip: I18n.tr("Tải tiếp tất cả"); enabled: D.anyToResume(link.jobs); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "resumeAll" }) }
+                IconButton { icon: "mop"; tooltip: I18n.tr("Dọn các mục đã xong khỏi danh sách, giữ tệp"); enabled: link.jobs.some(j => j.state === "done"); opacity: enabled ? 1 : 0.4; onClicked: link.send({ op: "clear" }) }
+                IconButton { icon: "tune"; tooltip: I18n.tr("Cài đặt tải xuống"); onClicked: win.sheet = "tune" }
             }
-            SearchField { id: seek; visible: win.seeking; width: parent.width; placeholder: I18n.tr("Tìm theo tên hoặc địa chỉ"); field.Keys.onEscapePressed: win.leaveSeek() }
-        }
-        StyledText {
-            id: unsaved
-            visible: link.unsaved
-            height: visible ? implicitHeight : 0
-            anchors { left: parent.left; right: parent.right; top: below.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
-            wrapMode: Text.Wrap; color: Theme.colors.m3error
-            text: I18n.tr("Chưa ghi được danh sách tải xuống ổ đĩa, có thể ổ đã đầy. Đang thử lại; tắt máy lúc này thì thay đổi vừa rồi sẽ mất.")
-        }
-        ListView {
-            id: list
-            anchors { left: parent.left; right: parent.right; top: unsaved.bottom; bottom: parent.bottom; margins: Theme.padding.normal }
-            clip: true
-            spacing: Theme.spacing.small
-            boundsBehavior: Flickable.StopAtBounds
-            model: win.rows.length
-            delegate: GetRow {
-                required property int index
-                width: list.width
-                job: win.rows[index] ?? ({ state: "queued", size: -1, got: 0 })
-                chosen: job.id === win.chosen
-                opened: win.opened !== 0 && job.id === win.opened
-                detail: opened ? win.partDetail : null
-                look: win.look
-                onStyled: l => link.send({ op: "set", style: l })
-                onPicked: { win.chosen = job.id; keys.forceActiveFocus(); if (D.splits(job)) win.openParts(win.opened === job.id ? 0 : job.id); }
-                onAsked: what => win.ask(job, what)
+            Column {
+                id: below
+                anchors { left: parent.left; right: parent.right; top: bar.bottom; margins: Theme.padding.normal; topMargin: leaving.visible || seek.visible ? Theme.padding.normal : 0 }
+                spacing: Theme.spacing.small
+                StyledRect {
+                    id: leaving
+                    visible: link.leaving > 0
+                    width: parent.width; height: 52; radius: Theme.rounding.normal; color: Theme.colors.m3tertiaryContainer
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: Theme.padding.large; rightMargin: Theme.padding.normal }
+                        StyledText { Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.colors.m3onTertiaryContainer; text: I18n.tr("Đã tải xong hết. %1 sau %2 giây").arg(win.afterText(link.after)).arg(link.leaving) }
+                        Chip { icon: "close"; text: I18n.tr("Huỷ"); onClicked: link.send({ op: "after", name: "" }) }
+                    }
+                }
+                SearchField { id: seek; visible: win.seeking; width: parent.width; placeholder: I18n.tr("Tìm theo tên hoặc địa chỉ"); field.Keys.onEscapePressed: win.leaveSeek() }
             }
-        }
-        Column {
-            visible: !win.rows.length
-            anchors.centerIn: parent
-            width: Math.min(420, parent.width - 40)
-            spacing: Theme.spacing.normal
-            MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: link.failure ? "error" : "download"; font.pixelSize: 56; color: link.failure ? Theme.colors.m3error : Theme.colors.m3outline }
             StyledText {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
-                text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.seeking && seek.text ? I18n.tr("Không có mục nào khớp") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
+                id: unsaved
+                visible: link.unsaved
+                height: visible ? implicitHeight : 0
+                anchors { left: parent.left; right: parent.right; top: below.bottom; margins: Theme.padding.normal; topMargin: visible ? Theme.padding.normal : 0 }
+                wrapMode: Text.Wrap; color: Theme.colors.m3error
+                text: I18n.tr("Chưa ghi được danh sách tải xuống ổ đĩa, có thể ổ đã đầy. Đang thử lại; tắt máy lúc này thì thay đổi vừa rồi sẽ mất.")
             }
-            StyledText { visible: !link.failure && link.ready && !win.seeking && win.view === "all"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Nút tải trên trang web: tiện ích đã được đặt sẵn cho Firefox, Edge và Brave. Đóng hẳn trình duyệt rồi mở lại; Edge và Brave hỏi một lần thì bấm bật. Trên video, đưa chuột vào khung hình để thấy nút.") }
-            Chip { visible: link.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: link.restart() }
+            ListView {
+                id: list
+                anchors { left: parent.left; right: parent.right; top: unsaved.bottom; bottom: parent.bottom; margins: Theme.padding.normal }
+                clip: true
+                spacing: Theme.spacing.small
+                boundsBehavior: Flickable.StopAtBounds
+                model: win.rows.length
+                delegate: GetRow {
+                    required property int index
+                    width: list.width
+                    job: win.rows[index] ?? ({ state: "queued", size: -1, got: 0 })
+                    chosen: job.id === win.chosen
+                    opened: win.opened !== 0 && job.id === win.opened
+                    detail: opened ? win.partDetail : null
+                    look: win.look
+                    onStyled: l => link.send({ op: "set", style: l })
+                    onPicked: { win.chosen = job.id; keys.forceActiveFocus(); if (D.splits(job)) win.openParts(win.opened === job.id ? 0 : job.id); }
+                    onAsked: what => win.ask(job, what)
+                }
+            }
+            Column {
+                visible: !win.rows.length
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 40)
+                spacing: Theme.spacing.normal
+                MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: link.failure ? "error" : "download"; font.pixelSize: 56; color: link.failure ? Theme.colors.m3error : Theme.colors.m3outline }
+                StyledText {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
+                    text: link.failure ? link.failure : !link.ready ? I18n.tr("Đang chuẩn bị…") : win.seeking && seek.text ? I18n.tr("Không có mục nào khớp") : win.view === "all" ? I18n.tr("Dán liên kết bằng Ctrl+V hoặc kéo thả vào đây. Đóng cửa sổ thì vẫn tải tiếp.") : I18n.tr("Không có mục nào")
+                }
+                StyledText { visible: !link.failure && link.ready && !win.seeking && win.view === "all"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant; text: I18n.tr("Nút tải trên trang web: tiện ích đã được đặt sẵn cho Firefox, Edge và Brave. Đóng hẳn trình duyệt rồi mở lại; Edge và Brave hỏi một lần thì bấm bật. Trên video, đưa chuột vào khung hình để thấy nút.") }
+                Chip { visible: link.failure !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: link.restart() }
+            }
         }
         Rectangle { visible: drop.containsDrag; anchors.fill: parent; color: "transparent"; border.width: 3; border.color: Theme.colors.m3primary }
 

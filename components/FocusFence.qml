@@ -9,11 +9,12 @@ Item {
     property Item last: null
 
     onHeldChanged: Qt.callLater(keep)
+    onVisibleChanged: if (visible) Qt.callLater(keep)
+    Component.onCompleted: if (visible) Qt.callLater(keep)
     function keep(): void {
-        if (!visible || !held) return;
+        if (!visible || FocusView.fenced(held)) return;
         if (FocusView.inside(held, parent)) { last = held; return; }
-        if (!FocusView.tabbed(held) || FocusView.fenced(held)) return;
-        const next = FocusView.turn(FocusView.stops(parent), last);
-        (next ?? parent).forceActiveFocus(Qt.TabFocusReason);
+        const next = FocusView.tabbed(held) && last ? FocusView.turn(FocusView.stops(parent), last) : null;
+        (next ?? parent).forceActiveFocus(next ? Qt.TabFocusReason : Qt.OtherFocusReason);
     }
 }

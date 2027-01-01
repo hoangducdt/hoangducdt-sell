@@ -21,6 +21,7 @@ import "../../../lib/editdiff.js" as D
 FloatingWindow {
     id: win
 
+    readonly property bool modal: closer.open || keyer.open
     readonly property var given: V.args(k => Quickshell.env(k))
     readonly property string io: Quickshell.shellPath("scripts/edit-io.sh")
     property var docs: []
@@ -794,286 +795,291 @@ FloatingWindow {
             else if (id && !C.inView(id)) { win.run(id); e.accepted = true; }
         }
 
-        EditTabs {
-            id: tabs
-            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.spacing.small; rightMargin: Theme.spacing.small }
-            docs: win.docs
-            current: win.current
-            onPicked: i => { win.pick(i); win.focusView(); }
-            onClosing: i => win.close(i)
-            onAdding: win.add()
-            nameOf: win.nameOf
-            visible: !win.calm
-            height: win.calm ? 0 : implicitHeight
-            onMoving: (from, to) => win.order(B.moved(win.docs, from, to))
-            onMenu: (i, x, y) => { win.pick(i); menus.show(C.tabMenu(), x, y); }
-        }
-        StyledRect {
-            id: bar
-            visible: win.options.bar && !win.calm
-            anchors { left: parent.left; right: parent.right; top: tabs.bottom }
-            height: visible ? 28 : 0
-            radius: 0
-            color: Theme.colors.m3surfaceContainer
-            Row {
-                anchors { left: parent.left; leftMargin: Theme.padding.small; top: parent.top; bottom: parent.bottom }
-                Repeater {
-                    id: heads
-                    model: Object.keys(C.GROUPS)
-                    Rectangle {
-                        id: head
-                        required property string modelData
-                        width: label.implicitWidth + 20
-                        height: parent.height
-                        radius: 5
-                        color: menus.open && menus.group === modelData || headArea.containsMouse ? Qt.alpha(Theme.colors.m3primary, 0.14) : "transparent"
-                        StyledText { id: label; anchors.centerIn: parent; text: I18n.tr(C.GROUPS[head.modelData]); marquee: false }
-                        MouseArea { id: headArea; anchors.fill: parent; hoverEnabled: true; onPressed: win.openMenu(head.modelData, head) }
-                    }
-                }
-            }
-        }
-        StyledRect {
-            id: tools
-            visible: !win.calm
-            anchors { left: parent.left; right: parent.right; top: bar.bottom }
-            height: visible ? 44 : 0
-            radius: 0
-            color: Theme.colors.m3surfaceContainer
-            Row {
-                anchors { left: parent.left; leftMargin: Theme.padding.normal; verticalCenter: parent.verticalCenter }
-                spacing: Theme.spacing.small
-                IconButton { icon: "folder_open"; tooltip: I18n.tr("Mở tệp"); onClicked: win.choose() }
-                IconButton { icon: "save"; tooltip: I18n.tr("Lưu"); disabled: !win.doc || !win.doc.changed; onClicked: win.save(win.doc, false) }
-                IconButton { icon: "save_as"; tooltip: I18n.tr("Lưu thành"); onClicked: win.saveAs(win.doc) }
-                IconButton { icon: "undo"; tooltip: I18n.tr("Hoàn tác"); disabled: !win.doc || !win.doc.live.buf.undo.length; onClicked: win.run("undo") }
-                IconButton { icon: "redo"; tooltip: I18n.tr("Làm lại"); disabled: !win.doc || !win.doc.live.buf.redo.length; onClicked: win.run("redo") }
-                IconButton { icon: "bookmark"; tooltip: I18n.tr("Đánh dấu dòng"); onClicked: win.run("mark") }
-                IconButton { icon: "splitscreen_right"; tooltip: I18n.tr("Chia đôi"); toggled: win.split; onClicked: win.run("split") }
-                IconButton { icon: "search"; tooltip: I18n.tr("Tìm"); toggled: finder.open; onClicked: finder.open ? finder.finish() : win.run("find") }
-                IconButton { icon: "wrap_text"; tooltip: I18n.tr("Tự xuống dòng"); toggled: win.options.wrap; onClicked: win.run("wrap") }
-                IconButton { icon: "data_object"; tooltip: I18n.tr("Danh sách hàm"); toggled: win.options.symbols; onClicked: win.run("symbols") }
-                IconButton { visible: win.recording; icon: "stop_circle"; tooltip: I18n.tr("Ghi macro / dừng ghi"); toggled: true; onClicked: win.run("record") }
-                IconButton { icon: "menu"; tooltip: I18n.tr("Mọi lệnh"); onClicked: win.run("palette") }
-            }
-        }
-        StyledRect {
-            id: banner
-            anchors { left: parent.left; right: parent.right; top: tools.bottom }
-            visible: !!win.doc && win.doc.outside
-            height: visible ? 44 : 0
-            radius: 0
-            color: Theme.colors.m3errorContainer
-            StyledText {
-                anchors { left: parent.left; right: bannerButtons.left; leftMargin: Theme.padding.large; verticalCenter: parent.verticalCenter }
-                text: I18n.tr("Tệp đã đổi hoặc bị xoá bên ngoài trong khi bạn đang sửa.")
-                color: Theme.colors.m3onErrorContainer
-            }
-            Row {
-                id: bannerButtons
-                anchors { right: parent.right; rightMargin: Theme.padding.normal; verticalCenter: parent.verticalCenter }
-                spacing: Theme.spacing.small
-                Chip { text: I18n.tr("Nạp lại"); onClicked: win.doc.reload() }
-                Chip { text: I18n.tr("Giữ bản đang mở"); selected: true; onClicked: win.doc.keepMine() }
-            }
-        }
-        FindBar {
-            id: finder
-            anchors { left: parent.left; right: parent.right; top: banner.visible ? banner.bottom : tools.bottom }
-            view: win.view && win.view.act ? win.view : null
-            onSaid: text => win.say(text)
-        }
-        FindFiles {
-            id: files
-            anchors { left: parent.left; right: parent.right; bottom: status.top }
-            docs: win.docs
-            io: win.io
-            nameOf: win.nameOf
-            ask: (title, items, done) => picker.pick(title, items, done)
-            onSaid: text => win.say(text)
-            onInside: (key, line, query) => {
-                win.pick(win.docs.findIndex(d => d.key === key));
-                if (!win.view || !win.view.act) return;
-                win.view.select({ a: { l: line, c: 0 }, b: { l: line, c: 0 } });
-                win.view.act("seek:", [query.text, query, false]);
-                win.focusView();
-            }
-            onGone: win.focusView()
-            onChosen: (path, line, query) => {
-                win.openFile(path);
-                win.jump = { path, line, query };
-                win.jumpNow();
-            }
-        }
-        DocsPanel {
-            visible: win.options.docs && !win.calm
-            anchors { left: parent.left; top: finder.bottom; bottom: files.top }
-            width: symbols.width
-            docs: visible ? win.docs : []
-            current: win.current
-            nameOf: win.nameOf
-            tints: B.TINTS
-            onPicked: i => { win.pick(i); win.focusView(); }
-            onClosing: i => win.close(i)
-            onMenu: (i, x, y) => { win.pick(i); menus.show(C.tabMenu(), x, y); }
-        }
-        TreePanel {
-            id: tree
-            visible: win.options.files && !win.calm
-            anchors { left: parent.left; top: finder.bottom; bottom: files.top }
-            width: symbols.width
-            io: win.io
-            folder: win.options.tree
-            shownFile: win.doc ? win.doc.file : ""
-            onChosen: path => win.openFile(path)
-            onChoosing: win.pickTree()
-        }
-        SymbolPanel {
-            id: symbols
-            visible: win.options.symbols && !win.calm
-            anchors { left: parent.left; top: finder.bottom; bottom: files.top }
-            width: !win.calm && (win.options.symbols || win.options.docs || win.options.files) ? 220 : 0
-            doc: win.doc
-            line: win.view && win.view.main ? win.view.main.h.l : 0
-            onChosen: l => { win.view.select({ a: { l, c: 0 }, b: { l, c: 0 } }); win.focusView(); }
-        }
-        MapStrip {
-            id: strip
-            visible: win.options.map && !win.calm && !!view
-            anchors { right: parent.right; top: finder.bottom; bottom: files.top }
-            width: visible ? 110 : 0
-            view: win.options.map && win.view && win.view.act ? win.view : null
-        }
-        DiffTools {
-            id: diffTools
-            win: win
-            anchors { left: symbols.right; right: strip.left; top: finder.bottom }
-        }
         Item {
-            id: body
-            anchors { left: symbols.right; right: strip.left; top: diffTools.bottom; bottom: files.top }
-            Component {
-                id: hexPane
-                HexView { file: win.doc ? win.doc.file : "" }
+            anchors.fill: parent
+            enabled: !win.modal
+
+            EditTabs {
+                id: tabs
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.spacing.small; rightMargin: Theme.spacing.small }
+                docs: win.docs
+                current: win.current
+                onPicked: i => { win.pick(i); win.focusView(); }
+                onClosing: i => win.close(i)
+                onAdding: win.add()
+                nameOf: win.nameOf
+                visible: !win.calm
+                height: win.calm ? 0 : implicitHeight
+                onMoving: (from, to) => win.order(B.moved(win.docs, from, to))
+                onMenu: (i, x, y) => { win.pick(i); menus.show(C.tabMenu(), x, y); }
             }
-            Loader {
-                id: leftView
-                active: !!win.leftDoc
-                width: win.triple ? Math.floor((parent.width - 2) / 3) : (win.split ? Math.floor((parent.width - 1) / 2) : parent.width)
-                height: parent.height
-                focus: true
-                sourceComponent: win.leftDoc && win.leftDoc.hex ? hexPane : leftPane
-                onLoaded: win.focusView()
-            }
-            Component {
-                id: leftPane
-                EditView {
-                    doc: win.leftDoc
-                    side: 0
-                    focus: true
-                    options: win.options
-                    query: finder.open ? finder.query : null
-                    diff: win.kindFor(0)
-                    inline: win.spansFor(0)
-                    onActiveChanged: if (active) win.pane = 0
-                    onKey: id => win.run(id)
-                    onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
-                    onSaid: text => win.say(text)
-                    onScrolled: win.follow(0)
-                    onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
-                }
-            }
-            Rectangle { visible: win.split; x: leftView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
-            Loader {
-                id: midView
-                active: win.triple && !!win.midDoc
-                x: leftView.width + 1
-                width: win.triple ? Math.floor((parent.width - 2) / 3) : 0
-                height: parent.height
-                sourceComponent: win.midDoc && win.midDoc.hex ? hexPane : midPane
-                onLoaded: win.focusView()
-            }
-            Component {
-                id: midPane
-                EditView {
-                    doc: win.midDoc
-                    side: 2
-                    options: win.options
-                    query: finder.open ? finder.query : null
-                    diff: win.kindFor(2)
-                    inline: win.spansFor(2)
-                    onActiveChanged: if (active) win.pane = 2
-                    onKey: id => win.run(id)
-                    onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
-                    onSaid: text => win.say(text)
-                    onScrolled: win.follow(2)
-                    onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
-                }
-            }
-            Rectangle { visible: win.triple; x: midView.x + midView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
-            Loader {
-                id: right
-                active: win.split && !!win.rightDoc
-                x: win.triple ? midView.x + midView.width + 1 : leftView.width + 1
-                width: parent.width - x
-                height: parent.height
-                sourceComponent: win.rightDoc && win.rightDoc.hex ? hexPane : rightPane
-                onLoaded: win.focusView()
-            }
-            Component {
-                id: rightPane
-                EditView {
-                    doc: win.rightDoc
-                    side: 1
-                    options: win.options
-                    query: finder.open ? finder.query : null
-                    diff: win.kindFor(1)
-                    inline: win.spansFor(1)
-                    onActiveChanged: if (active) win.pane = 1
-                    onKey: id => win.run(id)
-                    onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
-                    onSaid: text => win.say(text)
-                    onScrolled: win.follow(1)
-                    onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
-                }
-            }
-        }
-        StyledRect {
-            id: status
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            visible: !win.calm || win.note !== ""
-            height: visible ? 28 : 0
-            radius: 0
-            color: Theme.colors.m3surfaceContainer
-            StyledText {
-                anchors { left: parent.left; leftMargin: Theme.padding.large; right: facts.left; verticalCenter: parent.verticalCenter }
-                size: "small"
-                color: win.note ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant
-                text: win.note || (win.doc && win.doc.file ? (win.doc.file.startsWith(Paths.home + "/") ? "~" + win.doc.file.slice(Paths.home.length) : win.doc.file) : "")
-                elide: Text.ElideMiddle
-            }
-            Row {
-                id: facts
-                anchors { right: parent.right; rightMargin: Theme.padding.large; verticalCenter: parent.verticalCenter }
-                spacing: Theme.spacing.large
-                Repeater {
-                    model: {
-                        const d = win.doc, v = win.view;
-                        if (!d || !v) return [];
-                        if (d.hex) return [["hex", "Hex"]];
-                        if (!v.main) return [];
-                        const h = v.main.h, b = d.live.buf;
-                        return [["fileLock", d.writable ? "" : I18n.tr("Chỉ đọc")], ["lock", d.locked && !d.tail ? I18n.tr("Đang khoá") : ""], ["tail", d.tail ? I18n.tr("Đang theo dõi") : ""], ["", win.recording ? I18n.tr("Đang ghi macro") : ""], ["", v.carets.length > 1 ? v.carets.length + " " + I18n.tr("con trỏ") : ""],
-                            ["goto", I18n.tr("Dòng") + " " + (h.l + 1) + ", " + I18n.tr("cột") + " " + (h.c + 1)], ["count", b.lines.length + " " + I18n.tr("dòng")],
-                            ["language", EditLang.js.LANGS[d.lang].name || I18n.tr("Chữ thường")], ["eol", b.mixed ? I18n.tr("Xuống dòng lẫn lộn") : E.eolName(b.eol)], ["encoding", E.encName(d.enc, d.bom)]].filter(x => x[1]);
+            StyledRect {
+                id: bar
+                visible: win.options.bar && !win.calm
+                anchors { left: parent.left; right: parent.right; top: tabs.bottom }
+                height: visible ? 28 : 0
+                radius: 0
+                color: Theme.colors.m3surfaceContainer
+                Row {
+                    anchors { left: parent.left; leftMargin: Theme.padding.small; top: parent.top; bottom: parent.bottom }
+                    Repeater {
+                        id: heads
+                        model: Object.keys(C.GROUPS)
+                        Rectangle {
+                            id: head
+                            required property string modelData
+                            width: label.implicitWidth + 20
+                            height: parent.height
+                            radius: 5
+                            color: menus.open && menus.group === modelData || headArea.containsMouse ? Qt.alpha(Theme.colors.m3primary, 0.14) : "transparent"
+                            StyledText { id: label; anchors.centerIn: parent; text: I18n.tr(C.GROUPS[head.modelData]); marquee: false }
+                            MouseArea { id: headArea; anchors.fill: parent; hoverEnabled: true; onPressed: win.openMenu(head.modelData, head) }
+                        }
                     }
-                    StyledText {
-                        id: fact
-                        required property var modelData
-                        text: modelData[1]
-                        size: "small"
-                        color: factArea.containsMouse && modelData[0] ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
-                        MouseArea { id: factArea; anchors.fill: parent; hoverEnabled: true; cursorShape: fact.modelData[0] ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (fact.modelData[0]) win.run(fact.modelData[0]) }
+                }
+            }
+            StyledRect {
+                id: tools
+                visible: !win.calm
+                anchors { left: parent.left; right: parent.right; top: bar.bottom }
+                height: visible ? 44 : 0
+                radius: 0
+                color: Theme.colors.m3surfaceContainer
+                Row {
+                    anchors { left: parent.left; leftMargin: Theme.padding.normal; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spacing.small
+                    IconButton { icon: "folder_open"; tooltip: I18n.tr("Mở tệp"); onClicked: win.choose() }
+                    IconButton { icon: "save"; tooltip: I18n.tr("Lưu"); disabled: !win.doc || !win.doc.changed; onClicked: win.save(win.doc, false) }
+                    IconButton { icon: "save_as"; tooltip: I18n.tr("Lưu thành"); onClicked: win.saveAs(win.doc) }
+                    IconButton { icon: "undo"; tooltip: I18n.tr("Hoàn tác"); disabled: !win.doc || !win.doc.live.buf.undo.length; onClicked: win.run("undo") }
+                    IconButton { icon: "redo"; tooltip: I18n.tr("Làm lại"); disabled: !win.doc || !win.doc.live.buf.redo.length; onClicked: win.run("redo") }
+                    IconButton { icon: "bookmark"; tooltip: I18n.tr("Đánh dấu dòng"); onClicked: win.run("mark") }
+                    IconButton { icon: "splitscreen_right"; tooltip: I18n.tr("Chia đôi"); toggled: win.split; onClicked: win.run("split") }
+                    IconButton { icon: "search"; tooltip: I18n.tr("Tìm"); toggled: finder.open; onClicked: finder.open ? finder.finish() : win.run("find") }
+                    IconButton { icon: "wrap_text"; tooltip: I18n.tr("Tự xuống dòng"); toggled: win.options.wrap; onClicked: win.run("wrap") }
+                    IconButton { icon: "data_object"; tooltip: I18n.tr("Danh sách hàm"); toggled: win.options.symbols; onClicked: win.run("symbols") }
+                    IconButton { visible: win.recording; icon: "stop_circle"; tooltip: I18n.tr("Ghi macro / dừng ghi"); toggled: true; onClicked: win.run("record") }
+                    IconButton { icon: "menu"; tooltip: I18n.tr("Mọi lệnh"); onClicked: win.run("palette") }
+                }
+            }
+            StyledRect {
+                id: banner
+                anchors { left: parent.left; right: parent.right; top: tools.bottom }
+                visible: !!win.doc && win.doc.outside
+                height: visible ? 44 : 0
+                radius: 0
+                color: Theme.colors.m3errorContainer
+                StyledText {
+                    anchors { left: parent.left; right: bannerButtons.left; leftMargin: Theme.padding.large; verticalCenter: parent.verticalCenter }
+                    text: I18n.tr("Tệp đã đổi hoặc bị xoá bên ngoài trong khi bạn đang sửa.")
+                    color: Theme.colors.m3onErrorContainer
+                }
+                Row {
+                    id: bannerButtons
+                    anchors { right: parent.right; rightMargin: Theme.padding.normal; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spacing.small
+                    Chip { text: I18n.tr("Nạp lại"); onClicked: win.doc.reload() }
+                    Chip { text: I18n.tr("Giữ bản đang mở"); selected: true; onClicked: win.doc.keepMine() }
+                }
+            }
+            FindBar {
+                id: finder
+                anchors { left: parent.left; right: parent.right; top: banner.visible ? banner.bottom : tools.bottom }
+                view: win.view && win.view.act ? win.view : null
+                onSaid: text => win.say(text)
+            }
+            FindFiles {
+                id: files
+                anchors { left: parent.left; right: parent.right; bottom: status.top }
+                docs: win.docs
+                io: win.io
+                nameOf: win.nameOf
+                ask: (title, items, done) => picker.pick(title, items, done)
+                onSaid: text => win.say(text)
+                onInside: (key, line, query) => {
+                    win.pick(win.docs.findIndex(d => d.key === key));
+                    if (!win.view || !win.view.act) return;
+                    win.view.select({ a: { l: line, c: 0 }, b: { l: line, c: 0 } });
+                    win.view.act("seek:", [query.text, query, false]);
+                    win.focusView();
+                }
+                onGone: win.focusView()
+                onChosen: (path, line, query) => {
+                    win.openFile(path);
+                    win.jump = { path, line, query };
+                    win.jumpNow();
+                }
+            }
+            DocsPanel {
+                visible: win.options.docs && !win.calm
+                anchors { left: parent.left; top: finder.bottom; bottom: files.top }
+                width: symbols.width
+                docs: visible ? win.docs : []
+                current: win.current
+                nameOf: win.nameOf
+                tints: B.TINTS
+                onPicked: i => { win.pick(i); win.focusView(); }
+                onClosing: i => win.close(i)
+                onMenu: (i, x, y) => { win.pick(i); menus.show(C.tabMenu(), x, y); }
+            }
+            TreePanel {
+                id: tree
+                visible: win.options.files && !win.calm
+                anchors { left: parent.left; top: finder.bottom; bottom: files.top }
+                width: symbols.width
+                io: win.io
+                folder: win.options.tree
+                shownFile: win.doc ? win.doc.file : ""
+                onChosen: path => win.openFile(path)
+                onChoosing: win.pickTree()
+            }
+            SymbolPanel {
+                id: symbols
+                visible: win.options.symbols && !win.calm
+                anchors { left: parent.left; top: finder.bottom; bottom: files.top }
+                width: !win.calm && (win.options.symbols || win.options.docs || win.options.files) ? 220 : 0
+                doc: win.doc
+                line: win.view && win.view.main ? win.view.main.h.l : 0
+                onChosen: l => { win.view.select({ a: { l, c: 0 }, b: { l, c: 0 } }); win.focusView(); }
+            }
+            MapStrip {
+                id: strip
+                visible: win.options.map && !win.calm && !!view
+                anchors { right: parent.right; top: finder.bottom; bottom: files.top }
+                width: visible ? 110 : 0
+                view: win.options.map && win.view && win.view.act ? win.view : null
+            }
+            DiffTools {
+                id: diffTools
+                win: win
+                anchors { left: symbols.right; right: strip.left; top: finder.bottom }
+            }
+            Item {
+                id: body
+                anchors { left: symbols.right; right: strip.left; top: diffTools.bottom; bottom: files.top }
+                Component {
+                    id: hexPane
+                    HexView { file: win.doc ? win.doc.file : "" }
+                }
+                Loader {
+                    id: leftView
+                    active: !!win.leftDoc
+                    width: win.triple ? Math.floor((parent.width - 2) / 3) : (win.split ? Math.floor((parent.width - 1) / 2) : parent.width)
+                    height: parent.height
+                    focus: true
+                    sourceComponent: win.leftDoc && win.leftDoc.hex ? hexPane : leftPane
+                    onLoaded: win.focusView()
+                }
+                Component {
+                    id: leftPane
+                    EditView {
+                        doc: win.leftDoc
+                        side: 0
+                        focus: true
+                        options: win.options
+                        query: finder.open ? finder.query : null
+                        diff: win.kindFor(0)
+                        inline: win.spansFor(0)
+                        onActiveChanged: if (active) win.pane = 0
+                        onKey: id => win.run(id)
+                        onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
+                        onSaid: text => win.say(text)
+                        onScrolled: win.follow(0)
+                        onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
+                    }
+                }
+                Rectangle { visible: win.split; x: leftView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
+                Loader {
+                    id: midView
+                    active: win.triple && !!win.midDoc
+                    x: leftView.width + 1
+                    width: win.triple ? Math.floor((parent.width - 2) / 3) : 0
+                    height: parent.height
+                    sourceComponent: win.midDoc && win.midDoc.hex ? hexPane : midPane
+                    onLoaded: win.focusView()
+                }
+                Component {
+                    id: midPane
+                    EditView {
+                        doc: win.midDoc
+                        side: 2
+                        options: win.options
+                        query: finder.open ? finder.query : null
+                        diff: win.kindFor(2)
+                        inline: win.spansFor(2)
+                        onActiveChanged: if (active) win.pane = 2
+                        onKey: id => win.run(id)
+                        onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
+                        onSaid: text => win.say(text)
+                        onScrolled: win.follow(2)
+                        onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
+                    }
+                }
+                Rectangle { visible: win.triple; x: midView.x + midView.width; width: 1; height: parent.height; color: Theme.colors.m3outlineVariant }
+                Loader {
+                    id: right
+                    active: win.split && !!win.rightDoc
+                    x: win.triple ? midView.x + midView.width + 1 : leftView.width + 1
+                    width: parent.width - x
+                    height: parent.height
+                    sourceComponent: win.rightDoc && win.rightDoc.hex ? hexPane : rightPane
+                    onLoaded: win.focusView()
+                }
+                Component {
+                    id: rightPane
+                    EditView {
+                        doc: win.rightDoc
+                        side: 1
+                        options: win.options
+                        query: finder.open ? finder.query : null
+                        diff: win.kindFor(1)
+                        inline: win.spansFor(1)
+                        onActiveChanged: if (active) win.pane = 1
+                        onKey: id => win.run(id)
+                        onMenu: (x, y) => { const p = mapToItem(null, x, y); menus.show(C.textMenu(), p.x, p.y); }
+                        onSaid: text => win.say(text)
+                        onScrolled: win.follow(1)
+                        onRan: (id, arg) => { if (win.recording && !win.playing) win.macro = win.macro.concat([[id, arg ?? null]]); }
+                    }
+                }
+            }
+            StyledRect {
+                id: status
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                visible: !win.calm || win.note !== ""
+                height: visible ? 28 : 0
+                radius: 0
+                color: Theme.colors.m3surfaceContainer
+                StyledText {
+                    anchors { left: parent.left; leftMargin: Theme.padding.large; right: facts.left; verticalCenter: parent.verticalCenter }
+                    size: "small"
+                    color: win.note ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant
+                    text: win.note || (win.doc && win.doc.file ? (win.doc.file.startsWith(Paths.home + "/") ? "~" + win.doc.file.slice(Paths.home.length) : win.doc.file) : "")
+                    elide: Text.ElideMiddle
+                }
+                Row {
+                    id: facts
+                    anchors { right: parent.right; rightMargin: Theme.padding.large; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spacing.large
+                    Repeater {
+                        model: {
+                            const d = win.doc, v = win.view;
+                            if (!d || !v) return [];
+                            if (d.hex) return [["hex", "Hex"]];
+                            if (!v.main) return [];
+                            const h = v.main.h, b = d.live.buf;
+                            return [["fileLock", d.writable ? "" : I18n.tr("Chỉ đọc")], ["lock", d.locked && !d.tail ? I18n.tr("Đang khoá") : ""], ["tail", d.tail ? I18n.tr("Đang theo dõi") : ""], ["", win.recording ? I18n.tr("Đang ghi macro") : ""], ["", v.carets.length > 1 ? v.carets.length + " " + I18n.tr("con trỏ") : ""],
+                                ["goto", I18n.tr("Dòng") + " " + (h.l + 1) + ", " + I18n.tr("cột") + " " + (h.c + 1)], ["count", b.lines.length + " " + I18n.tr("dòng")],
+                                ["language", EditLang.js.LANGS[d.lang].name || I18n.tr("Chữ thường")], ["eol", b.mixed ? I18n.tr("Xuống dòng lẫn lộn") : E.eolName(b.eol)], ["encoding", E.encName(d.enc, d.bom)]].filter(x => x[1]);
+                        }
+                        StyledText {
+                            id: fact
+                            required property var modelData
+                            text: modelData[1]
+                            size: "small"
+                            color: factArea.containsMouse && modelData[0] ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
+                            MouseArea { id: factArea; anchors.fill: parent; hoverEnabled: true; cursorShape: fact.modelData[0] ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (fact.modelData[0]) win.run(fact.modelData[0]) }
+                        }
                     }
                 }
             }

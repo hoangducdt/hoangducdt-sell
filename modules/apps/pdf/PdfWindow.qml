@@ -40,6 +40,7 @@ FloatingWindow {
     property int findId: 0
     property int findTotal: -1
     property var printJob: null
+    readonly property bool modal: locked || printer.open
     readonly property bool printing: printJob !== null || sender.running
 
     title: file ? (docTitle ? docTitle + " — " : "") + V.nameOf(file) : I18n.tr("Trình xem PDF")
@@ -237,6 +238,7 @@ FloatingWindow {
         FocusKeeper {}
         Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier, alt = e.modifiers & Qt.AltModifier, k = e.key;
+            if (win.modal) { if (ctrl && (k === Qt.Key_W || k === Qt.Key_Q)) { win.leave(); e.accepted = true; } return; }
             if (k === Qt.Key_Escape) { if (win.closeAll()) return; if (win.finding) win.endFind(); else if (desk.selection) desk.selection = null; else if (win.fullscreen) win.fullscreen = false; }
             else if (ctrl && (k === Qt.Key_W || k === Qt.Key_Q)) win.leave();
             else if (ctrl && k === Qt.Key_O) win.choose();
@@ -269,172 +271,177 @@ FloatingWindow {
             e.accepted = true;
         }
 
-        StyledRect {
-            id: bar
-            visible: win.file !== "" && !win.fullscreen
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: visible ? 52 : 0
-            color: Theme.colors.m3surfaceContainer
-            RowLayout {
-                anchors { fill: parent; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
-                spacing: Theme.spacing.small
-                IconButton { icon: "side_navigation"; toggled: win.side !== ""; tooltip: I18n.tr("Mục lục, ảnh trang"); onClicked: win.flipSide() }
-                IconButton { visible: win.trail.length > 0; icon: "undo"; tooltip: I18n.tr("Về chỗ vừa đọc"); onClicked: win.back() }
-                StyledText { visible: bar.width > 760; Layout.fillWidth: true; text: win.docTitle || V.nameOf(win.file); elide: Text.ElideRight }
-                Item { visible: bar.width <= 760; Layout.fillWidth: true }
-                StyledRect {
-                    visible: desk.pages.length > 0
-                    implicitWidth: numbers.implicitWidth + Theme.padding.normal * 2
-                    implicitHeight: 34
-                    radius: Theme.rounding.small
-                    color: Theme.colors.m3surfaceContainerHighest
-                    Row {
-                        id: numbers
-                        anchors.centerIn: parent
-                        TextInput {
-                            id: number
-                            width: Math.max(28, implicitWidth)
-                            horizontalAlignment: TextInput.AlignRight
-                            color: Theme.colors.m3onSurface
-                            selectionColor: Theme.colors.m3primary
-                            selectedTextColor: Theme.colors.m3onPrimary
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSize.normal }
-                            validator: IntValidator { bottom: 1; top: 999999 }
-                            selectByMouse: true
-                            onActiveFocusChanged: if (activeFocus) Qt.callLater(selectAll)
-                            onAccepted: { win.jump(Number(text) - 1, 0); keys.forceActiveFocus(); }
-                            Keys.onEscapePressed: keys.forceActiveFocus()
-                            Binding { target: number; property: "text"; value: String(desk.current + 1); when: !number.activeFocus }
-                        }
-                        StyledText { text: " / " + desk.pages.length; color: Theme.colors.m3onSurfaceVariant }
-                    }
-                }
-                IconButton { icon: "zoom_out"; tooltip: I18n.tr("Thu nhỏ"); onClicked: win.zoomBy(-1) }
-                StyledText { Layout.preferredWidth: 48; horizontalAlignment: Text.AlignHCenter; text: Math.round(desk.zoom * 100) + "%"; MouseArea { anchors.fill: parent; onClicked: desk.zoomTo(1, desk.width / 2, desk.height / 2) } }
-                IconButton { icon: "zoom_in"; tooltip: I18n.tr("Phóng to"); onClicked: win.zoomBy(1) }
-                IconButton { icon: desk.fit === "width" ? "fit_page" : "fit_width"; tooltip: desk.fit === "width" ? I18n.tr("Vừa cả trang") : I18n.tr("Vừa chiều ngang"); onClicked: desk.setFit(desk.fit === "width" ? "page" : "width") }
-                IconButton { icon: "search"; toggled: win.finding; tooltip: I18n.tr("Tìm trong tài liệu"); onClicked: win.finding ? win.endFind() : win.beginFind() }
-                IconButton { icon: "more_vert"; toggled: win.menuOn; tooltip: I18n.tr("Thêm"); onClicked: { win.pickerOn = false; win.menuOn = !win.menuOn; } }
-            }
-        }
-
-        PdfSide {
-            id: panel
-            visible: win.side !== "" && desk.pages.length > 0 && !win.fullscreen
-            anchors { left: parent.left; top: bar.bottom; bottom: parent.bottom }
-            width: visible ? Math.max(220, Math.min(260, win.width * 0.4)) : 0
-            reader: feed
-            mode: win.side === "outline" ? "outline" : "thumbs"
-            pages: desk.pages
-            outline: win.outline
-            current: desk.current
-            onChosen: m => win.setSide(m)
-            onPicked: (page, y) => win.jump(page, y)
-            onLinked: l => win.follow(l)
-        }
-        PdfDesk {
-            id: desk
-            anchors { left: panel.right; right: parent.right; top: bar.bottom; bottom: parent.bottom }
-            reader: feed
-            dark: win.dark
-            onSeenChanged: reading.restart()
-            onPlaceChanged: keep.restart()
-            onLinked: l => win.follow(l)
-            onPointed: l => win.hint = l ? l.uri ?? I18n.tr("Trang") + " " + (l.page + 1) : ""
-            onTouched: { win.closeAll(); keys.forceActiveFocus(); }
-            onMenuAsked: win.menuOn = true
-        }
-        DropArea {
+        Item {
             anchors.fill: parent
-            onDropped: d => { const p = d.urls.map(u => decodeURIComponent(String(u).replace(/^file:\/\//, ""))).filter(x => x[0] === "/"); if (p.length) { win.show(p[0]); d.accept(Qt.CopyAction); } }
-        }
+            enabled: !win.modal
 
-        Column {
-            anchors.centerIn: parent
-            visible: win.file === ""
-            spacing: Theme.spacing.large
-            MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "picture_as_pdf"; font.pixelSize: 72; color: Theme.colors.m3outline }
-            Chip { anchors.horizontalCenter: parent.horizontalCenter; icon: "folder_open"; text: I18n.tr("Chọn tệp PDF"); onClicked: win.choose() }
-        }
-        Column {
-            anchors.centerIn: parent
-            width: parent.width - Theme.spacing.large * 4
-            visible: win.trouble !== ""
-            spacing: Theme.spacing.normal
-            MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "error"; font.pixelSize: 56; color: Theme.colors.m3error }
-            StyledText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: V.nameOf(win.file); elide: Text.ElideMiddle }
-            StyledText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.trouble; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant }
-            Chip { anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: win.show(win.file) }
-        }
-
-        StyledRect {
-            visible: win.finding
-            anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.normal; rightMargin: Theme.spacing.large }
-            width: Math.min(460, parent.width - Theme.spacing.large * 2)
-            height: 52
-            radius: Theme.rounding.large
-            color: Theme.colors.m3surfaceContainerHigh
-            MouseArea { anchors.fill: parent }
-            RowLayout {
-                anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
-                spacing: 2
-                EditField {
-                    id: query
-                    Layout.fillWidth: true
-                    placeholder: I18n.tr("Tìm trong tài liệu")
-                    onTextChanged: if (win.finding) typing.restart()
-                    field.Keys.onPressed: e => {
-                        e.accepted = true;
-                        const back = e.modifiers & Qt.ShiftModifier;
-                        if (e.key === Qt.Key_Escape) win.endFind();
-                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_F3) win.nextHit(back ? -1 : 1);
-                        else e.accepted = false;
+            StyledRect {
+                id: bar
+                visible: win.file !== "" && !win.fullscreen
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: visible ? 52 : 0
+                color: Theme.colors.m3surfaceContainer
+                RowLayout {
+                    anchors { fill: parent; leftMargin: Theme.padding.normal; rightMargin: Theme.padding.normal }
+                    spacing: Theme.spacing.small
+                    IconButton { icon: "side_navigation"; toggled: win.side !== ""; tooltip: I18n.tr("Mục lục, ảnh trang"); onClicked: win.flipSide() }
+                    IconButton { visible: win.trail.length > 0; icon: "undo"; tooltip: I18n.tr("Về chỗ vừa đọc"); onClicked: win.back() }
+                    StyledText { visible: bar.width > 760; Layout.fillWidth: true; text: win.docTitle || V.nameOf(win.file); elide: Text.ElideRight }
+                    Item { visible: bar.width <= 760; Layout.fillWidth: true }
+                    StyledRect {
+                        visible: desk.pages.length > 0
+                        implicitWidth: numbers.implicitWidth + Theme.padding.normal * 2
+                        implicitHeight: 34
+                        radius: Theme.rounding.small
+                        color: Theme.colors.m3surfaceContainerHighest
+                        Row {
+                            id: numbers
+                            anchors.centerIn: parent
+                            TextInput {
+                                id: number
+                                width: Math.max(28, implicitWidth)
+                                horizontalAlignment: TextInput.AlignRight
+                                color: Theme.colors.m3onSurface
+                                selectionColor: Theme.colors.m3primary
+                                selectedTextColor: Theme.colors.m3onPrimary
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSize.normal }
+                                validator: IntValidator { bottom: 1; top: 999999 }
+                                selectByMouse: true
+                                onActiveFocusChanged: if (activeFocus) Qt.callLater(selectAll)
+                                onAccepted: { win.jump(Number(text) - 1, 0); keys.forceActiveFocus(); }
+                                Keys.onEscapePressed: keys.forceActiveFocus()
+                                Binding { target: number; property: "text"; value: String(desk.current + 1); when: !number.activeFocus }
+                            }
+                            StyledText { text: " / " + desk.pages.length; color: Theme.colors.m3onSurfaceVariant }
+                        }
                     }
+                    IconButton { icon: "zoom_out"; tooltip: I18n.tr("Thu nhỏ"); onClicked: win.zoomBy(-1) }
+                    StyledText { Layout.preferredWidth: 48; horizontalAlignment: Text.AlignHCenter; text: Math.round(desk.zoom * 100) + "%"; MouseArea { anchors.fill: parent; onClicked: desk.zoomTo(1, desk.width / 2, desk.height / 2) } }
+                    IconButton { icon: "zoom_in"; tooltip: I18n.tr("Phóng to"); onClicked: win.zoomBy(1) }
+                    IconButton { icon: desk.fit === "width" ? "fit_page" : "fit_width"; tooltip: desk.fit === "width" ? I18n.tr("Vừa cả trang") : I18n.tr("Vừa chiều ngang"); onClicked: desk.setFit(desk.fit === "width" ? "page" : "width") }
+                    IconButton { icon: "search"; toggled: win.finding; tooltip: I18n.tr("Tìm trong tài liệu"); onClicked: win.finding ? win.endFind() : win.beginFind() }
+                    IconButton { icon: "more_vert"; toggled: win.menuOn; tooltip: I18n.tr("Thêm"); onClicked: { win.pickerOn = false; win.menuOn = !win.menuOn; } }
                 }
-                StyledText { Layout.preferredWidth: Math.max(56, implicitWidth); horizontalAlignment: Text.AlignHCenter; text: !query.text.trim() ? "" : win.findTotal === 0 ? I18n.tr("Không thấy") : (desk.hitAt + 1) + " / " + desk.hitCount + (win.findTotal < 0 ? "…" : win.findTotal >= 5000 ? "+" : ""); color: win.findTotal === 0 ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant }
-                IconButton { icon: "keyboard_arrow_up"; tooltip: I18n.tr("Chỗ trước"); disabled: desk.hitCount === 0; onClicked: win.nextHit(-1) }
-                IconButton { icon: "keyboard_arrow_down"; tooltip: I18n.tr("Chỗ sau"); disabled: desk.hitCount === 0; onClicked: win.nextHit(1) }
-                IconButton { icon: "close"; tooltip: I18n.tr("Đóng"); onClicked: win.endFind() }
             }
-        }
-        StyledRect {
-            visible: win.menuOn
-            anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.small }
-            width: 270
-            height: menu.implicitHeight + Theme.padding.normal * 2
-            radius: Theme.rounding.normal
-            color: Theme.colors.m3surfaceContainerHigh
-            MouseArea { anchors.fill: parent }
-            ColumnLayout {
-                id: menu
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
-                spacing: 0
-                MenuRow { visible: desk.selection !== null; icon: "content_copy"; label: I18n.tr("Chép"); onActivated: { win.menuOn = false; win.copy(); } }
-                MenuRow { icon: "folder_open"; label: I18n.tr("Mở tệp…"); onActivated: win.act("open") }
-                MenuRow { icon: "print"; label: I18n.tr("In…"); dim: desk.pages.length === 0; onActivated: win.act("print") }
-                MenuRow { icon: "rotate_left"; label: I18n.tr("Xoay trái"); onActivated: win.act("left") }
-                MenuRow { icon: "rotate_right"; label: I18n.tr("Xoay phải"); onActivated: win.act("right") }
-                MenuRow { icon: "contrast"; check: win.dark ? 1 : 0; label: I18n.tr("Nền tối, chữ sáng"); onActivated: win.act("dark") }
-                MenuRow { icon: "fullscreen"; label: I18n.tr("Toàn màn hình"); onActivated: win.act("full") }
-                MenuRow { icon: "open_in_new"; label: I18n.tr("Mở bằng ứng dụng khác"); onActivated: win.act("with") }
-                MenuRow { icon: "folder"; label: I18n.tr("Mở thư mục chứa tệp"); onActivated: win.act("folder") }
+
+            PdfSide {
+                id: panel
+                visible: win.side !== "" && desk.pages.length > 0 && !win.fullscreen
+                anchors { left: parent.left; top: bar.bottom; bottom: parent.bottom }
+                width: visible ? Math.max(220, Math.min(260, win.width * 0.4)) : 0
+                reader: feed
+                mode: win.side === "outline" ? "outline" : "thumbs"
+                pages: desk.pages
+                outline: win.outline
+                current: desk.current
+                onChosen: m => win.setSide(m)
+                onPicked: (page, y) => win.jump(page, y)
+                onLinked: l => win.follow(l)
             }
-        }
-        OpenWithList {
-            visible: win.pickerOn && win.mime !== ""
-            self: "dev.hoangducdt.sell.pdf"
-            anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.small }
-            handlers: win.handlers
-            onPicked: id => { win.pickerOn = false; const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này")); if (a) Quickshell.execDetached(a); }
-        }
-        StyledRect {
-            visible: win.note !== "" || win.hint !== ""
-            anchors { horizontalCenter: desk.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spacing.large }
-            width: Math.min(noteText.implicitWidth + Theme.padding.large * 2, desk.width - Theme.spacing.large * 2)
-            height: 36
-            radius: height / 2
-            color: Theme.colors.m3surfaceContainerHigh
-            StyledText { id: noteText; anchors { fill: parent; leftMargin: Theme.padding.large; rightMargin: Theme.padding.large } text: win.note || win.hint; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle }
+            PdfDesk {
+                id: desk
+                anchors { left: panel.right; right: parent.right; top: bar.bottom; bottom: parent.bottom }
+                reader: feed
+                dark: win.dark
+                onSeenChanged: reading.restart()
+                onPlaceChanged: keep.restart()
+                onLinked: l => win.follow(l)
+                onPointed: l => win.hint = l ? l.uri ?? I18n.tr("Trang") + " " + (l.page + 1) : ""
+                onTouched: { win.closeAll(); keys.forceActiveFocus(); }
+                onMenuAsked: win.menuOn = true
+            }
+            DropArea {
+                anchors.fill: parent
+                onDropped: d => { const p = d.urls.map(u => decodeURIComponent(String(u).replace(/^file:\/\//, ""))).filter(x => x[0] === "/"); if (p.length) { win.show(p[0]); d.accept(Qt.CopyAction); } }
+            }
+
+            Column {
+                anchors.centerIn: parent
+                visible: win.file === ""
+                spacing: Theme.spacing.large
+                MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "picture_as_pdf"; font.pixelSize: 72; color: Theme.colors.m3outline }
+                Chip { anchors.horizontalCenter: parent.horizontalCenter; icon: "folder_open"; text: I18n.tr("Chọn tệp PDF"); onClicked: win.choose() }
+            }
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - Theme.spacing.large * 4
+                visible: win.trouble !== ""
+                spacing: Theme.spacing.normal
+                MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "error"; font.pixelSize: 56; color: Theme.colors.m3error }
+                StyledText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: V.nameOf(win.file); elide: Text.ElideMiddle }
+                StyledText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.trouble; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant }
+                Chip { anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: I18n.tr("Thử lại"); onClicked: win.show(win.file) }
+            }
+
+            StyledRect {
+                visible: win.finding
+                anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.normal; rightMargin: Theme.spacing.large }
+                width: Math.min(460, parent.width - Theme.spacing.large * 2)
+                height: 52
+                radius: Theme.rounding.large
+                color: Theme.colors.m3surfaceContainerHigh
+                MouseArea { anchors.fill: parent }
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                    spacing: 2
+                    EditField {
+                        id: query
+                        Layout.fillWidth: true
+                        placeholder: I18n.tr("Tìm trong tài liệu")
+                        onTextChanged: if (win.finding) typing.restart()
+                        field.Keys.onPressed: e => {
+                            e.accepted = true;
+                            const back = e.modifiers & Qt.ShiftModifier;
+                            if (e.key === Qt.Key_Escape) win.endFind();
+                            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_F3) win.nextHit(back ? -1 : 1);
+                            else e.accepted = false;
+                        }
+                    }
+                    StyledText { Layout.preferredWidth: Math.max(56, implicitWidth); horizontalAlignment: Text.AlignHCenter; text: !query.text.trim() ? "" : win.findTotal === 0 ? I18n.tr("Không thấy") : (desk.hitAt + 1) + " / " + desk.hitCount + (win.findTotal < 0 ? "…" : win.findTotal >= 5000 ? "+" : ""); color: win.findTotal === 0 ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant }
+                    IconButton { icon: "keyboard_arrow_up"; tooltip: I18n.tr("Chỗ trước"); disabled: desk.hitCount === 0; onClicked: win.nextHit(-1) }
+                    IconButton { icon: "keyboard_arrow_down"; tooltip: I18n.tr("Chỗ sau"); disabled: desk.hitCount === 0; onClicked: win.nextHit(1) }
+                    IconButton { icon: "close"; tooltip: I18n.tr("Đóng"); onClicked: win.endFind() }
+                }
+            }
+            StyledRect {
+                visible: win.menuOn
+                anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.small }
+                width: 270
+                height: menu.implicitHeight + Theme.padding.normal * 2
+                radius: Theme.rounding.normal
+                color: Theme.colors.m3surfaceContainerHigh
+                MouseArea { anchors.fill: parent }
+                ColumnLayout {
+                    id: menu
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.normal }
+                    spacing: 0
+                    MenuRow { visible: desk.selection !== null; icon: "content_copy"; label: I18n.tr("Chép"); onActivated: { win.menuOn = false; win.copy(); } }
+                    MenuRow { icon: "folder_open"; label: I18n.tr("Mở tệp…"); onActivated: win.act("open") }
+                    MenuRow { icon: "print"; label: I18n.tr("In…"); dim: desk.pages.length === 0; onActivated: win.act("print") }
+                    MenuRow { icon: "rotate_left"; label: I18n.tr("Xoay trái"); onActivated: win.act("left") }
+                    MenuRow { icon: "rotate_right"; label: I18n.tr("Xoay phải"); onActivated: win.act("right") }
+                    MenuRow { icon: "contrast"; check: win.dark ? 1 : 0; label: I18n.tr("Nền tối, chữ sáng"); onActivated: win.act("dark") }
+                    MenuRow { icon: "fullscreen"; label: I18n.tr("Toàn màn hình"); onActivated: win.act("full") }
+                    MenuRow { icon: "open_in_new"; label: I18n.tr("Mở bằng ứng dụng khác"); onActivated: win.act("with") }
+                    MenuRow { icon: "folder"; label: I18n.tr("Mở thư mục chứa tệp"); onActivated: win.act("folder") }
+                }
+            }
+            OpenWithList {
+                visible: win.pickerOn && win.mime !== ""
+                self: "dev.hoangducdt.sell.pdf"
+                anchors { right: parent.right; top: bar.bottom; margins: Theme.spacing.small }
+                handlers: win.handlers
+                onPicked: id => { win.pickerOn = false; const a = V.launchArgv(id, win.file, I18n.tr("Không mở được bằng ứng dụng này")); if (a) Quickshell.execDetached(a); }
+            }
+            StyledRect {
+                visible: win.note !== "" || win.hint !== ""
+                anchors { horizontalCenter: desk.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spacing.large }
+                width: Math.min(noteText.implicitWidth + Theme.padding.large * 2, desk.width - Theme.spacing.large * 2)
+                height: 36
+                radius: height / 2
+                color: Theme.colors.m3surfaceContainerHigh
+                StyledText { id: noteText; anchors { fill: parent; leftMargin: Theme.padding.large; rightMargin: Theme.padding.large } text: win.note || win.hint; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle }
+            }
         }
 
         PdfCard {

@@ -87,12 +87,13 @@ FloatingWindow {
         tplReader.command = O.templatesArgv(real);
         tplReader.running = true;
     }
-    function newFile(): void { renaming = ""; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
+    function newFile(): void { renaming = ""; namingIn = here; naming = "file"; nameDialog.ask(I18n.tr("Tài liệu văn bản mới"), O.freshName(I18n.tr("Tài liệu mới") + ".txt", takenNames), "", takenNames, true); }
     property string wantPick: ""
+    property string namingIn: ""
     property var toShow: FB.showList(Quickshell.env("SELL_SHOW") || "")
     readonly property var takenNames: entries.map(e => e.n)
     function targets(e: var): var { return e && pickState.sel.indexOf(e.p) < 0 ? [e.p] : pickState.sel.slice(); }
-    function newFolder(): void { renaming = ""; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
+    function newFolder(): void { renaming = ""; namingIn = here; naming = "folder"; nameDialog.ask(I18n.tr("Thư mục mới"), O.freshName(I18n.tr("Thư mục mới"), takenNames), "", takenNames, false); }
     function renameOne(e: var): void {
         if (!e) return;
         renaming = e.p;
@@ -348,7 +349,7 @@ FloatingWindow {
         focus: true
         FocusKeeper {
             id: keeper
-            home: () => view.focusView()
+            home: () => { if (!win.modal) view.focusView(); }
             Component.onCompleted: Qt.callLater(() => {
                 const held = keeper.held;
                 if (!win.modal && (!held || held.cursorPosition === undefined)) view.focusView();
@@ -385,6 +386,7 @@ FloatingWindow {
 
         TabStrip {
             id: strip
+            enabled: !win.modal
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.spacing.small; rightMargin: Theme.spacing.small }
             tabSet: win.tabSet
             home: win.home
@@ -397,6 +399,7 @@ FloatingWindow {
 
         StyledRect {
             id: body
+            enabled: !win.modal
             anchors { left: parent.left; right: parent.right; top: strip.bottom; bottom: parent.bottom }
             color: Theme.colors.m3surfaceContainer
 
@@ -616,7 +619,7 @@ FloatingWindow {
     }
     NameDialog {
         id: nameDialog
-        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.here, name); else fileJobs.mkdir(win.here, name); }
+        onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.namingIn, name); else fileJobs.mkdir(win.namingIn, name); }
         onClosed: view.focusView()
     }
     PackDialog {
