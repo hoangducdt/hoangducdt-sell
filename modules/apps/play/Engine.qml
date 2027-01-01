@@ -47,6 +47,24 @@ Item {
     function sync(): void { if (link.connected) { link.write(E.command(["get_property", "time-pos"], 1)); link.flush(); } }
     function seek(ms: real): void { run(["seek", ms / 1000, "absolute+exact"]); place(ms); }
 
+    function halt(): void {
+        place(now());
+        s = Object.assign({}, s, { playing: false });
+        gone = true;
+        link.connected = false;
+    }
+    function revive(): void {
+        if (!gone) return;
+        queue = "";
+        s = E.empty();
+        facts = ({});
+        place(0);
+        ready = false;
+        up = false;
+        gone = false;
+        mpv.running = true;
+    }
+
     function made(): var {
         const c = Theme.colors, hex = x => String(x).slice(-6);
         const col = x => "#" + hex(x);
@@ -71,7 +89,7 @@ Item {
         id: mpv
         stderr: StdioCollector { id: err }
         onStarted: wait.running = true
-        onExited: code => { root.gone = true; link.connected = false; root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
+        onExited: code => { root.halt(); root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
     }
     Process {
         id: wait

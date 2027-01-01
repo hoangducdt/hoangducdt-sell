@@ -72,10 +72,17 @@ FloatingWindow {
     function paths(model: var): var { const out = []; for (let i = 0; i < model.count; i++) out.push(model.get(i, "filePath")); return out; }
     function say(text: string): void { if (video) core.osd(text); else { note = text; noteTimer.restart(); } }
     function stay(): void { staying = visible && wanted !== ""; }
+    function tune(st: var): void {
+        core.put("volume", st.volume * 100);
+        core.put("mute", st.muted);
+        if (st.loop !== "none") core.put(st.loop === "one" ? "loop-file" : "loop-playlist", "inf");
+        if (E.chain(eq)) core.run(["af", "set", E.chain(eq)]);
+    }
     function openAll(paths: var): void {
         const isSub = p => !P.kindOf(p) && P.isSubs(p), subs = paths.filter(isSub), media = paths.filter(p => !isSub(p));
         if (!media.length) { if (subs.length && file) core.run(["sub-add", subs[0]]); return; }
         remember();
+        if (core.gone) { const st = P.loadState(store.text()); opened = false; core.revive(); tune(st); }
         stay();
         trouble = "";
         failed = "";
@@ -110,7 +117,7 @@ FloatingWindow {
         const media = paths.filter(p => p[0] !== "/" || P.kindOf(p) || P.isList(p));
         if (!media.length) return;
         gathered = "";
-        if (s.idle && list.length === 0) { openAll(media); return; }
+        if (core.gone || s.idle && list.length === 0) { openAll(media); return; }
         media.forEach(p => core.run(["loadfile", p, "append"]));
         say(I18n.tr("Đã thêm %1 mục").arg(media.length));
     }
@@ -143,7 +150,7 @@ FloatingWindow {
     }
 
     function remember(): void {
-        if (!restored) return;
+        if (!restored || !core.ready) return;
         store.reload();
         let st = P.loadState(store.text());
         st.volume = volume;
@@ -274,10 +281,7 @@ FloatingWindow {
     Component.onCompleted: {
         const st = P.loadState(store.text());
         eq = st.eq;
-        core.put("volume", st.volume * 100);
-        core.put("mute", st.muted);
-        if (st.loop !== "none") core.put(st.loop === "one" ? "loop-file" : "loop-playlist", "inf");
-        if (E.chain(eq)) core.run(["af", "set", E.chain(eq)]);
+        tune(st);
         restored = true;
         if (given.length === 1 && L.shareArgv(given[0])) { wanted = given[0]; openAddress(given[0]); }
         else if (given.length) openAll(given);
@@ -427,7 +431,8 @@ FloatingWindow {
             if (win.leaving || path[0] !== "/") return "no";
             if (!P.kindOf(path)) return "ok";
             win.gathered = "";
-            core.run(["loadfile", path, "append"]);
+            if (core.gone) win.openAll([path]);
+            else core.run(["loadfile", path, "append"]);
             return "ok";
         }
         function queue(what: string, args: string): string { const o = JSON.parse(args || "{}"); win.queueAsk(what, o.a, o.b); return "ok"; }
