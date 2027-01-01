@@ -43,7 +43,7 @@ number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-
 content() { local c; c=$(head -c 64 -- "$1" 2>/dev/null) || c=""; if [[ "$c" =~ ^[0-9a-f]{64}$ ]]; then echo "$c"; fi; }
 good_version() {
     local f
-    for f in "${FILES[@]}"; do [ -s "$1/$f" ] || { echo "$f"; return 1; }; done
+    for f in "${FILES[@]}"; do [ -f "$1/$f" ] && [ -s "$1/$f" ] || { echo "$f"; return 1; }; done
     only_known "$1/system/pam.d" "${SYS_PAM[@]}" && only_known "$1/system/units" "${SYS_UNITS[@]}"
 }
 only_known() {

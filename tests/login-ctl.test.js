@@ -335,6 +335,10 @@ test("a version with an empty file is neither installed nor gone back to", t => 
     const s = sandbox(t), two = s.stage(2);
     fs.truncateSync(path.join(two, "sell-login"));
     assert.match(s.ctl(["install", two]).stderr, /not a complete version/);
+    fs.rmSync(path.join(two, "sell-login"));
+    fs.mkdirSync(path.join(two, "sell-login"));
+    fs.writeFileSync(path.join(two, "sell-login/x"), "x");
+    assert.match(s.ctl(["install", two]).stderr, /not a complete version/, "a folder in its place");
     s.ok("install", s.stage(1));
     s.good();
     s.ok("install", s.stage(2));
