@@ -298,3 +298,24 @@ func TestReplaceOnlyWhenNewer(t *testing.T) {
 		}
 	}
 }
+
+func TestAFullDiskEndsTheWholeWalkWithManyHands(t *testing.T) {
+	a, b := two(t)
+	src := filepath.Join(a, "d")
+	for i := range 300 {
+		put(t, filepath.Join(src, fmt.Sprintf("s%03d", i), "f"), "x")
+	}
+	var n atomic.Int32
+	asked := 0
+	j := &Job{hands: 8, Check: true, Ask: func(context.Context, Clash) Choice { asked++; return Choice{Do: Skip} }, settle: func(*os.File) error {
+		if n.Add(1) > 5 {
+			return unix.ENOSPC
+		}
+		return nil
+	}}
+	r := j.Copy(t.Context(), []string{src}, b)
+	dirs, _ := os.ReadDir(filepath.Join(b, "d"))
+	if len(r.Failed) != 1 || len(dirs) > 150 || asked != 0 {
+		t.Fatalf("%+v, %d folders, asked %d", r.Failed, len(dirs), asked)
+	}
+}

@@ -393,6 +393,9 @@ func (j *Job) made(top bool, from, to string) {
 }
 
 func (j *Job) copyAny(src, want string, top bool) error {
+	if j.halted.Load() {
+		return errStopped
+	}
 	if err := j.ctx.Err(); err != nil {
 		return err
 	}

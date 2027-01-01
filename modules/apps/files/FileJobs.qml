@@ -22,7 +22,7 @@ Item {
     property bool front: true
     readonly property var current: { const id = Object.keys(jobs).find(k => tracks[k]); return id === undefined ? null : { id: Number(id), job: jobs[id], track: tracks[id] }; }
     readonly property var progress: current ? current.track : null
-    readonly property bool canPause: Object.keys(jobs).some(k => tracks[k] && ["copy", "move"].indexOf(jobs[k].op) >= 0)
+    readonly property bool canPause: Object.keys(jobs).some(k => tracks[k] && O.pausable(jobs[k].op))
     property var clashes: []
     readonly property var clash: clashes.length ? clashes[0] : null
     property var locks: []
@@ -45,6 +45,7 @@ Item {
         next[id] = Object.assign({ op }, info || {});
         jobs = next;
         backend.send(line);
+        if (paused && O.pausable(op)) backend.send(O.pauseLine(id, true));
     }
     function _end(id: int): var {
         const job = jobs[id];
@@ -53,7 +54,7 @@ Item {
         delete next[id];
         jobs = next;
         _track(id, null);
-        if (!Object.keys(next).length) paused = false;
+        if (!Object.keys(next).some(k => O.pausable(next[k].op))) paused = false;
         clashes = O.askDone(clashes, id);
         return job;
     }
@@ -66,6 +67,7 @@ Item {
     function pause(on: bool): void {
         paused = on;
         for (const id in jobs) {
+            if (!O.pausable(jobs[id].op)) continue;
             backend.send(O.pauseLine(Number(id), on));
             if (tracks[id]) _track(Number(id), O.rested(tracks[id]));
         }
@@ -220,7 +222,7 @@ Item {
 
     Connections {
         target: root.backend
-        function onJobProgress(m: var): void { if (root.jobs[m.id] && !root.paused) root._track(m.id, O.track(root.tracks[m.id], m, Date.now())); }
+        function onJobProgress(m: var): void { if (root.jobs[m.id] && !(root.paused && O.pausable(root.jobs[m.id].op))) root._track(m.id, O.track(root.tracks[m.id], m, Date.now())); }
         function onJobClash(m: var): void { if (root.jobs[m.id]) { root.clashes = O.askLater(root.clashes, m); if (root.tracks[m.id]) root._track(m.id, O.rested(root.tracks[m.id])); } }
         function onJobLink(m: var): void {
             const job = root._end(m.id);

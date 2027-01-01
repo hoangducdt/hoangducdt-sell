@@ -499,3 +499,10 @@ test("copyLine asks for a check only when wanted, pauseLine stops and goes on", 
     assert.deepEqual(JSON.parse(O.copyLine(3, "copy", ["/a"], "/b", null, true)), { id: 3, op: "copy", src: ["/a"], dir: "/b", check: true });
     assert.equal(JSON.parse(O.pauseLine(4, true)).op + JSON.parse(O.pauseLine(4, false)).op, "pauseresume");
 });
+
+test("work pasted while paused waits too; only copying and moving can be paused", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const qml = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");
+    assert.match(qml, /backend\.send\(line\);\n\s*if \(paused && O\.pausable\(op\)\) backend\.send\(O\.pauseLine\(id, true\)\);/);
+    assert.deepEqual(["copy", "move", "pack", "mkdir"].map(O.pausable), [true, true, false, false]);
+});
