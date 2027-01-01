@@ -3,6 +3,9 @@
 #define OWN_SESSIONS "own"
 #define KEEP "keep"
 #define MODE "mode"
+#define CARDS "cards"
+#define MODPROBE "./modprobe"
+#define GRAPHICS_SECONDS 1
 #include "../../login/pam/sell-login-pam.c"
 #undef main
 
@@ -34,6 +37,8 @@ int main(int argc, char **argv) {
         printf("%d%d\n", stamp(argv[2], argv[3]), stamp(argv[2], argv[3]));
     } else if (!strcmp(argv[1], "trouble")) {
         printf("%d\n", trouble());
+    } else if (!strcmp(argv[1], "graphics")) {
+        printf("%d\n", prepare_graphics());
     } else if (!strcmp(argv[1], "good")) {
         mark_good();
     } else if (!strcmp(argv[1], "cores")) {

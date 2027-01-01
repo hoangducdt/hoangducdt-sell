@@ -136,3 +136,32 @@ test("passwords stay out of core files and off the console; the session gets its
     assert.equal(run("cores"), "0 0 1");
     assert.equal(run("silent"), "1 0");
 });
+
+test("the NVIDIA device files are made before the sign-in screen, for every card and without hanging", { skip }, () => {
+    const tool = path.join(dir, "modprobe"), calls = path.join(dir, "modprobe-calls");
+    const asked = () => { const t = fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n") : []; fs.rmSync(calls, { force: true }); return t.sort(); };
+    const card = (name, text) => {
+        fs.mkdirSync(path.join(dir, "cards", name), { recursive: true });
+        fs.writeFileSync(path.join(dir, "cards", name, "information"), text);
+    };
+    fs.writeFileSync(tool, '#!/bin/sh\necho "$* LD_PRELOAD=${LD_PRELOAD-}" >> modprobe-calls\n', { mode: 0o755 });
+    assert.equal(run("graphics"), "0");
+    assert.deepEqual(asked(), []);
+    card("0000:08:00.0", "Model: \t\t RTX\nDevice Minor: \t 0\n");
+    card("0000:09:00.0", "Model: \t\t RTX\nDevice Minor: \t 12\n");
+    card("0000:0a:00.0", "Device Minor: \t x; id\n");
+    assert.equal(run("graphics"), "2");
+    assert.deepEqual(asked(), ["-c 0 LD_PRELOAD=", "-c 12 LD_PRELOAD=", "-m LD_PRELOAD="]);
+    fs.writeFileSync(tool, "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
+    const before = Date.now();
+    run("graphics");
+    assert.ok(Date.now() - before < 5000);
+    fs.rmSync(tool);
+    assert.equal(run("graphics"), "2");
+});
+
+test("the sign-in screen and the rescue screen never depend on that step", () => {
+    const unit = fs.readFileSync(path.join(__dirname, "..", "login", "system", "units", "sell-greeter.service"), "utf8");
+    assert.match(unit, /^ExecStartPre=\+-\/usr\/lib\/hoangducdt\/login\/sell-login-pam graphics$/m);
+    assert.match(unit, /^NoNewPrivileges=yes$/m);
+});

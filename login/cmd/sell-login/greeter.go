@@ -102,8 +102,19 @@ func peer(c net.Conn) (uint32, error) {
 	return cred.Uid, nil
 }
 
+func (s *server) listening(g *greeter) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.greeter == g
+}
+
 func (s *server) serve(g *greeter) {
 	s.mu.Lock()
+	if s.stopping > 0 {
+		s.mu.Unlock()
+		g.c.Close()
+		return
+	}
 	old := s.greeter
 	s.greeter = g
 	s.mu.Unlock()
@@ -113,7 +124,7 @@ func (s *server) serve(g *greeter) {
 	s.tellState()
 	in := bufio.NewScanner(g.c)
 	in.Buffer(make([]byte, maxLine), maxLine)
-	for in.Scan() {
+	for in.Scan() && s.listening(g) {
 		var m struct{ Type, User, Session, Reason string }
 		if json.Unmarshal(in.Bytes(), &m) != nil {
 			break

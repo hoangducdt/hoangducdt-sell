@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
@@ -52,6 +53,16 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FI
 #define SAFE "sell-safe"
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
+#endif
+
+#ifndef CARDS
+#define CARDS "/proc/driver/nvidia/gpus"
+#endif
+#ifndef MODPROBE
+#define MODPROBE "/usr/bin/nvidia-modprobe"
+#endif
+#ifndef GRAPHICS_SECONDS
+#define GRAPHICS_SECONDS 4
 #endif
 
 struct session {
@@ -600,6 +611,49 @@ static int from_socket(void) {
     return sign_in("sell-login", user, session);
 }
 
+static void make_device_files(const char *option, const char *minor, time_t until) {
+    time_t left = until - time(NULL);
+    if (left <= 0) return;
+    pid_t child = fork();
+    if (!child) {
+        char *const none[] = { NULL };
+        alarm((unsigned)left);
+        execle(MODPROBE, MODPROBE, option, minor, (char *)NULL, none);
+        _exit(127);
+    }
+    while (child > 0 && waitpid(child, NULL, 0) < 0 && errno == EINTR);
+}
+
+static int card_minor(const char *card, char *out) {
+    char path[LINE], line[LINE];
+    unsigned minor;
+    int found = 0;
+    if (snprintf(path, sizeof path, CARDS "/%s/information", card) >= (int)sizeof path) return 0;
+    FILE *f = fopen(path, "re");
+    if (!f) return 0;
+    while (!found && fgets(line, sizeof line, f)) found = sscanf(line, "Device Minor: %3u", &minor) == 1;
+    fclose(f);
+    if (found) snprintf(out, 16, "%u", minor);
+    return found;
+}
+
+static int prepare_graphics(void) {
+    DIR *cards = opendir(CARDS);
+    if (!cards) return 0;
+    time_t until = time(NULL) + GRAPHICS_SECONDS;
+    struct dirent *card;
+    char minor[16];
+    int found = 0;
+    while ((card = readdir(cards))) {
+        if (card->d_name[0] == '.' || !card_minor(card->d_name, minor)) continue;
+        make_device_files("-c", minor, until);
+        found++;
+    }
+    closedir(cards);
+    if (found) make_device_files("-m", NULL, until);
+    return found;
+}
+
 int main(int argc, char **argv) {
     hide_memory();
     umask(022);
@@ -608,6 +662,7 @@ int main(int argc, char **argv) {
     if (argc == 1) return from_socket();
     if (argc != 2) return 64;
     if (!strcmp(argv[1], "boot")) return at_boot();
+    if (!strcmp(argv[1], "graphics")) { prepare_graphics(); return 0; }
     if (!strcmp(argv[1], "front")) return !to_front(trouble());
     if (!strcmp(argv[1], "front-for-repair")) return !to_front(1);
     if (!strcmp(argv[1], "reset")) return !reset_greeter_vt();

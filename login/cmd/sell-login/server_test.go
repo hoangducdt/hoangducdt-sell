@@ -150,3 +150,84 @@ func TestOnlyAChangeOfTheFrontSessionCounts(t *testing.T) {
 		}
 	}
 }
+
+func stopped(t *testing.T, s *server, step func(*desk.Desk) []desk.Action) {
+	t.Helper()
+	s.act(step)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.greeter != nil {
+		t.Fatal("the stopped screen is still listened to")
+	}
+}
+
+func screen(t *testing.T, s *server) (net.Conn, chan struct{}) {
+	t.Helper()
+	near, far := net.Pipe()
+	done := make(chan struct{})
+	go func() { s.serve(&greeter{c: far}); close(done) }()
+	if _, err := bufio.NewReader(near).ReadBytes('\n'); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { near.Close() })
+	return near, done
+}
+
+func TestAStoppedScreenCountsOnce(t *testing.T) {
+	s := testServer(t)
+	s.desk.Need()
+	c, done := screen(t, s)
+	stopped(t, s, func(d *desk.Desk) []desk.Action { return d.TimedOut(d.Wait) })
+	c.Close()
+	<-done
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.desk.Fails != 1 || s.desk.Mode() != desk.Full {
+		t.Fatal(s.desk.Fails, s.desk.Mode(), s.desk.Reason)
+	}
+}
+
+func TestAStoppedScreenCannotSayTheNewOneIsDrawn(t *testing.T) {
+	s := testServer(t)
+	s.desk.Need()
+	c, done := screen(t, s)
+	stopped(t, s, func(d *desk.Desk) []desk.Action { return d.TimedOut(d.Wait) })
+	_, _ = c.Write([]byte("{\"type\":\"drawn\"}\n"))
+	<-done
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.desk.Phase != desk.Starting {
+		t.Fatal(s.desk.Phase)
+	}
+}
+
+func TestAScreenBeingStoppedCannotComeBack(t *testing.T) {
+	s := testServer(t)
+	s.desk.Need()
+	stopped(t, s, func(d *desk.Desk) []desk.Action { return d.TimedOut(d.Wait) })
+	near, far := net.Pipe()
+	defer near.Close()
+	done := make(chan struct{})
+	go func() { s.serve(&greeter{c: far}); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("taken while the old screen is stopping")
+	}
+	s.released()
+	screen(t, s)
+}
+
+func TestLeavingTheRescueScreenIsNotAFailure(t *testing.T) {
+	s := testServer(t)
+	s.desk.Phase = desk.Rescue
+	c, done := screen(t, s)
+	stopped(t, s, (*desk.Desk).Retry)
+	c.Close()
+	<-done
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.desk.Fails != 0 || s.desk.Phase != desk.Starting {
+		t.Fatal(s.desk.Fails, s.desk.Phase)
+	}
+}
