@@ -68,6 +68,7 @@ Item {
         if (!clicking && keyMoving && currentIndex >= 0) picking(currentIndex, "one");
     }
     function follow(): void { currentIndex = FB.follow(entries, curPath, pickState.sel); }
+    function stand(path: string): void { curPath = path; Qt.callLater(follow); }
     onEntriesChanged: { Qt.callLater(follow); thumbTimer.restart(); }
     function moveKey(view: var, e: var): bool {
         if (!pickState.sel.length && FB.isMoveKey(e.key) && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && view.count > 0) {

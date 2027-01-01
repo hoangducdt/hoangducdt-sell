@@ -904,3 +904,11 @@ test("a folder shown again keeps its cloud marks until the new ones arrive", () 
     assert.equal(B.withMarks(now, [{ p: "/a", c: "online" }, { p: "/b", c: "pinned", k: true }]), now, "nothing changed: the same list, so the view is not rebuilt");
     assert.deepEqual(B.withMarks(now, [{ p: "/a", c: "available" }]).map(e => [e.c, !!e.k]), [["available", false], [undefined, false], [undefined, false]]);
 });
+
+test("a new or just arrived item takes the keyboard cursor together with the selection", () => {
+    const read = f => require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/files", f), "utf8");
+    assert.match(read("EntryView.qml"), /function stand\(path: string\): void \{ curPath = path; Qt\.callLater\(follow\); \}/);
+    const w = read("FilesWindow.qml");
+    assert.match(w, /win\.pickState = \{ sel: \[win\.wantPick\], anchor: -1 \}; view\.stand\(win\.wantPick\);/);
+    assert.match(w, /if \(there\.length\) \{ win\.pickState = \{ sel: there, anchor: -1 \}; view\.stand\(there\[0\]\); \}/);
+});

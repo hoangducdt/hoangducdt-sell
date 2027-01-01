@@ -296,11 +296,11 @@ FloatingWindow {
             if (partial) win.say(I18n.tr("Không đọc hết được thư mục này: danh sách có thể thiếu mục"));
             if (win.wantPick) {
                 const i = list.findIndex(x => x.p === win.wantPick);
-                if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; win.wantPick = ""; }
+                if (i >= 0) { win.pickState = { sel: [win.wantPick], anchor: -1 }; view.stand(win.wantPick); win.wantPick = ""; }
             }
             if (win.toShow.length) {
                 const there = win.toShow.filter(p => list.some(x => x.p === p));
-                if (there.length) win.pickState = { sel: there, anchor: -1 };
+                if (there.length) { win.pickState = { sel: there, anchor: -1 }; view.stand(there[0]); }
                 if (!partial || there.length) win.toShow = [];
             }
             if (win.pickFolders && win.freshDir) Qt.callLater(() => win.pickState = FB.NO_PICK);
