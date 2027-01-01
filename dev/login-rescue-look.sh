@@ -22,8 +22,9 @@ was=$(systemctl is-active sell-login.service)
 version() { /usr/lib/hoangducdt/login-ctl status | grep -E '^(version|previous|broken)=' | paste -sd' ' -; }
 back() {
     trap - EXIT TERM INT
-    chvt "$vt"
+    timeout 5 chvt "$vt"
     systemctl stop sell-login-rescue.service
+    [ "$(cat /sys/class/tty/tty0/active)" = "tty$vt" ] || timeout 5 chvt "$vt"
     rm -f -- "$drop"
     rmdir --ignore-fail-on-non-empty -- "$folder" 2>/dev/null
     systemctl daemon-reload
