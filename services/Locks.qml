@@ -14,6 +14,7 @@ Singleton {
     property bool scroll: false
     property int barUsers: 0
     property bool ready: false
+    property var track: ({})
     signal toggled(string key, bool on)
 
     readonly property bool wanted: Config.get("osd.locks", true) || ShellState.locked || barUsers > 0
@@ -50,7 +51,7 @@ Singleton {
     }
     Timer {
         id: poll
-        interval: L.pollInterval(inputIdle.isIdle)
+        interval: L.pollInterval(inputIdle.isIdle, L.unsettled(root.track))
         repeat: true
         running: root.wanted && root.paths.length > 0 && !Idle.screensOff
         triggeredOnStart: true
@@ -64,7 +65,9 @@ Singleton {
                 if (!t && !finder.running) finder.running = true;
                 vals.push({ key: f.modelData.key, text: t });
             }
-            const s = L.state(vals);
+            root.track = L.settle(root.track, L.state(vals, root.track.seen), Date.now());
+            const s = root.track.shown;
+            if (!s) return;
             if (root.ready && s.caps !== root.caps) root.toggled("caps", s.caps);
             if (root.ready && s.num !== root.num) root.toggled("num", s.num);
             root.caps = s.caps;
@@ -73,5 +76,5 @@ Singleton {
             root.ready = true;
         }
     }
-    onWantedChanged: if (!wanted) ready = false
+    onWantedChanged: if (!wanted) { ready = false; track = {}; }
 }
