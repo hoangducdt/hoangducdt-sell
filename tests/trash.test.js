@@ -15,7 +15,8 @@ function tree() {
     };
     return { root, trash, put };
 }
-const sh = (argv) => spawnSync(argv[0], argv.slice(1), { encoding: "utf8" });
+const unprivileged = process.getuid() === 0 ? ["setpriv", "--bounding-set=-all", "--inh-caps=-all", "--"] : [];
+const sh = (argv) => { const a = unprivileged.concat(argv); return spawnSync(a[0], a.slice(1), { encoding: "utf8" }); };
 const list = roots => T.parse(sh(["sh", "-c", T.LIST_SH, "sh", ...T.listArgs(roots)]).stdout);
 const fold = x => x.toLowerCase();
 

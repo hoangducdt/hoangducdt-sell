@@ -74,7 +74,7 @@ test("the meter stops even when the signal lands while it holds its own lock, an
         const r = spawnSync("python3", ["-I", "-c", drive, path.join(__dirname, "../scripts/audio-meter.py"), "s:mic"], { env: { ...process.env, PATH: d + ":" + process.env.PATH, METER_PID: pid }, timeout: 5000, killSignal: "SIGKILL", encoding: "utf8" });
         const rec = Number(fs.readFileSync(pid, "utf8"));
         let alive = true;
-        for (let i = 0; i < 20 && alive; i++) { try { process.kill(rec, 0); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); } catch { alive = false; } }
+        for (let i = 0; i < 20 && alive; i++) { try { if (/^State:\s+Z/m.test(fs.readFileSync(`/proc/${rec}/status`, "utf8"))) alive = false; else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); } catch { alive = false; } }
         if (alive) process.kill(rec, "SIGKILL");
         assert.equal(r.status, 0, r.stderr || String(r.signal));
         assert.equal(alive, false, "the recorder was left running");
