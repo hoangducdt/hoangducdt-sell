@@ -12,8 +12,9 @@ Sell's login manager on this computer (login/, docs/6.172-greeter.md).
   login-ctl.sh autologin <session>    (root) the person who asked (PKEXEC_UID) is signed in at start; "" turns it off
   login-ctl.sh previous               (root) back to the previous version
   login-ctl.sh failed                 (root, from sell-login-rescue.service) counts; two in a row bring the previous version back
-  login-ctl.sh tidy [now]             (root) the SDDM theme and settings earlier versions of the shell wrote, once a session
-      has lasted after a sign-in here; now: without waiting for that (uninstalling the shell)
+  login-ctl.sh tidy [now]             (root, from sell-login-tidy.service) once a session has lasted after a sign-in here:
+      the SDDM this screen replaced leaves the computer (packages, settings, account), unless another package needs it;
+      now: only the theme and settings earlier versions of the shell wrote, without waiting (uninstalling the shell)
   login-ctl.sh remove                 (root) everything, once it is off and not running
   login-ctl.sh status                 what is installed, as key=value
 SELL_LOGIN_ROOT, SELL_LOGIN_MAX_BYTES: tests only (pkexec and systemd drop them).
@@ -25,12 +26,13 @@ LIB=$R/usr/lib/hoangducdt
 LOOK=$R/var/lib/sell-login-look
 KEEP=$R/var/lib/sell-login-ctl
 CONF=$R/etc/sell-login.conf
+GONE=$R/var/lib/sell-login-gone
 SDDM_AUTO=$R/etc/sddm.conf.d/zz-hoangducdt-autologin.conf
 UNITS=(sell-login.service sell-login-pam.socket sell-login-autologin.service)
 FILES=(sell-login sell-login-pam sell-login-rescue sell-greeter sell-safe safe.kdl greeter/app-greeter.qml greeter/greeter.kdl sessions/sell-safe.desktop
     VERSION OLDEST system/sysusers.conf system/polkit/50-sell-login.rules system/pam.d/sell-login system/units/sell-login.service)
 SYS_PAM=(sell-login sell-login-autologin sell-login-greeter)
-SYS_UNITS=(sell-greeter.service sell-login-autologin.service sell-login-pam@.service sell-login-pam.socket sell-login-rescue.service sell-login.service)
+SYS_UNITS=(sell-greeter.service sell-login-autologin.service sell-login-pam@.service sell-login-pam.socket sell-login-rescue.service sell-login.service sell-login-tidy.path sell-login-tidy.service)
 MAX_KIB=524288
 MAX_BYTES=${SELL_LOGIN_MAX_BYTES:-$((MAX_KIB * 1024))}
 die() { echo "login-ctl: $*" >&2; exit 1; }
@@ -87,6 +89,32 @@ tidy_sddm() {
     done
     if [ -e "$R/etc/sddm.conf.d/hoangducdt.conf" ]; then return 0; fi
     rm -rf -- "$R/usr/share/sddm/themes/hoangducdt"
+}
+
+pac() { [ -x "$R/usr/bin/pacman" ] && "$R/usr/bin/pacman" "$@"; }
+mark_sddm() {
+    [ ! -e "$KEEP/sddm" ] && [ ! -e "$GONE" ] || return 0
+    [ "$(cat -- "$KEEP/replaced" 2>/dev/null || true)" = sddm.service ] || written_by_sell "$R/etc/sddm.conf.d/hoangducdt.conf" || return 0
+    if grep -qs 'weston --shell=kiosk' "$R"/etc/sddm.conf.d/*hoangducdt-wayland.conf; then printf 'sddm\nweston\n'; else echo sddm; fi > "$KEEP/sddm"
+}
+remove_sddm() {
+    local p why d
+    [ -e "$KEEP/sddm" ] && [ ! -d "$LIB/login-broken" ] || return 0
+    if [ -z "$R" ] && systemctl -q is-active sddm.service; then return 0; fi
+    while IFS= read -r p; do
+        pac -Qq -- "$p" >/dev/null 2>&1 || continue
+        grep -qsxF -- "$p" "$GONE" || echo "$p" >> "$GONE"
+        if why=$(LC_ALL=C pac -Rn --noconfirm -- "$p" 2>&1 >/dev/null </dev/null); then :
+        else sed -i "/^$p\$/d" "$GONE"; echo "login-ctl: $p was not removed: ${why##*$'\n'}" >&2; fi
+    done < "$KEEP/sddm"
+    if pac -Qq -- sddm >/dev/null 2>&1; then return 0; fi
+    rm -f -- "$R"/etc/sddm.conf.d/{zz,20}-hoangducdt-wayland.conf "$R/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf"
+    rm -rf -- "$R/usr/share/sddm/themes/hoangducdt" "$R/var/lib/sddm"
+    for d in etc/sddm.conf.d etc/systemd/system/sddm.service.d usr/share/sddm/themes usr/share/sddm; do rmdir -- "$R/$d" 2>/dev/null || true; done
+    if [ -z "$R" ] && getent passwd sddm >/dev/null; then userdel -- sddm || true; fi
+    sys daemon-reload || true
+    touch -- "$GONE"
+    rm -f -- "$KEEP/sddm"
 }
 
 # shellcheck disable=SC2016
@@ -319,7 +347,8 @@ on)
         die "could not turn it on; the sign-in screen from before stays"
     }
     if [ "$old" != sell-login.service ]; then
-        rm -f -- "$KEEP/replaced" "$KEEP/target"
+        rm -f -- "$KEEP/replaced" "$KEEP/target" "$KEEP/sddm"
+        if pac -Qq -- sddm >/dev/null 2>&1; then rm -f -- "$GONE"; fi
         if is_manager "$old"; then echo "$old" > "$KEEP/replaced" || undo; fi
         if [ "$target" != graphical.target ]; then echo "$target" > "$KEEP/target" || undo; fi
         carry_autologin || undo
@@ -347,7 +376,7 @@ off)
     fi
     old=$(cat -- "$KEEP/target" 2>/dev/null || true)
     if ! is_manager "$now" && [[ "$old" =~ ^[A-Za-z0-9@._-]+\.target$ ]]; then sys set-default "$old"; fi
-    rm -f -- "$KEEP/replaced" "$KEEP/target"
+    rm -f -- "$KEEP/replaced" "$KEEP/target" "$KEEP/sddm"
     ;;
 autologin)
     session=${2-}
@@ -373,7 +402,9 @@ tidy)
         tidy_sddm
         [ -d "$LIB/login" ] || rm -rf -- "$KEEP"
     elif is_on && [ -e "$KEEP/good" ] && { [ -n "$R" ] || systemctl -q is-active sell-login.service; }; then
+        mark_sddm
         tidy_sddm
+        remove_sddm
     fi
     ;;
 failed)

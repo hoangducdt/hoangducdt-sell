@@ -22,6 +22,11 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3onSurfaceVariant
         text: I18n.tr("Giống màn khoá, chuyển người dùng không cần đăng xuất, có màn cứu hộ khi hỏng. Biên dịch trên máy (cần go, gcc, jq).") + "\n" + I18n.tr("Màn khoá dùng chung bố cục này (áp dụng ngay); màn đăng nhập đổi khi bấm Áp dụng (cần xác thực).")
     }
+    StyledText {
+        visible: !LoginManager.status.on || !LoginManager.status.running
+        Layout.fillWidth: true; wrapMode: Text.Wrap; size: "small"; color: Theme.colors.m3tertiary
+        text: I18n.tr("Thay SDDM: sau lần đăng nhập đầu tiên bằng màn này, gói SDDM được gỡ khỏi máy. Tắt màn này sau đó thì máy đăng nhập bằng chữ.")
+    }
     SettingRow {
         icon: "login"; title: LoginManager.stateText
         description: LoginManager.message

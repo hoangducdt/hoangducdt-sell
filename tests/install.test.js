@@ -752,6 +752,7 @@ test("login-setup.sh: the first look has NumLock when niri or the SDDM screen fr
     const keys = prepare => {
         const m = loginMachine(t), home = path.join(m.d, "cfg");
         fs.mkdirSync(path.join(home, "niri"), { recursive: true });
+        fs.writeFileSync(path.join(home, "niri/config.kdl"), "");
         prepare(m, home);
         fs.writeFileSync(path.join(m.d, "bin/sudo"), fs.readFileSync(path.join(m.d, "bin/sudo"), "utf8").replace('exec "$@"', `[ "$2" != look ] || cp "$3/input.txt" '${m.d}/keys'\nexec "$@"`), { mode: 0o755 });
         const r = m.runWith({ XDG_CONFIG_HOME: home }, "--groups", "login");

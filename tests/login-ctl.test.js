@@ -442,13 +442,92 @@ test("tidy: what Sell wrote for SDDM goes only after a session has lasted here, 
     s.good();
     s.ok("tidy");
     assert.ok(!fs.existsSync(theme) && !fs.existsSync(conf));
-    assert.deepEqual(fs.readdirSync(at("etc/sddm.conf.d")), ["zz-hoangducdt-wayland.conf"]);
+    assert.ok(!fs.existsSync(at("etc/sddm.conf.d")));
     assert.ok(fs.existsSync(at("etc/xdg/weston/weston.ini")) && fs.existsSync(at("usr/share/sddm/themes/mine")));
     const own = sandbox(t);
     oldMachine(own, "niri.desktop");
     fs.writeFileSync(path.join(own.R, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
     own.ok("tidy", "now");
     assert.ok(fs.existsSync(path.join(own.R, "usr/share/sddm/themes/hoangducdt")), "a configuration somebody else wrote still points to the theme");
+});
+
+const withSddm = (t, packages, needed = "") => {
+    const s = sandbox(t), at = f => path.join(s.R, f), front = at("etc/systemd/system/display-manager.service");
+    const put = (f, text, mode = 0o644) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), text, { mode }); };
+    put("usr/lib/systemd/system/sddm.service", "");
+    put("var/lib/sddm/state.conf", "");
+    for (const p of packages) put("packages/" + p, "");
+    put("usr/bin/pacman", `#!/bin/bash
+echo "pacman $*" >> '${s.R}/calls'
+p=\${!#}
+[ -e '${s.R}/packages/'"$p" ] || exit 1
+[ "$1" = -Rn ] || exit 0
+[ "$p" != '${needed}' ] || { echo "error: failed to prepare transaction" >&2; echo ":: removing $p breaks dependency '$p' required by other" >&2; exit 1; }
+rm '${s.R}/packages/'"$p"
+[ "$p" != sddm ] || rm '${s.R}/usr/lib/systemd/system/sddm.service'
+`, 0o755);
+    const choose = name => { fs.mkdirSync(path.dirname(front), { recursive: true }); fs.rmSync(front, { force: true }); fs.symlinkSync("/etc/systemd/system/" + name, front); };
+    return { ...s, at, put, choose, has: p => fs.existsSync(at("packages/" + p)) };
+};
+
+test("tidy: once somebody has signed in here, the SDDM this screen replaced leaves the computer, and only once", t => {
+    const s = withSddm(t, ["sddm", "weston"]);
+    oldMachine(s, "niri.desktop");
+    s.put("etc/sddm.conf.d/zz-hoangducdt-wayland.conf", "[General]\nDisplayServer=wayland\n[Wayland]\nCompositorCommand=/usr/bin/weston --shell=kiosk\n");
+    s.put("etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf", "");
+    s.choose("sddm.service");
+    s.ok("install", s.stage(1));
+    s.ok("on");
+    s.choose("sell-login.service");
+    s.ok("tidy");
+    assert.ok(s.has("sddm") && s.has("weston"), "nobody has signed in yet: SDDM is the way back");
+    s.good();
+    s.ok("tidy");
+    assert.ok(!s.has("sddm") && !s.has("weston"));
+    for (const f of ["etc/sddm.conf.d", "etc/systemd/system/sddm.service.d", "var/lib/sddm", "usr/share/sddm/themes/hoangducdt"]) assert.ok(!fs.existsSync(s.at(f)), f);
+    assert.ok(fs.existsSync(s.at("usr/share/sddm/themes/mine")));
+    assert.deepEqual(fs.readFileSync(s.at("var/lib/sell-login-gone"), "utf8").trim().split("\n"), ["sddm", "weston"]);
+    s.put("packages/sddm", "");
+    s.ok("tidy");
+    assert.ok(s.has("sddm"), "installed again by somebody: theirs");
+    fs.rmSync(s.at("packages/sddm"));
+    s.choose("sell-login.service");
+    const off = s.ctl(["off"]);
+    assert.match(off.stderr, /text sign-in/);
+    assert.match(s.calls(), /^enable getty@tty1\.service$/m);
+    fs.rmSync(s.at("etc/systemd/system/display-manager.service"));
+    s.ok("remove");
+    assert.match(fs.readFileSync(s.at("var/lib/sell-login-gone"), "utf8"), /^sddm$/m, "what to bring back is still known");
+});
+
+test("tidy: packages are left alone when something needs them, when they were not for SDDM, or when another manager was replaced", t => {
+    const moved = (s, from) => { s.choose(from); s.ok("install", s.stage(1)); s.ok("on"); s.choose("sell-login.service"); s.good(); return s.ctl(["tidy"]); };
+    const needed = withSddm(t, ["sddm"], "sddm");
+    let r = moved(needed, "sddm.service");
+    assert.equal(r.status, 0);
+    assert.match(r.stderr, /^login-ctl: sddm was not removed: .*required by other$/m);
+    assert.ok(needed.has("sddm") && fs.existsSync(needed.at("var/lib/sddm")));
+    const weston = withSddm(t, ["sddm", "weston"]);
+    r = moved(weston, "sddm.service");
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(!weston.has("sddm") && weston.has("weston"));
+    const back = withSddm(t, ["sddm"]);
+    fs.mkdirSync(path.join(back.lib, "login-broken"), { recursive: true });
+    back.choose("sddm.service"); back.ok("install", back.stage(1)); back.ok("on"); back.choose("sell-login.service"); back.good();
+    fs.mkdirSync(path.join(back.lib, "login-broken"), { recursive: true });
+    back.ok("tidy");
+    assert.ok(back.has("sddm"), "a version that failed is on this computer");
+    const gdm = withSddm(t, ["sddm", "gdm"]);
+    gdm.put("usr/lib/systemd/system/gdm.service", "");
+    moved(gdm, "gdm.service");
+    assert.ok(gdm.has("sddm") && gdm.has("gdm"));
+});
+
+test("SDDM leaves right after the first good sign-in: the service watches for it", () => {
+    const unit = f => fs.readFileSync(path.join(repo, "login/system/units", f), "utf8");
+    assert.match(unit("sell-login.service"), /^Wants=sell-login-tidy\.path$/m);
+    assert.match(unit("sell-login-tidy.path"), /^PathChanged=\/var\/lib\/sell-login-ctl\/good$/m);
+    assert.match(unit("sell-login-tidy.service"), /^ExecStart=\/usr\/lib\/hoangducdt\/login-ctl tidy$/m);
 });
 
 const look = (s, files) => {

@@ -1,0 +1,5 @@
+[Unit]
+Description=A good sign-in through Sell: what SDDM left can go
+
+[Path]
+PathChanged=/var/lib/sell-login-ctl/good
