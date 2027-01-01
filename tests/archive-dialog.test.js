@@ -22,7 +22,7 @@ function dialog() {
         A: require("../lib/filearchive.js")
     };
     new Function("root", "with (root) {\n" + body + "\n}")(root);
-    return { root, sent: () => sent.map(l => JSON.parse(l)), log, fail: code => root.hear({ ev: "archiveError", op: "", id: root.waiting, code }), ok: m => root.hear(Object.assign({ id: root.waiting }, m)) };
+    return { root, sent: () => sent.map(l => JSON.parse(l)), log, fail: code => root.hear({ ev: "archiveError", op: JSON.parse(sent.at(-1)).op, id: root.waiting, code }), ok: m => root.hear(Object.assign({ id: root.waiting }, m)) };
 }
 
 test("a refused extraction runs again by itself with the password just typed, and only a right one closes the field", () => {
@@ -77,4 +77,32 @@ test("hidden names list again, a refused drag only lists again, and closing forg
     d.root.close();
     assert.equal(d.root.refused, null);
     assert.match(src, /function openArchive\([\s\S]{0,900}refused = null;[\s\S]{0,500}reload\(\);/);
+});
+
+test("a right password followed by a name clash is settled: cancelling the clash leaves no password field and nothing to run again", () => {
+    const d = dialog();
+    d.ok({ ev: "archiveList", entries: [{ path: "a.txt" }] });
+    for (const code of ["exists", "space", "cancelled"]) {
+        d.root.extractTo(["a.txt"], "/x", "");
+        d.fail("password");
+        d.root.pwField.text = "mk";
+        d.root.unlock();
+        d.fail(code);
+        assert.equal(d.root.needSecret, false, code);
+        assert.equal(d.root.refused, null, code);
+        assert.equal(d.root.conflictOp, code === "exists" ? "archiveExtractSelected" : "");
+        d.root.conflictOp = "";
+    }
+});
+
+test("an archive with hidden names keeps asking while its list has not been read", () => {
+    const d = dialog();
+    d.root.reload();
+    d.fail("password");
+    d.root.pwField.text = "mk";
+    d.root.unlock();
+    d.fail("cancelled");
+    assert.equal(d.root.needSecret, true);
+    d.root.unlock();
+    assert.equal(d.sent().at(-1).op, "archiveList");
 });

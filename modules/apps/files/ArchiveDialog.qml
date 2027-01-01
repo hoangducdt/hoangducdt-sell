@@ -203,6 +203,7 @@ Item {
             setDown();
             if (m.op === "archiveList" && m.code === "format") { close(); folderAsked(archivePath); return; }
             if (m.code === "password") { refused = m.id === liftId ? null : lastAsked; needSecret = true; }
+            else if (entries.length) { needSecret = false; refused = null; }
             if (m.code === "exists" && m.op !== "archiveRename") conflictOp = m.op;
             else say(troubles[m.code] || I18n.tr("Gói nén lỗi hoặc không đọc được"), true);
         }
