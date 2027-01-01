@@ -477,7 +477,7 @@ FloatingWindow {
                         visible: fileJobs.busy && !jobPane.visible
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, 260)
-                        text: !fileJobs.progress ? I18n.tr("Đang làm…") : fileJobs.paused ? I18n.tr("Đang tạm dừng") : jobPane.brief || fileJobs.progress.name
+                        text: fileJobs.paused ? I18n.tr("Đang tạm dừng") : !fileJobs.progress ? I18n.tr("Đang làm…") : jobPane.brief || fileJobs.progress.name
                         size: "small"
                         elide: Text.ElideMiddle
                         marquee: false
@@ -491,6 +491,7 @@ FloatingWindow {
                         Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
                     }
                     IconButton { visible: fileJobs.progress !== null; icon: win.jobCard ? "expand_more" : "expand_less"; iconSize: 16; tooltip: win.jobCard ? I18n.tr("Ẩn chi tiết") : I18n.tr("Hiện chi tiết"); onClicked: win.jobCard = !win.jobCard }
+                    IconButton { visible: fileJobs.paused && !jobPane.visible; icon: "play_arrow"; iconSize: 16; tooltip: I18n.tr("Tiếp tục"); onClicked: fileJobs.pause(false) }
                     IconButton { visible: fileJobs.busy && !jobPane.visible; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
                     Row {
                         visible: win.cloudSync !== null && !fileJobs.busy

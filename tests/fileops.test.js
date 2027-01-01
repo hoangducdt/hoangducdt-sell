@@ -500,6 +500,12 @@ test("copyLine asks for a check only when wanted, pauseLine stops and goes on", 
     assert.equal(JSON.parse(O.pauseLine(4, true)).op + JSON.parse(O.pauseLine(4, false)).op, "pauseresume");
 });
 
+test("paused work can always be resumed, also before its first progress or with the card hidden", () => {
+    const fs = require("node:fs"), path = require("node:path"), at = f => fs.readFileSync(path.join(__dirname, "../modules/apps/files", f), "utf8");
+    assert.match(at("FileJobs.qml"), /readonly property bool canPause: paused \|\| Object\.keys\(jobs\)/);
+    assert.match(at("FilesWindow.qml"), /IconButton \{ visible: fileJobs\.paused && !jobPane\.visible; icon: "play_arrow"; iconSize: 16; tooltip: I18n\.tr\("Tiếp tục"\); onClicked: fileJobs\.pause\(false\) \}/);
+    assert.match(at("FilesWindow.qml"), /text: fileJobs\.paused \? I18n\.tr\("Đang tạm dừng"\) : !fileJobs\.progress/);
+});
 test("work pasted while paused waits too; only copying and moving can be paused", () => {
     const fs = require("node:fs"), path = require("node:path");
     const qml = fs.readFileSync(path.join(__dirname, "../modules/apps/files/FileJobs.qml"), "utf8");

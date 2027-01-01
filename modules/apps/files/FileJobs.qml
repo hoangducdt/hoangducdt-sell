@@ -22,7 +22,7 @@ Item {
     property bool front: true
     readonly property var current: { const id = Object.keys(jobs).find(k => tracks[k]); return id === undefined ? null : { id: Number(id), job: jobs[id], track: tracks[id] }; }
     readonly property var progress: current ? current.track : null
-    readonly property bool canPause: Object.keys(jobs).some(k => tracks[k] && O.pausable(jobs[k].op))
+    readonly property bool canPause: paused || Object.keys(jobs).some(k => tracks[k] && O.pausable(jobs[k].op))
     property var clashes: []
     readonly property var clash: clashes.length ? clashes[0] : null
     property var locks: []
