@@ -40,7 +40,7 @@ FloatingWindow {
     property int findId: 0
     property int findTotal: -1
     property var printJob: null
-    readonly property bool modal: locked || printer.open
+    readonly property bool modal: locked || printCard.open
     readonly property bool printing: printJob !== null || sender.running
 
     title: file ? (docTitle ? docTitle + " — " : "") + V.nameOf(file) : I18n.tr("Trình xem PDF")
@@ -54,6 +54,7 @@ FloatingWindow {
     function show(path: string): void {
         if (!path) return;
         remember();
+        dropPrint();
         ready = false;
         again = false;
         file = path;
@@ -162,12 +163,19 @@ FloatingWindow {
     function openWith(): void { menuOn = false; pickerOn = !pickerOn; if (pickerOn) { probe.command = V.infoArgv(file); probe.rerun(); } }
     function printOut(): void {
         if (printing) { say(I18n.tr("Đang gửi bản in trước, chờ một chút")); return; }
-        if (desk.pages.length) { closeAll(); printer.begin(); }
+        if (desk.pages.length) { closeAll(); printCard.begin(file); }
+    }
+    function dropPrint(): void {
+        if (!printCard.open && !printJob) return;
+        printCard.open = false;
+        printJob = null;
+        keys.forceActiveFocus();
+        say(I18n.tr("Tài liệu đã đổi, chưa in gì"));
     }
     function sendPrint(path: string): void {
         const j = printJob;
         printJob = null;
-        sender.command = P.printArgv(path, j.printer, j.range, j.copies, V.nameOf(file));
+        sender.command = P.printArgv(path, j.printer, j.range, j.copies, V.nameOf(j.file));
         sender.running = true;
     }
     function act(id: string): void {
@@ -194,7 +202,7 @@ FloatingWindow {
     Timer { id: lastly; interval: 1500; onTriggered: Qt.quit() }
     FileView { id: store; path: Paths.stateDir + "/pdf.json"; blockAllReads: true; blockWrites: true; atomicWrites: true; printErrors: false }
     FileView { path: win.file; preload: false; watchChanges: win.file !== ""; printErrors: false; onFileChanged: changed.restart() }
-    Timer { id: changed; interval: 900; onTriggered: { win.remember(); feed.start(win.file); } }
+    Timer { id: changed; interval: 900; onTriggered: { win.remember(); win.dropPrint(); feed.start(win.file); } }
     Timer { id: keep; interval: 800; onTriggered: win.remember() }
     Timer { id: noteTimer; interval: 2500; onTriggered: win.note = "" }
     Timer { id: reading; interval: 60; onTriggered: win.fetchTexts() }
@@ -456,13 +464,13 @@ FloatingWindow {
             StyledText { visible: win.wrong; text: I18n.tr("Sai mật khẩu"); size: "small"; color: Theme.colors.m3error }
         }
         PdfPrint {
-            id: printer
+            id: printCard
             count: desk.pages.length
             onClosed: { open = false; keys.forceActiveFocus(); }
             onSent: (name, range, copies) => {
-                win.printJob = { printer: name, range, copies };
+                win.printJob = { printer: name, range, copies, file: printCard.doc };
                 keys.forceActiveFocus();
-                if (win.guarded) { win.say(I18n.tr("Đang chuẩn bị bản in…")); feed.paper(); } else win.sendPrint(win.file);
+                if (win.guarded) { win.say(I18n.tr("Đang chuẩn bị bản in…")); feed.paper(); } else win.sendPrint(printCard.doc);
             }
         }
     }

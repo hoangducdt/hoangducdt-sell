@@ -12,6 +12,7 @@ PdfCard {
     id: root
 
     property int count: 0
+    property string doc: ""
     property var printers: []
     property string printer: ""
     property int copies: 1
@@ -19,7 +20,8 @@ PdfCard {
     readonly property var range: P.pageRange(pagesField.text, count)
     signal sent(string printer, string range, int copies)
 
-    function begin(): void {
+    function begin(path: string): void {
+        doc = path;
         looked = false;
         copies = 1;
         pagesField.text = "";
