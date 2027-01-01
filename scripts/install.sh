@@ -15,6 +15,7 @@ Cài Hoàng Đức Sell (qs -c hoangducdt) trên CachyOS / Arch:
   install.sh --uninstall          bỏ symlink, mọi include "sell-*.kdl", các dòng đã thêm vào
                                   kitty/gtk/fish (không gỡ gói; Plymouth: lệnh in ra cuối)
   install.sh --list required|groups|system|<nhóm>   (system: tệp hệ thống bộ cài này ghi)
+SELL_LOGIN_SCREEN=skip: không đụng màn đăng nhập (bộ cài gọi nó tự lo bằng scripts/login-setup.sh).
 --progress: thêm dòng "@progress <bước> <tổng> <mô tả>" cho bộ cài đồ hoạ (hoangducdt-dot).
 EOF
 }
@@ -234,11 +235,18 @@ POWER_DO=0
 if [ "$LINK_ONLY" = 0 ]; then case "$(bash "$repo/scripts/cpu-power.sh" status 2>/dev/null)" in missing | old | broken) POWER_DO=1; total=$((total + 1)) ;; esac; fi
 FOX_DO=0
 if [ -d "$FOX_APP" ]; then FOX_DO=1; total=$((total + 1)); fi
+LOGIN_DO=""
+if [ "${SELL_LOGIN_SCREEN:-}" = skip ]; then :
+elif [[ " ${chosen[*]} " == *" login "* ]]; then LOGIN_DO=new
+elif [ "$LINK_ONLY" = 0 ]; then
+    case "$(bash "$repo/scripts/login-setup.sh" --check 2>/dev/null)" in
+    stale) LOGIN_DO=--update ;;
+    move) LOGIN_DO=new; chosen+=(login); total=$((total + 1)) ;;
+    esac
+fi
+[ -z "$LOGIN_DO" ] || total=$((total + 1))
 HELPERS_DO=0
 if [[ " ${chosen[*]} " == *" login "* ]] || helpers_stale; then HELPERS_DO=1; total=$((total + 1)); fi
-LOGIN_DO=""
-if [[ " ${chosen[*]} " == *" login "* ]]; then LOGIN_DO=new; total=$((total + 1))
-elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$repo/scripts/login-setup.sh" --check 2>/dev/null)" = stale ]; then LOGIN_DO=--update; total=$((total + 1)); fi
 OD_DO=0 OD_ON=()
 for a in onedrive gdrive; do [[ " ${chosen[*]} " == *" $a "* ]] && OD_DO=1 && OD_ON+=("$a"); done
 if [ "$OD_DO" = 1 ]; then :; elif [ "$LINK_ONLY" = 0 ] && [ "$(bash "$odbuild" --check 2>/dev/null)" = stale ]; then OD_DO=1; fi

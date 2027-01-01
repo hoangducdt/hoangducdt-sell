@@ -6,8 +6,10 @@ Makes Sell's login manager the sign-in screen of this computer, step by step; a 
 here and the sign-in screen used until now stays.
   login-setup.sh            build, install, look (when there is none yet), turn on from the next start
   login-setup.sh --update   the newer version that came with the shell, only where it is installed already
-  login-setup.sh --check    stale = --update has something to do
-SELL_SYSROOT, SELL_LOGIN_BUILD: tests only.
+  login-setup.sh --check    stale = --update has something to do; move = SDDM still signs people in with the theme
+                            earlier versions of the shell gave it: run it without an argument
+Started from a folder only root can write, it builds where only root can write too.
+SELL_SYSROOT, SELL_LOGIN_BUILD, SELL_LOGIN_SEALED, SELL_LOGIN_TMP: tests only.
 EOF
 }
 
@@ -34,9 +36,29 @@ setting() { jq -r "$1 // empty | strings" "$config" 2>/dev/null | head -n1 || tr
 newer() { [ "$installed" -lt "$want" ] && [ "$broken" != "$want" ]; }
 leftovers() { [ "$on$running" = 11 ] && { [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] || [ -d "$old_theme" ]; }; }
 
+on_old_theme() {
+    [ "$installed" = 0 ] && [ -d "$old_theme" ] && [ -e "$sys/etc/sddm.conf.d/hoangducdt.conf" ] \
+        && [ "$(basename -- "$(readlink -- "$sys/etc/systemd/system/display-manager.service" 2>/dev/null)")" = sddm.service ]
+}
+sealed() {
+    [ -z "${SELL_LOGIN_SEALED:-}" ] || { [ "$SELL_LOGIN_SEALED" = 1 ]; return; }
+    [ "$(stat -c %u -- "$here/login-build.sh")" = 0 ] && ! [ -w "$here/login-build.sh" ]
+}
+built=""
+trap drop_build EXIT
+drop_build() { case "$built" in */sell-login.??????) sudo rm -rf --one-file-system -- "$built" ;; esac; built=""; }
+
 install_version() {
-    local out
-    out=$(bash "${SELL_LOGIN_BUILD:-$here/login-build.sh}" "$cache/login-stage" </dev/null 2>&1) || fail "${out##*$'\n'}"
+    local out build=${SELL_LOGIN_BUILD:-$here/login-build.sh}
+    if sealed; then
+        built=$(sudo mktemp -d -p "${SELL_LOGIN_TMP:-/var/tmp}" sell-login.XXXXXX)
+        sudo chmod 755 -- "$built"
+        out=$(sudo env -i PATH=/usr/bin:/bin HOME="$built" TMPDIR="$built" XDG_CACHE_HOME="$built" bash "$build" "$built/login-stage" </dev/null 2>&1) || fail "${out##*$'\n'}"
+        sudo "$ctl" install "$built/login-stage"
+        drop_build
+        return
+    fi
+    out=$(bash "$build" "$cache/login-stage" </dev/null 2>&1) || fail "${out##*$'\n'}"
     sudo "$ctl" install "$cache/login-stage"
     rm -rf -- "$cache/login-stage"
 }
@@ -58,11 +80,16 @@ case "${1:-}" in
 "" | --update | --check) ;;
 *) usage; exit 2 ;;
 esac
+if [ "${1:-}" = --check ] && ! [ -x "$ctl" ]; then
+    if on_old_theme; then echo move; fi
+    exit 0
+fi
 [ -x "$ctl" ] || { [ "${1:-}" != "" ] && exit 0; fail "missing $ctl: run scripts/install.sh --groups login"; }
 read_status
 case "${1:-}" in
 --check)
-    if [ "$installed" -gt 0 ] && { newer || leftovers; }; then echo stale; fi
+    if [ "$installed" -gt 0 ] && { newer || leftovers; }; then echo stale
+    elif on_old_theme; then echo move; fi
     ;;
 --update)
     [ "$installed" -gt 0 ] || exit 0

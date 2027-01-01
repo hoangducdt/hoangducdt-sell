@@ -669,10 +669,11 @@ function loginMachine(t, { build = "", status = "version=0\non=0\nlook=0\nrunnin
     fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\ncase "$*" in "install -Dm755 "*login-ctl) for to; do :; done; mkdir -p "$(dirname "$to")"; exec cp '${ctl}' "$to" ;; esac\nexec "$@"\n`, { mode: 0o755 });
     const make = path.join(s.d, "bin/fake-build");
     fs.writeFileSync(make, `#!/bin/sh\necho build >> '${log}'\n${build}\nmkdir -p "$1"\n`, { mode: 0o755 });
-    const run = (...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--no-services", ...a], { encoding: "utf8",
+    const run = (...a) => runWith({}, ...a);
+    const runWith = (env, ...a) => spawnSync("bash", [path.join(root, "scripts/install.sh"), "--yes", "--no-services", ...a], { encoding: "utf8",
         env: { ...process.env, ...s.builds, SELL_LOGIN_BUILD: make, PATH: path.join(s.d, "bin") + ":" + process.env.PATH, HOME: s.home,
-            XDG_CONFIG_HOME: path.join(s.home, ".config"), XDG_CACHE_HOME: path.join(s.home, ".cache"), SELL_SYSROOT: sys, SELL_FILE_PORTAL: path.join(s.d, "bin/file-portal") } });
-    return { sys, ctl, run, steps: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
+            XDG_CONFIG_HOME: path.join(s.home, ".config"), XDG_CACHE_HOME: path.join(s.home, ".cache"), SELL_SYSROOT: sys, SELL_FILE_PORTAL: path.join(s.d, "bin/file-portal"), ...env } });
+    return { d: s.d, sys, ctl, run, runWith, steps: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : [] };
 }
 
 test("install.sh --groups login: build, install, look, and only then on", t => {
@@ -705,4 +706,39 @@ test("install.sh update: an installed sign-in screen gets the newer version, one
     assert.deepEqual(steps(`version=${want}\non=1\nlook=1\nrunning=1`), []);
     assert.deepEqual(steps("version=0\non=0"), []);
     assert.deepEqual(steps(`version=${want - 1}\nbroken=${want}\non=1\nrunning=1`), []);
+});
+
+function oldTheme(m, front = "sddm.service") {
+    for (const d of ["usr/share/sddm/themes/hoangducdt", "etc/sddm.conf.d", "etc/systemd/system"]) fs.mkdirSync(path.join(m.sys, d), { recursive: true });
+    fs.writeFileSync(path.join(m.sys, "etc/sddm.conf.d/hoangducdt.conf"), "[Theme]\nCurrent=hoangducdt\n");
+    fs.symlinkSync("/usr/lib/systemd/system/" + front, path.join(m.sys, "etc/systemd/system/display-manager.service"));
+}
+
+test("install.sh update: a computer SDDM signs in with Sell's old theme moves to Sell's sign-in screen; another login manager stays", t => {
+    let m = loginMachine(t);
+    oldTheme(m);
+    const r = m.run("--groups", "none");
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(m.steps(), ["build", "install", "look", "on"]);
+    m = loginMachine(t);
+    oldTheme(m, "gdm.service");
+    assert.equal(m.run("--groups", "none").status, 0);
+    assert.deepEqual(m.steps(), []);
+});
+
+test("install.sh: SELL_LOGIN_SCREEN=skip leaves the sign-in screen to the installer that called it", t => {
+    const m = loginMachine(t);
+    oldTheme(m);
+    assert.equal(m.runWith({ SELL_LOGIN_SCREEN: "skip" }, "--groups", "login").status, 0);
+    assert.deepEqual(m.steps(), []);
+    assert.ok(fs.existsSync(path.join(m.sys, "usr/lib/hoangducdt/login-ctl")), "the helper is there for that installer");
+});
+
+test("login-setup.sh: from a folder only root can write, the build never passes through the person's own folders", t => {
+    const m = loginMachine(t, { build: `echo "$1" > "$(dirname "$0")/../where"; [ -z "$XDG_RUNTIME_DIR" ] || exit 9` }), tmp = path.join(m.d, "tmp");
+    fs.mkdirSync(tmp);
+    const r = m.runWith({ SELL_LOGIN_SEALED: "1", SELL_LOGIN_TMP: tmp, XDG_RUNTIME_DIR: "/run/user/x" }, "--groups", "login");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(fs.readFileSync(path.join(m.d, "where"), "utf8"), new RegExp("^" + tmp + "/sell-login\\.\\w{6}/login-stage\n$"));
+    assert.deepEqual(fs.readdirSync(tmp), [], "nothing is left behind");
 });
