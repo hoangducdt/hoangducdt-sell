@@ -28,6 +28,10 @@ test("the harness builds with warnings as errors", { skip }, () => {
     assert.equal(r.status, 0, r.stderr);
 });
 
+test("a session that ends in the very last moment of the wait did not last", { skip }, () => {
+    assert.deepEqual(["0", "950", "3000"].map(ms => run("lasts", ms)), ["ended", "ended", "lasted"]);
+});
+
 test("a session is a file name in the session folders, never a path or a command", { skip }, () => {
     entry("sessions", "niri", "[Desktop Entry]\nName=Niri\nExec=niri-session\nDesktopNames=niri;GNOME;\n");
     assert.equal(run("session", "niri"), "niri-session|niri:GNOME");

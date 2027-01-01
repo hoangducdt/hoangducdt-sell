@@ -20,6 +20,12 @@ test("the status of login-ctl becomes one state", () => {
     assert.deepEqual(["byhand=1", "byhand=0", ""].map(t => M.parseStatus(t).byhand), [true, false, false]);
 });
 
+test("a command that worked but warned still says so, except what the state already tells", () => {
+    assert.equal(M.warning("Removed '/etc/x'.\nlogin-ctl: could not note that it was turned off; an update may turn it on again\n"), "could not note that it was turned off; an update may turn it on again");
+    assert.equal(M.warning("login-ctl: no other login manager here, the next start has a text sign-in\n"), "");
+    assert.equal(M.warning("Removed '/etc/x'.\n"), "");
+});
+
 test("actions: removing only when it is off and not running", () => {
     const a = (t, here = 1) => { const s = M.parseStatus(t); return M.actions(M.stateOf(s, here), s); };
     assert.deepEqual(a(""), ["install"]);

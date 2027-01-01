@@ -30,7 +30,7 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
+enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, FIRST_PERSON = 1000, ANSWER_SECONDS = 180, QUESTIONS = 32 };
 
 #ifndef SESSIONS
 #define SESSIONS "/usr/share/wayland-sessions"
@@ -56,6 +56,9 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FI
 #define CONFIG "/etc/sell-login.conf"
 #endif
 
+#ifndef LASTING
+#define LASTING 10
+#endif
 #ifndef CARDS
 #define CARDS "/proc/driver/nvidia/gpus"
 #endif
@@ -328,7 +331,7 @@ static int lasts(pid_t child, int *status) {
         if (waitpid(child, status, WNOHANG) == child) return 0;
         nanosleep(&moment, NULL);
     }
-    return 1;
+    return waitpid(child, status, WNOHANG) != child;
 }
 
 static void hide_memory(void) {
