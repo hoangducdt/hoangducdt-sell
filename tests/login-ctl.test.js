@@ -461,10 +461,17 @@ const withSddm = (t, packages, needed = "") => {
 echo "pacman $*" >> '${s.R}/calls'
 p=\${!#}
 [ -e '${s.R}/packages/'"$p" ] || exit 1
-[ "$1" = -Rn ] || exit 0
+[ "$1" = -R ] || exit 0
 [ "$p" != '${needed}' ] || { echo "error: failed to prepare transaction" >&2; echo ":: removing $p breaks dependency '$p' required by other" >&2; exit 1; }
 rm '${s.R}/packages/'"$p"
 [ "$p" != sddm ] || rm '${s.R}/usr/lib/systemd/system/sddm.service'
+[ ! -e '${s.R}/hook-fails' ] || { echo "error: command failed to execute correctly" >&2; exit 1; }
+`, 0o755);
+    put("etc/passwd", "root:x:0:0::/root:/bin/bash\nsddm:x:958:958::/var/lib/sddm:/usr/bin/nologin\n");
+    put("usr/bin/userdel", `#!/bin/bash
+echo "userdel $*" >> '${s.R}/calls'
+[ ! -e '${s.R}/sddm-busy' ] || { echo "userdel: user sddm is currently used by process 7" >&2; exit 8; }
+sed -i '/^sddm:/d' '${s.R}/etc/passwd'
 `, 0o755);
     const choose = name => { fs.mkdirSync(path.dirname(front), { recursive: true }); fs.rmSync(front, { force: true }); fs.symlinkSync("/etc/systemd/system/" + name, front); };
     return { ...s, at, put, choose, has: p => fs.existsSync(at("packages/" + p)) };
@@ -521,6 +528,38 @@ test("tidy: packages are left alone when something needs them, when they were no
     gdm.put("usr/lib/systemd/system/gdm.service", "");
     moved(gdm, "gdm.service");
     assert.ok(gdm.has("sddm") && gdm.has("gdm"));
+});
+
+const weston = s => s.put("etc/sddm.conf.d/zz-hoangducdt-wayland.conf", "[Wayland]\nCompositorCommand=/usr/bin/weston --shell=kiosk\n");
+const replaced = s => { weston(s); s.choose("sddm.service"); s.ok("install", s.stage(1)); s.ok("on"); s.choose("sell-login.service"); s.good(); };
+
+test("tidy: an SDDM that cannot be removed keeps the weston and the settings it starts with", t => {
+    const s = withSddm(t, ["sddm", "weston"], "sddm");
+    replaced(s);
+    assert.match(s.ctl(["tidy"]).stderr, /sddm was not removed/);
+    assert.ok(s.has("sddm") && s.has("weston"));
+    assert.ok(fs.existsSync(s.at("etc/sddm.conf.d/zz-hoangducdt-wayland.conf")));
+    assert.equal(fs.readFileSync(s.at("var/lib/sell-login-gone"), "utf8"), "");
+});
+
+test("tidy: a package that left although pacman reported an error is still remembered", t => {
+    const s = withSddm(t, ["sddm", "weston"]);
+    replaced(s);
+    s.put("hook-fails", "");
+    s.ctl(["tidy"]);
+    assert.ok(!s.has("sddm") && !s.has("weston"));
+    assert.equal(fs.readFileSync(s.at("var/lib/sell-login-gone"), "utf8"), "sddm\nweston\n");
+});
+
+test("tidy: an sddm account still in use is removed at a later sign-in", t => {
+    const s = withSddm(t, ["sddm"]);
+    replaced(s);
+    s.put("sddm-busy", "");
+    assert.match(s.ctl(["tidy"]).stderr, /account sddm was not removed/);
+    assert.match(fs.readFileSync(s.at("etc/passwd"), "utf8"), /^sddm:/m);
+    fs.rmSync(s.at("sddm-busy"));
+    s.ok("tidy");
+    assert.doesNotMatch(fs.readFileSync(s.at("etc/passwd"), "utf8"), /^sddm:/m);
 });
 
 test("SDDM leaves right after the first good sign-in: the service watches for it", () => {

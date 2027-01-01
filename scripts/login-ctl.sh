@@ -104,16 +104,21 @@ remove_sddm() {
     while IFS= read -r p; do
         pac -Qq -- "$p" >/dev/null 2>&1 || continue
         grep -qsxF -- "$p" "$GONE" || echo "$p" >> "$GONE"
-        if why=$(LC_ALL=C pac -Rn --noconfirm -- "$p" 2>&1 >/dev/null </dev/null); then :
-        else sed -i "/^$p\$/d" "$GONE"; echo "login-ctl: $p was not removed: ${why##*$'\n'}" >&2; fi
+        why=$(LC_ALL=C pac -R --noconfirm -- "$p" 2>&1 >/dev/null </dev/null) || true
+        pac -Qq -- "$p" >/dev/null 2>&1 || continue
+        sed -i "/^$p\$/d" "$GONE"
+        echo "login-ctl: $p was not removed: ${why##*$'\n'}" >&2
+        [ "$p" != sddm ] || return 0
     done < "$KEEP/sddm"
-    if pac -Qq -- sddm >/dev/null 2>&1; then return 0; fi
     rm -f -- "$R"/etc/sddm.conf.d/{zz,20}-hoangducdt-wayland.conf "$R/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf"
     rm -rf -- "$R/usr/share/sddm/themes/hoangducdt" "$R/var/lib/sddm"
     for d in etc/sddm.conf.d etc/systemd/system/sddm.service.d usr/share/sddm/themes usr/share/sddm; do rmdir -- "$R/$d" 2>/dev/null || true; done
-    if [ -z "$R" ] && getent passwd sddm >/dev/null; then userdel -- sddm || true; fi
     sys daemon-reload || true
     touch -- "$GONE"
+    if grep -qs '^sddm:' "$R/etc/passwd" && ! "$R/usr/bin/userdel" -- sddm; then
+        echo "login-ctl: the account sddm was not removed; the next sign-in tries again" >&2
+        return 0
+    fi
     rm -f -- "$KEEP/sddm"
 }
 
