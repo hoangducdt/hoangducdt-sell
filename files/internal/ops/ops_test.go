@@ -72,7 +72,7 @@ func picks(c Choice, seen *int) func(context.Context, Clash) Choice {
 }
 
 func across() *Job {
-	return &Job{crossed: func(from, to string) error {
+	return &Job{hands: 1, crossed: func(from, to string) error {
 		return &os.LinkError{Op: "rename", Old: from, New: to, Err: unix.EXDEV}
 	}}
 }
@@ -1009,5 +1009,70 @@ func TestMoveCanGiveEachItemItsOwnName(t *testing.T) {
 	r = (&Job{Names: map[string]string{src: "y.txt"}, Ask: picks(Choice{Do: Both}, &asked)}).Move(t.Context(), []string{src}, b)
 	if asked != 1 || len(r.Made) != 1 || body(t, filepath.Join(b, "y.txt")) != "taken" || body(t, r.Made[0].To) != "mine" {
 		t.Fatalf("%+v asked %d", r, asked)
+	}
+}
+
+func watched(j *Job) *[]Progress {
+	seen := &[]Progress{}
+	j.Report = func(p Progress) { *seen = append(*seen, p) }
+	return seen
+}
+
+func TestMoveAcrossDisksKnowsTheWholeAmountFromTheStart(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	src := []string{}
+	for _, n := range []string{"a", "b", "c"} {
+		p := filepath.Join(from, n)
+		if err := os.WriteFile(p, make([]byte, 1000), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		src = append(src, p)
+	}
+	j := &Job{crossed: func(string, string) error { return unix.EXDEV }, apart: func(string, string) bool { return true }}
+	seen := watched(j)
+	if r := j.Move(context.Background(), src, to); len(r.Failed) > 0 {
+		t.Fatal(r.Failed)
+	}
+	for _, p := range *seen {
+		if p.AllBytes != 3000 || p.AllFiles != 3 {
+			t.Fatalf("the total moved while the job ran: %+v", p)
+		}
+	}
+	if last := (*seen)[len(*seen)-1]; last.Bytes != 3000 || last.Files != 3 {
+		t.Fatalf("%+v", last)
+	}
+}
+
+func TestSkippedItemsLeaveTheTotal(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	for _, p := range []string{filepath.Join(from, "a"), filepath.Join(to, "a"), filepath.Join(from, "b")} {
+		if err := os.WriteFile(p, make([]byte, 1000), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	j := &Job{Ask: func(context.Context, Clash) Choice { return Choice{Do: Skip} }}
+	seen := watched(j)
+	j.Copy(context.Background(), []string{filepath.Join(from, "a"), filepath.Join(from, "b")}, to)
+	if last := (*seen)[len(*seen)-1]; last.Bytes != last.AllBytes || last.AllBytes != 1000 || last.AllFiles != 1 {
+		t.Fatalf("%+v", last)
+	}
+}
+
+func TestTheLastWriteToTheDiskIsTold(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	p := filepath.Join(from, "a")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	told := false
+	j := &Job{}
+	seen := watched(j)
+	j.flush = func(int) error {
+		told = (*seen)[len(*seen)-1].Flushing
+		return nil
+	}
+	j.Copy(context.Background(), []string{p}, to)
+	if !told {
+		t.Fatal("nobody knew that the disk was still writing")
 	}
 }

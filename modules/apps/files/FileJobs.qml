@@ -7,6 +7,7 @@ import "../../../lib/fileops.js" as O
 import "../../../lib/filebrowser.js" as FB
 import "../../../lib/clipboard.js" as C
 import "../../../lib/filearchive.js" as A
+import "../../../lib/proc.js" as Proc
 
 Item {
     id: root
@@ -15,7 +16,13 @@ Item {
     property var board: O.clip("", [])
     property var undos: []
     property var jobs: ({})
-    property var progress: null
+    property var tracks: ({})
+    property bool paused: false
+    property bool check: false
+    property bool front: true
+    readonly property var current: { const id = Object.keys(jobs).find(k => tracks[k]); return id === undefined ? null : { id: Number(id), job: jobs[id], track: tracks[id] }; }
+    readonly property var progress: current ? current.track : null
+    readonly property bool canPause: Object.keys(jobs).some(k => tracks[k] && ["copy", "move"].indexOf(jobs[k].op) >= 0)
     property var clashes: []
     readonly property var clash: clashes.length ? clashes[0] : null
     property var locks: []
@@ -45,9 +52,28 @@ Item {
         const next = Object.assign({}, jobs);
         delete next[id];
         jobs = next;
-        if (progress && progress.id === id) progress = null;
+        _track(id, null);
+        if (!Object.keys(next).length) paused = false;
         clashes = O.askDone(clashes, id);
         return job;
+    }
+    function _track(id: int, t: var): void {
+        const next = Object.assign({}, tracks);
+        if (t) next[id] = t;
+        else delete next[id];
+        tracks = next;
+    }
+    function pause(on: bool): void {
+        paused = on;
+        for (const id in jobs) {
+            backend.send(O.pauseLine(Number(id), on));
+            if (tracks[id]) _track(Number(id), O.rested(tracks[id]));
+        }
+    }
+    function _tell(job: var, t: var, m: var, failed: int): void {
+        if (m.cancelled || !O.worthTelling(job, t, front)) return;
+        const title = failed ? I18n.tr("Xong, có %1 mục bị lỗi").arg(failed) : ({ move: I18n.tr("Đã chuyển xong"), pack: I18n.tr("Đã nén xong"), extract: I18n.tr("Đã giải nén xong") })[job.op] ?? I18n.tr("Đã chép xong");
+        Quickshell.execDetached(Proc.notifyArgv(title, t.allFiles > 1 ? I18n.tr("%1 tệp").arg(t.allFiles) : t.name, { icon: "system-file-manager" }));
     }
     function _remember(step: var): void {
         if (!step) return;
@@ -103,13 +129,13 @@ Item {
         const use = O.pickPaste(board, from);
         const op = O.pasteOp(use);
         if (!op) { said(I18n.tr("Bảng tạm không có tệp nào")); return; }
-        _start(op, O.copyLine(backend.nextId++, op, use.paths, dir), { undo: true });
+        _start(op, O.copyLine(backend.nextId++, op, use.paths, dir, null, check), { undo: true });
         board = use === board ? O.afterPaste(board) : O.clip("", []);
     }
     function cloud(how: string, paths: var): void { _start("cloud", O.cloudLine(backend.nextId++, how, paths), { cloud: true }); }
     function link(how: string, path: string): void { _start("link", O.linkLine(backend.nextId++, how, path), { link: how }); }
     function drop(plan: var, dir: string): void {
-        if (plan.src.length) _start(plan.op, O.copyLine(backend.nextId++, plan.op, plan.src, dir), { undo: true });
+        if (plan.src.length) _start(plan.op, O.copyLine(backend.nextId++, plan.op, plan.src, dir, null, check), { undo: true });
         else if (plan.foreign) said(I18n.tr("Chỉ thả được tệp, thư mục trên máy này"));
     }
     function place(paths: var, dir: string): void { _start("copy", O.copyLine(backend.nextId++, "copy", paths, dir), { undo: true, select: true }); }
@@ -194,8 +220,8 @@ Item {
 
     Connections {
         target: root.backend
-        function onJobProgress(m: var): void { if (root.jobs[m.id]) root.progress = { id: m.id, share: O.progressShare(m), name: m.name || "" }; }
-        function onJobClash(m: var): void { if (root.jobs[m.id]) root.clashes = O.askLater(root.clashes, m); }
+        function onJobProgress(m: var): void { if (root.jobs[m.id] && !root.paused) root._track(m.id, O.track(root.tracks[m.id], m, Date.now())); }
+        function onJobClash(m: var): void { if (root.jobs[m.id]) { root.clashes = O.askLater(root.clashes, m); if (root.tracks[m.id]) root._track(m.id, O.rested(root.tracks[m.id])); } }
         function onJobLink(m: var): void {
             const job = root._end(m.id);
             if (!job) return;
@@ -207,7 +233,7 @@ Item {
         function onFailed(id: int, code: string): void { if (root.asks[id]) root._stamped(id, []); else if (root._end(id)) root.said(I18n.tr(O.errorKey(code))); }
         function onStamped(id: int, stamps: var): void { root._stamped(id, stamps); }
         function onJobDone(m: var): void {
-            const job = root._end(m.id);
+            const track = root.tracks[m.id], job = root._end(m.id);
             if (!job) return;
             if (job.undo) root._remember(O.undoFor(m));
             const ask = A.wantSecret(m.failed);
@@ -215,6 +241,7 @@ Item {
             const failed = job.op === "extract" ? ask.rest : m.failed || [];
             if (failed.length) root.said(I18n.tr(O.errorKey(failed[0].code)) + ": " + failed[0].name + (failed.length > 1 ? " (+" + (failed.length - 1) + ")" : ""));
             else if (m.cancelled) root.said(I18n.tr("Đã dừng"));
+            root._tell(job, track, m, failed.length);
             if (job.undone) root._undoPart(job.undone, !failed.length && !m.cancelled && !(m.skipped > 0));
             if (job.select && m.made && m.made.length) root.made(m.made[0].to);
             if (job.cloud) root.touched();

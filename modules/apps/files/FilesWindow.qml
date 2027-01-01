@@ -65,6 +65,8 @@ FloatingWindow {
     Timer { interval: 5000; repeat: true; running: win.cloudDrive !== null && win.visible; onTriggered: win.askCloud() }
     readonly property var viewKeys: [Qt.Key_1, Qt.Key_2, Qt.Key_3, Qt.Key_4, Qt.Key_5, Qt.Key_6, Qt.Key_Exclam, Qt.Key_At, Qt.Key_NumberSign, Qt.Key_Dollar, Qt.Key_Percent, Qt.Key_AsciiCircum]
     property bool preview: false
+    property bool checkCopies: false
+    property bool jobCard: true
     property var sort: ({ key: "name", desc: false })
     property string group: "none"
     property var pins: []
@@ -162,7 +164,7 @@ FloatingWindow {
         tabSet = next;
         if (here !== was) { nav.query = ""; load(); }
     }
-    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, sort, group, pins }; }
+    function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, check: checkCopies, card: jobCard, sort, group, pins }; }
     function picked(key: string): void {
         if (typeCmds.some(c => c.key === key)) { command(key, pickedOne); return; }
         if (key === "new:folder") { newFolder(); return; }
@@ -181,7 +183,7 @@ FloatingWindow {
         if (key === "terminal") { if (dir) Quickshell.execDetached(FB.unpicked(FB.inDirArgv(dir, [L.terminalOf(userConfig)]))); return; }
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
-        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; sort = st.sort; group = st.group;
+        viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; checkCopies = st.check; sort = st.sort; group = st.group;
     }
     property var askedPlace: null
     function placeMenu(place: var, at: point): void { askedPlace = place; dropDown.show(FB.placeMenu(place), at); }
@@ -214,6 +216,8 @@ FloatingWindow {
         cols = st.cols;
         hidden = st.hidden;
         preview = st.preview;
+        checkCopies = st.check;
+        jobCard = st.card;
         sort = st.sort;
         group = st.group;
         if (askedArchive) Qt.callLater(() => archiveDialog.openArchive(FB.encode(askedArchive), here));
@@ -228,6 +232,8 @@ FloatingWindow {
     onColsChanged: if (restored) saving.restart()
     onHiddenChanged: if (restored) saving.restart()
     onPreviewChanged: if (restored) saving.restart()
+    onCheckCopiesChanged: if (restored) saving.restart()
+    onJobCardChanged: if (restored) saving.restart()
     onGroupChanged: if (restored) saving.restart()
     onPinsChanged: if (restored) saving.restart()
     onSortChanged: if (restored) saving.restart()
@@ -320,6 +326,8 @@ FloatingWindow {
     FileJobs {
         id: fileJobs
         backend: helper
+        check: win.checkCopies
+        front: statusBar.Window.active
         onSaid: text => win.say(text)
         onMade: path => { win.wantPick = path; refresh.restart(); }
         onTouched: { refresh.restart(); rethumb.restart(); }
@@ -466,23 +474,24 @@ FloatingWindow {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: Theme.spacing.small
                     StyledText {
-                        visible: fileJobs.busy
+                        visible: fileJobs.busy && !jobPane.visible
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 220)
-                        text: fileJobs.progress ? fileJobs.progress.name : I18n.tr("Đang làm…")
+                        width: Math.min(implicitWidth, 260)
+                        text: !fileJobs.progress ? I18n.tr("Đang làm…") : fileJobs.paused ? I18n.tr("Đang tạm dừng") : jobPane.brief || fileJobs.progress.name
                         size: "small"
                         elide: Text.ElideMiddle
                         marquee: false
                         color: Theme.colors.m3onSurfaceVariant
                     }
                     Rectangle {
-                        visible: fileJobs.busy
+                        visible: fileJobs.busy && !jobPane.visible
                         anchors.verticalCenter: parent.verticalCenter
                         width: 140; height: 4; radius: 2
                         color: Theme.colors.m3surfaceContainerHighest
                         Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
                     }
-                    IconButton { visible: fileJobs.busy; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
+                    IconButton { visible: fileJobs.progress !== null; icon: win.jobCard ? "expand_more" : "expand_less"; iconSize: 16; tooltip: win.jobCard ? I18n.tr("Ẩn chi tiết") : I18n.tr("Hiện chi tiết"); onClicked: win.jobCard = !win.jobCard }
+                    IconButton { visible: fileJobs.busy && !jobPane.visible; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
                     Row {
                         visible: win.cloudSync !== null && !fileJobs.busy
                         anchors.verticalCenter: parent.verticalCenter
@@ -631,6 +640,12 @@ FloatingWindow {
         id: shareDialog
         onSaid: text => win.say(text)
         onClosed: view.focusView()
+    }
+    JobCard {
+        id: jobPane
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: Theme.spacing.large; bottomMargin: statusBar.height + Theme.spacing.large }
+        jobs: fileJobs
+        wanted: win.jobCard
     }
     ClashDialog {
         clash: fileJobs.clash

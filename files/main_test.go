@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -317,5 +318,41 @@ func TestAStampOfATreeTooBigToReadWholeIsNoStamp(t *testing.T) {
 	}
 	if s := stampUpTo(d, 10); s == "" {
 		t.Fatal("a small tree got no stamp")
+	}
+}
+
+func TestAPausedCopyWaitsUntilItIsResumedOrCancelled(t *testing.T) {
+	d := t.TempDir()
+	_ = os.Mkdir(filepath.Join(d, "to"), 0o700)
+	src := []string{}
+	for i := range 300 {
+		p := filepath.Join(d, "f"+strconv.Itoa(i))
+		_ = os.WriteFile(p, []byte("x"), 0o600)
+		src = append(src, paths.Encode(p))
+	}
+	_ = os.WriteFile(filepath.Join(d, "to", "f0"), []byte("old"), 0o600)
+	r := start(t)
+	defer r.in.Close()
+	for _, end := range []string{"resume", "cancel"} {
+		r.ask(map[string]any{"id": 1, "op": "copy", "src": src, "dir": paths.Encode(filepath.Join(d, "to"))})
+		if c := r.until("clash"); c["oldSize"] != 3.0 || c["newSize"] != 1.0 || c["oldTime"].(float64) < 1 {
+			t.Fatal(c)
+		}
+		r.ask(map[string]any{"id": 1, "op": "pause"})
+		r.ask(map[string]any{"id": 1, "op": "answer", "do": "skip", "all": true})
+		select {
+		case m := <-r.out:
+			if m["ev"] == "done" {
+				t.Fatal("it went on while paused")
+			}
+		case <-time.After(300 * time.Millisecond):
+		}
+		r.ask(map[string]any{"id": 1, "op": end})
+		if e := r.until("done"); e["cancelled"] != (end == "cancel") {
+			t.Fatal(e)
+		}
+		for i := 1; i < 300; i++ {
+			_ = os.Remove(filepath.Join(d, "to", "f"+strconv.Itoa(i)))
+		}
 	}
 }

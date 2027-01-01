@@ -33,5 +33,10 @@ Ideas that inspired parts of it:
   [serpantinum](https://github.com/ilyamiro/serpantinum).
 - The wheel-momentum idea in `components/SmoothWheel.qml` (wheel deltas fed to `Flickable.flick()`, the
   event released at an edge so an outer panel scrolls): [ArchEclipse](https://github.com/AymanLyesri/ArchEclipse).
+- Copying in the file manager (many small files at once, speed graph, pause, asking before the disk fills, reading
+  back): ideas from [HO-COOH/FastCopy](https://github.com/HO-COOH/FastCopy) (MIT),
+  [FastCopy](https://github.com/shirouzu/FastCopy), [Ultracopier](https://github.com/alphaonex86/Ultracopier),
+  [tarka/xcp](https://github.com/tarka/xcp), [Svetlitski/fcp](https://github.com/Svetlitski/fcp) and
+  [FileHop](https://github.com/PierrunoYT/FileHop). No code taken.
 - The feature list of Sell's text editor (roadmap `6.174`; ideas only, no code — it is GPL-3.0):
   [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus).

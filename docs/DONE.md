@@ -573,3 +573,4 @@
 - [x] `6.155` Game Steam mở từ Sell không còn đen màn hình: mở trang của game trong Steam trước, rồi mới mở game (2027-01-01; máy thật, từ launcher: 5/5 khi Steam tắt sẵn, 10/10 khi đang chạy; cách tránh, lỗi gốc ở lớp phủ Steam) → `docs/6.155-steam-cold-black-screen.md`
 - [x] `6.171` `MEDIUM` Trình quản lý tệp của Sell thay Nautilus: duyệt tệp, ổ đám mây, hộp chọn tệp, giải nén, cổng chia sẻ màn hình (2027-01-01; test + máy ảo + máy cài sạch) → `docs/6.171-file-manager.md`
 - [x] `6.183` Game HUD: FPS tự hiện với game Steam lẫn không Steam (Vulkan, Proton, OpenGL trên X11 và Wayland), công suất CPU, tên game trong hồ sơ (2027-01-01; máy thật, bốn game) → `docs/6.183-hud-every-game.md`
+- [x] `6.184` Chép tệp: nhiều tệp nhỏ cùng lúc, thẻ tốc độ và thời gian còn lại, tạm dừng, hỏi khi thiếu chỗ, đọc lại để kiểm (2027-01-01; test + USB thật, chưa thử rút USB giữa chừng) → `docs/6.184-faster-copy.md`

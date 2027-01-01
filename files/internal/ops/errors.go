@@ -15,11 +15,12 @@ var (
 	errType    = errors.New("type")
 	errName    = errors.New("name")
 	errKept    = errors.New("kept")
+	errDiffers = errors.New("differs")
 	errStopped = errors.New("stopped")
 )
 
 func Code(err error) string {
-	for _, e := range []error{errSame, errInside, errSpecial, errChanged, errType, errName, errKept} {
+	for _, e := range []error{errSame, errInside, errSpecial, errChanged, errType, errName, errKept, errDiffers} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}
