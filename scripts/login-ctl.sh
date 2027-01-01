@@ -166,16 +166,39 @@ settle() {
     fi
     rm -f -- "$KEEP/leaving"
 }
+retire() {
+    local new=$LIB/login.new oldest
+    oldest=$(number "$LIB/login/OLDEST")
+    [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
+    if [ -d "$new" ]; then
+        if [ -e "$KEEP/good" ]; then
+            rm -rf -- "$LIB/login-previous"
+            mv -T -- "$new" "$LIB/login-previous" || return 1
+        else
+            rm -rf -- "$new"
+        fi
+    fi
+    if [ -d "$LIB/login-previous" ] && [ "$(number "$LIB/login-previous/VERSION")" -lt "$(number "$KEEP/oldest")" ]; then rm -rf -- "$LIB/login-previous"; fi
+    rm -rf -- "$LIB/login-broken"
+    rm -f -- "$KEEP/good" "$KEEP/failures"
+}
+finish_swap() {
+    local put
+    put=$(cat -- "$KEEP/swapping") || return 1
+    if [ -d "$LIB/login" ]; then
+        system_ready "$LIB/login" && system_swap || return 1
+        if [ "$put" = "$(stat -c %i -- "$LIB/login")" ]; then retire || return 1; fi
+    fi
+    system_drop
+    rm -rf -- "$LIB/login.new" && rm -f -- "$KEEP/swapping"
+}
 alone() {
     install -d -m700 -- "$KEEP"
     exec 9> "$KEEP/lock"
     flock -w 5 9 || die "another change is running"
-    if [ -e "$KEEP/swapping" ]; then
-        if [ -d "$LIB/login" ]; then { system_ready "$LIB/login" && system_swap; } || die "a change that was cut off could not be finished"; fi
-        system_drop
-        rm -f -- "$KEEP/swapping"
-    fi
-    settle
+    if [ ! -e "$KEEP/swapping" ] || finish_swap; then settle
+    elif [ "$1" = off ]; then echo "login-ctl: a change that was cut off could not be finished; turning it off all the same" >&2
+    else die "a change that was cut off could not be finished"; fi
 }
 go_back() {
     local missing then=$1
@@ -202,7 +225,7 @@ go_back() {
     sys "$then" --no-block sell-login.service
 }
 
-case "${1:-}" in install | look | on | off | autologin | previous | failed | tidy | remove) alone ;; esac
+case "${1:-}" in install | look | on | off | autologin | previous | failed | tidy | remove) alone "$1" ;; esac
 case "${1:-}" in
 install)
     take "${2:?stage}" "$LIB/login.new"
@@ -211,9 +234,8 @@ install)
     [ "$(number "$new/VERSION")" -ge "$(floor)" ] || { rm -rf -- "$new"; die "this version is older than the oldest safe one"; }
     chmod 755 -- "$new"/{sell-login,sell-login-pam,sell-login-rescue,sell-greeter,sell-safe}
     install -d -m700 -- "$KEEP"
-    oldest=$(number "$new/OLDEST")
     system_ready "$new" || { rm -rf -- "$new"; die "could not write its system files; the version from before stays"; }
-    : > "$KEEP/swapping"
+    stat -c %i -- "$new" > "$KEEP/swapping"
     exchange "$new" "$LIB/login"
     if ! system_swap; then
         if [ -d "$new" ]; then exchange "$new" "$LIB/login"; else mv -T -- "$LIB/login" "$new"; fi
@@ -223,19 +245,8 @@ install)
         die "could not put its system files in place; the version from before stays"
     fi
     system_drop
+    retire
     rm -f -- "$KEEP/swapping"
-    [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
-    if [ -d "$new" ]; then
-        if [ -e "$KEEP/good" ]; then
-            rm -rf -- "$LIB/login-previous"
-            mv -T -- "$new" "$LIB/login-previous"
-        else
-            rm -rf -- "$new"
-        fi
-    fi
-    if [ -d "$LIB/login-previous" ] && [ "$(number "$LIB/login-previous/VERSION")" -lt "$(number "$KEEP/oldest")" ]; then rm -rf -- "$LIB/login-previous"; fi
-    rm -rf -- "$LIB/login-broken"
-    rm -f -- "$KEEP/good" "$KEEP/failures"
     sys try-restart sell-login.service
     ;;
 look)
@@ -316,7 +327,7 @@ on)
     rm -f -- "$LIB/login-off"
     ;;
 off)
-    : > "$LIB/login-off"
+    { : > "$LIB/login-off"; } 2>/dev/null || echo "login-ctl: could not note that it was turned off; an update may turn it on again" >&2
     sys disable "${UNITS[@]}"
     old=$(cat -- "$KEEP/replaced" 2>/dev/null || true)
     if is_manager "$old"; then

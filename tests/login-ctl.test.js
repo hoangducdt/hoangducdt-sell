@@ -297,6 +297,38 @@ test("a change that lost power between the program and its system files is finis
     assert.ok(!fs.existsSync(path.join(s.keep, "swapping")));
 });
 
+test("an install that lost power right after the swap still keeps the good version, never the unproven one", t => {
+    for (const swapped of [true, false]) {
+        const s = sandbox(t), lib = f => path.join(s.lib, f), stray = path.join(s.d, "stray");
+        s.ok("install", s.stage(1));
+        s.good();
+        fs.cpSync(s.stage(2), stray, { recursive: true });
+        if (swapped) { fs.renameSync(lib("login"), lib("login.new")); fs.renameSync(stray, lib("login")); } else fs.renameSync(stray, lib("login.new"));
+        fs.writeFileSync(path.join(s.keep, "swapping"), fs.statSync(lib(swapped ? "login" : "login.new")).ino + "\n");
+        s.ok("tidy");
+        assert.deepEqual([s.status().version, s.status().previous], swapped ? ["2", "1"] : ["1", "0"]);
+        assert.equal(fs.existsSync(path.join(s.keep, "good")), !swapped, "good speaks of the version in use");
+        assert.ok(!fs.existsSync(lib("login.new")) && !fs.existsSync(path.join(s.keep, "swapping")));
+        s.ok("install", s.stage(3));
+        assert.deepEqual([s.status().version, s.status().previous], ["3", "1"]);
+    }
+});
+
+test("off is the way out: it works when nothing can be noted and when a cut-off change cannot be finished", t => {
+    const s = sandbox(t), rules = path.join(s.R, "etc/polkit-1/rules.d");
+    s.ok("install", s.stage(1));
+    s.ok("on");
+    fs.mkdirSync(path.join(s.lib, "login-off"));
+    fs.writeFileSync(path.join(s.keep, "swapping"), "");
+    fs.rmSync(rules, { recursive: true });
+    fs.writeFileSync(rules, "");
+    const r = s.ctl(["off"]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /could not be finished[^]*could not note/);
+    assert.match(s.calls(), /^disable sell-login\.service/m);
+    assert.notEqual(s.ctl(["on"]).status, 0);
+});
+
 test("turning it off on purpose is remembered until it is turned on again", t => {
     const s = sandbox(t);
     s.ok("install", s.stage(1));
