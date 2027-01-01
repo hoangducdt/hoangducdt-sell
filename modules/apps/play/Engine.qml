@@ -47,9 +47,9 @@ Item {
     function sync(): void { if (link.connected) { link.write(E.command(["get_property", "time-pos"], 1)); link.flush(); } }
     function seek(ms: real): void { run(["seek", ms / 1000, "absolute+exact"]); place(ms); }
 
-    function halt(): void {
+    function halt(broken: bool): void {
         place(now());
-        s = Object.assign({}, s, { playing: false });
+        s = Object.assign({}, s, { playing: false, video: s.video && !broken });
         gone = true;
         link.connected = false;
     }
@@ -89,7 +89,7 @@ Item {
         id: mpv
         stderr: StdioCollector { id: err }
         onStarted: wait.running = true
-        onExited: code => { root.halt(); root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
+        onExited: code => { root.halt(code !== 0); root.died(code === 0 ? "" : err.text.trim().split("\n").pop() || "mpv: " + code); }
     }
     Process {
         id: wait
