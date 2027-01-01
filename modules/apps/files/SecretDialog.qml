@@ -5,6 +5,7 @@ import qs.components
 
 Item {
     id: root
+    FocusFence {}
 
     property var locked: null
     signal answered(string secret)

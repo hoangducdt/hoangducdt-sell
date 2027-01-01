@@ -5,6 +5,7 @@ import qs.components
 
 Item {
     id: root
+    FocusFence {}
 
     property bool open: false
     property string title: ""

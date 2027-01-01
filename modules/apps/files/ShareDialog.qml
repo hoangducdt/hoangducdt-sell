@@ -12,6 +12,7 @@ import "../../../lib/proc.js" as Proc
 
 Item {
     id: root
+    FocusFence {}
 
     property var files: []
     property bool shown: false

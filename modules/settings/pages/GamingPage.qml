@@ -92,7 +92,7 @@ ColumnLayout {
                             stat: page.sampleStat; hw: page.sampleHw
                         }
                         StyledText { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; text: styleCard.modelData.l; size: "small" }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tick"); page.put("style", styleCard.modelData.v); } }
+                        StateLayer { onActivated: { Sounds.play("tick"); page.put("style", styleCard.modelData.v); } }
                     }
                 }
             }
@@ -334,7 +334,7 @@ ColumnLayout {
                         color: modelData
                         border.width: page.xStyle.color === modelData ? 3 : 1
                         border.color: page.xStyle.color === modelData ? Theme.colors.m3primary : Theme.colors.m3outline
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.putX(C.withValue(page.xStyle, "color", parent.modelData)) }
+                        StateLayer { onActivated: page.putX(C.withValue(page.xStyle, "color", parent.modelData)) }
                     }
                 }
             }

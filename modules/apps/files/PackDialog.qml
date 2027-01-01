@@ -7,6 +7,7 @@ import "../../../lib/filearchive.js" as A
 
 Item {
     id: root
+    FocusFence {}
 
     property var names: []
     property bool open: false

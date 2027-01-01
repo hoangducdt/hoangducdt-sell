@@ -5,6 +5,7 @@ import qs.components
 
 FocusScope {
     id: root
+    FocusFence {}
 
     property string name: ""
     property bool open: false
@@ -17,6 +18,7 @@ FocusScope {
     anchors.fill: parent
     z: 50
     Keys.onPressed: e => {
+        if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { e.accepted = false; return; }
         e.accepted = true;
         if (e.key === Qt.Key_Escape) answer("");
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answer("save");

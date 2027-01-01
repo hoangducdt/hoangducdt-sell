@@ -7,6 +7,7 @@ import "../../../lib/filebrowser.js" as FB
 
 Item {
     id: root
+    FocusFence {}
 
     property var clash: null
     property var thumbs: ({})
@@ -35,6 +36,7 @@ Item {
     z: 50
     onClashChanged: if (clash) { all = false; onlyNewer = false; keep = ""; forceActiveFocus(); if (clash.ev !== "short" && !clash.folder && clash.replace) wantThumbs([{ p: clash.from, m: clash.newMime }, { p: clash.to, m: clash.oldMime }]); } else done()
     Keys.onPressed: e => {
+        if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { e.accepted = false; return; }
         e.accepted = true;
         if (e.isAutoRepeat) return;
         if (e.key === Qt.Key_Escape) answered("stop", false);

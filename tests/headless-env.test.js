@@ -7,19 +7,19 @@ const path = require("path");
 
 const script = path.join(__dirname, "..", "dev", "headless.sh");
 const real = { PATH: process.env.PATH, NIRI_SOCKET: "/real/niri", WAYLAND_DISPLAY: "wayland-1", DISPLAY: ":0" };
+const loads = flag => ["-c", `eval "$("$TOOL" ${flag})"; printf "reached|%s|%s|%s" "$DISPLAY" "$XDG_CONFIG_HOME" "$NIRI_SOCKET"`];
 const inside = (fill, run) => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "headless-env-"));
     fill(d);
-    const r = spawnSync("bash", run, { env: { ...real, SELL_HEADLESS: d }, encoding: "utf8" });
+    const r = spawnSync("bash", run, { env: { ...real, TOOL: script, SELL_HEADLESS: d }, encoding: "utf8" });
     fs.rmSync(d, { recursive: true, force: true });
     return r;
 };
 
 test("a script that loads the separate session stops there when that session is not up", () => {
-    const run = ["-c", 'eval "$("$1" env)"; echo reached', "x", script];
     for (const fill of [() => {}, d => { fs.writeFileSync(path.join(d, "env"), "export A=1\n"); fs.writeFileSync(path.join(d, "pid"), "999999999"); },
         d => { fs.writeFileSync(path.join(d, "env"), "export NIRI_SOCKET=/real/niri\n"); fs.writeFileSync(path.join(d, "pid"), String(process.pid)); }]) {
-        const r = inside(fill, run);
+        const r = inside(fill, loads("env"));
         assert.equal(r.stdout, "");
         assert.equal(r.status, 1);
     }
@@ -42,8 +42,8 @@ test("no test script closes whatever window happens to be focused", () => {
 test("the nested session's environment stops a script when it is not up, and never keeps the real screen or settings", () => {
     const nested = path.join(__dirname, "..", "scripts", "dev-nested.sh");
     const rt = fs.mkdtempSync(path.join(os.tmpdir(), "nested-env-")), D = path.join(rt, "d");
-    const env = { ...real, HOME: "/real/home", XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: D };
-    const run = () => spawnSync("bash", ["-c", 'eval "$("$1" --env)"; printf "%s|%s|%s" "$DISPLAY" "$XDG_CONFIG_HOME" "$NIRI_SOCKET"', "x", nested], { env, encoding: "utf8" });
+    const env = { ...real, TOOL: nested, HOME: "/real/home", XDG_RUNTIME_DIR: rt, SELL_NESTED_DIR: D };
+    const run = () => spawnSync("bash", loads("--env"), { env, encoding: "utf8" });
     try {
         let r = run();
         assert.equal(r.stdout, "");
@@ -52,7 +52,7 @@ test("the nested session's environment stops a script when it is not up, and nev
         fs.mkdirSync(R); fs.writeFileSync(path.join(R, "niri.x.sock"), "");
         fs.mkdirSync(D); fs.writeFileSync(path.join(D, "display"), R + "/wayland-1\n");
         r = run();
-        assert.equal(r.stdout, `|${D}/config|${R}/niri.x.sock`);
+        assert.equal(r.stdout, `reached||${D}/config|${R}/niri.x.sock`);
     } finally { fs.rmSync(rt, { recursive: true, force: true }); }
 });
 
@@ -87,4 +87,9 @@ test("the nested tool run from inside its own environment takes its settings fro
     const s = fs.readFileSync(path.join(__dirname, "..", "scripts", "dev-nested.sh"), "utf8");
     for (const [v, d] of [["CONFIG", "config"], ["STATE", "state"], ["CACHE", "cache"]])
         assert.ok(s.includes(`[ "\${XDG_${v}_HOME:-}" != "$D/${d}" ] || unset XDG_${v}_HOME`), v);
+});
+
+test("the environment is read once and checked as read, so a session removed meanwhile cannot hand back nothing", () => {
+    const s = fs.readFileSync(script, "utf8"), part = s.slice(s.indexOf("\nenv)"), s.indexOf("\nclose)"));
+    assert.equal((part.match(/\$base\/env/g) || []).length, 1);
 });

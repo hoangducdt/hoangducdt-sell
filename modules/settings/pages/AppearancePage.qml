@@ -124,7 +124,7 @@ ColumnLayout {
                         border.width: chosen ? 3 : 1
                         border.color: chosen ? Theme.colors.m3onSurface : Qt.alpha(Theme.colors.m3outlineVariant, 0.8)
                         MaterialIcon { anchors.centerIn: parent; visible: parent.chosen; icon: "check"; font.pixelSize: 16; color: Palette.luminance(parent.modelData) > 0.18 ? "#000000" : "#ffffff" }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.set("appearance.sourceIndex", parent.index) }
+                        StateLayer { onActivated: Config.set("appearance.sourceIndex", parent.index) }
                     }
                 }
             }

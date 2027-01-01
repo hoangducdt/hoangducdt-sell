@@ -114,7 +114,7 @@ StyledRect {
                     color: "#" + modelData
                     border.width: card.prof.rgb?.colors?.[0] === modelData ? 3 : 1
                     border.color: card.prof.rgb?.colors?.[0] === modelData ? Theme.colors.m3primary : Theme.colors.m3outline
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.put("rgb", Object.assign({}, card.prof.rgb, { colors: [parent.modelData] })) }
+                    StateLayer { onActivated: card.put("rgb", Object.assign({}, card.prof.rgb, { colors: [parent.modelData] })) }
                 }
             }
         }

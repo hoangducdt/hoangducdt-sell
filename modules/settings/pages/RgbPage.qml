@@ -161,7 +161,7 @@ ColumnLayout {
                         color: "#" + modelData
                         border.width: page.colorAt === index ? 3 : 1
                         border.color: page.colorAt === index ? Theme.colors.m3primary : Qt.alpha(Theme.colors.m3onSurface, 0.2)
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.colorAt = index }
+                        StateLayer { onActivated: page.colorAt = index }
                     }
                 }
                 IconButton {

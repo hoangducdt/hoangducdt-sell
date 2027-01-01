@@ -50,3 +50,23 @@ test("windows give the keyboard back when the focused button goes away", () => {
 test("on the lock screen Tab stays in the password box", () => {
     assert.match(read("modules/lock/LockSurface.qml"), /Keys\.onTabPressed: \{\}\n\s*Keys\.onBacktabPressed: \{\}/);
 });
+
+test("Tab goes round inside an open dialog and never reaches the buttons behind it", () => {
+    const window = {}, dialog = { parent: window }, a = { parent: dialog }, b = { parent: dialog }, behind = { parent: window };
+    const ring = [dialog, a, b, behind];
+    ring.forEach((x, i) => x.nextItemInFocusChain = () => ring[(i + 1) % ring.length]);
+    assert.deepEqual(F.stops(dialog), [a, b]);
+    assert.equal(F.turn([a, b], b), a);
+    assert.equal(F.turn([a, b], a), b);
+    assert.equal(F.turn([], a), null);
+    assert.ok(F.inside(b, dialog) && !F.inside(behind, dialog));
+    dialog.children = [{ isFocusFence: true, visible: true }];
+    assert.ok(F.fenced(a) && !F.fenced(behind));
+    for (const f of ["files/ClashDialog", "edit/CloseDialog", "files/ArchiveDialog", "files/NameDialog", "files/PackDialog", "files/ShareDialog", "files/SecretDialog", "pdf/PdfCard", "get/GetTorrent"])
+        assert.match(read(`modules/apps/${f}.qml`), /FocusFence \{\}/, f);
+});
+
+test("the name-clash and close dialogs let Tab through, and their tick boxes take Space", () => {
+    for (const f of ["files/ClashDialog", "edit/CloseDialog"]) assert.match(read(`modules/apps/${f}.qml`), /Key_Tab \|\| e\.key === Qt\.Key_Backtab\) \{ e\.accepted = false; return; \}/, f);
+    assert.match(read("modules/apps/files/ClashTick.qml"), /StateLayer \{[^}]*Accessible\.CheckBox/);
+});

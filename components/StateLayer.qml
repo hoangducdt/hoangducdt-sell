@@ -37,7 +37,7 @@ MouseArea {
     Accessible.role: role
     Accessible.name: says !== "" ? says : activeFocus ? FocusView.textOf(parent, 3) : ""
     Accessible.focusable: tabStop
-    Accessible.checkable: role === Accessible.RadioButton
+    Accessible.checkable: role === Accessible.RadioButton || role === Accessible.CheckBox
     Accessible.checked: checked
     Accessible.onPressAction: press(Qt.NoModifier)
     readonly property bool hovered: hh.hovered

@@ -11,6 +11,7 @@ import "../../../lib/filebrowser.js" as FB
 
 Item {
     id: root
+    FocusFence {}
 
     required property var backend
     property bool open: false

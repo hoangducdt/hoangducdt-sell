@@ -8,6 +8,7 @@ import "../../../lib/sysinfo.js" as Sys
 
 Item {
     id: root
+    FocusFence {}
 
     property var jobs: []
     property int jobId: 0
@@ -109,7 +110,7 @@ Item {
                 implicitHeight: fileBody.implicitHeight + Theme.padding.small * 2
                 radius: Theme.rounding.small
                 color: on ? Theme.colors.m3surfaceContainerHigh : Theme.colors.m3surfaceContainer
-                MouseArea { anchors.fill: parent; onClicked: root.flip(file.f.index) }
+                StateLayer { onActivated: root.flip(file.f.index) }
                 RowLayout {
                     id: fileBody
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.padding.normal }
