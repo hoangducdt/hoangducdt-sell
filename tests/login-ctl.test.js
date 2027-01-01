@@ -319,6 +319,28 @@ test("an install that lost power around the swap still keeps the good version, n
     assert.deepEqual(cut(false, false, false), ["2", "1", false]);
 });
 
+test("a cut-off install whose note came out empty keeps the other complete version instead of deleting it", t => {
+    const s = sandbox(t), lib = f => path.join(s.lib, f);
+    s.ok("install", s.stage(1));
+    fs.renameSync(lib("login"), lib("login.new"));
+    fs.cpSync(s.stage(2), lib("login"), { recursive: true });
+    fs.writeFileSync(path.join(s.keep, "swapping"), "");
+    s.ok("tidy");
+    assert.deepEqual([s.status().version, s.status().previous], ["2", "1"]);
+});
+
+test("everything is on the disk before the versions change places", t => {
+    const s = sandbox(t);
+    s.ok("install", s.stage(1));
+    s.good();
+    for (const args of [["install", s.stage(2)], ["previous"]]) {
+        const r = spawnSync("bash", ["-x", path.join(repo, "scripts/login-ctl.sh"), ...args], { encoding: "utf8", env: { ...process.env, PKEXEC_UID: "", SUDO_UID: "", SELL_LOGIN_ROOT: s.R, SELL_TEST_EUID: "1000" } });
+        assert.equal(r.status, 0, r.stderr);
+        const order = r.stderr.split("\n").filter(l => /^\++ (sync -f|mv -T --exchange) /.test(l)).map(l => l.split(" ")[1]);
+        assert.deepEqual(order, ["sync", "mv", "sync"], args[0]);
+    }
+});
+
 test("off is the way out: it works when nothing can be noted and when a cut-off change cannot be finished", t => {
     const s = sandbox(t), rules = path.join(s.R, "etc/polkit-1/rules.d");
     s.ok("install", s.stage(1));

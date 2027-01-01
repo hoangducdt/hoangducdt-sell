@@ -166,6 +166,7 @@ settle() {
     fi
     rm -f -- "$KEEP/leaving"
 }
+on_disk() { sync -f -- "$LIB" "$KEEP" "$R/etc" || true; }
 retire() {
     local new=$LIB/login.new proven=$1 oldest
     oldest=$(number "$LIB/login/OLDEST")
@@ -191,6 +192,8 @@ finish_swap() {
         elif [ "$proven" = 1 ]; then : > "$KEEP/good" || return 1; fi
     fi
     system_drop
+    if [ -z "$put" ] && ! [ -e "$LIB/login-previous" ] && good_version "$LIB/login.new" >/dev/null 2>&1; then mv -T -- "$LIB/login.new" "$LIB/login-previous" || return 1; fi
+    on_disk
     rm -rf -- "$LIB/login.new" && rm -f -- "$KEEP/swapping"
 }
 alone() {
@@ -208,7 +211,8 @@ go_back() {
     [ "$(number "$LIB/login-previous/VERSION")" -ge "$(floor)" ] || { echo "the previous version is too old to be safe" >&2; return 1; }
     system_ready "$LIB/login-previous" || { echo "could not write the system files of the previous version; nothing was changed" >&2; return 1; }
     stat -c %i -- "$LIB/login" > "$KEEP/leaving"
-    : > "$KEEP/swapping"
+    echo back > "$KEEP/swapping"
+    on_disk
     exchange "$LIB/login-previous" "$LIB/login"
     if ! system_swap; then
         exchange "$LIB/login-previous" "$LIB/login"
@@ -219,6 +223,7 @@ go_back() {
         return 1
     fi
     system_drop
+    on_disk
     rm -f -- "$KEEP/swapping"
     settle
     rm -f -- "$KEEP/failures"
@@ -239,6 +244,7 @@ install)
     proven=0; [ ! -e "$KEEP/good" ] || proven=1
     echo "$(stat -c %i -- "$new") $proven" > "$KEEP/swapping"
     rm -f -- "$KEEP/good"
+    on_disk
     exchange "$new" "$LIB/login"
     if ! system_swap; then
         if [ -d "$new" ]; then exchange "$new" "$LIB/login"; else mv -T -- "$LIB/login" "$new"; fi
@@ -250,6 +256,7 @@ install)
     fi
     system_drop
     retire "$proven"
+    on_disk
     rm -f -- "$KEEP/swapping"
     sys try-restart sell-login.service
     ;;
