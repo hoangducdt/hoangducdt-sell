@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > 为 **niri**（Wayland）打造的桌面外壳，使用 **Quickshell** 编写（纯 QML，无 C++ 插件）。状态栏、程序坞、
-从屏幕边缘滑出的面板、桌面小组件、锁屏与 SDDM 登录界面风格统一；一切都可在 Settings 中可视化调整。
+从屏幕边缘滑出的面板、桌面小组件、锁屏与登录界面风格统一；一切都可在 Settings 中可视化调整。
 界面语言为越南语，另附 English 与中文。
 
 网站：<https://hoangducdt.github.io/hoangducdt-sell/zh/>
@@ -39,7 +39,7 @@
   电源菜单。
 - **桌面小组件**：时钟（多种样式）、日历、资源（CPU/GPU/VRAM/RAM/多个磁盘/网络——每格独立样式，可拖动排序）、
   天气、音乐、歌词、可视化、便签、计时器、照片。
-- **锁屏 + SDDM 登录界面**：与桌面共用同一套小组件，在全屏编辑器中调整（拖放、缩放）；图片/视频背景；PAM（密码、通过 fprintd 的指纹），
+- **锁屏 + Sell 登录界面**：与桌面共用同一套小组件，在全屏编辑器中调整（拖放、缩放）；图片/视频背景；PAM（密码、通过 fprintd 的指纹），
   空闲时 / 睡眠前自动锁定。
 - **系统**：显示器（位置、缩放、刷新率；按已连接的显示器组合保存显示器配置 —— 插拔扩展坞时自动开关显示器并重新排列，
   可在 设置 → 显示器 → “插拔显示器时自动应用配置” 关闭）、键盘/鼠标、niri 快捷键（不覆盖你的按键）、GTK/图标（主套 + 备用套）/
@@ -88,7 +88,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | 步骤 | 内容 |
 | --- | --- |
 | 软件包 | `packages/required.txt` + 在 `packages/optional.txt` 中选择的组。仓库中的软件包用 `pacman` 安装，其余用 `paru` |
-| 系统辅助程序 | 仅在选择 `login` 或 `loginmanager` 组时：把 `sddm-install`、`plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`autologin`（自动登录）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）、`docker-dir`（Docker 数据文件夹）、`printers`（添加、重命名、移除打印机）和 `login-ctl`（安装、开启、关闭 Sell 登录管理器）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
+| 系统辅助程序 | 仅在选择 `login` 组时：把 `plymouth-video`、`nm-dns`（所有连接共用的 DNS）、`lan-name`（有线网卡名称）、`firewall`（ufw 防火墙）、`lid`（笔记本合盖）、`drives`（开机自动挂载的数据盘）、`docker-dir`（Docker 数据文件夹）、`printers`（添加、重命名、移除打印机）和 `login-ctl`（安装、开启、关闭 Sell 登录管理器）复制到 `/usr/lib/hoangducdt/`（属于 root），并安装 polkit 动作 `org.hoangducdt.sell.policy` |
 | CPU 功耗测量服务 | 有 RAPL 计数器的电脑：复制 `/usr/lib/hoangducdt/cpu-power` 以及 `hoangducdt-cpu-power.service`、`.socket`（systemd）；仅在 Game HUD 读取时以无权限的临时账户运行；`--uninstall` 会移除全部三个文件 |
 | 链接 | `~/.config/quickshell/hoangducdt` → 仓库；用 `~/.config/quickshell/hoangducdt/scripts/run.sh` 运行 |
 | 自动启动 | 写入 `~/.config/niri/sell-autostart.kdl`；向 `~/.config/niri/config.kdl` 添加 6 行 `include "sell-*.kdl"`（先备份，用 `niri validate` 检查，失败则不写入） |
@@ -102,8 +102,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | `mirror` | 将一个屏幕镜像到另一个屏幕（wl-mirror） |
 | `disks` | 将磁盘格式化为 NTFS、btrfs、XFS、F2FS |
 | `codes` | 二维码 / 条形码：生成（zint）、扫描二维码并识别截图中的文字（zbar、tesseract） |
-| `login` | 与外壳主题一致的 SDDM 登录界面 + Plymouth 开机画面 |
-| `loginmanager` | Sell 自己的登录管理器（实验性，在本机编译：go、gcc、jq） |
+| `login` | Sell 登录界面（在本机编译：go、gcc、jq），下次启动起生效，以及与外壳主题一致的 Plymouth 开机画面；安装失败时保留当前登录界面 |
 | `voice` | 语音转文字：AI 标签页和向应用听写（本机运行 whisper.cpp，用 wtype 输入） |
 | `input` | 越南语输入法 fcitx5 + Lotus（AUR，需要 paru） |
 | `look` | 与外壳共用的 GTK / 光标主题 |
@@ -270,7 +269,7 @@ Docker 自动任务（备份、自动更新、监视）会被关闭并移除。�
 
 ```sh
 # 登录 / 开机画面（如果已应用）
-sudo bash ~/.local/share/hoangducdt-sell/scripts/sddm-install.sh restore
+sudo /usr/lib/hoangducdt/login-ctl off
 sudo plymouth-set-default-theme -R bgrt
 # login 组的辅助程序与 polkit 动作
 sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
@@ -315,7 +314,7 @@ scripts/dev-nested.sh       # 在窗口中运行嵌套的 niri，外壳在其中
 ```
 
 结构：`shell.qml`（根）· `modules/`（状态栏、程序坞、面板、设置、锁屏、小组件…）· `services/`（单例：音频、
-网络、niri、配置…）· `components/` · `lib/`（纯逻辑，有测试）· `sddm/hoangducdt/`（登录主题）· `scripts/` ·
+网络、niri、配置…）· `components/` · `lib/`（纯逻辑，有测试）· `login/`（登录管理器）· `scripts/` ·
 `packages/`。代码地图：[docs/architecture.md](docs/architecture.Zh.md)；进行中的工作：[ROADMAP.md](ROADMAP.Zh.md)。
 如何贡献：[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)。提问：
 [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions)。报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。行为准则：[CODE_OF_CONDUCT.Zh.md](CODE_OF_CONDUCT.Zh.md)。无障碍：[ACCESSIBILITY.Zh.md](ACCESSIBILITY.Zh.md)。

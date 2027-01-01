@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > Desktop shell cho **niri** (Wayland), viết bằng **Quickshell** (QML thuần, không plugin C++). Bar,
-dock, panel trượt ra dính mép màn hình, widget desktop, màn khoá và màn đăng nhập SDDM cùng một
+dock, panel trượt ra dính mép màn hình, widget desktop, màn khoá và màn đăng nhập cùng một
 style; mọi thứ chỉnh bằng giao diện trực quan trong Settings. Giao diện tiếng Việt (kèm English,
 中文).
 
@@ -41,7 +41,7 @@ Trang web: <https://hoangducdt.github.io/hoangducdt-sell/vi/>
   hình nền (ảnh và video), menu nguồn.
 - **Widget desktop**: đồng hồ (nhiều kiểu), lịch, tài nguyên (CPU/GPU/VRAM/RAM/nhiều ổ đĩa/mạng —
   mỗi ô một kiểu, kéo thả xếp hàng), thời tiết, nhạc, lời bài hát, visualiser, ghi chú, hẹn giờ, ảnh.
-- **Màn khoá + màn đăng nhập SDDM**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
+- **Màn khoá + màn đăng nhập của Sell**: dùng chung bộ widget với desktop, chỉnh bằng trình chỉnh toàn
   màn hình (kéo thả, đổi cỡ); nền ảnh/video; PAM (mật khẩu, vân tay qua fprintd), tự khoá khi rảnh / trước khi ngủ.
 - **Hệ thống**: màn hình (vị trí, tỉ lệ, tần số; hồ sơ màn hình theo tập màn đang cắm — cắm/rút dock thì tự bật/tắt
   và xếp lại màn, tắt được ở Cài đặt → Màn hình → "Tự áp hồ sơ khi cắm/rút màn"), bàn phím/chuột, phím tắt niri (không đè phím của
@@ -99,7 +99,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Bước | Việc làm |
 | --- | --- |
 | Gói | `packages/required.txt` + các nhóm chọn trong `packages/optional.txt`. Gói có trong repo cài qua `pacman`, còn lại qua `paru` |
-| Trợ giúp hệ thống | chỉ với nhóm `login` hoặc `loginmanager`: chép `sddm-install`, `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `autologin` (tự đăng nhập) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn), `docker-dir` (thư mục dữ liệu Docker), `printers` (thêm, đổi tên, bỏ máy in) và `login-ctl` (cài, bật, tắt trình đăng nhập của Sell) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
+| Trợ giúp hệ thống | chỉ với nhóm `login`: chép `plymouth-video`, `nm-dns` (DNS chung cho mọi kết nối) `lan-name` (tên card mạng dây) `firewall` (tường lửa ufw) `lid` (gập nắp laptop), `drives` (ổ dữ liệu tự gắn), `docker-dir` (thư mục dữ liệu Docker), `printers` (thêm, đổi tên, bỏ máy in) và `login-ctl` (cài, bật, tắt trình đăng nhập của Sell) vào `/usr/lib/hoangducdt/` (thuộc root) và cài polkit action `org.hoangducdt.sell.policy` |
 | Dịch vụ đo công suất CPU | máy có bộ đếm RAPL: chép `/usr/lib/hoangducdt/cpu-power` và `hoangducdt-cpu-power.service`, `.socket` (systemd); chỉ chạy khi Game HUD đang đọc, bằng tài khoản tạm không có quyền; `--uninstall` gỡ cả ba |
 | Liên kết | `~/.config/quickshell/hoangducdt` → repo; chạy bằng `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Tự chạy | ghi `~/.config/niri/sell-autostart.kdl`; thêm 6 dòng `include "sell-*.kdl"` vào `~/.config/niri/config.kdl` (sao lưu trước, kiểm tra bằng `niri validate`, lỗi thì không ghi) |
@@ -113,8 +113,7 @@ Các nhóm tuỳ chọn (`scripts/install.sh --list groups`):
 | `mirror` | trình chiếu một màn sang màn khác (wl-mirror) |
 | `disks` | Định dạng ổ đĩa kiểu NTFS, btrfs, XFS, F2FS |
 | `codes` | mã QR / mã vạch: tạo (zint), quét QR và nhận dạng chữ trên ảnh chụp (zbar, tesseract) |
-| `login` | màn đăng nhập SDDM + màn khởi động Plymouth theo theme của shell |
-| `loginmanager` | trình đăng nhập riêng của Sell (thử nghiệm, biên dịch trên máy: go, gcc, jq) |
+| `login` | màn đăng nhập của Sell (biên dịch trên máy: go, gcc, jq), bật từ lần khởi động sau, kèm màn khởi động Plymouth theo theme của shell; cài hỏng thì giữ màn đăng nhập đang dùng |
 | `voice` | nói thành chữ: tab AI và đọc chính tả vào ứng dụng (whisper.cpp chạy trên máy, wtype để gõ) |
 | `input` | bộ gõ tiếng Việt fcitx5 + Lotus (AUR, cần paru) |
 | `look` | theme GTK / con trỏ dùng chung với shell |
@@ -282,13 +281,13 @@ Shell tự nạp lại khi file thay đổi. Nếu đã cài nhóm `login`, ch�
 `--uninstall` bỏ symlink `~/.config/quickshell/hoangducdt`, mọi dòng `include "sell-*.kdl"` trong
 `config.kdl` (sao lưu + kiểm tra hợp lệ) và các dòng shell đã thêm vào `kitty.conf`, `gtk.css`,
 `config.fish`, và xoá các tệp template màu đã tạo (trừ tệp bạn đã sửa sau đó). Nó **không** gỡ gói và giữ nguyên dữ liệu ở `~/.config/hoangducdt`,
-`~/.local/state/hoangducdt`. Nếu bạn đã đặt tự đăng nhập, nắp máy, DNS riêng hay tên card mạng dây trong shell, nó hỏi rồi mới bỏ các thiết lập đó (cần sudo; `--yes`: bỏ luôn).
+`~/.local/state/hoangducdt`. Nếu bạn đã đặt nắp máy, DNS riêng hay tên card mạng dây trong shell, nó hỏi rồi mới bỏ các thiết lập đó (cần sudo; `--yes`: bỏ luôn).
 Docker tự động (sao lưu, tự cập nhật, theo dõi) được tắt và gỡ. Nếu đã chuyển thư mục dữ liệu Docker, các unit `var-lib-docker.mount`, `var-lib-containerd.mount` ở `/etc/systemd/system` được giữ để Docker chạy tiếp; muốn đưa dữ liệu về `/var/lib` thì bấm "Về mặc định" ở Cài đặt → Docker trước khi gỡ.
 Phần còn lại làm tay nếu muốn:
 
 ```sh
 # màn đăng nhập / khởi động (nếu đã áp dụng)
-sudo bash ~/.local/share/hoangducdt-sell/scripts/sddm-install.sh restore
+sudo /usr/lib/hoangducdt/login-ctl off
 sudo plymouth-set-default-theme -R bgrt
 # helper và polkit action của nhóm login
 sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
@@ -337,7 +336,7 @@ scripts/dev-nested.sh       # niri lồng trong một cửa sổ, shell chạy b
 
 Cấu trúc: `shell.qml` (gốc) · `modules/` (bar, dock, panel, settings, lock, widgets…) ·
 `services/` (singleton: âm thanh, mạng, niri, cấu hình…) · `components/` · `lib/` (logic thuần, có
-test) · `sddm/hoangducdt/` (theme đăng nhập) · `scripts/` · `packages/`. Bản đồ mã:
+test) · `login/` (trình đăng nhập) · `scripts/` · `packages/`. Bản đồ mã:
 [docs/architecture.md](docs/architecture.md); việc đang làm: [ROADMAP.md](ROADMAP.md). Cách đóng
 góp: [CONTRIBUTING.md](CONTRIBUTING.md). Hỏi đáp:
 [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Báo lỗi bảo mật: [SECURITY.md](SECURITY.md). Quy tắc ứng xử: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Trợ năng: [ACCESSIBILITY.md](ACCESSIBILITY.md).

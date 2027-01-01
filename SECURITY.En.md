@@ -28,8 +28,8 @@ In scope:
 
 - **The installer** `scripts/install.sh`: how it uses `sudo`, the packages it installs through
   `pacman`/`paru`, the files it writes.
-- **The root helpers** in `/usr/lib/hoangducdt`: `sddm-install`, `plymouth-video`, `nm-dns`, `lan-name`, `firewall`, `autologin`, `lid`, `drives`, `docker-dir`, `printers`, `login-ctl`
-  (copies of `scripts/sddm-install.sh`, `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`, `scripts/firewall.sh`, `scripts/autologin.sh`, `scripts/lid.sh`, `scripts/drives.sh`, `scripts/docker-dir.sh`, `scripts/printers.sh`, `scripts/login-ctl.sh`) and how Settings calls them through `pkexec`.
+- **The root helpers** in `/usr/lib/hoangducdt`: `plymouth-video`, `nm-dns`, `lan-name`, `firewall`, `lid`, `drives`, `docker-dir`, `printers`, `login-ctl`
+  (copies of `scripts/plymouth-video.sh`, `scripts/nm-dns.sh`, `scripts/lan-name.sh`, `scripts/firewall.sh`, `scripts/lid.sh`, `scripts/drives.sh`, `scripts/docker-dir.sh`, `scripts/printers.sh`, `scripts/login-ctl.sh`) and how Settings calls them through `pkexec`.
 - **Sell's login manager** (`login/`, only when installed): the C program with root that asks PAM and opens the session, the
   D-Bus service, the sign-in screen, the rescue screen, the PAM files, the polkit rules.
 - **The polkit action** `org.hoangducdt.sell.policy` (`packages/polkit/`).
@@ -43,7 +43,7 @@ In scope:
 - The AI tab reading files in its working folder (`scripts/ai-files.sh`) and the actions the AI
   proposes.
 
-Out of scope: bugs in niri, Quickshell, Qt, SDDM, Plymouth or AUR packages (report them to that
+Out of scope: bugs in niri, Quickshell, Qt, Plymouth or AUR packages (report them to that
 project); someone who can already run commands as your account being able to change your config.
 
 ## Response

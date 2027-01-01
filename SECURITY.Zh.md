@@ -25,8 +25,8 @@
 属于范围内：
 
 - **安装程序** `scripts/install.sh`：它如何使用 `sudo`、通过 `pacman`/`paru` 安装的软件包、它写入的文件。
-- **以 root 运行的辅助程序**，位于 `/usr/lib/hoangducdt`：`sddm-install`、`plymouth-video`、`nm-dns`、`lan-name`、`firewall`、`autologin`、`lid`、`drives`、`docker-dir`、`printers`、`login-ctl`
-  （`scripts/sddm-install.sh`、`scripts/plymouth-video.sh`、`scripts/nm-dns.sh`、`scripts/lan-name.sh`、`scripts/firewall.sh`、`scripts/autologin.sh`、`scripts/lid.sh`、`scripts/drives.sh`、`scripts/docker-dir.sh`、`scripts/printers.sh`、`scripts/login-ctl.sh` 的副本），以及 Settings 如何通过 `pkexec` 调用它们。
+- **以 root 运行的辅助程序**，位于 `/usr/lib/hoangducdt`：`plymouth-video`、`nm-dns`、`lan-name`、`firewall`、`lid`、`drives`、`docker-dir`、`printers`、`login-ctl`
+  （`scripts/plymouth-video.sh`、`scripts/nm-dns.sh`、`scripts/lan-name.sh`、`scripts/firewall.sh`、`scripts/lid.sh`、`scripts/drives.sh`、`scripts/docker-dir.sh`、`scripts/printers.sh`、`scripts/login-ctl.sh` 的副本），以及 Settings 如何通过 `pkexec` 调用它们。
 - **Sell 登录管理器**（`login/`，仅在已安装时）：以 root 运行、询问 PAM 并打开会话的 C 程序，D-Bus 服务，欢迎程序，救援界面，PAM 文件，polkit 规则。
 - **polkit 动作** `org.hoangducdt.sell.policy`（`packages/polkit/`）。
 - **写入用户配置的脚本**：`scripts/niri-cfg-write.sh`、`scripts/app-cfg-write.sh`、`scripts/niri-include.sh`，
@@ -37,7 +37,7 @@
 - **网络访问**：Microsoft Graph、Google Drive，对 AI 服务商、天气、歌词的请求，whisper 模型的下载。
 - AI 标签页读取工作文件夹中的文件（`scripts/ai-files.sh`）以及 AI 提议的操作。
 
-不属于范围：niri、Quickshell、Qt、SDDM、Plymouth 或 AUR 软件包中的问题（请向相应项目报告）；已经能以你的账户
+不属于范围：niri、Quickshell、Qt、Plymouth 或 AUR 软件包中的问题（请向相应项目报告）；已经能以你的账户
 运行命令的人可以修改你的配置。
 
 ## 响应

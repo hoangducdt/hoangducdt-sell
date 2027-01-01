@@ -41,7 +41,7 @@ screen reader is Orca. Contrast has automated tests; everything else is checked 
 - Toggling Orca and the on-screen keyboard have only been tried with stand-ins for `orca` and `wtype`; **not verified** with the real ones.
 - High contrast applies to the shell only and does not change other apps. Qt apps may not follow large text.
 - The magnifier enlarges a still picture; it does not follow the live screen.
-- **The login screen (SDDM, Sell's own login manager) and the lock screen** do not expose names and roles to screen readers either, and no screen reader runs there: someone who needs Orca to log in should keep the system's default login manager and turn off automatic screen locking. SDDM's on-screen keyboard can be turned on in Settings → Login.
+- **Sell's login screen and the lock screen** do not expose names and roles to screen readers either, and no screen reader runs there: someone who needs Orca to log in should keep the system's default login manager and turn off automatic screen locking. The on-screen keyboard button can be turned on in Settings → Login.
 
 ## Reporting a barrier
 

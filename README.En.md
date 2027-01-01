@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > A desktop shell for **niri** (Wayland), written in **Quickshell** (plain QML, no C++ plugin). Bar,
-dock, panels that slide out from the screen edge, desktop widgets, a lock screen and an SDDM login
+dock, panels that slide out from the screen edge, desktop widgets, a lock screen and a login
 screen in one style; everything is set up visually in Settings. The interface is in Vietnamese, with
 English and 中文.
 
@@ -43,7 +43,7 @@ Web site: <https://hoangducdt.github.io/hoangducdt-sell/>
 - **Desktop widgets**: clock (several faces), calendar, resources (CPU/GPU/VRAM/RAM/several
   disks/network — each tile its own style, drag to reorder), weather, music, lyrics, visualiser,
   notes, timer, photo.
-- **Lock screen + SDDM login screen**: the same widgets as the desktop, arranged in a full-screen
+- **Lock screen + Sell's login screen**: the same widgets as the desktop, arranged in a full-screen
   editor (drag, resize); image/video background; PAM (password, fingerprint via fprintd), locks when idle / before sleep.
 - **System**: displays (position, scale, refresh rate; display profiles per set of connected monitors — plugging /
   unplugging a dock turns monitors on/off and lays them out again, switched off in Settings → Displays → "Apply
@@ -106,7 +106,7 @@ git clone https://github.com/hoangducdt/hoangducdt-sell ~/.local/share/hoangducd
 | Step | What it does |
 | --- | --- |
 | Packages | `packages/required.txt` + the chosen groups of `packages/optional.txt`. Repo packages through `pacman`, the rest through `paru` |
-| System helpers | only with the `login` or `loginmanager` group: copies `sddm-install`, `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `autologin` (automatic login) `lid` (closing a laptop's lid), `drives` (data drives mounted at start), `docker-dir` (Docker's data folder), `printers` (adds, renames and removes printers) and `login-ctl` (installs Sell's login manager, turns it on and off) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
+| System helpers | only with the `login` group: copies `plymouth-video`, `nm-dns` (one DNS for every connection) `lan-name` (the wired card's name) `firewall` (the ufw firewall) `lid` (closing a laptop's lid), `drives` (data drives mounted at start), `docker-dir` (Docker's data folder), `printers` (adds, renames and removes printers) and `login-ctl` (installs Sell's login manager, turns it on and off) into `/usr/lib/hoangducdt/` (owned by root) and installs the polkit action `org.hoangducdt.sell.policy` |
 | CPU power service | computers with a RAPL counter: copies `/usr/lib/hoangducdt/cpu-power` and `hoangducdt-cpu-power.service`, `.socket` (systemd); it runs only while the Game HUD reads it, as a temporary account without rights; `--uninstall` removes all three |
 | Link | `~/.config/quickshell/hoangducdt` → the repo; run it with `~/.config/quickshell/hoangducdt/scripts/run.sh` |
 | Autostart | writes `~/.config/niri/sell-autostart.kdl`; adds the 6 `include "sell-*.kdl"` lines to `~/.config/niri/config.kdl` (backed up first, checked with `niri validate`, nothing written if it fails) |
@@ -120,8 +120,7 @@ Optional groups (`scripts/install.sh --list groups`):
 | `mirror` | mirror one screen onto another (wl-mirror) |
 | `disks` | Format drives as NTFS, btrfs, XFS, F2FS |
 | `codes` | QR codes / barcodes: make them (zint), scan QR and recognise text in screenshots (zbar, tesseract) |
-| `login` | SDDM login screen + Plymouth boot splash in the shell's theme |
-| `loginmanager` | Sell's own login manager (experimental, built on the computer: go, gcc, jq) |
+| `login` | Sell's login screen (built on the computer: go, gcc, jq), on from the next start, and the Plymouth boot splash in the shell's theme; if installing fails, the login screen in use stays |
 | `voice` | speech to text: the AI tab and dictation into apps (whisper.cpp running locally, wtype to type) |
 | `input` | Vietnamese input method fcitx5 + Lotus (AUR, needs paru) |
 | `look` | GTK / cursor themes shared with the shell |
@@ -293,13 +292,13 @@ The shell reloads by itself when its files change. If you installed the `login` 
 `--uninstall` removes the `~/.config/quickshell/hoangducdt` link, every `include "sell-*.kdl"` line of
 `config.kdl` (backed up + validated) and the lines the shell added to `kitty.conf`, `gtk.css`,
 `config.fish`, and deletes the colour-template files it made (not the ones you edited since). It does **not** remove packages and keeps your data in `~/.config/hoangducdt` and
-`~/.local/state/hoangducdt`. If you set autologin, the lid, your own DNS or the wired card's name in the shell, it asks before undoing them (needs sudo; `--yes`: undoes them at once).
+`~/.local/state/hoangducdt`. If you set the lid, your own DNS or the wired card's name in the shell, it asks before undoing them (needs sudo; `--yes`: undoes them at once).
 The automatic Docker jobs (backups, updates, watching) are switched off and removed. If you moved Docker's data folder, the units `var-lib-docker.mount` and `var-lib-containerd.mount` in `/etc/systemd/system` stay so that Docker keeps working; to bring the data back to `/var/lib`, click "Reset to default" in Settings → Docker before uninstalling.
 The rest, by hand if you want:
 
 ```sh
 # login / boot screen (if applied)
-sudo bash ~/.local/share/hoangducdt-sell/scripts/sddm-install.sh restore
+sudo /usr/lib/hoangducdt/login-ctl off
 sudo plymouth-set-default-theme -R bgrt
 # the login group's helpers and polkit action
 sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
@@ -352,7 +351,7 @@ scripts/dev-nested.sh       # a nested niri in a window, with the shell inside
 
 Layout: `shell.qml` (root) · `modules/` (bar, dock, panels, settings, lock, widgets…) · `services/`
 (singletons: audio, network, niri, config…) · `components/` · `lib/` (pure logic, tested) ·
-`sddm/hoangducdt/` (login theme) · `scripts/` · `packages/`. Code map:
+`login/` (the login manager) · `scripts/` · `packages/`. Code map:
 [docs/architecture.md](docs/architecture.En.md); work in progress: [ROADMAP.md](ROADMAP.En.md). How to
 contribute: [CONTRIBUTING.En.md](CONTRIBUTING.En.md). Questions:
 [Discussions](https://github.com/hoangducdt/hoangducdt-sell/discussions). Reporting a security issue: [SECURITY.En.md](SECURITY.En.md). Code of conduct: [CODE_OF_CONDUCT.En.md](CODE_OF_CONDUCT.En.md). Accessibility: [ACCESSIBILITY.En.md](ACCESSIBILITY.En.md).
