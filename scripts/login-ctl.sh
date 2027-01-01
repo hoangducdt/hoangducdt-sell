@@ -43,7 +43,7 @@ number() { local n; n=$(head -c 12 -- "$1" 2>/dev/null) || n=""; [[ "$n" =~ ^[0-
 content() { local c; c=$(head -c 64 -- "$1" 2>/dev/null) || c=""; if [[ "$c" =~ ^[0-9a-f]{64}$ ]]; then echo "$c"; fi; }
 good_version() {
     local f
-    for f in "${FILES[@]}"; do [ -f "$1/$f" ] || { echo "$f"; return 1; }; done
+    for f in "${FILES[@]}"; do [ -s "$1/$f" ] || { echo "$f"; return 1; }; done
     only_known "$1/system/pam.d" "${SYS_PAM[@]}" && only_known "$1/system/units" "${SYS_UNITS[@]}"
 }
 only_known() {
@@ -166,7 +166,7 @@ settle() {
     fi
     rm -f -- "$KEEP/leaving"
 }
-on_disk() { sync -f -- "$LIB" "$KEEP" "$R/etc" || true; }
+on_disk() { sync -f -- "$LIB" "$KEEP" "$R/etc"; }
 retire() {
     local new=$LIB/login.new proven=$1 oldest
     oldest=$(number "$LIB/login/OLDEST")
@@ -192,9 +192,7 @@ finish_swap() {
         elif [ "$proven" = 1 ]; then : > "$KEEP/good" || return 1; fi
     fi
     system_drop
-    if [ -z "$put" ] && ! [ -e "$LIB/login-previous" ] && good_version "$LIB/login.new" >/dev/null 2>&1; then mv -T -- "$LIB/login.new" "$LIB/login-previous" || return 1; fi
-    on_disk
-    rm -rf -- "$LIB/login.new" && rm -f -- "$KEEP/swapping"
+    on_disk && rm -rf -- "$LIB/login.new" && rm -f -- "$KEEP/swapping"
 }
 alone() {
     install -d -m700 -- "$KEEP"
@@ -212,7 +210,7 @@ go_back() {
     system_ready "$LIB/login-previous" || { echo "could not write the system files of the previous version; nothing was changed" >&2; return 1; }
     stat -c %i -- "$LIB/login" > "$KEEP/leaving"
     echo back > "$KEEP/swapping"
-    on_disk
+    on_disk || { system_drop; rm -f -- "$KEEP/leaving" "$KEEP/swapping"; echo "could not write to the disk; nothing was changed" >&2; return 1; }
     exchange "$LIB/login-previous" "$LIB/login"
     if ! system_swap; then
         exchange "$LIB/login-previous" "$LIB/login"
@@ -223,8 +221,7 @@ go_back() {
         return 1
     fi
     system_drop
-    on_disk
-    rm -f -- "$KEEP/swapping"
+    if on_disk; then rm -f -- "$KEEP/swapping"; fi
     settle
     rm -f -- "$KEEP/failures"
     sys reset-failed sell-login.service || true
@@ -243,8 +240,8 @@ install)
     system_ready "$new" || { rm -rf -- "$new"; die "could not write its system files; the version from before stays"; }
     proven=0; [ ! -e "$KEEP/good" ] || proven=1
     echo "$(stat -c %i -- "$new") $proven" > "$KEEP/swapping"
+    on_disk || { system_drop; rm -f -- "$KEEP/swapping"; rm -rf -- "$new"; die "could not write to the disk; the version from before stays"; }
     rm -f -- "$KEEP/good"
-    on_disk
     exchange "$new" "$LIB/login"
     if ! system_swap; then
         if [ -d "$new" ]; then exchange "$new" "$LIB/login"; else mv -T -- "$LIB/login" "$new"; fi
@@ -256,8 +253,7 @@ install)
     fi
     system_drop
     retire "$proven"
-    on_disk
-    rm -f -- "$KEEP/swapping"
+    if on_disk; then rm -f -- "$KEEP/swapping"; fi
     sys try-restart sell-login.service
     ;;
 look)

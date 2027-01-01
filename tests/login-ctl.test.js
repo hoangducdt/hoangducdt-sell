@@ -319,14 +319,43 @@ test("an install that lost power around the swap still keeps the good version, n
     assert.deepEqual(cut(false, false, false), ["2", "1", false]);
 });
 
-test("a cut-off install whose note came out empty keeps the other complete version instead of deleting it", t => {
+test("an empty note means nothing was swapped yet: the half-written new version goes, and is never one to go back to", t => {
     const s = sandbox(t), lib = f => path.join(s.lib, f);
-    s.ok("install", s.stage(1));
-    fs.renameSync(lib("login"), lib("login.new"));
-    fs.cpSync(s.stage(2), lib("login"), { recursive: true });
+    s.ok("install", s.stage(2));
+    s.good();
+    fs.cpSync(s.stage(3), lib("login.new"), { recursive: true });
+    fs.truncateSync(lib("login.new/sell-login"));
     fs.writeFileSync(path.join(s.keep, "swapping"), "");
     s.ok("tidy");
-    assert.deepEqual([s.status().version, s.status().previous], ["2", "1"]);
+    assert.deepEqual([s.status().version, s.status().previous], ["2", "0"]);
+    assert.ok(fs.existsSync(path.join(s.keep, "good")) && !fs.existsSync(lib("login.new")));
+});
+
+test("a version with an empty file is neither installed nor gone back to", t => {
+    const s = sandbox(t), two = s.stage(2);
+    fs.truncateSync(path.join(two, "sell-login"));
+    assert.match(s.ctl(["install", two]).stderr, /not a complete version/);
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(2));
+    fs.truncateSync(path.join(s.lib, "login-previous/sell-login"));
+    assert.notEqual(s.ctl(["previous"]).status, 0);
+    assert.equal(s.status().version, "2");
+});
+
+test("a disk that does not take the data stops the swap before it starts", t => {
+    const s = sandbox(t), broken = { "BASH_FUNC_sync%%": "() { return 1; }" };
+    s.ok("install", s.stage(1));
+    s.good();
+    s.ok("install", s.stage(2));
+    s.good();
+    for (const args of [["install", s.stage(3)], ["previous"]]) {
+        const r = s.ctl(args, broken);
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, /could not write to the disk/);
+        assert.deepEqual([s.status().version, s.status().previous, fs.existsSync(path.join(s.keep, "good"))], ["2", "1", true], args[0]);
+        assert.ok(!fs.existsSync(path.join(s.keep, "swapping")));
+    }
 });
 
 test("everything is on the disk before the versions change places", t => {
