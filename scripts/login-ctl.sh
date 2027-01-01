@@ -167,11 +167,11 @@ settle() {
     rm -f -- "$KEEP/leaving"
 }
 retire() {
-    local new=$LIB/login.new oldest
+    local new=$LIB/login.new proven=$1 oldest
     oldest=$(number "$LIB/login/OLDEST")
     [ "$oldest" -le "$(number "$KEEP/oldest")" ] || echo "$oldest" > "$KEEP/oldest"
     if [ -d "$new" ]; then
-        if [ -e "$KEEP/good" ]; then
+        if [ "$proven" = 1 ]; then
             rm -rf -- "$LIB/login-previous"
             mv -T -- "$new" "$LIB/login-previous" || return 1
         else
@@ -180,14 +180,15 @@ retire() {
     fi
     if [ -d "$LIB/login-previous" ] && [ "$(number "$LIB/login-previous/VERSION")" -lt "$(number "$KEEP/oldest")" ]; then rm -rf -- "$LIB/login-previous"; fi
     rm -rf -- "$LIB/login-broken"
-    rm -f -- "$KEEP/good" "$KEEP/failures"
+    rm -f -- "$KEEP/failures"
 }
 finish_swap() {
-    local put
-    put=$(cat -- "$KEEP/swapping") || return 1
+    local put="" proven=""
+    read -r put proven < "$KEEP/swapping" || [ -z "$put" ] || return 1
     if [ -d "$LIB/login" ]; then
         system_ready "$LIB/login" && system_swap || return 1
-        if [ "$put" = "$(stat -c %i -- "$LIB/login")" ]; then retire || return 1; fi
+        if [ "$put" = "$(stat -c %i -- "$LIB/login")" ]; then retire "$proven" || return 1
+        elif [ "$proven" = 1 ]; then : > "$KEEP/good" || return 1; fi
     fi
     system_drop
     rm -rf -- "$LIB/login.new" && rm -f -- "$KEEP/swapping"
@@ -235,17 +236,20 @@ install)
     chmod 755 -- "$new"/{sell-login,sell-login-pam,sell-login-rescue,sell-greeter,sell-safe}
     install -d -m700 -- "$KEEP"
     system_ready "$new" || { rm -rf -- "$new"; die "could not write its system files; the version from before stays"; }
-    stat -c %i -- "$new" > "$KEEP/swapping"
+    proven=0; [ ! -e "$KEEP/good" ] || proven=1
+    echo "$(stat -c %i -- "$new") $proven" > "$KEEP/swapping"
+    rm -f -- "$KEEP/good"
     exchange "$new" "$LIB/login"
     if ! system_swap; then
         if [ -d "$new" ]; then exchange "$new" "$LIB/login"; else mv -T -- "$LIB/login" "$new"; fi
+        [ "$proven" = 0 ] || : > "$KEEP/good"
         rm -rf -- "$new"
         system_undo || die "could not put its system files in place, nor those from before back: run it again"
         rm -f -- "$KEEP/swapping"
         die "could not put its system files in place; the version from before stays"
     fi
     system_drop
-    retire
+    retire "$proven"
     rm -f -- "$KEEP/swapping"
     sys try-restart sell-login.service
     ;;

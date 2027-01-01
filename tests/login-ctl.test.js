@@ -297,21 +297,26 @@ test("a change that lost power between the program and its system files is finis
     assert.ok(!fs.existsSync(path.join(s.keep, "swapping")));
 });
 
-test("an install that lost power right after the swap still keeps the good version, never the unproven one", t => {
-    for (const swapped of [true, false]) {
-        const s = sandbox(t), lib = f => path.join(s.lib, f), stray = path.join(s.d, "stray");
+test("an install that lost power around the swap still keeps the good version, never the unproven one", t => {
+    const cut = (swapped, proven, signedIn) => {
+        const s = sandbox(t), lib = f => path.join(s.lib, f), stray = path.join(s.d, "stray"), good = path.join(s.keep, "good");
         s.ok("install", s.stage(1));
         s.good();
-        fs.cpSync(s.stage(2), stray, { recursive: true });
+        if (!proven) s.ok("install", s.stage(2));
+        fs.cpSync(s.stage(3), stray, { recursive: true });
         if (swapped) { fs.renameSync(lib("login"), lib("login.new")); fs.renameSync(stray, lib("login")); } else fs.renameSync(stray, lib("login.new"));
-        fs.writeFileSync(path.join(s.keep, "swapping"), fs.statSync(lib(swapped ? "login" : "login.new")).ino + "\n");
+        fs.writeFileSync(path.join(s.keep, "swapping"), `${fs.statSync(lib(swapped ? "login" : "login.new")).ino} ${proven ? 1 : 0}\n`);
+        fs.rmSync(good, { force: true });
+        if (signedIn) s.good();
         s.ok("tidy");
-        assert.deepEqual([s.status().version, s.status().previous], swapped ? ["2", "1"] : ["1", "0"]);
-        assert.equal(fs.existsSync(path.join(s.keep, "good")), !swapped, "good speaks of the version in use");
         assert.ok(!fs.existsSync(lib("login.new")) && !fs.existsSync(path.join(s.keep, "swapping")));
-        s.ok("install", s.stage(3));
-        assert.deepEqual([s.status().version, s.status().previous], ["3", "1"]);
-    }
+        return [s.status().version, s.status().previous, fs.existsSync(good)];
+    };
+    assert.deepEqual(cut(true, true, false), ["3", "1", false]);
+    assert.deepEqual(cut(true, true, true), ["3", "1", true], "somebody signed in on the new one before this was finished");
+    assert.deepEqual(cut(true, false, true), ["3", "1", true], "2 never signed anybody in: 1 stays the one to go back to");
+    assert.deepEqual(cut(false, true, false), ["1", "0", true], "not swapped yet: 1 is in use and still good");
+    assert.deepEqual(cut(false, false, false), ["2", "1", false]);
 });
 
 test("off is the way out: it works when nothing can be noted and when a cut-off change cannot be finished", t => {
