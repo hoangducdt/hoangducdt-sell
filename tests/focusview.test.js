@@ -119,6 +119,7 @@ test("every window with a dialog locks what lies behind it while the dialog is o
         assert.match(s, /^\s+enabled: !win\.modal$/m, n);
     }
     assert.ok(seen >= 5, String(seen));
+    assert.match(text.get("FilesWindow"), /id: jobPane\n\s+enabled: !win\.modal\n/, "the copy cards, with their Stop buttons, sit outside the locked part");
 });
 
 test("an opening dialog takes the keyboard even when it has no text field, and the PDF window's own keys wait for it", () => {

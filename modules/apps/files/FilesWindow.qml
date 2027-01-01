@@ -654,6 +654,7 @@ FloatingWindow {
     }
     JobStack {
         id: jobPane
+        enabled: !win.modal
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: Theme.spacing.large; bottomMargin: statusBar.height + Theme.spacing.large }
         width: Math.min(400, parent.width - Theme.spacing.large * 2)
         height: Math.min(contentHeight, parent.height * 0.6)
