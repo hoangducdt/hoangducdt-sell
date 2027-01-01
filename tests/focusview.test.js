@@ -70,3 +70,11 @@ test("the name-clash and close dialogs let Tab through, and their tick boxes tak
     for (const f of ["files/ClashDialog", "edit/CloseDialog"]) assert.match(read(`modules/apps/${f}.qml`), /Key_Tab \|\| e\.key === Qt\.Key_Backtab\) \{ e\.accepted = false; return; \}/, f);
     assert.match(read("modules/apps/files/ClashTick.qml"), /StateLayer \{[^}]*Accessible\.CheckBox/);
 });
+
+test("the file list has the keyboard as soon as the window opens, and Tab comes back to it", () => {
+    const v = read("modules/apps/files/EntryView.qml"), w = read("modules/apps/files/FilesWindow.qml");
+    assert.match(v, /activeFocusOnTab: root\.grid\n/);
+    assert.match(v, /activeFocusOnTab: !root\.grid\n/);
+    assert.match(w, /home: \(\) => view\.focusView\(\)/);
+    assert.match(w, /Component\.onCompleted: Qt\.callLater\(\(\) => \{\s*const held = keeper\.held;[\s\S]{0,120}view\.focusView\(\)/);
+});

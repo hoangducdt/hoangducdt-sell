@@ -5,10 +5,11 @@ Item {
     id: root
 
     property bool active: true
+    property var home: null
     readonly property Item held: Window.activeFocusItem
 
     function take(): void {
-        if (active && !Window.activeFocusItem) forceActiveFocus();
+        if (active && !Window.activeFocusItem) home ? home() : forceActiveFocus();
     }
     function reveal(item: Item): void {
         for (let v = item.parent; v; v = v.parent) {

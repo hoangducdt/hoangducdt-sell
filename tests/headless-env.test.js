@@ -26,7 +26,7 @@ test("a script that loads the separate session stops there when that session is 
 });
 
 test("closing a window refuses any session but the separate one", () => {
-    const r = inside(d => fs.writeFileSync(path.join(d, "env"), "export NIRI_SOCKET=/real/niri\n"), [script, "close", "x"]);
+    const r = inside(d => fs.writeFileSync(path.join(d, "env"), "export NIRI_SOCKET=/real/niri\n"), ["-c", 'bash "$TOOL" close x']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /nothing closed/);
 });

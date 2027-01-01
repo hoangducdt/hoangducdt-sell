@@ -123,6 +123,7 @@ Item {
         flow: root.wide ? GridView.FlowTopToBottom : GridView.FlowLeftToRight
         clip: true
         focus: root.grid
+        activeFocusOnTab: root.grid
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: 400
@@ -228,6 +229,7 @@ Item {
         onCurrentIndexChanged: gridView.currentIndex = currentIndex
         clip: true
         focus: !root.grid
+        activeFocusOnTab: !root.grid
         keyNavigationEnabled: true
         boundsBehavior: Flickable.StopAtBounds
         Keys.onReturnPressed: root.openKey()

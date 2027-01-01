@@ -37,7 +37,7 @@ Column {
                 StyledText { Layout.fillWidth: true; text: entry.modelData.title || entry.modelData.url }
                 StyledText { size: "small"; color: Theme.colors.m3onSurfaceVariant; text: D.clock(entry.modelData.seconds > 0 ? Math.round(entry.modelData.seconds) : -1) }
             }
-            MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: root.chosen(D.toggled(root.picked, entry.modelData.url)) }
+            StateLayer { id: area; role: Accessible.CheckBox; onActivated: root.chosen(D.toggled(root.picked, entry.modelData.url)) }
         }
     }
 }

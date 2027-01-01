@@ -346,7 +346,14 @@ FloatingWindow {
     Item {
         anchors.fill: parent
         focus: true
-        FocusKeeper {}
+        FocusKeeper {
+            id: keeper
+            home: () => view.focusView()
+            Component.onCompleted: Qt.callLater(() => {
+                const held = keeper.held;
+                if (!win.modal && (!held || held.cursorPosition === undefined)) view.focusView();
+            })
+        }
         Keys.onPressed: e => {
             if (win.modal) return;
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
