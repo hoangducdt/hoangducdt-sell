@@ -829,7 +829,7 @@ test("the name-clash box takes the keyboard while it is up: Esc stops, Enter doe
     assert.match(w, /Keys\.onPressed: e => \{\n\s*if \(win\.modal\) return;/);
     assert.match(w, /onAnswered: \(how, all\) => fileJobs\.answer\(how, all\)/);
     assert.match(c, /onClashChanged: if \(clash\) \{ all = false; onlyNewer = false; keep = ""; forceActiveFocus\(\); .* \} else done\(\)/);
-    assert.match(w, /onDone: view\.focusView\(\)/);
+    assert.match(w, /onDone: win\.focusList\(\)/);
     assert.match(c, /e\.accepted = true;\n\s*if \(e\.isAutoRepeat\) return;/);
 });
 
@@ -911,4 +911,22 @@ test("a new or just arrived item takes the keyboard cursor together with the sel
     const w = read("FilesWindow.qml");
     assert.match(w, /win\.pickState = \{ sel: \[win\.wantPick\], anchor: -1 \}; view\.stand\(win\.wantPick\);/);
     assert.match(w, /if \(there\.length\) \{ win\.pickState = \{ sel: there, anchor: -1 \}; view\.stand\(there\[0\]\); \}/);
+});
+
+test("the trash is a place of its own: kept in tabs, no parent folder, no path to copy", () => {
+    const T = require("../lib/trash.js");
+    assert.equal(B.TRASH, T.ADDRESS);
+    assert.equal(B.title(B.TRASH, "/home/u").kind, "trash");
+    assert.deepEqual(B.crumbs(B.TRASH, "/home/u").map(c => c.kind), ["trash"]);
+    const s = B.go(B.tabs("/home/u"), B.TRASH);
+    assert.equal(B.up(s), s);
+    assert.equal(B.here(B.back(s)), "/home/u");
+    const saved = B.saveState(s, { view: "large", sort: { key: "name", desc: false } });
+    assert.equal(B.here(B.loadState(saved, "/home/u", []).tabSet), B.TRASH);
+    assert.equal(B.here(B.loadState("", "/home/u", [B.TRASH]).tabSet), B.TRASH);
+    assert.deepEqual(B.placeMenu({ path: B.TRASH }).map(r => r.key), ["place:open", "place:tab"]);
+    const dim = (chosen, all) => B.trashMenu(chosen, all).filter(r => r.dim).map(r => r.key);
+    assert.deepEqual(dim([], 0), ["trash:open", "trash:restore", "trash:purge", "trash:all"]);
+    assert.deepEqual(dim([{ d: true }], 1), ["trash:open"]);
+    assert.deepEqual(dim([{ d: false }], 1), []);
 });

@@ -68,14 +68,14 @@ Item {
                     SysIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 18
-                        names: FB.iconNames({ d: true, p: FB.here(root.tabSet, tab.index) }, root.special)
-                        fallback: tab.info.kind === "home" ? "home" : tab.info.kind === "root" ? "computer" : "folder"
+                        names: tab.info.kind === "trash" ? ["user-trash"] : FB.iconNames({ d: true, p: FB.here(root.tabSet, tab.index) }, root.special)
+                        fallback: tab.info.kind === "home" ? "home" : tab.info.kind === "root" ? "computer" : tab.info.kind === "trash" ? "delete" : "folder"
                         tint: tab.current ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 18 - close.width - Theme.spacing.small * 2
-                        text: tab.info.kind === "home" ? I18n.tr("Thư mục nhà") : tab.info.kind === "root" ? I18n.tr("Máy tính này") : tab.info.name
+                        text: tab.info.kind === "home" ? I18n.tr("Thư mục nhà") : tab.info.kind === "trash" ? I18n.tr("Thùng rác") : tab.info.kind === "root" ? I18n.tr("Máy tính này") : tab.info.name
                         elide: Text.ElideRight
                         marquee: false
                         color: tab.current ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant

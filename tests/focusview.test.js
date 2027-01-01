@@ -75,8 +75,8 @@ test("the file list has the keyboard as soon as the window opens, and Tab comes 
     const v = read("modules/apps/files/EntryView.qml"), w = read("modules/apps/files/FilesWindow.qml");
     assert.match(v, /activeFocusOnTab: root\.grid\n/);
     assert.match(v, /activeFocusOnTab: !root\.grid\n/);
-    assert.match(w, /home: \(\) => \{ if \(!win\.modal\) view\.focusView\(\); \}/);
-    assert.match(w, /Component\.onCompleted: Qt\.callLater\(\(\) => \{\s*const held = keeper\.held;[\s\S]{0,120}view\.focusView\(\)/);
+    assert.match(w, /home: \(\) => \{ if \(!win\.modal\) win\.focusList\(\); \}/);
+    assert.match(w, /Component\.onCompleted: Qt\.callLater\(\(\) => \{\s*const held = keeper\.held;[\s\S]{0,120}win\.focusList\(\)/);
 });
 
 test("every tick box and choice says whether it is on", () => {

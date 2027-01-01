@@ -17,7 +17,7 @@ if [ "${1:-}" = --env ]; then
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
   printf 'export SELL_REPO=%q SELL_NESTED=%q SELL_NESTED_UNIT=%q XDG_RUNTIME_DIR=%q WAYLAND_DISPLAY=%q NIRI_SOCKET=%q\n' "$repo" "$D" "$UNIT" "$R" "$(cat "$D/display" 2>/dev/null)" "${sock:-$R/niri-not-running}"
   printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$(cat "$D/bus" 2>/dev/null || echo "unix:path=$R/nested-bus-not-running")"
-  printf 'export DISPLAY= XDG_CONFIG_HOME=%q XDG_STATE_HOME=%q XDG_CACHE_HOME=%q\n' "$D/config" "$D/state" "$D/cache"
+  printf 'export DISPLAY= XDG_CONFIG_HOME=%q XDG_STATE_HOME=%q XDG_CACHE_HOME=%q SELL_TRASH_DIR=%q\n' "$D/config" "$D/state" "$D/cache" "$D/Trash"
   if [ -z "$sock" ] || [ ! -s "$D/display" ]; then
     printf 'echo "the nested session is not running: stopped here so nothing reaches the real one" >&2; exit 1\n'
   fi
@@ -131,7 +131,7 @@ cat > "$D/start.sh" <<SH
 echo "\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" > '$D/display'
 echo "\$DBUS_SESSION_BUS_ADDRESS" > '$D/bus'
 export WAYLAND_DISPLAY="\$XDG_RUNTIME_DIR/\$WAYLAND_DISPLAY" XDG_RUNTIME_DIR='$R' PATH='$D/bin':"\$PATH"
-export SELL_NESTED=1
+export SELL_NESTED=1 SELL_TRASH_DIR='$D/Trash'
 export QT_IM_MODULE=compose
 [ ! -S '$rt/pulse/native' ] || export PULSE_SERVER='unix:$rt/pulse/native'
 ${SELL_NESTED_SYSTEM_BUS:+export DBUS_SYSTEM_BUS_ADDRESS='$SELL_NESTED_SYSTEM_BUS'}

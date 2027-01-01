@@ -6,7 +6,7 @@ base="${SELL_HEADLESS:-${XDG_RUNTIME_DIR:-/tmp}/hoangducdt-headless}"
 case "${1:-}" in
 --inside)
     {
-        for v in WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS HOME PATH XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SYSTEM_BUS_ADDRESS; do
+        for v in SELL_TRASH_DIR WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS HOME PATH XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DBUS_SYSTEM_BUS_ADDRESS; do
             printf 'export %s=%q\n' "$v" "${!v:-}"
         done
         printf 'export DISPLAY= SELL_REPO=%q SELL_HEADLESS=%q\n' "$repo" "$SELL_HEADLESS"
@@ -30,7 +30,7 @@ start)
     } > "$base/home/.config/niri/config.kdl"
     env -i PATH="$base/bin:$PATH" HOME="$base/home" USER="${USER:-headless}" LANG=C.UTF-8 SELL_HEADLESS="$base" SELL_HEADLESS_APP="${SELL_HEADLESS_APP:-shell.qml}" SELL_LOGIN_RUN="${SELL_LOGIN_RUN:-}" SELL_LOGIN_MODE="${SELL_LOGIN_MODE:-}" \
         XDG_CONFIG_HOME="$base/home/.config" XDG_DATA_HOME="$base/home/.local/share" XDG_STATE_HOME="$base/home/.local/state" XDG_CACHE_HOME="$base/home/.cache" \
-        XDG_RUNTIME_DIR="$base/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$base/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
+        SELL_TRASH_DIR="$base/home/.local/share/Trash" XDG_RUNTIME_DIR="$base/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$base/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
         WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
         setsid dbus-run-session -- cage -- niri > "$base/compositor.log" 2>&1 &
     echo $! > "$base/pid"

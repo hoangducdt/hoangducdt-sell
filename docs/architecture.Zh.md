@@ -148,6 +148,7 @@ flowchart TD
     AUD["AudioPage.qml: lib/audioports.js, lib/audiometer.js"] -->|"pactl、scripts/audio-meter.py（parec）"| SYS
     APPE["app-edit.qml: lib/textbuf.js, lib/editor.js, lib/edit*.js, DiffTools.qml"] -->|"open、save、stamp、hex、sums；keep、start；scripts/diff.sh 用于 CLI / Git"| EIO["scripts/edit-io.sh"]
     APPF["app-files.qml: lib/filebrowser.js, lib/fileops.js, lib/fileshare.js, lib/filepick.js, lib/filearchive.js"] -->|"JSON 行：list、watch、copy、move、rename、mkdir、pack、extract、archive.Book；进度、重名询问"| FM
+    APPF -->|"查看、恢复、彻底删除：lib/trash.js、components/TrashCan.qml；所有磁盘"| TRASH
     APPF -->|"gio trash；撤销：scripts/trash-restore.sh 读取 .trashinfo"| TRASH["freedesktop 回收站"]
     APPF -->|"共享（lib/fileshare.js）：scripts/localsend.py、scripts/bt-sendfile.sh、xdg-email"| SHARE["附近的设备、蓝牙、电子邮件"]
     APPF -->|"在侧栏弹出：gio mount -e（USB）、fusermount3 -u（sshfs、rclone）、umount（带 user 的 fstab）"| DRV["USB 盘、网络盘"]

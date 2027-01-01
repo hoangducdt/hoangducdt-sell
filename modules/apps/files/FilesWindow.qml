@@ -24,7 +24,7 @@ FloatingWindow {
     readonly property string home: FB.encode(Paths.home) || "/"
     readonly property var asked: V.args(k => Quickshell.env(k))
     readonly property string askedArchive: pick ? "" : asked.find(p => A.isArchive({ n: p })) || ""
-    readonly property var given: asked.map(p => FB.encode(p === askedArchive ? p.slice(0, p.lastIndexOf("/")) || "/" : p)).filter(p => p !== "")
+    readonly property var given: asked.map(p => p === FB.TRASH ? pick ? "" : p : FB.encode(p === askedArchive ? p.slice(0, p.lastIndexOf("/")) || "/" : p)).filter(p => p !== "")
     readonly property var pick: P.request(Quickshell.env("SELL_PICK") || "")
     readonly property bool pickFolders: pick !== null && (pick.directory || pick.mode === "saveFiles")
     property bool freshDir: true
@@ -33,6 +33,9 @@ FloatingWindow {
     property var tabSet: FB.tabs(given[0] || home)
     property bool restored: false
     readonly property string here: FB.here(tabSet)
+    readonly property bool inTrash: here === FB.TRASH
+    readonly property bool previewing: preview && !inTrash
+    function focusList(): void { if (inTrash) trashPane.focusList(); else view.focusView(); }
     property var entries: []
     property string shownDir: ""
     property int waiting: 0
@@ -100,7 +103,10 @@ FloatingWindow {
         const n = e.n;
         nameDialog.ask(I18n.tr("Đổi tên"), n, n, takenNames, !e.d);
     }
-    function dropIn(urls: var, dir: string): void { fileJobs.drop(O.dropPlan(urls, dir, dragged.length > 0), dir); }
+    function dropIn(urls: var, dir: string): void {
+        if (dir === FB.TRASH) { fileJobs.trash(O.dropPlan(urls, "/", false).src, true); return; }
+        fileJobs.drop(O.dropPlan(urls, dir, dragged.length > 0), dir);
+    }
     function share(list: var): void {
         const files = S.sendable(shown.filter(x => list.indexOf(x.p) >= 0));
         if (files.length) shareDialog.open(files);
@@ -113,6 +119,7 @@ FloatingWindow {
         dirPicker.running = true;
     }
     function write(key: string, e: var): void {
+        if (inTrash) return;
         const list = targets(e);
         if (key === "paste") fileJobs.paste(here);
         else if (key === "undo") fileJobs.undo();
@@ -148,7 +155,7 @@ FloatingWindow {
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
-    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính này") : info.name) + " — " + I18n.tr("Tệp")
+    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "trash" ? I18n.tr("Thùng rác") : info.kind === "root" ? I18n.tr("Máy tính này") : info.name) + " — " + I18n.tr("Tệp")
     implicitWidth: 1180
     implicitHeight: 760
     minimumSize: Qt.size(560, 360)
@@ -156,8 +163,9 @@ FloatingWindow {
 
     function load(): void {
         problem = "";
+        helper.watch(tabSet.tabs.map((_, i) => FB.here(tabSet, i)).filter(p => p !== FB.TRASH));
+        if (inTrash) { waiting = -1; shownDir = here; trashCan.load(); return; }
         waiting = helper.list(here);
-        helper.watch(tabSet.tabs.map((_, i) => FB.here(tabSet, i)));
     }
     function set(next: var): void {
         if (next === null) { saving.stop(); save(); visible = false; Qt.quit(); return; }
@@ -168,6 +176,10 @@ FloatingWindow {
     function settings(): var { return { view: viewMode, ext, compact, cols, hidden, preview, check: checkCopies, card: jobCard, sort, group, pins }; }
     function picked(key: string): void {
         if (typeCmds.some(c => c.key === key)) { command(key, pickedOne); return; }
+        if (key === "trash:open") { openTrashed(trashPane.chosen[0]); return; }
+        if (key === "trash:restore") { trashTools.restore(); return; }
+        if (key === "trash:purge") { trashTools.askPurge(); return; }
+        if (key === "trash:all") { trashPane.pickAll(); return; }
         if (key === "new:folder") { newFolder(); return; }
         if (key === "new:file") { newFile(); return; }
         if (key.indexOf("tpl:") === 0) { fileJobs.place([key.slice(4)], here); return; }
@@ -185,6 +197,12 @@ FloatingWindow {
         if (key === "copydir") { if (dir) { const c = C.copyTextCmd(dir); Quickshell.execDetached({ command: c.command, environment: c.environment }); } return; }
         const st = FB.applyMenu(settings(), key);
         viewMode = st.view; ext = st.ext; compact = st.compact; hidden = st.hidden; preview = st.preview; checkCopies = st.check; sort = st.sort; group = st.group;
+    }
+    function openTrashed(e: var): void { if (e && !e.d) Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(FB.encode(e.p))])); }
+    TrashCan { id: trashCan; active: win.pick === null }
+    Connections {
+        target: trashCan
+        function onFinished(what: string, ok: bool): void { win.say(!ok ? I18n.tr("Chưa làm được hết: %1").arg(trashCan.error) : what === "restore" ? I18n.tr("Đã khôi phục về chỗ cũ") : I18n.tr("Đã xoá hẳn")); }
     }
     property var askedPlace: null
     function placeMenu(place: var, at: point): void { askedPlace = place; dropDown.show(FB.placeMenu(place), at); }
@@ -349,16 +367,17 @@ FloatingWindow {
         focus: true
         FocusKeeper {
             id: keeper
-            home: () => { if (!win.modal) view.focusView(); }
+            home: () => { if (!win.modal) win.focusList(); }
             Component.onCompleted: Qt.callLater(() => {
                 const held = keeper.held;
-                if (!win.modal && (!held || held.cursorPosition === undefined)) view.focusView();
+                if (!win.modal && (!held || held.cursorPosition === undefined)) win.focusList();
             })
         }
         Keys.onPressed: e => {
             if (win.modal) return;
             const ctrl = e.modifiers & Qt.ControlModifier, alt = e.modifiers & Qt.AltModifier, shift = e.modifiers & Qt.ShiftModifier, k = e.key;
-            if (ctrl && shift && k === Qt.Key_N) win.newFolder();
+            if (win.inTrash && trashPane.key(e)) { e.accepted = true; return; }
+            if (ctrl && shift && k === Qt.Key_N) { if (!win.inTrash) win.newFolder(); }
             else if (ctrl && k === Qt.Key_X) win.write("cut", null);
             else if (ctrl && k === Qt.Key_C) win.write("copyItem", null);
             else if (ctrl && k === Qt.Key_V) win.write("paste", null);
@@ -405,7 +424,7 @@ FloatingWindow {
 
             NavBar {
                 id: nav
-                onFinished: view.focusView()
+                onFinished: win.focusList()
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 tabSet: win.tabSet
                 home: win.home
@@ -414,6 +433,7 @@ FloatingWindow {
             }
             Row {
                 id: tools
+                visible: !win.inTrash
                 anchors { left: parent.left; right: parent.right; top: nav.bottom; leftMargin: Theme.spacing.small }
                 height: 40
                 spacing: Theme.spacing.small
@@ -448,7 +468,15 @@ FloatingWindow {
                 }
             }
 
+            TrashTools {
+                id: trashTools
+                visible: win.inTrash
+                pane: trashPane
+                anchors { left: parent.left; top: nav.bottom; leftMargin: Theme.spacing.normal }
+                height: tools.height
+            }
             ToolMenuButton {
+                visible: !win.inTrash
                 anchors { right: parent.right; rightMargin: Theme.spacing.normal; verticalCenter: tools.verticalCenter }
                 icon: "vertical_split"
                 text: win.narrow ? "" : I18n.tr("Chi tiết")
@@ -478,7 +506,7 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "small"
                     color: Theme.colors.m3onSurfaceVariant
-                    text: win.note !== "" ? win.note : win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
+                    text: win.note !== "" ? win.note : win.inTrash ? trashPane.status : win.shownDir !== win.here ? "" : I18n.tr("%1 mục").arg(win.status.count)
                         + (win.status.picked ? "   |   " + I18n.tr("%1 mục đã chọn").arg(win.status.picked) + (win.status.bytes ? "  " + LS.sizeText(win.status.bytes) : "") : "")
                 }
                 Row {
@@ -507,8 +535,8 @@ FloatingWindow {
                             color: win.cloudSync && win.cloudSync.error ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant
                         }
                     }
-                    IconButton { icon: "view_list"; iconSize: 16; tooltip: I18n.tr("Chi tiết"); toggled: win.viewMode === "details"; onClicked: win.viewMode = "details" }
-                    IconButton { icon: "grid_view"; iconSize: 16; tooltip: I18n.tr("Biểu tượng lớn"); toggled: win.viewMode === "large"; onClicked: win.viewMode = "large" }
+                    IconButton { visible: !win.inTrash; icon: "view_list"; iconSize: 16; tooltip: I18n.tr("Chi tiết"); toggled: win.viewMode === "details"; onClicked: win.viewMode = "details" }
+                    IconButton { visible: !win.inTrash; icon: "grid_view"; iconSize: 16; tooltip: I18n.tr("Biểu tượng lớn"); toggled: win.viewMode === "large"; onClicked: win.viewMode = "large" }
                 }
             }
             StyledRect {
@@ -524,6 +552,7 @@ FloatingWindow {
                     home: win.home
                     pins: win.pins
                     hidden: win.hidden
+                    can: win.pick === null ? trashCan : null
                     onGoing: (path, newTab) => win.go(path, newTab)
                     onMenu: (place, at) => win.placeMenu(place, at)
                     onUnpinning: path => win.pins = FB.togglePin(win.pins, path)
@@ -532,10 +561,10 @@ FloatingWindow {
                     onEjected: (path, name) => { if (FB.inside(FB.realPath(win.here), path)) win.go(win.home, false); win.say(I18n.tr("Đã tháo %1, có thể rút ra").arg(name)); }
                 }
                 Rectangle { anchors { left: places.right; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
-                Rectangle { visible: win.preview; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
+                Rectangle { visible: win.previewing; anchors { right: previewPane.left; top: parent.top; bottom: parent.bottom; topMargin: Theme.spacing.normal; bottomMargin: Theme.spacing.normal } width: 1; color: Theme.colors.m3outlineVariant }
                 PreviewPane {
                     id: previewPane
-                    visible: win.preview
+                    visible: win.previewing
                     anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
                     width: Math.min(360, parent.width * 0.32)
                     entry: win.preview ? view.currentEntry : null
@@ -544,6 +573,7 @@ FloatingWindow {
                 }
                 EntryView {
                     id: view
+                    visible: !win.inTrash
                     anchors { left: places.right; right: win.preview ? previewPane.left : parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1; rightMargin: win.preview ? 1 : 0 }
                     entries: win.shown
                     grouped: win.grouping
@@ -570,6 +600,16 @@ FloatingWindow {
                     onBoxed: (indices, add, base) => win.pickState = FB.boxPick(base, win.shown, indices, add)
                     onCleared: win.pickState = FB.pickNone()
                 }
+                TrashPane {
+                    id: trashPane
+                    can: trashCan
+                    visible: win.inTrash
+                    anchors { left: places.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 1 }
+                    query: nav.query
+                    onMenu: at => dropDown.show(FB.trashMenu(chosen, shown.length), at)
+                    onOpened: e => win.openTrashed(e)
+                    onPurging: trashTools.askPurge()
+                }
                 StyledText {
                     id: opening
                     property bool late: false
@@ -584,7 +624,7 @@ FloatingWindow {
                 Column {
                     anchors.centerIn: view
                     spacing: Theme.spacing.normal
-                    visible: win.problem !== "" || helper.failure !== "" || (win.shownDir === win.here && win.shown.length === 0)
+                    visible: !win.inTrash && (win.problem !== "" || helper.failure !== "" || (win.shownDir === win.here && win.shown.length === 0))
                     MaterialIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
                         icon: helper.failure || win.problem ? "error" : nav.query ? "search_off" : "folder_open"
@@ -615,12 +655,12 @@ FloatingWindow {
         onOpened: (e, newTab) => win.opened(e, newTab)
         onPinning: path => win.pins = FB.togglePin(win.pins, path)
         onCommanding: (key, e) => win.command(key, e)
-        onClosed: view.focusView()
+        onClosed: win.focusList()
     }
     NameDialog {
         id: nameDialog
         onAccepted: name => { if (win.renaming) fileJobs.rename(win.renaming, name); else if (win.naming === "file") fileJobs.touch(win.namingIn, name); else fileJobs.mkdir(win.namingIn, name); }
-        onClosed: view.focusView()
+        onClosed: win.focusList()
     }
     PackDialog {
         id: packDialog
@@ -633,24 +673,24 @@ FloatingWindow {
             ask(A.firstName(chosen, FB.shown(win.here.slice(win.here.lastIndexOf("/") + 1)), I18n.tr("Tệp nén")), paths.length, win.takenNames);
         }
         onAccepted: (name, ext, secret, opts) => fileJobs.pack(list, dir, name, ext, secret, opts)
-        onClosed: view.focusView()
+        onClosed: win.focusList()
     }
     ArchiveDialog {
         id: archiveDialog
         backend: helper
-        onClosed: view.focusView()
+        onClosed: win.focusList()
         onOpenAsked: path => Quickshell.execDetached(FB.unpicked(["gio", "open", FB.uri(path)]))
         onFolderAsked: path => win.go(path, false)
     }
     SecretDialog {
         locked: fileJobs.locked
-        onAnswered: secret => { fileJobs.unlock(secret); if (!fileJobs.locked) view.focusView(); }
-        onClosed: { fileJobs.unlock(""); if (!fileJobs.locked) view.focusView(); }
+        onAnswered: secret => { fileJobs.unlock(secret); if (!fileJobs.locked) win.focusList(); }
+        onClosed: { fileJobs.unlock(""); if (!fileJobs.locked) win.focusList(); }
     }
     ShareDialog {
         id: shareDialog
         onSaid: text => win.say(text)
-        onClosed: view.focusView()
+        onClosed: win.focusList()
     }
     JobStack {
         id: jobPane
@@ -668,12 +708,12 @@ FloatingWindow {
         home: win.home
         onWantThumbs: list => helper.thumbs(list)
         onAnswered: (how, all) => fileJobs.answer(how, all)
-        onDone: view.focusView()
+        onDone: win.focusList()
     }
     DropMenu {
         id: dropDown
         z: 10
         onPicked: key => win.picked(key)
-        onClosed: view.focusView()
+        onClosed: win.focusList()
     }
 }

@@ -16,7 +16,6 @@ import "../../../lib/syslocale.js" as Lc
 
 ColumnLayout {
     id: page
-    property int trashShown: 15
     spacing: Theme.spacing.small
     Component.onCompleted: { Presets.refresh(); SysLocale.ensure(); }
 
@@ -356,7 +355,7 @@ ColumnLayout {
             SettingRow {
                 icon: "delete"; title: I18n.tr("Thùng rác")
                 description: (Trash.count === 0 ? I18n.tr("Trống") : I18n.tr("%1 mục").arg(Trash.count)) + (Trash.error ? " · " + Trash.error : "")
-                Component.onCompleted: Trash.load()
+                Chip { text: I18n.tr("Mở"); icon: "folder_open"; onClicked: Trash.open() }
                 ConfirmChip { visible: Trash.count > 0; enabled: !Trash.busy; label: I18n.tr("Đổ thùng rác"); confirmLabel: I18n.tr("Bấm lần nữa để xoá hẳn"); idleIcon: "delete_forever"; onConfirmed: Trash.empty() }
             }
             SettingRow {
@@ -364,25 +363,6 @@ ColumnLayout {
                 description: I18n.tr("Mục nằm trong thùng rác quá số ngày này được xoá hẳn, kiểm mỗi ngày; 0 = không tự xoá")
                 CfgSlider { from: 0; to: 90; stepSize: 1; suffix: I18n.tr(" ngày"); key: "trash.autoDays"; def: 0 }
             }
-            Repeater {
-                model: Trash.entries.slice(0, page.trashShown)
-                SettingRow {
-                    id: trashItem
-                    required property var modelData
-                    Layout.leftMargin: Theme.padding.extraLarge
-                    icon: "draft"; title: modelData.name
-                    description: modelData.path + (modelData.deleted ? " · " + Qt.formatDateTime(new Date(modelData.deleted), "dd/MM/yyyy hh:mm") : "")
-                    IconButton { icon: "restore_from_trash"; padding: 4; enabled: !Trash.busy; onClicked: Trash.restore(trashItem.modelData) }
-                }
-            }
-
-            Chip {
-                visible: Trash.entries.length > page.trashShown
-                Layout.leftMargin: Theme.padding.extraLarge
-                icon: "expand_more"; text: I18n.tr("Xem thêm")
-                onClicked: page.trashShown += 30
-            }
-
             SectionTitle { text: "Tệp gần đây" }
             SettingRow {
                 visible: RecentFiles.known

@@ -88,5 +88,5 @@ test("a list with only web entries is not empty, and is cleared or reported (aud
 test("the trash entries stay under their own heading (audit 12 R3#9)", () => {
     const fs = require("node:fs"), path = require("node:path");
     const q = fs.readFileSync(path.join(__dirname, "../modules/settings/pages/GeneralPage.qml"), "utf8");
-    assert.ok(q.indexOf("Trash.entries") < q.indexOf('SectionTitle { text: "Tệp gần đây" }'));
+    assert.ok(q.indexOf("trash.autoDays") < q.indexOf('SectionTitle { text: "Tệp gần đây" }'));
 });

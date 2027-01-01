@@ -27,7 +27,7 @@ Item {
     function findHere(): void { input.forceActiveFocus(); }
     readonly property string placeName: {
         const last = parts[parts.length - 1];
-        return !last ? "" : last.kind === "home" ? I18n.tr("Thư mục nhà") : last.kind === "root" ? I18n.tr("Máy tính này") : last.name;
+        return !last ? "" : last.kind === "home" ? I18n.tr("Thư mục nhà") : last.kind === "trash" ? I18n.tr("Thùng rác") : last.kind === "root" ? I18n.tr("Máy tính này") : last.name;
     }
 
     Row {
@@ -36,7 +36,7 @@ Item {
         spacing: Theme.spacing.small
         IconButton { icon: "arrow_back"; tooltip: I18n.tr("Lùi"); disabled: !FB.canBack(root.tabSet); onClicked: root.stepping("back") }
         IconButton { icon: "arrow_forward"; tooltip: I18n.tr("Tiến"); disabled: !FB.canForward(root.tabSet); onClicked: root.stepping("forward") }
-        IconButton { icon: "arrow_upward"; tooltip: I18n.tr("Lên thư mục cha"); disabled: root.here === "/"; onClicked: root.stepping("up") }
+        IconButton { icon: "arrow_upward"; tooltip: I18n.tr("Lên thư mục cha"); disabled: root.here === "/" || root.here === FB.TRASH; onClicked: root.stepping("up") }
         IconButton { icon: "refresh"; tooltip: I18n.tr("Tải lại"); onClicked: root.stepping("reload") }
     }
 
@@ -62,8 +62,8 @@ Item {
                 SysIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 18
-                    names: root.parts[0]?.kind === "home" ? ["user-home", "folder"] : ["drive-harddisk", "computer"]
-                    fallback: root.parts[0]?.kind === "home" ? "home" : "computer"
+                    names: root.parts[0]?.kind === "home" ? ["user-home", "folder"] : root.here === FB.TRASH ? ["user-trash"] : ["drive-harddisk", "computer"]
+                    fallback: root.parts[0]?.kind === "home" ? "home" : root.here === FB.TRASH ? "delete" : "computer"
                 }
                 Repeater {
                     model: root.parts
@@ -83,7 +83,7 @@ Item {
                             StyledText {
                                 id: label
                                 anchors.centerIn: parent
-                                text: crumb.modelData.kind === "home" ? I18n.tr("Thư mục nhà") : crumb.modelData.kind === "root" ? I18n.tr("Máy tính này") : crumb.modelData.name
+                                text: crumb.modelData.kind === "home" ? I18n.tr("Thư mục nhà") : crumb.modelData.kind === "trash" ? I18n.tr("Thùng rác") : crumb.modelData.kind === "root" ? I18n.tr("Máy tính này") : crumb.modelData.name
                                 marquee: false
                             }
                             StateLayer { acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onActivated: m => m.button === Qt.MiddleButton ? root.going(crumb.modelData.path, true) : root.going(crumb.modelData.path, false) }
@@ -105,9 +105,9 @@ Item {
             font.pixelSize: Theme.fontSize.normal
             clip: true
             onAccepted: {
-                const t = text.trim(), p = FB.encode(t === "~" ? Paths.home : t.indexOf("~/") === 0 ? Paths.home + t.slice(1) : t);
+                const t = text.trim(), p = t === FB.TRASH ? t : FB.encode(t === "~" ? Paths.home : t.indexOf("~/") === 0 ? Paths.home + t.slice(1) : t);
                 visible = false;
-                if (p) root.going(p.length > 1 ? p.replace(/\/+$/, "") : p, false);
+                if (p) root.going(p.length > 1 && p !== FB.TRASH ? p.replace(/\/+$/, "") : p, false);
                 root.finished();
             }
             onActiveFocusChanged: if (!activeFocus) visible = false

@@ -143,7 +143,7 @@ printf '#!/bin/bash\n[ "$1" = --list-capture-options ] && { echo screen; echo "D
 printf 'prefer-no-csd\nhotkey-overlay { skip-at-startup; }\nspawn-at-startup "%s" "--inside"\n' "$repo/scripts/smoke-tour.sh" > "$t/niri.kdl"
 env -i PATH="$t/bin:$PATH" HOME="$t" USER="${USER:-smoke}" LANG=C.UTF-8 SMOKE_T="$t" SMOKE_SHOTS="${SMOKE_SHOTS:-}" SMOKE_PAUSE="${SMOKE_PAUSE:-0.6}" \
     XDG_CONFIG_HOME="$t/cfg" XDG_DATA_HOME="$t/data" XDG_STATE_HOME="$t/state" XDG_CACHE_HOME="$t/cache" \
-    XDG_RUNTIME_DIR="$t/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$t/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
+    SELL_TRASH_DIR="$t/data/Trash" XDG_RUNTIME_DIR="$t/run" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$t/no-system-bus" LIBGL_ALWAYS_SOFTWARE=1 \
     WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
     timeout "${SMOKE_TIMEOUT:-420}" dbus-run-session -- cage -- niri -c "$t/niri.kdl" > "$t/compositor.log" 2>&1 & run=$!
 while kill -0 "$run" 2>/dev/null && ! grep -qx finished "$t/result" 2>/dev/null; do sleep 0.5; done
