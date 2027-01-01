@@ -40,6 +40,7 @@ FloatingWindow {
     property int findId: 0
     property int findTotal: -1
     property var printJob: null
+    property bool stale: false
     readonly property bool modal: locked || printCard.open
     readonly property bool printing: printJob !== null || sender.running
 
@@ -64,6 +65,7 @@ FloatingWindow {
         feed.start(path);
     }
     function clearDoc(): void {
+        stale = false;
         trouble = "";
         locked = false;
         guarded = false;
@@ -77,6 +79,7 @@ FloatingWindow {
     }
     function begin(doc: var): void {
         const s = P.loadState(store.text()), at = ready ? null : P.placeOf(s, file), keepAt = desk.place;
+        stale = changed.running || feed.wanted;
         trouble = "";
         locked = false;
         docTitle = doc.title.trim();
@@ -97,6 +100,7 @@ FloatingWindow {
         fetchTexts();
     }
     function refused(why: string): void {
+        stale = changed.running || feed.wanted;
         if (why === "secret") { wrong = locked; locked = true; guarded = true; secret.text = ""; secret.input.forceActiveFocus(); return; }
         trouble = why === "missing" ? I18n.tr("Không tìm thấy tệp") : why === "tools" ? I18n.tr("Thiếu gói để đọc PDF: poppler-glib, python-gobject, python-cairo, bubblewrap")
             : why === "fell" ? I18n.tr("Tệp này làm chương trình đọc dừng đột ngột") : I18n.tr("Tệp hỏng hoặc không phải PDF");
@@ -163,6 +167,7 @@ FloatingWindow {
     function openWith(): void { menuOn = false; pickerOn = !pickerOn; if (pickerOn) { probe.command = V.infoArgv(file); probe.rerun(); } }
     function printOut(): void {
         if (printing) { say(I18n.tr("Đang gửi bản in trước, chờ một chút")); return; }
+        if (stale) { say(I18n.tr("Tài liệu đang tải lại, chờ một chút")); return; }
         if (desk.pages.length) { closeAll(); printCard.begin(file); }
     }
     function dropPrint(): void {
@@ -201,7 +206,7 @@ FloatingWindow {
     PdfReader { id: feed; onOpened: doc => win.begin(doc); onRefused: why => win.refused(why); onHeard: m => win.hear(m); onStopped: if (win.leaving) Qt.quit() }
     Timer { id: lastly; interval: 1500; onTriggered: Qt.quit() }
     FileView { id: store; path: Paths.stateDir + "/pdf.json"; blockAllReads: true; blockWrites: true; atomicWrites: true; printErrors: false }
-    FileView { path: win.file; preload: false; watchChanges: win.file !== ""; printErrors: false; onFileChanged: { win.dropPrint(); changed.restart(); } }
+    FileView { path: win.file; preload: false; watchChanges: win.file !== ""; printErrors: false; onFileChanged: { win.stale = true; win.dropPrint(); changed.restart(); } }
     Timer { id: changed; interval: 900; onTriggered: { win.remember(); feed.start(win.file); } }
     Timer { id: keep; interval: 800; onTriggered: win.remember() }
     Timer { id: noteTimer; interval: 2500; onTriggered: win.note = "" }

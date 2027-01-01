@@ -447,3 +447,13 @@ test("Subversion is asked in a UTF-8 locale, or it refuses names with accents", 
     assert.equal((script.match(/LC_ALL=C\.UTF-8 svn/g) || []).length, 2);
     assert.ok(!/LC_ALL=C svn/.test(script));
 });
+
+test("choosing the base of a conflict works with the lists QML hands over, which are not true arrays", () => {
+    const fromQml = l => Object.assign(Object.create({}), l, { length: l.length });
+    const c = { start: 1, end: 5, left: fromQml(["ours"]), base: fromQml(["old", "older"]), right: fromQml(["theirs"]) }, lines = ["top", "a", "b", "c", "d", "e", "bot"];
+    assert.deepEqual(D.resolveConflict(lines, c, "base"), ["top", "old", "older", "bot"]);
+    assert.deepEqual(D.resolveConflict(lines, c, "left"), ["top", "ours", "bot"]);
+    assert.deepEqual(D.resolveConflict(lines, c, "both"), ["top", "ours", "theirs", "bot"]);
+    assert.ok(D.hasBase(c) && !D.hasBase({ base: null }) && !D.hasBase({}) && D.hasBase({ base: fromQml([]) }));
+    assert.match(require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/edit/DiffTools.qml"), "utf8"), /visible: D\.hasBase\(clashRow\.modelData\)/);
+});

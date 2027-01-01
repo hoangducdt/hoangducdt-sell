@@ -30,3 +30,15 @@ test("putBack: a removed item back at its index (or the end), unless already the
     assert.deepEqual(U.putBack(l, { id: "b" }, 9, x => x.id).map(x => x.id), ["a", "c", "b"]);
     assert.strictEqual(U.putBack(l, { id: "a" }, 0, x => x.id), l);
 });
+
+test("the undo bar keeps one window width from its first showing, so its button is never squeezed out", () => {
+    const u = require("fs").readFileSync(require("path").join(__dirname, "../modules/undo/UndoBar.qml"), "utf8");
+    assert.match(u, /\n {4}implicitWidth: Math\.min\(screen \? screen\.width : 640, Math\.round\(640 \* Math\.max\(1, Theme\.fontScale\)\)\)\n/);
+    assert.match(u, /id: pill\n {8}anchors\.centerIn: parent\n/);
+    assert.match(u, /mask: Region \{ item: pill \}/);
+});
+
+test("undoing the removal of the open AI chat opens it again", () => {
+    const a = require("fs").readFileSync(require("path").join(__dirname, "../services/Ai.qml"), "utf8");
+    assert.match(a, /const open = currentId === id;[\s\S]*const next = currentId;[\s\S]*if \(open && root\.currentId === next\) root\.currentId = id;/);
+});
