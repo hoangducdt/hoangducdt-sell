@@ -22,6 +22,7 @@ PanelWindow {
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
     readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle", "dpi"].includes(kind)
     function pop(k: string): void {
+        if (O.LOGGED.includes(k)) console.info("[sell] osd:", k, k === "im" ? O.imLabel(lastIm) + " -> " + O.imLabel(imNow) : k === "layout" ? lastLayout + " -> " + layoutNow : lockOn ? "on" : "off");
         if (!Config.get("osd.enabled", true)) return;
         kind = k;
         shown = true;

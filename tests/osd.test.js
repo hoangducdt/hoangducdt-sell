@@ -44,3 +44,9 @@ test("toggles: osd.toggles merged over the defaults (workspace off unless asked)
     assert.equal(O.toggles({ workspace: true, dnd: false }).dnd, false);
     assert.equal(O.toggles({ dnd: "yes" }).dnd, true, "only real booleans count");
 });
+
+test("a keyboard or input method OSD leaves a line in the log: what it showed and what it was before", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/osd/Osd.qml"), "utf8");
+    assert.deepEqual(O.LOGGED, ["im", "layout", "caps", "num"]);
+    assert.match(q, /function pop\(k: string\): void \{\n\s+if \(O\.LOGGED\.includes\(k\)\) console\.info\("\[sell\] osd:"/);
+});
