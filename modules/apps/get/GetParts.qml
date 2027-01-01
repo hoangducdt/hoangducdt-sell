@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell.Widgets
 import qs.theme
@@ -19,7 +20,7 @@ ColumnLayout {
     readonly property int finished: pieces.filter(p => p.state === "done").length
     readonly property var rows: D.listedPieces(pieces, withDone)
     readonly property int rowHeight: look === "bars" ? 38 : 26
-    readonly property real shownRows: Math.min(rows.length, 6.5)
+    readonly property real shownRows: Math.min(rows.length, 6)
 
     function tint(state: string): color {
         const c = Theme.colors;
@@ -120,7 +121,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.normal
         Repeater {
-            model: ["done", "run", "slow", "left"].filter(s => s !== "slow" || root.pieces.some(p => p.state === "slow"))
+            model: ["done", root.job.state === "paused" ? "paused" : "run", "slow", "left"].filter(s => s !== "slow" || root.pieces.some(p => p.state === "slow"))
             Row {
                 required property string modelData
                 spacing: 6
@@ -133,6 +134,7 @@ ColumnLayout {
     RowLayout {
         visible: root.look === "map" && root.rows.length > 0
         Layout.fillWidth: true
+        Layout.rightMargin: table.interactive ? 14 : 0
         spacing: Theme.spacing.small
         Repeater {
             model: [I18n.tr("Đoạn"), I18n.tr("Trạng thái"), I18n.tr("Vị trí trong tệp"), I18n.tr("Đã tải"), I18n.tr("Tốc độ")]
@@ -154,12 +156,13 @@ ColumnLayout {
         clip: true
         interactive: root.rows.length > root.shownRows
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { visible: table.interactive; policy: ScrollBar.AlwaysOn; contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.alpha(Theme.colors.m3onSurface, 0.35) } background: null }
         model: root.rows.length
         delegate: Item {
             id: line
             required property int index
             readonly property var p: root.rows[index] ?? ({ n: 0, from: 0, to: 0, got: 0, size: 0, rate: 0, state: "idle" })
-            width: table.width
+            width: table.width - (table.interactive ? 14 : 0)
             height: root.rowHeight
             RowLayout {
                 visible: root.look === "map"
