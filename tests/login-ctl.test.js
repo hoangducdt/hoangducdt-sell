@@ -125,6 +125,8 @@ test("on remembers the login manager before it, off gives it back, remove refuse
     const dm = path.join(s.R, "etc/systemd/system/display-manager.service");
     assert.notEqual(s.ctl(["on"]).status, 0, "nothing installed");
     s.ok("install", s.stage(1));
+    fs.mkdirSync(path.join(s.R, "usr/lib/systemd/system"), { recursive: true });
+    fs.writeFileSync(path.join(s.R, "usr/lib/systemd/system/sddm.service"), "");
     fs.symlinkSync("/usr/lib/systemd/system/sddm.service", dm);
     s.ok("on");
     assert.equal(fs.readFileSync(path.join(s.keep, "replaced"), "utf8"), "sddm.service\n");
@@ -141,6 +143,20 @@ test("on remembers the login manager before it, off gives it back, remove refuse
     assert.deepEqual(fs.readdirSync(path.join(s.R, "etc/pam.d")), ["system-login"]);
     assert.deepEqual(fs.readdirSync(path.join(s.R, "etc/systemd/system")), []);
     assert.deepEqual(fs.readdirSync(s.lib), []);
+});
+
+test("off never leaves the computer without a way to sign in: a text one when the old login manager is gone", t => {
+    for (const before of [null, "sddm.service"]) {
+        const s = sandbox(t);
+        s.ok("install", s.stage(1));
+        if (before) fs.symlinkSync("/usr/lib/systemd/system/" + before, path.join(s.R, "etc/systemd/system/display-manager.service"));
+        s.ok("on");
+        const r = s.ctl(["off"]);
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(s.calls(), /^enable getty@tty1\.service$/m, String(before));
+        assert.doesNotMatch(s.calls(), /sddm/);
+        assert.match(r.stderr, /text sign-in/);
+    }
 });
 
 const look = (s, files) => {
