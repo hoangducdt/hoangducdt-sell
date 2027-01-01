@@ -116,7 +116,7 @@ esac
         const run = (music, ...a) => {
             const log = path.join(d, "log");
             fs.writeFileSync(log, "");
-            spawnSync("bash", [path.join(root, "scripts/app.sh"), "play", ...a], { env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log, MUSIC: music, GONE: "/gone.mp3" } });
+            spawnSync("bash", [path.join(root, "scripts/app.sh"), "play", ...a], { env: { ...process.env, PATH: d + ":" + process.env.PATH, LOG: log, MUSIC: music, GONE: "/gone.mp3", SELL_APP_ARGC: "", SELL_APP_ARG0: "", SELL_APP_ARG1: "" } });
             return fs.readFileSync(log, "utf8");
         };
         assert.equal(run("22", "/a b.mp3", "/c.mp3"), "11 take /a b.mp3|22 take /a b.mp3|22 add /c.mp3|");
