@@ -12,7 +12,7 @@ Item {
     function keep(): void {
         if (!visible || !held) return;
         if (FocusView.inside(held, parent)) { last = held; return; }
-        if (!held.activeFocusOnTab || FocusView.fenced(held)) return;
+        if (!FocusView.tabbed(held) || FocusView.fenced(held)) return;
         const next = FocusView.turn(FocusView.stops(parent), last);
         (next ?? parent).forceActiveFocus(Qt.TabFocusReason);
     }

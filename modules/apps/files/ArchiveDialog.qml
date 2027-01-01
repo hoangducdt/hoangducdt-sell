@@ -12,6 +12,7 @@ import "../../../lib/filebrowser.js" as FB
 Item {
     id: root
     FocusFence {}
+    Keys.onEscapePressed: close()
 
     required property var backend
     property bool open: false

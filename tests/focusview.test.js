@@ -78,3 +78,23 @@ test("the file list has the keyboard as soon as the window opens, and Tab comes 
     assert.match(w, /home: \(\) => view\.focusView\(\)/);
     assert.match(w, /Component\.onCompleted: Qt\.callLater\(\(\) => \{\s*const held = keeper\.held;[\s\S]{0,120}view\.focusView\(\)/);
 });
+
+test("every tick box and choice says whether it is on", () => {
+    const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".qml") ? [path.join(d, e.name)] : []);
+    for (const f of walk(path.join(__dirname, "../modules")))
+        for (const l of fs.readFileSync(f, "utf8").split("\n"))
+            if (/\brole: Accessible\.(CheckBox|RadioButton)/.test(l)) assert.match(l, /\bchecked: /, `${path.basename(f)}: ${l.trim()}`);
+});
+
+test("the keyboard landing on a row inside a list behind an open dialog counts as Tab having left the dialog", () => {
+    const window = {}, list = { parent: window, activeFocusOnTab: true }, row = { parent: list, activeFocusOnTab: false }, plain = { parent: window };
+    assert.ok(F.tabbed(list) && F.tabbed(row));
+    assert.ok(!F.tabbed(plain) && !F.tabbed(null));
+    assert.match(read("components/FocusFence.qml"), /!FocusView\.tabbed\(held\)/);
+});
+
+test("Escape closes a dialog from any of its buttons, not only from its text field", () => {
+    for (const f of ["files/ArchiveDialog", "files/NameDialog", "files/PackDialog", "files/SecretDialog"]) assert.match(read(`modules/apps/${f}.qml`), /\n {4}Keys\.onEscapePressed: close\(\)\n/, f);
+    assert.match(read("modules/apps/files/ShareDialog.qml"), /\n {4}Keys\.onEscapePressed: if \(!root\.sending\) hide\(\)\n/);
+    assert.match(read("modules/apps/pdf/PdfCard.qml"), /\n {4}Keys\.onEscapePressed: closed\(\)\n/);
+});

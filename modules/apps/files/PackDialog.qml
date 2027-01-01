@@ -8,6 +8,7 @@ import "../../../lib/filearchive.js" as A
 Item {
     id: root
     FocusFence {}
+    Keys.onEscapePressed: close()
 
     property var names: []
     property bool open: false

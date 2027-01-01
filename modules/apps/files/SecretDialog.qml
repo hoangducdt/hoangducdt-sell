@@ -6,6 +6,7 @@ import qs.components
 Item {
     id: root
     FocusFence {}
+    Keys.onEscapePressed: close()
 
     property var locked: null
     signal answered(string secret)
