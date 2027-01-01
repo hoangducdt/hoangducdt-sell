@@ -52,3 +52,31 @@ test("A4: sell-meter peak detect stream does not trigger Privacy mic indicator",
     const u = Privacy.usage(links, [], AS.streamInfo);
     assert.deepEqual(u.mic, ["OBS"]);
 });
+
+test("the meter stops even when the signal lands while it holds its own lock, and takes its recorder with it", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "sell-meter-"));
+    try {
+        fs.writeFileSync(path.join(d, "parec"), "#!/bin/sh\necho $$ > \"$METER_PID\"\nexec sleep 30\n", { mode: 0o755 });
+        const drive = [
+            "import importlib.util, os, signal, sys, threading, time",
+            "spec = importlib.util.spec_from_file_location('meter', sys.argv.pop(1)); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)",
+            "real = m.LOCK",
+            "class Lock:",
+            "    def __enter__(self):",
+            "        real.acquire()",
+            "        if threading.current_thread() is threading.main_thread() and os.path.exists(os.environ['METER_PID']) and not m.STOP.is_set(): time.sleep(0.2); os.kill(os.getpid(), signal.SIGTERM)",
+            "    def __exit__(self, *a): real.release()",
+            "m.LOCK = Lock()",
+            "sys.exit(m.main())",
+        ].join("\n");
+        const pid = path.join(d, "pid");
+        const r = spawnSync("python3", ["-I", "-c", drive, path.join(__dirname, "../scripts/audio-meter.py"), "s:mic"], { env: { ...process.env, PATH: d + ":" + process.env.PATH, METER_PID: pid }, timeout: 5000, killSignal: "SIGKILL", encoding: "utf8" });
+        const rec = Number(fs.readFileSync(pid, "utf8"));
+        let alive = true;
+        for (let i = 0; i < 20 && alive; i++) { try { process.kill(rec, 0); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); } catch { alive = false; } }
+        if (alive) process.kill(rec, "SIGKILL");
+        assert.equal(r.status, 0, r.stderr || String(r.signal));
+        assert.equal(alive, false, "the recorder was left running");
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
