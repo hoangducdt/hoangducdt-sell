@@ -108,6 +108,15 @@ func (s *server) listening(g *greeter) bool {
 	return s.greeter == g
 }
 
+func (s *server) from(g *greeter, step func(*desk.Desk) []desk.Action) {
+	s.act(func(d *desk.Desk) []desk.Action {
+		if s.greeter != g {
+			return nil
+		}
+		return step(d)
+	})
+}
+
 func (s *server) serve(g *greeter) {
 	s.mu.Lock()
 	if s.stopping > 0 {
@@ -131,11 +140,11 @@ func (s *server) serve(g *greeter) {
 		}
 		switch m.Type {
 		case "drawn":
-			s.act(func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
+			s.from(g, func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
 		case "answered":
-			s.act(func(d *desk.Desk) []desk.Action { d.Answered(); return nil })
+			s.from(g, func(d *desk.Desk) []desk.Action { d.Answered(); return nil })
 		case "retry":
-			s.act((*desk.Desk).Retry)
+			s.from(g, (*desk.Desk).Retry)
 		case "chosen":
 			s.mu.Lock()
 			g.user, g.chosen = m.User, m.Session

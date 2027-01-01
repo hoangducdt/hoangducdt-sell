@@ -231,3 +231,15 @@ func TestLeavingTheRescueScreenIsNotAFailure(t *testing.T) {
 		t.Fatal(s.desk.Fails, s.desk.Phase)
 	}
 }
+
+func TestAWordFromAScreenThatIsNoLongerHeardChangesNothing(t *testing.T) {
+	s := testServer(t)
+	s.desk.Need()
+	old := &greeter{}
+	s.greeter = old
+	s.act(func(d *desk.Desk) []desk.Action { return d.TimedOut(d.Wait) })
+	s.from(old, func(d *desk.Desk) []desk.Action { d.Drawn(); return nil })
+	if s.desk.Phase != desk.Starting {
+		t.Fatal(s.desk.Phase)
+	}
+}

@@ -151,7 +151,7 @@ test("the NVIDIA device files are made before the sign-in screen, for every card
     card("0000:09:00.0", "Model: \t\t RTX\nDevice Minor: \t 12\n");
     card("0000:0a:00.0", "Device Minor: \t x; id\n");
     assert.equal(run("graphics"), "2");
-    assert.deepEqual(asked(), ["-c 0 LD_PRELOAD=", "-c 12 LD_PRELOAD=", "-m LD_PRELOAD="]);
+    assert.deepEqual(asked(), ["-c 0 LD_PRELOAD=", "-c 12 LD_PRELOAD=", "-c 255 LD_PRELOAD=", "-m LD_PRELOAD="]);
     fs.writeFileSync(tool, "#!/bin/sh\nexec sleep 30\n", { mode: 0o755 });
     const before = Date.now();
     run("graphics");

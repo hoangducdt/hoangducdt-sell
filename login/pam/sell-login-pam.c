@@ -50,6 +50,7 @@ enum { LINE = 1024, FIRST_VT = 7, LAST_VT = 15, GREETER_VT = 1, LASTING = 10, FI
 #ifndef KEEP
 #define KEEP "/var/lib/sell-login-ctl"
 #endif
+#define CONTROL_MINOR "255"
 #define SAFE "sell-safe"
 #ifndef CONFIG
 #define CONFIG "/etc/sell-login.conf"
@@ -650,7 +651,10 @@ static int prepare_graphics(void) {
         found++;
     }
     closedir(cards);
-    if (found) make_device_files("-m", NULL, until);
+    if (found) {
+        make_device_files("-c", CONTROL_MINOR, until);
+        make_device_files("-m", NULL, until);
+    }
     return found;
 }
 
