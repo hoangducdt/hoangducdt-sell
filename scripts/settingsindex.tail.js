@@ -2,7 +2,7 @@ function _fold(s) {
     return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 }
 
-function search(q, tr) {
+function search(q, tr, other) {
     const both = x => tr ? x + " " + tr(x) : x;
     const words = _fold(q).trim().split(/\s+/).filter(w => w);
     if (!words.length) return [];
@@ -18,6 +18,7 @@ function search(q, tr) {
         }
         if (ok) out.push(Object.assign({ score }, e));
     }
+    if (!out.length && other) return search(q, other);
     return out.sort((a, b) => b.score - a.score).slice(0, 30);
 }
 

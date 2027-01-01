@@ -14,6 +14,7 @@ Singleton {
     Component.onCompleted: load()
 
     function path(name: string, fallback: var): string {
+        if (!name && typeof fallback === "string") return path(fallback, true);
         const abs = L.absPath(name) ? L.absIcon(name, known) : "";
         if (abs === "ask") ask(L.absPath(name));
         if (abs === "ask" || abs === "fallback") return typeof fallback === "string" ? path(fallback, true) : "";

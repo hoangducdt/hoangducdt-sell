@@ -50,3 +50,15 @@ test("every app icon goes through services/Icons.qml (else it keeps the theme th
     for (const d of ["components", "modules", "services"]) walk(d);
     assert.deepEqual(bad, []);
 });
+
+test("a window or app without an icon name gets the fallback icon, not an address with no name in it", () => {
+    const src = fs.readFileSync(path.join(root, "services/Icons.qml"), "utf8");
+    const body = /function path\(name: string, fallback: var\): string \{([\s\S]*?)\n {4}\}/.exec(src)[1];
+    const asked = [];
+    const Quickshell = { iconPath: (n, f) => { asked.push(n); return "image://icon/" + n + (typeof f === "string" ? "?fallback=" + f : ""); } };
+    const icon = new Function("name", "fallback", "L", "files", "known", "ask", "Quickshell", "path", body);
+    const go = (n, f) => icon(n, f, L, {}, {}, () => {}, Quickshell, go);
+    assert.equal(go("", "application-x-executable"), "image://icon/application-x-executable");
+    assert.equal(go("firefox", "application-x-executable"), "image://icon/firefox?fallback=application-x-executable");
+    assert.deepEqual(asked, ["application-x-executable", "firefox"]);
+});
