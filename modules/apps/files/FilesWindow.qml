@@ -147,7 +147,7 @@ FloatingWindow {
     function sortBy(key: string): void { sort = FB.nextSort(sort, key); }
     readonly property var info: FB.title(here, home)
 
-    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính") : info.name) + " — " + I18n.tr("Tệp")
+    title: pick ? (pick.title || I18n.tr(P.heading(pick))) : (info.kind === "home" ? I18n.tr("Thư mục nhà") : info.kind === "root" ? I18n.tr("Máy tính này") : info.name) + " — " + I18n.tr("Tệp")
     implicitWidth: 1180
     implicitHeight: 760
     minimumSize: Qt.size(560, 360)
@@ -217,7 +217,7 @@ FloatingWindow {
         hidden = st.hidden;
         preview = st.preview;
         checkCopies = st.check;
-        jobCard = st.card;
+        jobPane.wanted = st.card;
         sort = st.sort;
         group = st.group;
         if (askedArchive) Qt.callLater(() => archiveDialog.openArchive(FB.encode(askedArchive), here));
@@ -474,25 +474,13 @@ FloatingWindow {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: Theme.spacing.small
                     StyledText {
-                        visible: fileJobs.busy && !jobPane.visible
+                        visible: fileJobs.busy && !jobPane.shown
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 260)
-                        text: fileJobs.paused ? I18n.tr("Đang tạm dừng") : !fileJobs.progress ? I18n.tr("Đang làm…") : jobPane.brief || fileJobs.progress.name
+                        text: I18n.tr("Đang làm…")
                         size: "small"
-                        elide: Text.ElideMiddle
                         marquee: false
                         color: Theme.colors.m3onSurfaceVariant
                     }
-                    Rectangle {
-                        visible: fileJobs.busy && !jobPane.visible
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 140; height: 4; radius: 2
-                        color: Theme.colors.m3surfaceContainerHighest
-                        Rectangle { width: parent.width * (fileJobs.progress ? fileJobs.progress.share : 0); height: parent.height; radius: 2; color: Theme.colors.m3primary }
-                    }
-                    IconButton { visible: fileJobs.progress !== null; icon: win.jobCard ? "expand_more" : "expand_less"; iconSize: 16; tooltip: win.jobCard ? I18n.tr("Ẩn chi tiết") : I18n.tr("Hiện chi tiết"); onClicked: win.jobCard = !win.jobCard }
-                    IconButton { visible: fileJobs.paused && !jobPane.visible; icon: "play_arrow"; iconSize: 16; tooltip: I18n.tr("Tiếp tục"); onClicked: fileJobs.pause(false) }
-                    IconButton { visible: fileJobs.busy && !jobPane.visible; icon: "close"; iconSize: 16; tooltip: I18n.tr("Dừng"); onClicked: fileJobs.cancel() }
                     Row {
                         visible: win.cloudSync !== null && !fileJobs.busy
                         anchors.verticalCenter: parent.verticalCenter
@@ -642,14 +630,20 @@ FloatingWindow {
         onSaid: text => win.say(text)
         onClosed: view.focusView()
     }
-    JobCard {
+    JobStack {
         id: jobPane
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: Theme.spacing.large; bottomMargin: statusBar.height + Theme.spacing.large }
+        width: Math.min(400, parent.width - Theme.spacing.large * 2)
+        height: Math.min(contentHeight, parent.height * 0.6)
         jobs: fileJobs
-        wanted: win.jobCard
+        home: win.home
+        onWantedChanged: win.jobCard = wanted
     }
     ClashDialog {
         clash: fileJobs.clash
+        thumbs: win.thumbs
+        home: win.home
+        onWantThumbs: list => helper.thumbs(list)
         onAnswered: (how, all) => fileJobs.answer(how, all)
         onDone: view.focusView()
     }

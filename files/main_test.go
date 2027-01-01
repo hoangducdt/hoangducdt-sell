@@ -373,3 +373,22 @@ func TestStopInADialogAlsoFreesWhatIsPaused(t *testing.T) {
 		t.Fatal("still waiting")
 	}
 }
+
+func TestAClashTellsTheTypeOfBothSides(t *testing.T) {
+	d, share := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_DATA_HOME", share)
+	_ = os.Mkdir(filepath.Join(share, "mime"), 0o700)
+	_ = os.WriteFile(filepath.Join(share, "mime", "globs2"), []byte("50:image/png:*.png\n"), 0o600)
+	_ = os.Mkdir(filepath.Join(d, "to"), 0o700)
+	for _, p := range []string{"a.png", "to/a.png"} {
+		_ = os.WriteFile(filepath.Join(d, p), []byte("x"), 0o600)
+	}
+	r := start(t)
+	defer r.in.Close()
+	r.ask(map[string]any{"id": 1, "op": "copy", "src": []string{paths.Encode(filepath.Join(d, "a.png"))}, "dir": paths.Encode(filepath.Join(d, "to"))})
+	if c := r.until("clash"); c["newMime"] != "image/png" || c["oldMime"] != "image/png" {
+		t.Fatal(c)
+	}
+	r.ask(map[string]any{"id": 1, "op": "answer", "do": "skip"})
+	r.until("done")
+}

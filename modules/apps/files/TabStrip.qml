@@ -74,7 +74,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 18 - close.width - Theme.spacing.small * 2
-                        text: tab.info.kind === "home" ? I18n.tr("Thư mục nhà") : tab.info.kind === "root" ? I18n.tr("Máy tính") : tab.info.name
+                        text: tab.info.kind === "home" ? I18n.tr("Thư mục nhà") : tab.info.kind === "root" ? I18n.tr("Máy tính này") : tab.info.name
                         elide: Text.ElideRight
                         marquee: false
                         color: tab.current ? Theme.colors.m3onSurface : Theme.colors.m3onSurfaceVariant

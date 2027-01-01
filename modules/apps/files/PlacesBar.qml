@@ -98,7 +98,7 @@ Item {
         const out = [dir(home, I18n.tr("Thư mục nhà"), "home")]
             .concat(places.filter(p => FB.SIDEBAR_KEYS.indexOf(p.key) >= 0).map(p => dir(p.path, names[p.key], icons[p.key])))
             .concat(pins.map(p => dir(p, FB.pinName(p), "folder", { pin: true })));
-        out.push({ head: I18n.tr("Máy tính") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
+        out.push({ head: I18n.tr("Máy tính này") }, { path: "/", name: I18n.tr("Hệ thống"), names: ["drive-harddisk-system", "drive-harddisk"], fallback: "computer", disk: true });
         for (const d of drives) if (d.kind === "drive") out.push(kind(d));
         for (const v of D.unmounted(volumes)) out.push({ path: "volume:" + v.path, dev: v.path, name: v.name, names: kindIcons.removable[0], fallback: kindIcons.removable[1] });
         const cloud = drives.filter(d => d.kind === "cloud"), net = drives.filter(d => d.kind === "network");

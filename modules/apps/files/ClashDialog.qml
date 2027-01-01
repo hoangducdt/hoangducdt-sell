@@ -3,84 +3,140 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../../lib/localsend.js" as LS
+import "../../../lib/filebrowser.js" as FB
 
 Item {
     id: root
 
     property var clash: null
+    property var thumbs: ({})
+    property string home: ""
     property bool all: false
+    property bool onlyNewer: false
+    property string keep: "new"
+    property bool picked: false
     readonly property bool short: !!clash && clash.ev === "short"
     readonly property bool sides: !!clash && !short && !clash.folder && clash.replace
+    readonly property bool merges: !!clash && !short && clash.folder && clash.replace
+    readonly property string main: short ? "stop" : sides && keep === "old" ? "skip" : !sides && !merges ? "both" : all && onlyNewer ? "newer" : "replace"
+    readonly property string mainText: main === "skip" ? I18n.tr("Giữ bản đang có") : main === "both" ? I18n.tr("Giữ cả hai") : merges ? I18n.tr("Gộp") : main === "newer" ? I18n.tr("Thay nếu mới hơn") : I18n.tr("Thay bằng bản mới")
+    readonly property string place: {
+        if (!clash || short) return "";
+        const at = FB.title(FB.parent(clash.to), home);
+        return at.kind === "home" ? I18n.tr("Thư mục nhà") : at.kind === "root" ? I18n.tr("Máy tính này") : at.name;
+    }
     signal answered(string how, bool all)
+    signal wantThumbs(var entries)
     signal done()
 
     visible: clash !== null
     anchors.fill: parent
     z: 50
-    onClashChanged: if (clash) { all = false; forceActiveFocus(); } else done()
+    onClashChanged: if (clash) { all = false; onlyNewer = false; keep = "new"; picked = false; forceActiveFocus(); if (clash.ev !== "short" && !clash.folder && clash.replace) wantThumbs([{ p: clash.from, m: clash.newMime }, { p: clash.to, m: clash.oldMime }]); } else done()
     Keys.onPressed: e => {
         e.accepted = true;
         if (e.isAutoRepeat) return;
         if (e.key === Qt.Key_Escape) answered("stop", false);
-        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered(short ? "stop" : "skip", all);
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) answered(short ? "stop" : picked ? main : "skip", all);
+        else if (sides && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) pick(e.key === Qt.Key_Left ? "new" : "old");
     }
 
-    function when(at: real, other: real): string {
-        const text = Qt.formatDateTime(new Date(at), "dd/MM/yyyy HH:mm");
-        return at - other > 2000 ? text + "  ·  " + I18n.tr("mới hơn") : text;
-    }
+    function pick(side: string): void { keep = side; picked = true; }
+    function thumbOf(p: string): string { return String(thumbs[p] ?? ""); }
 
-    Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.32 }
+    Rectangle { anchors.fill: parent; color: Theme.colors.m3scrim; opacity: 0.5 }
     MouseArea { anchors.fill: parent }
     StyledRect {
         anchors.centerIn: parent
-        width: Math.min(540, parent.width - Theme.spacing.large * 2)
-        height: body.implicitHeight + Theme.padding.large * 2
+        width: Math.min(root.short ? 460 : 640, parent.width - Theme.spacing.large * 2)
+        height: body.implicitHeight + 44
         radius: Theme.rounding.large
         color: Theme.colors.m3surfaceContainerHigh
+        border.width: 1
+        border.color: Theme.colors.m3outlineVariant
         Column {
             id: body
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.padding.large }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22 }
             spacing: Theme.spacing.normal
-            StyledText { text: root.short ? I18n.tr("Không đủ chỗ trống") : I18n.tr("Trùng tên"); size: "larger"; font.weight: Font.Medium }
-            StyledText {
+            Column {
                 width: parent.width
-                text: !root.clash ? "" : root.short ? I18n.tr("Cần %1, nơi đến còn trống %2. Chép tiếp thì có thể hết chỗ giữa chừng.").arg(LS.sizeText(root.clash.need)).arg(LS.sizeText(root.clash.free)) : I18n.tr("Nơi đến đã có “%1”.").arg(root.clash.name)
-                wrapMode: Text.Wrap
-                marquee: false
-            }
-            Grid {
-                visible: root.sides
-                columns: 3
-                columnSpacing: Theme.spacing.large
-                rowSpacing: Theme.spacing.small
-                Repeater {
-                    model: root.sides ? [I18n.tr("Bản mới chép"), LS.sizeText(root.clash.newSize), root.when(root.clash.newTime, root.clash.oldTime), I18n.tr("Bản đang có"), LS.sizeText(root.clash.oldSize), root.when(root.clash.oldTime, root.clash.newTime)] : []
-                    StyledText { required property string modelData; text: modelData; size: "small"; marquee: false; color: Theme.colors.m3onSurfaceVariant }
+                spacing: 4
+                StyledText {
+                    width: parent.width
+                    text: !root.clash ? "" : root.short ? I18n.tr("Không đủ chỗ trống") : root.sides ? I18n.tr("Giữ bản nào của “%1”?").arg(root.clash.name) : root.merges ? I18n.tr("Gộp vào thư mục “%1”?").arg(root.clash.name) : I18n.tr("Trùng tên với “%1”").arg(root.clash.name)
+                    size: "larger"
+                    font.weight: Font.Bold
+                    elide: Text.ElideMiddle
+                    marquee: false
+                }
+                StyledText {
+                    width: parent.width
+                    text: !root.clash ? "" : root.short ? I18n.tr("Cần %1, nơi đến còn trống %2. Chép tiếp thì có thể hết chỗ giữa chừng.").arg(LS.sizeText(root.clash.need)).arg(LS.sizeText(root.clash.free))
+                        : root.sides ? I18n.tr("%1 đã có tệp cùng tên.").arg(root.place) : root.merges ? I18n.tr("%1 đã có thư mục cùng tên.").arg(root.place) : I18n.tr("%1 đã có một mục khác loại cùng tên, không thay được.").arg(root.place)
+                    wrapMode: Text.Wrap
+                    marquee: false
+                    color: Theme.colors.m3onSurfaceVariant
                 }
             }
             Row {
-                visible: !root.short
-                spacing: Theme.spacing.small
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: root.all ? "check_box" : "check_box_outline_blank"
-                    fill: root.all ? 1 : 0
-                    color: root.all ? Theme.colors.m3primary : Theme.colors.m3onSurfaceVariant
-                    MouseArea { anchors { fill: parent; margins: -4 } onClicked: root.all = !root.all }
-                }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Làm vậy với mọi mục trùng còn lại"); MouseArea { anchors.fill: parent; onClicked: root.all = !root.all } }
-            }
-            Flow {
+                id: panes
+                visible: root.sides
                 width: parent.width
-                spacing: Theme.spacing.small
-                layoutDirection: Qt.RightToLeft
-                Chip { text: root.clash && root.clash.folder ? I18n.tr("Gộp") : I18n.tr("Thay"); visible: !!root.clash && !root.short && root.clash.replace; selected: true; onClicked: root.answered("replace", root.all) }
-                Chip { text: I18n.tr("Vẫn chép"); visible: root.short; onClicked: root.answered("go", false) }
-                Chip { text: I18n.tr("Thay nếu mới hơn"); visible: !!root.clash && !root.short && root.clash.replace && (root.all || !root.clash.folder); onClicked: root.answered("newer", root.all) }
-                Chip { text: I18n.tr("Giữ cả hai"); visible: !root.short; onClicked: root.answered("both", root.all) }
-                Chip { text: I18n.tr("Bỏ qua"); visible: !root.short; onClicked: root.answered("skip", root.all) }
-                Chip { text: I18n.tr("Dừng"); onClicked: root.answered("stop", false) }
+                spacing: Theme.spacing.normal
+                readonly property real each: (width - spacing) / 2
+                readonly property real tall: Math.max(newSide.implicitHeight, oldSide.implicitHeight)
+                ClashPane {
+                    id: newSide
+                    width: panes.each
+                    height: panes.tall
+                    title: I18n.tr("Bản mới chép")
+                    entry: root.sides ? ({ p: root.clash.from, m: root.clash.newMime }) : ({})
+                    thumb: root.sides ? root.thumbOf(root.clash.from) : ""
+                    sizeText: root.sides ? LS.sizeText(root.clash.newSize) : ""
+                    note: root.sides && root.clash.newSize > root.clash.oldSize ? I18n.tr("lớn hơn") : ""
+                    when: root.sides ? Qt.formatDateTime(new Date(root.clash.newTime), "dd/MM/yyyy HH:mm") : ""
+                    newer: root.sides && root.clash.newTime - root.clash.oldTime > 2000
+                    chosen: root.keep === "new"
+                    onPicked: root.pick("new")
+                    onConfirmed: { root.pick("new"); root.answered(root.main, root.all); }
+                }
+                ClashPane {
+                    id: oldSide
+                    width: panes.each
+                    height: panes.tall
+                    title: I18n.tr("Bản đang có")
+                    entry: root.sides ? ({ p: root.clash.to, m: root.clash.oldMime }) : ({})
+                    thumb: root.sides ? root.thumbOf(root.clash.to) : ""
+                    sizeText: root.sides ? LS.sizeText(root.clash.oldSize) : ""
+                    note: root.sides && root.clash.oldSize > root.clash.newSize ? I18n.tr("lớn hơn") : ""
+                    when: root.sides ? Qt.formatDateTime(new Date(root.clash.oldTime), "dd/MM/yyyy HH:mm") : ""
+                    newer: root.sides && root.clash.oldTime - root.clash.newTime > 2000
+                    chosen: root.keep === "old"
+                    onPicked: root.pick("old")
+                    onConfirmed: { root.pick("old"); root.answered("skip", root.all); }
+                }
+            }
+            Column {
+                visible: !root.short
+                spacing: 2
+                ClashTick { text: I18n.tr("Làm vậy với mọi mục trùng còn lại"); on: root.all; onToggled: root.all = !root.all }
+                ClashTick { visible: root.all && (root.merges || (root.sides && root.keep === "new")); text: I18n.tr("Chỉ thay khi bản mới chép mới hơn"); on: root.onlyNewer; onToggled: root.onlyNewer = !root.onlyNewer }
+            }
+            Item {
+                width: parent.width
+                height: choices.height
+                JobButton { anchors.top: parent.top; text: I18n.tr("Dừng"); tone: "danger"; onClicked: root.answered("stop", false) }
+                Flow {
+                    id: choices
+                    x: 100
+                    width: parent.width - x
+                    spacing: Theme.spacing.small
+                    layoutDirection: Qt.RightToLeft
+                    JobButton { visible: !root.short; text: root.mainText; tone: "main"; onClicked: root.answered(root.main, root.all) }
+                    JobButton { visible: root.short; text: I18n.tr("Vẫn chép"); onClicked: root.answered("go", false) }
+                    JobButton { visible: !root.short && root.main !== "both"; text: I18n.tr("Giữ cả hai"); onClicked: root.answered("both", root.all) }
+                    JobButton { visible: !root.short && root.main !== "skip"; text: I18n.tr("Bỏ qua"); onClicked: root.answered("skip", root.all) }
+                }
             }
         }
     }

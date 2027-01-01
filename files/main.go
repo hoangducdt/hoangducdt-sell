@@ -455,6 +455,7 @@ func transfer(s *server, r request, src []string, dir string, names map[string]s
 				return j.asked(ctx, func() {
 					s.send(reply{"ev": "clash", "id": r.ID, "from": paths.Encode(c.From), "to": paths.Encode(c.To),
 						"name": paths.Shown(filepath.Base(c.To)), "folder": c.Dir, "replace": c.CanReplace,
+						"oldMime": s.types().Of(filepath.Base(c.To), c.Old.Mode()), "newMime": s.types().Of(filepath.Base(c.From), c.New.Mode()),
 						"oldSize": c.Old.Size(), "newSize": c.New.Size(), "oldTime": c.Old.ModTime().UnixMilli(), "newTime": c.New.ModTime().UnixMilli()})
 				})
 			},
