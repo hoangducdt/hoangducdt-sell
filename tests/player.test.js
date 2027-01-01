@@ -148,6 +148,10 @@ test("a whole folder: songs and films below it, hidden ones left out", () => {
 
 test("the music window stays the same window from one track to the next; only a video takes its place", () => {
     const w = require("fs").readFileSync(require("path").join(__dirname, "../modules/apps/play/PlayerWindow.qml"), "utf8");
-    assert.match(w, /\n {4}visible: !video && \(wanted === "" \|\| placed \|\| staying \|\| trouble !== ""\)\n {4}onVisibleChanged: if \(visible\) staying = true\n {4}onVideoChanged: if \(video\) staying = false\n/);
+    assert.match(w, /\n {4}visible: !video && \(wanted === "" \|\| placed \|\| staying \|\| trouble !== ""\)\n {4}onVideoChanged: if \(video\) staying = false\n/);
+    assert.doesNotMatch(w, /\n {4}onVisibleChanged:/, "what decides visible must not change because visible did: that is a binding loop");
+    assert.match(w, /function stay\(\): void \{ staying = visible && wanted !== ""; \}/);
+    assert.match(w, /onOpened: \{ win\.stay\(\); win\.opened = true;[^\n]*win\.placed = false;/);
+    assert.match(w, /remember\(\);\n {8}stay\(\);\n {8}trouble = "";\n {8}failed = "";\n {8}placed = false;/);
     assert.match(w, /visible: win\.file !== "" && !win\.video && win\.trouble === "" && \(win\.placed \|\| win\.staying\)/);
 });

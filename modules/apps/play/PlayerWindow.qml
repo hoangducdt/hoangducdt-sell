@@ -61,7 +61,6 @@ FloatingWindow {
     readonly property string album: s.album
 
     visible: !video && (wanted === "" || placed || staying || trouble !== "")
-    onVisibleChanged: if (visible) staying = true
     onVideoChanged: if (video) staying = false
     title: file ? V.nameOf(file) : I18n.tr("Trình phát")
     implicitWidth: 1100
@@ -72,10 +71,12 @@ FloatingWindow {
 
     function paths(model: var): var { const out = []; for (let i = 0; i < model.count; i++) out.push(model.get(i, "filePath")); return out; }
     function say(text: string): void { if (video) core.osd(text); else { note = text; noteTimer.restart(); } }
+    function stay(): void { staying = visible && wanted !== ""; }
     function openAll(paths: var): void {
         const isSub = p => !P.kindOf(p) && P.isSubs(p), subs = paths.filter(isSub), media = paths.filter(p => !isSub(p));
         if (!media.length) { if (subs.length && file) core.run(["sub-add", subs[0]]); return; }
         remember();
+        stay();
         trouble = "";
         failed = "";
         placed = false;
@@ -286,7 +287,7 @@ FloatingWindow {
     Engine {
         id: core
         onAsked: (verb, arg) => win.heed(verb, arg)
-        onOpened: { win.opened = true; win.failed = ""; win.placed = false; Qt.callLater(win.settle); }
+        onOpened: { win.stay(); win.opened = true; win.failed = ""; win.placed = false; Qt.callLater(win.settle); }
         onFinished: (reason, error) => {
             if (win.leaving) return;
             win.remember();

@@ -495,6 +495,7 @@ func TestADiscImageHasNoNoteOfItsOwn(t *testing.T) {
 }
 
 func TestLockedArchiveWithoutPasswordAsksForIt(t *testing.T) {
+	need(t, "bwrap", "bsdtar", "7z")
 	ctx := context.Background()
 	for _, kind := range []struct {
 		name, ext string
