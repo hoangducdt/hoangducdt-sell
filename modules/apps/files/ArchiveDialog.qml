@@ -34,6 +34,8 @@ Item {
     property string conflictOp: ""
     property var adding: []
     property int waiting: 0
+    property var lastAsked: null
+    property var refused: null
     property string note: ""
     property var lifted: []
     property int liftId: 0
@@ -57,6 +59,7 @@ Item {
         archivePath = path;
         destDir = dir;
         secret = "";
+        refused = null;
         pwField.text = "";
         findField.text = "";
         needSecret = false;
@@ -75,6 +78,7 @@ Item {
     function say(text: string, bad: bool): void { statusText = text; failed = bad; }
     function ask(make: var): void {
         if (waiting) return;
+        lastAsked = make;
         waiting = backend.nextId++;
         say("", false);
         backend.send(make(waiting));
@@ -85,12 +89,13 @@ Item {
         waiting = 0;
         open = false;
         secret = "";
+        refused = null;
         pwField.text = "";
         previewText = "";
         closed();
     }
     function reload(): void { ask(id => A.listLine(id, archivePath, secret)); }
-    function unlock(): void { secret = pwField.text; reload(); }
+    function unlock(): void { secret = pwField.text; if (refused) ask(refused); else reload(); }
     function togglePick(p: string): void {
         const next = Object.assign({}, picked);
         next[p] = !next[p];
@@ -137,9 +142,10 @@ Item {
     }
     function saveNote(): void {
         noting = false;
-        if (noteArea.text !== note) ask(id => A.noteLine(id, archivePath, noteArea.text, secret));
+        const text = noteArea.text;
+        if (text !== note) ask(id => A.noteLine(id, archivePath, text, secret));
     }
-    function deletePicked(): void { ask(id => A.deleteLine(id, archivePath, selectedPaths, secret)); }
+    function deletePicked(): void { const list = selectedPaths; ask(id => A.deleteLine(id, archivePath, list, secret)); }
     function testArchive(): void { ask(id => A.testLine(id, archivePath, secret)); }
     function addFiles(): void {
         FilePicker.pick({ title: I18n.tr("Chọn tệp thêm vào gói nén"), start: destDir, multiple: true }, (p, list) => { if (list.length) { adding = list.map(FB.encode); add(""); } });
@@ -149,7 +155,8 @@ Item {
     }
     function add(conflict: string): void {
         conflictOp = "";
-        ask(id => A.addLine(id, archivePath, adding, folder, secret, conflict));
+        const list = adding, into = folder;
+        ask(id => A.addLine(id, archivePath, list, into, secret, conflict));
     }
     function startRename(p: string): void {
         renameFrom = p;
@@ -160,7 +167,8 @@ Item {
     function commitRename(): void {
         const next = renameField.text.trim();
         renaming = false;
-        if (next && next !== renameFrom) ask(id => A.renameLine(id, archivePath, renameFrom, next, secret));
+        const from = renameFrom;
+        if (next && next !== from) ask(id => A.renameLine(id, archivePath, from, next, secret));
     }
     readonly property var troubles: ({
         password: I18n.tr("Cần mật khẩu đúng để mở gói nén"),
@@ -173,8 +181,8 @@ Item {
     function hear(m: var): void {
         if (!open || !m || m.id !== waiting) return;
         waiting = 0;
+        if (m.ev !== "archiveError") { needSecret = false; refused = null; }
         if (m.ev === "archiveList") {
-            needSecret = false;
             entries = m.entries || [];
             note = m.note || "";
             picked = {};
@@ -194,7 +202,7 @@ Item {
         } else if (m.ev === "archiveError") {
             setDown();
             if (m.op === "archiveList" && m.code === "format") { close(); folderAsked(archivePath); return; }
-            if (m.code === "password") needSecret = true;
+            if (m.code === "password") { refused = m.id === liftId ? null : lastAsked; needSecret = true; }
             if (m.code === "exists" && m.op !== "archiveRename") conflictOp = m.op;
             else say(troubles[m.code] || I18n.tr("Gói nén lỗi hoặc không đọc được"), true);
         }
