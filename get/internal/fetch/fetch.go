@@ -611,7 +611,7 @@ func (t *Task) waits(i int, on bool) {
 }
 
 func (t *Task) next() int {
-	widest, room := -1, 2*max(t.tune.SmallPart, piece)-1
+	widest, room := -1, 2*max(t.tune.SmallPart/8, piece)-1
 	for i, p := range t.f.Parts {
 		if t.busy[i] == nil && (p.To < 0 || p.At < p.To) {
 			t.start(i, false)

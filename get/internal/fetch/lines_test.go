@@ -13,23 +13,25 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
 type crowd struct {
 	origin
-	mu    sync.Mutex
-	now   map[string]bool
-	lines map[string]bool
-	most  int
-	allow int
-	no    int
-	after time.Duration
-	first time.Time
-	early int
-	proto string
-	lazy  string
+	mu     sync.Mutex
+	now    map[string]bool
+	lines  map[string]bool
+	most   int
+	allow  int
+	no     int
+	after  time.Duration
+	first  time.Time
+	early  int
+	slowly atomic.Int64
+	proto  string
+	lazy   string
 }
 
 func (c *crowd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -60,17 +62,21 @@ func (c *crowd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.mu.Unlock()
 	defer func() { c.mu.Lock(); delete(c.now, id); c.mu.Unlock() }()
 	if lazy {
-		w = &drip{w}
+		w = &drip{w, &c.slowly}
 	}
 	c.origin.ServeHTTP(w, r)
 }
 
-type drip struct{ http.ResponseWriter }
+type drip struct {
+	http.ResponseWriter
+	sent *atomic.Int64
+}
 
 func (d *drip) Flush() { d.ResponseWriter.(http.Flusher).Flush() }
 func (d *drip) Write(b []byte) (int, error) {
 	time.Sleep(20 * time.Millisecond)
 	n, err := d.ResponseWriter.Write(b)
+	d.sent.Add(int64(n))
 	d.Flush()
 	return n, err
 }
@@ -251,6 +257,18 @@ func TestRetryAfterIsReadAsSecondsOrADate(t *testing.T) {
 		if got := retryAfter(said, now); got != want {
 			t.Errorf("%q reads %v, want %v", said, got, want)
 		}
+	}
+}
+
+func TestASlowLineDoesNotKeepTheLastPartToItself(t *testing.T) {
+	c := &crowd{origin: origin{data: random(16<<20, 36), ranges: true, etag: `"a"`}, lazy: "bytes=12582912-"}
+	link, dir := setupWith(t, c)
+	if err := NewTask(File{URL: link, Dir: dir}, NewClient(), &Bucket{}, Tuning{Parts: 4}, func() {}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), c.data)
+	if n := c.slowly.Load(); n == 0 || n > 2<<20 {
+		t.Fatalf("the slow line fetched %d KiB of its 4096 by itself", n>>10)
 	}
 }
 
