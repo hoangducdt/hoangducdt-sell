@@ -152,6 +152,8 @@ test("the microphone chip shows for parec and for a program that borrows the lev
     assert.equal(mic({ "application.name": "parec", "application.process.binary": "parec", "media.name": "record" }), 1);
     assert.equal(mic({ "application.name": "Spy", "application.process.binary": "spy", "media.name": "Peak detect" }), 1);
     assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": "spy" }), 1);
-    assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": "parec", "media.name": "Peak detect" }), 0);
+    for (const bin of ["parec", "pacat", "/usr/bin/pacat"]) assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": bin, "media.name": "Peak detect" }), 0, bin);
+    assert.equal(mic({ "application.name": "pacat", "application.process.binary": "pacat", "media.name": "Peak detect" }), 1);
+    assert.equal(mic({ "application.name": "sell-meter", "application.process.binary": "pacat", "media.name": "record" }), 1);
     assert.equal(mic({ "application.name": "PulseAudio Volume Control", "application.process.binary": "pavucontrol", "media.name": "Peak detect" }), 0);
 });

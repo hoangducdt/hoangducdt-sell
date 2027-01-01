@@ -64,3 +64,13 @@ test("one meter for the bar and the Sound page: a quick mute and unmute starts i
 test("the tip says the bars show the computer's microphone, not what the app sends", () => {
     assert.match(src("modules/bar/PrivacyIndicator.qml"), /BarInfo \{[\s\S]*Mức tiếng vào micro của máy/);
 });
+
+test("the meter is not an app on the microphone, so the chip and the meter do not keep each other alive", () => {
+    const AS = require("../lib/audiostreams.js");
+    const link = props => ({ active: true, source: { cls: "Audio/Source", name: "mic.usb", muted: false }, target: { cls: "Stream/Input/Audio", props } });
+    const meter = link({ "application.name": "sell-meter", "application.process.binary": "pacat", "media.name": "Peak detect" });
+    const app = link({ "application.name": "Discord", "application.process.binary": "discord", "media.name": "record" });
+    assert.deepEqual(P.usage([app, meter], [], AS.streamInfo).mic, ["Discord"]);
+    const after = P.usage([meter], [], AS.streamInfo);
+    assert.deepEqual([after.mic, after.micSources, P.summary(after)], [[], [], null]);
+});
