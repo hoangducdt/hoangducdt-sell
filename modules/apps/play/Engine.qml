@@ -15,6 +15,7 @@ Item {
     property bool gone: false
     property string pictures: ""
     property string videos: ""
+    property bool hdr: true
     property real mark: 0
     property real markAt: 0
     property real position: 0
@@ -49,17 +50,18 @@ Item {
     function made(): var {
         const c = Theme.colors, hex = x => String(x).slice(-6);
         const col = x => "#" + hex(x);
-        return E.files({ tr: t => I18n.tr(t), font: Theme.fontFamily, langs: ({ vi: ["vi", "vie", "en", "eng"], en: ["en", "eng"], zh: ["zh", "chi", "zho", "en", "eng"] })[I18n.lang] || ["en"], pictures: pictures, ytdl: true,
+        return E.files({ tr: t => I18n.tr(t), font: Theme.fontFamily, langs: ({ vi: ["vi", "vie", "en", "eng"], en: ["en", "eng"], zh: ["zh", "chi", "zho", "en", "eng"] })[I18n.lang] || ["en"], pictures: pictures, ytdl: true, hdr: hdr,
             colors: { surface: col(c.m3surface), text: col(c.m3onSurface), primary: col(c.m3primary), onPrimary: col(c.m3onPrimary), outline: col(c.m3outline), faint: col(c.m3outline) } });
     }
     Process {
         running: true
-        command: Proc.run(["sh", "-c", 'for k in PICTURES VIDEOS; do d=$(xdg-user-dir $k 2>/dev/null); [ -d "$d" ] || d=$HOME; printf "%s\\n" "$d"; done'])
+        command: Proc.run(["sh", "-c", 'for k in PICTURES VIDEOS; do d=$(xdg-user-dir $k 2>/dev/null); [ -d "$d" ] || d=$HOME; printf "%s\\n" "$d"; done; "$1"; [ $? != 1 ] || echo none', "sh", Quickshell.shellDir + "/scripts/wayland-hdr.py"])
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n");
                 root.pictures = l[0] || Paths.home;
                 root.videos = l[1] || Paths.home;
+                root.hdr = l[2] !== "none";
                 mpv.command = Proc.guarded(E.startArgv(Paths.cacheDir + "/player", root.sock, root.made(), "dev.hoangducdt.sell.play", Quickshell.shellDir + "/scripts/player-volume.lua"));
                 mpv.running = true;
             }
