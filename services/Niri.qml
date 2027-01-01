@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 import "../lib/niri.js" as N
+import "../lib/smarthide.js" as SH
 import "../lib/proc.js" as Proc
 import "../lib/kbrules.js" as K
 
@@ -60,6 +61,9 @@ Singleton {
         return N.fullscreenOn(state, output, Quickshell.screens.find(s => s.name === output) ?? null);
     }
 
+    function mostlyCovered(output: string): bool {
+        return SH.mostlyCovered(state, output, Quickshell.screens.find(s => s.name === output) ?? null);
+    }
     readonly property var viewSupported: N.viewSupported(state)
     function viewOn(output: string, width: real): var {
         const ws = N.workspacesFor(state, output).find(w => w.is_active);

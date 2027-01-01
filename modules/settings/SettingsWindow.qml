@@ -79,7 +79,7 @@ PanelWindow {
         Region { regions: [card.blurShape] }
     }
     anchors { top: true; bottom: true; left: true; right: true }
-    readonly property var results: SI.search(search.text, x => I18n.tr(x))
+    readonly property var results: SI.search(search.text, x => I18n.tr(x), x => I18n.english(x))
     property string target: ""
     property string targetFallback: ""
     property string targetWithin: ""

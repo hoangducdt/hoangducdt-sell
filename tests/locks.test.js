@@ -51,3 +51,41 @@ test("lock-keys chip: the three keys in order, each with its on state", () => {
         [{ key: "num", label: "1", on: true }, { key: "caps", label: "A", on: false }, { key: "scroll", label: "S", on: true }]);
     assert.equal(L.chipKeys({}).every(k => k.on === false), true);
 });
+
+const flick = [[1000, 65], [2404, 70], [3906, 43], [4179, 47], [6968, 57], [11973, 5], [11982, 72], [12056, 3], [12071, 3], [18597, 53]];
+function play(led, until) {
+    const out = [];
+    let st = {}, t = 0;
+    while (t < until) {
+        const was = st.shown;
+        st = L.settle(st, L.state([{ key: "num", text: led(t) }], st.seen), t);
+        if (was && st.shown.num !== was.num) out.push([st.shown.num, t]);
+        t += L.pollInterval(false, L.unsettled(st));
+    }
+    return out;
+}
+
+test("an input method's virtual keyboard blinks Num Lock for under 75 ms per word (niri#4950): never announced", () => {
+    for (let shift = 0; shift < 460; shift += 7)
+        assert.deepEqual(play(t => flick.some(([a, d]) => t + shift >= a && t + shift < a + d) ? "0" : "1", 20000), [], "shift " + shift);
+});
+
+test("a real Num Lock press is announced once, within a second, even while typing", () => {
+    for (let shift = 0; shift < 460; shift += 7) {
+        const got = play(t => t + shift >= 3000 || flick.some(([a, d]) => t + shift >= a && t + shift < a + d) ? "0" : "1", 20000);
+        assert.deepEqual(got.map(x => x[0]), [false]);
+        assert.ok(got[0][1] + shift - 3000 < 1000, String(got));
+    }
+});
+
+test("an LED that could not be read keeps its last state", () => {
+    assert.equal(L.state([{ key: "num", text: "" }], { num: true }).num, true);
+    assert.equal(L.state([{ key: "num", text: "" }, { key: "num", text: "0" }], { num: true }).num, false);
+    assert.equal(L.state([{ key: "num", text: "" }]).num, false);
+});
+
+test("Locks shows only settled states", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../services/Locks.qml"), "utf8");
+    assert.match(q, /L\.settle\(/);
+    assert.match(q, /interval: L\.pollInterval\(inputIdle\.isIdle, L\.unsettled\(root\.track\)\)/);
+});

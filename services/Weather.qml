@@ -31,11 +31,11 @@ Singleton {
 
     function acquire(): void {
         users++;
-        if (users === 1) refreshIfStale();
+        if (users === 1) Qt.callLater(refreshIfStale);
     }
     function release(): void { users = Math.max(0, users - 1); }
     function refreshIfStale(): void {
-        if (fetchedFor !== city || Date.now() - fetchedAt > intervalMs) refresh();
+        if (users > 0 && (fetchedFor !== city || Date.now() - fetchedAt > intervalMs)) refresh();
     }
     function refresh(): void {
         refreshOthers();

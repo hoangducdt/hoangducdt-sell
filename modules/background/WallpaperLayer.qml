@@ -95,7 +95,7 @@ Item {
                 loops: MediaPlayer.Infinite
                 muted: Config.get("wallpaper.video.muted", true)
                 readonly property bool hidden: W.videoPaused(Config.get("wallpaper.video.pause", "windows"), {
-                    windows: Niri.activeWindows(root.screenName).length, fullscreen: Niri.fullscreenOn(root.screenName),
+                    covered: Niri.mostlyCovered(root.screenName), fullscreen: Niri.fullscreenOn(root.screenName),
                     locked: ShellState.locked, performance: Theme.calm, idle: Idle.videoIdle, dimming: Idle.blanking })
                 autoPlay: !hidden
                 onHiddenChanged: hidden ? pause() : play()

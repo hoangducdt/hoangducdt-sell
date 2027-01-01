@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Wayland._BackgroundEffect
@@ -10,6 +11,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/osd.js" as O
+import "../../lib/proc.js" as Proc
 import "../../lib/audiodev.js" as AD
 
 PanelWindow {
@@ -22,6 +24,7 @@ PanelWindow {
     readonly property bool atTop: Config.get("osd.position", "bottom") === "top"
     readonly property bool textKind: ["caps", "num", "layout", "mic", "im", "output", "toggle", "dpi"].includes(kind)
     function pop(k: string): void {
+        if (O.LOGGED.includes(k)) console.info("[sell] osd:", k, k === "im" ? O.imLabel(lastIm) + " -> " + O.imLabel(imNow) : k === "layout" ? lastLayout + " -> " + layoutNow : lockOn ? "on" : "off");
         if (!Config.get("osd.enabled", true)) return;
         kind = k;
         shown = true;
@@ -166,14 +169,33 @@ PanelWindow {
     }
 
     readonly property var fcitx: SystemTray.items.values.find(i => i.id === "Fcitx") ?? null
-    readonly property string imNow: fcitx?.tooltipTitle ?? ""
+    readonly property string imTitle: fcitx?.tooltipTitle ?? ""
+    property string imNow: ""
     property string lastIm: ""
     property real focusAt: 0
     readonly property var focusedWin: Niri.focusedWindow?.id ?? -1
     onFocusedWinChanged: focusAt = Date.now()
-    onImNowChanged: {
-        if (O.imChanged(lastIm, imNow) && Config.get("osd.inputMethod", true) && Date.now() - focusAt > 500) pop("im");
-        if (O.imLabel(imNow) !== "") lastIm = imNow;
+    property real imAt: 0
+    onImTitleChanged: askIm()
+    function askIm(): void {
+        if (O.imLabel(imTitle) === "") return;
+        imAt = Date.now();
+        imAsk.again = imAsk.running;
+        if (!imAsk.again) imAsk.running = true;
+    }
+    function imAnswered(text: string): void {
+        const name = O.imName(text);
+        if (name === "") return;
+        imNow = name;
+        if (O.imChanged(lastIm, imNow) && Config.get("osd.inputMethod", true) && imAt - focusAt > 500) pop("im");
+        lastIm = imNow;
+    }
+    Process {
+        id: imAsk
+        property bool again: false
+        command: Proc.run(["sh", "-c", O.IM_SH])
+        stdout: StdioCollector { id: imText }
+        onExited: if (again) Qt.callLater(win.askIm); else win.imAnswered(imText.text)
     }
 
     EdgePanel {

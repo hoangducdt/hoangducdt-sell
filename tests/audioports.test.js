@@ -257,5 +257,6 @@ test("a program that records with parec, or borrows the level meter's name, is l
     assert.equal(rec({ "application.name": "parec", "application.process.binary": "parec", "media.name": "record" }), 1);
     assert.equal(rec({ "application.name": "Spy", "application.process.binary": "spy", "media.name": "Peak detect" }), 1);
     assert.equal(rec({ "application.name": "sell-meter", "application.process.binary": "spy" }), 1);
-    assert.equal(rec({ "application.name": "sell-meter", "application.process.binary": "parec", "media.name": "Peak detect" }), 0);
+    for (const bin of ["parec", "pacat", "/usr/bin/pacat"]) assert.equal(rec({ "application.name": "sell-meter", "application.process.binary": bin, "media.name": "Peak detect" }), 0, bin);
+    assert.equal(rec({ "application.name": "pacat", "application.process.binary": "pacat", "media.name": "Peak detect" }), 1);
 });

@@ -86,3 +86,15 @@ test("a niri option label used in two groups names its group (6.137)", () => {
     const two = I.ENTRIES.filter(e => e.title === "Bấm hai nút = nút giữa");
     assert.deepEqual(two.map(e => e.group).sort(), ["Chuột thêm", "Touchpad thêm"]);
 });
+
+test("an English word finds settings in the Vietnamese and Chinese UI, after the words of that language", () => {
+    const T = require("../lib/i18n.js"), en = s => T.tr(s, "en");
+    for (const lang of ["vi", "zh"]) {
+        const tr = s => T.tr(s, lang);
+        for (const q of ["font", "wallpaper", "keyboard"]) assert.ok(I.search(q, tr, en).length > 0, lang + " " + q);
+        assert.deepEqual(I.search("micro", tr, en), I.search("micro", tr), "own language has results: nothing else is mixed in");
+        assert.deepEqual(I.search("zzqq", tr, en), []);
+    }
+    const win = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/settings/SettingsWindow.qml"), "utf8");
+    assert.match(win, /SI\.search\(search\.text, x => I18n\.tr\(x\), x => I18n\.english\(x\)\)/);
+});
