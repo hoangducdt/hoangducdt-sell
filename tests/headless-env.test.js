@@ -17,7 +17,8 @@ const inside = (fill, run) => {
 
 test("a script that loads the separate session stops there when that session is not up", () => {
     const run = ["-c", 'eval "$("$1" env)"; echo reached', "x", script];
-    for (const fill of [() => {}, d => { fs.writeFileSync(path.join(d, "env"), "export A=1\n"); fs.writeFileSync(path.join(d, "pid"), "999999999"); }]) {
+    for (const fill of [() => {}, d => { fs.writeFileSync(path.join(d, "env"), "export A=1\n"); fs.writeFileSync(path.join(d, "pid"), "999999999"); },
+        d => { fs.writeFileSync(path.join(d, "env"), "export NIRI_SOCKET=/real/niri\n"); fs.writeFileSync(path.join(d, "pid"), String(process.pid)); }]) {
         const r = inside(fill, run);
         assert.equal(r.stdout, "");
         assert.equal(r.status, 1);
@@ -80,4 +81,10 @@ test("stop also ends programs of the separate session that went to the backgroun
         assert.match(state(mine.pid), /gone|Z/);
         assert.equal(state(other.pid), "S");
     } finally { for (const p of [mine, other]) try { process.kill(p.pid); } catch { } fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("the nested tool run from inside its own environment takes its settings from the user's folder, not from its own copy", () => {
+    const s = fs.readFileSync(path.join(__dirname, "..", "scripts", "dev-nested.sh"), "utf8");
+    for (const [v, d] of [["CONFIG", "config"], ["STATE", "state"], ["CACHE", "cache"]])
+        assert.ok(s.includes(`[ "\${XDG_${v}_HOME:-}" != "$D/${d}" ] || unset XDG_${v}_HOME`), v);
 });

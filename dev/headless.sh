@@ -39,7 +39,7 @@ start)
     echo "eval \"\$($0 env)\""
     ;;
 env)
-    if [ -f "$base/env" ] && kill -0 "$(cat "$base/pid" 2>/dev/null)" 2>/dev/null; then cat "$base/env"; exit 0; fi
+    if [ -f "$base/env" ] && kill -0 "$(cat "$base/pid" 2>/dev/null)" 2>/dev/null && grep -qF "export NIRI_SOCKET=$base/run/" "$base/env"; then cat "$base/env"; exit 0; fi
     printf 'echo "the separate session is not running: stopped here so nothing reaches the real one" >&2; exit 1\n'
     exit 1
     ;;

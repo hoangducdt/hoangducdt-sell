@@ -9,6 +9,9 @@ D="${SELL_NESTED_DIR:-${cache%/hoangducdt-nested/cache}/hoangducdt-nested}"
 sfx=""; [ -z "${SELL_NESTED_DIR:-}" ] || sfx="-$(printf '%s' "$D" | md5sum | cut -c1-8)"
 R="$rt/hoangducdt-nested$sfx"
 UNIT="hoangducdt-nested$sfx.scope"
+[ "${XDG_CONFIG_HOME:-}" != "$D/config" ] || unset XDG_CONFIG_HOME
+[ "${XDG_STATE_HOME:-}" != "$D/state" ] || unset XDG_STATE_HOME
+[ "${XDG_CACHE_HOME:-}" != "$D/cache" ] || unset XDG_CACHE_HOME
 
 if [ "${1:-}" = --env ]; then
   sock=""; for f in "$R"/niri.*.sock; do if [ -e "$f" ]; then sock="$f"; break; fi; done
