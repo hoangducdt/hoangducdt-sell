@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Wayland._BackgroundEffect
@@ -10,6 +11,7 @@ import qs.theme
 import qs.services
 import qs.components
 import "../../lib/osd.js" as O
+import "../../lib/proc.js" as Proc
 import "../../lib/audiodev.js" as AD
 
 PanelWindow {
@@ -167,14 +169,33 @@ PanelWindow {
     }
 
     readonly property var fcitx: SystemTray.items.values.find(i => i.id === "Fcitx") ?? null
-    readonly property string imNow: fcitx?.tooltipTitle ?? ""
+    readonly property string imTitle: fcitx?.tooltipTitle ?? ""
+    property string imNow: ""
     property string lastIm: ""
     property real focusAt: 0
     readonly property var focusedWin: Niri.focusedWindow?.id ?? -1
     onFocusedWinChanged: focusAt = Date.now()
-    onImNowChanged: {
-        if (O.imChanged(lastIm, imNow) && Config.get("osd.inputMethod", true) && Date.now() - focusAt > 500) pop("im");
-        if (O.imLabel(imNow) !== "") lastIm = imNow;
+    property real imAt: 0
+    onImTitleChanged: askIm()
+    function askIm(): void {
+        if (O.imLabel(imTitle) === "") return;
+        imAt = Date.now();
+        imAsk.again = imAsk.running;
+        if (!imAsk.again) imAsk.running = true;
+    }
+    function imAnswered(text: string): void {
+        const name = O.imName(text);
+        if (name === "") return;
+        imNow = name;
+        if (O.imChanged(lastIm, imNow) && Config.get("osd.inputMethod", true) && imAt - focusAt > 500) pop("im");
+        lastIm = imNow;
+    }
+    Process {
+        id: imAsk
+        property bool again: false
+        command: Proc.run(["sh", "-c", O.IM_SH])
+        stdout: StdioCollector { id: imText }
+        onExited: if (again) Qt.callLater(win.askIm); else win.imAnswered(imText.text)
     }
 
     EdgePanel {

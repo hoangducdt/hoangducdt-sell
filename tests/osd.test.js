@@ -50,3 +50,33 @@ test("a keyboard or input method OSD leaves a line in the log: what it showed an
     assert.deepEqual(O.LOGGED, ["im", "layout", "caps", "num"]);
     assert.match(q, /function pop\(k: string\): void \{\n\s+if \(O\.LOGGED\.includes\(k\)\) console\.info\("\[sell\] osd:"/);
 });
+
+const fcitx = (state, im, items, layout = "us") => [state, im, JSON.stringify({ type: "sssa{sv}a(sssssssbsa{sv})", data: ["Default", "lotus", layout, {}, items.map(([id, name]) => [id, name, "", "", "", "", "", true, "", {}])] })].join("\n") + "\n";
+const EN = ["keyboard-us", "Keyboard - English (US)"], VN = ["keyboard-vn", "Keyboard - Vietnamese"], LOTUS = ["lotus", "Lotus"];
+
+test("imName: what fcitx5 itself says is on, whatever the tray title is stuck to", () => {
+    assert.equal(O.imName(fcitx(2, "lotus", [EN, LOTUS])), "Lotus");
+    assert.equal(O.imName(fcitx(1, "keyboard-us", [EN, LOTUS])), "Keyboard - English (US)", "the person switched it off");
+    assert.equal(O.imName(fcitx(2, "keyboard-vn", [EN, VN])), "Keyboard - Vietnamese");
+    assert.equal(O.imName(fcitx(2, "keyboard-us", [LOTUS, EN])), "Keyboard - English (US)", "the plain keyboard as the second choice");
+});
+
+test("imName: a password field turns the input method off for itself only, so there is nothing to announce", () => {
+    assert.equal(O.imName(fcitx(2, "keyboard-us", [EN, LOTUS])), "");
+    assert.equal(O.imName(fcitx(2, "keyboard-us", [VN, LOTUS])), "", "the layout's keyboard is not in the list");
+});
+
+test("imName: no answer from fcitx5 announces nothing", () => {
+    for (const bad of ["", "2\n", "2\nlotus\n", "2\nlotus\nnot json", "2\nlotus\n{}", "2\nlotus\nnull", "0\n\n\n", undefined]) assert.equal(O.imName(bad), "", String(bad));
+});
+
+test("the input method OSD announces fcitx5's answer, not the tray title", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/osd/Osd.qml"), "utf8");
+    assert.match(q, /onImTitleChanged: askIm\(\)/);
+    assert.match(q, /const name = O\.imName\(text\);\n\s+if \(name === ""\) return;/);
+});
+
+test("asking fcitx5 again never restarts a question still running: Quickshell would loop it for ever", () => {
+    const q = require("node:fs").readFileSync(require("node:path").join(__dirname, "../modules/osd/Osd.qml"), "utf8");
+    assert.match(q, /imAsk\.again = imAsk\.running;\n\s+if \(!imAsk\.again\) imAsk\.running = true;/);
+});
