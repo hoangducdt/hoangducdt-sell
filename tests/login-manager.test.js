@@ -17,6 +17,7 @@ test("the status of login-ctl becomes one state", () => {
     assert.equal(st(`version=1\non=1\nrunning=1\ncontent=${a}\nwant=${a}`), "on");
     assert.equal(st(`version=2\non=1\nrunning=1\ncontent=${a}\nwant=${b}`), "on", "never an older one");
     assert.equal(M.parseStatus("autologin=an\n").autologin, "an");
+    assert.deepEqual(["byhand=1", "byhand=0", ""].map(t => M.parseStatus(t).byhand), [true, false, false]);
 });
 
 test("actions: removing only when it is off and not running", () => {

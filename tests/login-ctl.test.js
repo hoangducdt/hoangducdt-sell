@@ -69,6 +69,19 @@ test("two rescue screens in a row bring the previous version back, once", t => {
     assert.equal(s.status().version, "1");
 });
 
+test("status tells going back by choice from going back after two failures", t => {
+    const back = (...steps) => {
+        const s = sandbox(t);
+        s.ok("install", s.stage(1));
+        s.good();
+        s.ok("install", s.stage(2));
+        for (const step of steps) s.ok(step);
+        return [s.status().version, s.status().broken, s.status().byhand];
+    };
+    assert.deepEqual(back("previous"), ["1", "2", "1"]);
+    assert.deepEqual(back("failed", "failed"), ["1", "2", "0"]);
+});
+
 test("a version below the oldest safe one is neither installed nor brought back", t => {
     const s = sandbox(t);
     s.ok("install", s.stage(1));

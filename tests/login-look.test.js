@@ -46,6 +46,16 @@ test("privileged steps run root-owned helpers through their own polkit action, n
     assert.match(fs.readFileSync(path.join(root, "scripts/install.sh"), "utf8"), /"scripts\/login-ctl\.sh:\$SYSROOT\/usr\/lib\/hoangducdt\/login-ctl:755"/);
 });
 
+test("another picture of the same kind is seen as a change, the same one is not", t => {
+    const d = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sell-look-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    for (const [name, text] of [["background.png", "one"], ["same.png", "one"], ["other.png", "two"]]) fs.writeFileSync(path.join(d, name), text);
+    const code = (name, src) => { const [cmd, ...args] = S.backgroundCheck(name, src, d); return require("node:child_process").spawnSync(cmd, args).status; };
+    assert.deepEqual([code("background.png", path.join(d, "same.png")), code("background.png", path.join(d, "other.png"))], [0, 1]);
+    assert.deepEqual(S.backgroundCheck("", "/x"), []);
+    assert.equal(S.backgroundCheck("background.png", "/x")[3], S.LOOK_DIR + "/background.png");
+});
+
 test("pending: what the sign-in screen shows differs from the settings now", () => {
     const user = { appearance: { mode: "dark", language: "vi" }, sddm: { dim: 0.5, background: "wallpaper" }, ai: { key: "x" } };
     const shown = JSON.stringify({ sddm: { background: "file", file: S.LOOK_DIR + "/background.jpg", dim: 0.5 }, appearance: { language: "vi", mode: "dark" }, time: {} });

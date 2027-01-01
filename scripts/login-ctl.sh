@@ -362,7 +362,10 @@ autologin)
     write_autologin "$user" "$session"
     if written_by_sell "$SDDM_AUTO"; then rm -f -- "$SDDM_AUTO"; fi
     ;;
-previous) go_back try-restart ;;
+previous)
+    go_back try-restart
+    [ ! -d "$LIB/login-broken" ] || : > "$LIB/login-broken/BY_HAND"
+    ;;
 tidy)
     if [ "${2-}" = now ]; then
         tidy_sddm
@@ -392,6 +395,7 @@ status)
     echo "previous=$(number "$LIB/login-previous/VERSION")"
     echo "broken=$(number "$LIB/login-broken/VERSION")"
     echo "content=$(content "$LIB/login/CONTENT")"
+    if [ -e "$LIB/login-broken/BY_HAND" ]; then echo byhand=1; else echo byhand=0; fi
     echo "brokencontent=$(content "$LIB/login-broken/CONTENT")"
     if is_on; then echo on=1; else echo on=0; fi
     if [ -e "$LIB/login-off" ]; then echo off=1; else echo off=0; fi

@@ -30,15 +30,19 @@ Singleton {
         on: I18n.tr("Đang dùng"),
         offNext: status.other ? I18n.tr("Đã tắt, máy trở về màn đăng nhập cũ từ lần khởi động sau") : I18n.tr("Đã tắt; lần khởi động sau đăng nhập bằng chữ vì máy không có màn đăng nhập nào khác"),
         outdated: I18n.tr("Có bản mới hơn đi kèm shell"),
-        reverted: I18n.tr("Bản mới bị lỗi hai lần liền nên máy đã tự quay về bản trước")
+        reverted: status.byhand ? I18n.tr("Đang dùng bản trước, do bạn chọn") : I18n.tr("Bản mới bị lỗi hai lần liền nên máy đã tự quay về bản trước")
     })[state]
 
     readonly property string backgroundName: { const bg = LoginTheme.source(); return bg.src ? M.backgroundName(bg.name) : ""; }
     property string shownConfig: ""
     property string shownColors: ""
-    readonly property bool pending: status.look && S.pending(shownConfig, shownColors, Config.user, Theme.scheme, backgroundName)
+    readonly property bool pending: status.look && (otherPicture || S.pending(shownConfig, shownColors, Config.user, Theme.scheme, backgroundName))
+    readonly property var pictureCheck: S.backgroundCheck(backgroundName, LoginTheme.source().src)
+    property bool otherPicture: false
+    onPictureCheckChanged: _comparePicture()
 
-    function refresh(): void { reader.rerun(); lookConfig.reload(); lookColors.reload(); }
+    function refresh(): void { reader.rerun(); lookConfig.reload(); lookColors.reload(); _comparePicture(); }
+    function _comparePicture(): void { if (pictureCheck.length > 0) picture.rerun(); else otherPicture = false; }
     function run(action: string): void {
         if (busy !== "") return;
         if (!helper) {
@@ -96,6 +100,7 @@ Singleton {
             }
         }
     }
+    RerunProcess { id: picture; command: root.pictureCheck; onExited: code => root.otherPicture = code === 1 }
     Process {
         id: runner
         property var then: null
