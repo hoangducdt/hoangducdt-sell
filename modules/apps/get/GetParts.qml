@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.theme
 import qs.services
 import qs.components
@@ -14,13 +15,15 @@ ColumnLayout {
     property string look: "map"
     signal styled(string look)
     readonly property var pieces: D.pieces(detail, job.state)
-    readonly property var rows: D.activeFirst(pieces)
-    readonly property int rowHeight: look === "bars" ? 36 : 24
-    readonly property real shownRows: pieces.length > 8 ? 8.5 : pieces.length
+    property bool withDone: false
+    readonly property int finished: pieces.filter(p => p.state === "done").length
+    readonly property var rows: D.listedPieces(pieces, withDone)
+    readonly property int rowHeight: look === "bars" ? 38 : 26
+    readonly property real shownRows: Math.min(rows.length, 6.5)
 
     function tint(state: string): color {
         const c = Theme.colors;
-        return ({ done: Qt.alpha(c.m3primary, 0.45), run: c.m3primary, new: c.m3primary, slow: c.m3error, wait: c.m3secondary, paused: c.m3outline, failed: c.m3error, idle: c.m3outline, head: c.m3onSurface, left: c.m3surfaceContainerHighest })[state] ?? c.m3outline;
+        return ({ done: c.m3primary, run: Qt.alpha(c.m3primary, 0.5), new: Qt.alpha(c.m3primary, 0.5), slow: c.m3tertiary, paused: Qt.alpha(c.m3primary, 0.5), failed: c.m3error, left: Qt.alpha(c.m3onSurface, 0.1) })[state] ?? c.m3outline;
     }
     function word(state: string): string { return I18n.tr(D.PART_TEXTS[state] ?? ""); }
     function speed(p: var): string { return p.rate > 0 ? Sys.formatBytes(p.rate) + "/s" : "–"; }
@@ -36,7 +39,14 @@ ColumnLayout {
             size: "small"; wrapMode: Text.Wrap; color: Theme.colors.m3onSurfaceVariant
             text: !root.detail ? I18n.tr("Đang lấy thông tin các đoạn…")
                 : !root.pieces.length ? I18n.tr("Chưa bắt đầu tải")
-                : I18n.tr("%1 đoạn").arg(root.pieces.length) + (root.detail.why ? "  ·  " + I18n.tr(D.ONE_LINE[root.detail.why] ?? "") : "")
+                : I18n.tr("%1 đoạn").arg(root.pieces.length) + (root.finished ? "  ·  " + I18n.tr("%1 đã xong").arg(root.finished) : "") + (root.detail.why ? "  ·  " + I18n.tr(D.ONE_LINE[root.detail.why] ?? "") : "")
+        }
+        IconButton {
+            visible: root.look !== "grid" && root.finished > 0
+            icon: "done_all"
+            tooltip: root.withDone ? I18n.tr("Ẩn đoạn đã xong") : I18n.tr("Hiện cả đoạn đã xong")
+            toggled: root.withDone
+            onClicked: root.withDone = !root.withDone
         }
         Repeater {
             model: D.LOOKS
@@ -50,26 +60,23 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
+    ClippingRectangle {
         id: map
         visible: root.look === "map" && root.pieces.length > 0 && root.job.size > 0
         Layout.fillWidth: true
-        implicitHeight: 14
-        radius: 3
+        implicitHeight: 10
+        radius: 5
         color: root.tint("left")
         readonly property var spans: visible ? D.spans(root.pieces, root.job.size) : []
         Repeater {
             model: map.spans.length
             Rectangle {
                 required property int index
-                readonly property var span: map.spans[index] ?? ({ x: 0, w: 0, state: "left", head: false })
-                x: Math.round(map.width * span.x)
-                width: Math.max(1, Math.round(map.width * span.w) - 1)
+                readonly property var span: map.spans[index] ?? ({ x: 0, w: 0, state: "left" })
+                x: map.width * span.x
+                width: map.width * span.w
                 height: map.height
-                radius: 2
                 color: root.tint(span.state)
-                Rectangle { visible: parent.span.head; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: 2; height: map.height + 4; color: root.tint("head") }
             }
         }
     }
@@ -113,18 +120,18 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.normal
         Repeater {
-            model: ["done", "run", "slow", "left"]
+            model: ["done", "run", "slow", "left"].filter(s => s !== "slow" || root.pieces.some(p => p.state === "slow"))
             Row {
                 required property string modelData
                 spacing: 6
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 3; color: root.tint(parent.modelData) }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: root.tint(parent.modelData) }
                 StyledText { size: "small"; color: Theme.colors.m3onSurfaceVariant; text: parent.modelData === "left" ? I18n.tr("Chưa tải") : root.word(parent.modelData) }
             }
         }
     }
 
     RowLayout {
-        visible: root.look === "map" && root.pieces.length > 0
+        visible: root.look === "map" && root.rows.length > 0
         Layout.fillWidth: true
         spacing: Theme.spacing.small
         Repeater {
@@ -141,13 +148,13 @@ ColumnLayout {
     }
     ListView {
         id: table
-        visible: root.look !== "grid" && root.pieces.length > 0
+        visible: root.look !== "grid" && root.rows.length > 0
         Layout.fillWidth: true
         implicitHeight: root.shownRows * root.rowHeight
         clip: true
-        interactive: root.pieces.length > root.shownRows
+        interactive: root.rows.length > root.shownRows
         boundsBehavior: Flickable.StopAtBounds
-        model: root.pieces.length
+        model: root.rows.length
         delegate: Item {
             id: line
             required property int index
@@ -181,8 +188,8 @@ ColumnLayout {
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 5; radius: 2; color: root.tint("left")
-                    Rectangle { width: line.p.size > 0 ? parent.width * Math.min(1, line.p.got / line.p.size) : 0; height: parent.height; radius: 2; color: root.tint(line.p.state) }
+                    implicitHeight: 6; radius: 3; color: root.tint("left")
+                    Rectangle { width: line.p.size > 0 ? parent.width * Math.min(1, line.p.got / line.p.size) : 0; height: parent.height; radius: 3; color: line.p.state === "run" || line.p.state === "new" ? Theme.colors.m3primary : root.tint(line.p.state) }
                 }
             }
         }

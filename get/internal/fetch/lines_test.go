@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -24,6 +25,9 @@ type crowd struct {
 	most  int
 	allow int
 	no    int
+	after time.Duration
+	first time.Time
+	early int
 	proto string
 	lazy  string
 }
@@ -34,7 +38,16 @@ func (c *crowd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.now == nil {
 		c.now, c.lines = map[string]bool{}, map[string]bool{}
 	}
+	if since := time.Since(c.first); !c.first.IsZero() && since > c.after/20 && since < c.after*9/10 {
+		c.early++
+	}
 	if c.allow > 0 && len(c.now) >= c.allow {
+		if c.after > 0 {
+			if c.first.IsZero() {
+				c.first = time.Now()
+			}
+			w.Header().Set("Retry-After", strconv.Itoa(int(c.after/time.Second)))
+		}
 		c.mu.Unlock()
 		w.WriteHeader(max(c.no, http.StatusForbidden))
 		return
@@ -139,7 +152,7 @@ func TestTheDetailTellsWhatEveryPartDoes(t *testing.T) {
 	for _, p := range d.Parts {
 		got = append(got, fmt.Sprintf("%d %s %v", p.From, p.State, p.Rate > 0))
 	}
-	if d.Lines != 4 || strings.Join(got, ",") != "0 done false,100 run true,200 slow true,300 new true,400 wait false,500 idle false" {
+	if d.Lines != 3 || strings.Join(got, ",") != "0 done false,100 run true,200 slow true,300 new true,400 wait false,500 idle false" {
 		t.Fatalf("%d lines, %v", d.Lines, got)
 	}
 }
@@ -215,6 +228,28 @@ func TestAServerThatTakesFewerLinesStillGivesTheWholeFile(t *testing.T) {
 				t.Fatalf("%d allowed, then %d: %v", allow, no, err)
 			}
 			same(t, filepath.Join(dir, "tep.bin"), c.data)
+		}
+	}
+}
+
+func TestTheTimeTheServerAsksForIsGivenByEveryLine(t *testing.T) {
+	c := &crowd{origin: origin{data: random(2<<20, 35), ranges: true, etag: `"a"`, slow: 10 * time.Millisecond}, allow: 1, no: http.StatusTooManyRequests, after: time.Second}
+	link, dir := setupWith(t, c)
+	if err := task(File{URL: link, Dir: dir}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	same(t, filepath.Join(dir, "tep.bin"), c.data)
+	if c.first.IsZero() || c.early > 0 {
+		t.Fatalf("%d requests came before the time was up (refused: %v)", c.early, !c.first.IsZero())
+	}
+}
+
+func TestRetryAfterIsReadAsSecondsOrADate(t *testing.T) {
+	now := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)
+	for said, want := range map[string]time.Duration{"": 0, "7": 7 * time.Second, "600": 10 * time.Minute, "-3": 0, "x": 0, "999999": time.Hour,
+		"Fri, 01 Jan 2027 10:05:00 GMT": 5 * time.Minute, "Fri, 01 Jan 2027 09:00:00 GMT": 0} {
+		if got := retryAfter(said, now); got != want {
+			t.Errorf("%q reads %v, want %v", said, got, want)
 		}
 	}
 }

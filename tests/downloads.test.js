@@ -233,13 +233,14 @@ test("the parts of a download: who gets the view, and what each part is called",
     assert.deepEqual(["paused", "failed", "queued"].map(s => D.pieces(m, s)[2].state), ["paused", "failed", "idle"]);
     assert.deepEqual(D.pieces({ parts: [{ from: 0, to: -1, at: 5, state: "run" }] }, "running")[0].size, -1);
     assert.deepEqual(D.pieces(null, "running"), []);
-    assert.deepEqual(D.activeFirst(D.pieces(m, "running")).map(p => p.n), [2, 3, 1]);
+    assert.deepEqual(D.listedPieces(D.pieces(m, "running"), false).map(p => p.n), [2, 3]);
+    assert.deepEqual(D.listedPieces(D.pieces(m, "running"), true).map(p => p.n), [2, 3, 1]);
     for (const s of ["done", "run", "slow", "new", "wait", "idle", "paused", "failed"]) assert.ok(D.PART_TEXTS[s], s);
 });
 
 test("the map joins finished parts that touch and marks where each line writes; the grid covers the file once", () => {
     const list = D.pieces({ parts: [{ from: 0, to: 100, at: 100, state: "done" }, { from: 100, to: 200, at: 200, state: "done" }, { from: 200, to: 300, at: 250, state: "run" }, { from: 300, to: 400, at: 300, state: "wait" }] }, "running");
-    assert.deepEqual(D.spans(list, 400), [{ x: 0, w: 0.5, state: "done", head: false }, { x: 0.5, w: 0.125, state: "run", head: true }]);
-    assert.deepEqual(D.cells(list, 400, 8).map(c => [c.state, c.part]), [["done", 0], ["done", 0], ["done", 1], ["done", 1], ["run", 2], ["head", 2], ["left", 3], ["left", 3]]);
+    assert.deepEqual(D.spans(list, 400), [{ x: 0, w: 0.5, state: "done" }, { x: 0.5, w: 0.125, state: "run" }]);
+    assert.deepEqual(D.cells(list, 400, 8).map(c => [c.state, c.part]), [["done", 0], ["done", 0], ["done", 1], ["done", 1], ["run", 2], ["run", 2], ["left", 3], ["left", 3]]);
     assert.deepEqual([D.spans(list, -1), D.cells(list, 0, 8)], [[], []]);
 });

@@ -410,7 +410,7 @@ FloatingWindow {
             onClosed: win.leaveSheet()
             GetChoice { title: I18n.tr("Giới hạn tốc độ"); choices: D.LIMITS; value: link.settings.limit; nameOf: v => v ? Sys.formatBytes(v) + "/s" : I18n.tr("Không giới hạn"); onChosen: v => link.send({ op: "set", limit: v }) }
             GetChoice { title: I18n.tr("Số tệp tải cùng lúc"); choices: D.ACTIVE; value: link.settings.active; onChosen: v => link.send({ op: "set", active: v }) }
-            GetChoice { title: I18n.tr("Số kết nối của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
+            GetChoice { title: I18n.tr("Số luồng của mỗi tệp"); choices: D.PARTS; value: link.settings.parts; onChosen: v => link.send({ op: "set", parts: v }) }
             Chip { text: I18n.tr("Mạng và phân loại"); onClicked: {
                 win.classifyFiles = !!link.settings.classify;
                 proxy.text = link.settings.proxy || "";

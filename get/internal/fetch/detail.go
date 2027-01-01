@@ -65,12 +65,28 @@ func (m *meter) speed(now time.Time) int64 {
 	return int64(float64(m.bytes) / max(d, tick).Seconds())
 }
 
+func (t *Task) working() int {
+	n := 0
+	for _, m := range t.busy {
+		if !m.waits {
+			n++
+		}
+	}
+	return n
+}
+
+func (t *Task) Lines() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.working()
+}
+
 func (t *Task) Detail() Detail {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := time.Now()
 	d := Still(t.f, t.tune.Parts)
-	d.Lines = len(t.busy)
+	d.Lines = t.working()
 	var rates []int64
 	for i, m := range t.busy {
 		if d.Parts[i].State == PartDone {

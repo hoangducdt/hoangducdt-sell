@@ -249,6 +249,7 @@ type Task struct {
 	busy   map[int]*meter
 	alive  int
 	gained bool
+	hold   time.Time
 }
 
 func NewTask(f File, client *http.Client, bucket *Bucket, tune Tuning, changed func()) *Task {
@@ -434,6 +435,16 @@ func (t *Task) ask(ctx context.Context, from, to int64, resume bool) (*http.Resp
 	return res, nil
 }
 
+func retryAfter(said string, now time.Time) time.Duration {
+	var d time.Duration
+	if n, err := strconv.Atoi(said); err == nil {
+		d = time.Duration(min(n, 3600)) * time.Second
+	} else if at, err := http.ParseTime(said); err == nil {
+		d = at.Sub(now)
+	}
+	return min(max(d, 0), time.Hour)
+}
+
 func judge(res *http.Response) *Trouble {
 	switch c := res.StatusCode; {
 	case c == 200 || c == 206:
@@ -445,9 +456,7 @@ func judge(res *http.Response) *Trouble {
 	case c == 408 || c == 425 || c == 429 || c >= 500:
 		p := passing(res.Status)
 		p.full = true
-		if n, err := strconv.Atoi(res.Header.Get("Retry-After")); err == nil && n > 0 {
-			p.after = time.Duration(min(n, 120)) * time.Second
-		}
+		p.after = retryAfter(res.Header.Get("Retry-After"), time.Now())
 		return p
 	default:
 		return fault(Status, res.Status)
@@ -562,12 +571,6 @@ func (t *Task) work(ctx context.Context, i int, res *http.Response) error {
 		t.mu.Unlock()
 	}
 	return nil
-}
-
-func (t *Task) Lines() int {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return len(t.busy)
 }
 
 func denied(err error) bool {
@@ -786,10 +789,32 @@ func (t *Task) persist(ctx context.Context, try func() (progress bool, err error
 		if progress {
 			fails = 0
 		}
-		if fails++; fails >= t.tune.Tries || tr.full && fails > 1 && t.helped() {
+		if tr.after > 0 {
+			t.mu.Lock()
+			if until := time.Now().Add(tr.after); until.After(t.hold) {
+				t.hold = until
+			}
+			t.mu.Unlock()
+		}
+		if fails++; fails >= t.tune.Tries || tr.full && (fails > 1 || tr.after > 0) && t.helped() {
 			return err
 		}
 		if err := sleep(ctx, max(tr.after, t.tune.Backoff<<min(fails-1, 5))); err != nil {
+			return err
+		}
+	}
+}
+
+func (t *Task) heldBack(ctx context.Context, i int) error {
+	for {
+		t.mu.Lock()
+		left := time.Until(t.hold)
+		t.mu.Unlock()
+		if left <= 0 {
+			return nil
+		}
+		t.waits(i, true)
+		if err := sleep(ctx, left); err != nil {
 			return err
 		}
 	}
@@ -803,6 +828,11 @@ func (t *Task) helped() bool {
 
 func (t *Task) part(ctx context.Context, i int, res *http.Response) error {
 	return t.persist(ctx, func() (moved bool, err error) {
+		if res == nil {
+			if err := t.heldBack(ctx, i); err != nil {
+				return false, err
+			}
+		}
 		t.waits(i, false)
 		defer func() {
 			if err != nil {

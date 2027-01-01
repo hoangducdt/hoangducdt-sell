@@ -39,7 +39,7 @@ StyledRect {
         if (j.state === "waiting") return I18n.tr("Mất kết nối, tự thử lại sau ít phút") + "  ·  " + amount;
         if (j.state === "failed") return I18n.tr(D.troubleText(j.trouble));
         const left = D.clock(D.secondsLeft(j));
-        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "") + (j.lines > 0 ? "  ·  " + I18n.tr("%1 kết nối").arg(j.lines) : "") + peers;
+        return amount + "  ·  " + Sys.formatBytes(j.rate) + "/s" + (left ? "  ·  " + I18n.tr("còn") + " " + left : "") + (j.lines > 0 ? "  ·  " + I18n.tr("%1 luồng").arg(j.lines) : "") + peers;
     }
 
     MouseArea { anchors.fill: parent; cursorShape: D.splits(root.job) ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.picked(); onDoubleClicked: if (root.done) root.asked("open") }
@@ -59,6 +59,12 @@ StyledRect {
                 spacing: 0
                 StyledText { Layout.fillWidth: true; text: root.job.name ?? ""; elide: Text.ElideMiddle; font.weight: Font.Medium }
                 StyledText { Layout.fillWidth: true; text: root.status(); size: "small"; elide: Text.ElideRight; color: root.bad ? Theme.colors.m3error : Theme.colors.m3onSurfaceVariant }
+            }
+            IconButton {
+                visible: D.splits(root.job)
+                icon: root.opened ? "expand_less" : "expand_more"
+                tooltip: root.opened ? I18n.tr("Ẩn các đoạn tải") : I18n.tr("Hiện các đoạn tải")
+                onClicked: root.picked()
             }
             Repeater {
                 model: D.actions(root.job)
